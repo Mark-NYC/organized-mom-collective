@@ -1,0 +1,31 @@
+/* Household Intelligence Lab: reviewer chrome only (never product UI). The phones inside are the real V21 styles. */
+.lab-stage{padding:16px 12px 48px}
+.lab-bar{max-width:900px;margin:0 auto 14px;color:#e9e4df}
+.lab-title{font-weight:700;font-size:1.05rem}
+.lab-title span{display:block;font-weight:400;font-size:.8rem;color:#b8b0a9}
+.lab-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:end}
+.lab-controls label{display:flex;flex-direction:column;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#b8b0a9;gap:4px;min-width:0;flex:1 1 180px}
+.lab-controls select{font-size:.9rem;padding:8px;border-radius:8px;background:#1d1b1a;color:#f2eee9;border:1px solid #3a3533;max-width:100%}
+.lab-seg{display:flex;gap:4px}
+.lab-seg button{padding:8px 12px;border-radius:8px;background:#1d1b1a;color:#e9e4df;border:1px solid #3a3533;font-size:.85rem}
+.lab-seg button[aria-pressed=true]{background:#f2eee9;color:#1d1b1a}
+.lab-warn{margin-top:10px;padding:8px 10px;border-radius:8px;background:#5a3b16;color:#ffe9c7;font-size:.82rem}
+.lab-note{margin-top:10px;font-size:.82rem;color:#b8b0a9}
+.lab-pair{display:grid;grid-template-columns:1fr;gap:16px;max-width:900px;margin:0 auto}
+@media(min-width:900px){.lab-pair{grid-template-columns:1fr 1fr;max-width:1180px}}
+.lab-col{min-width:0}
+.lab-col-head{color:#e9e4df;font-weight:600;font-size:.9rem;margin:0 0 6px;text-align:center}
+.lab-loading{min-height:420px;border-radius:28px;background:#1d1b1a}
+.lab-panel{max-width:900px;margin:16px auto 0;background:#1d1b1a;color:#e9e4df;border-radius:14px;padding:14px 16px;font-size:.86rem;min-width:0}
+@media(min-width:900px){.lab-pair .lab-panel{max-width:none;margin:16px 0 0}}
+.lab-panel h2{font-weight:700;font-size:.98rem;margin-bottom:8px}
+.lab-panel h3{font-weight:700;font-size:.86rem;margin:12px 0 6px}
+.lab-panel table{width:100%;border-collapse:collapse;font-size:.84rem}
+.lab-panel th,.lab-panel td{text-align:left;padding:4px 6px;border-bottom:1px solid #332f2d}
+.lab-small{margin-top:8px;color:#b8b0a9;font-size:.8rem}
+.lab-list{display:grid;gap:6px}
+.lab-list li{line-height:1.35;overflow-wrap:anywhere}
+.lab-list li span{display:block;color:#9e958e;font-size:.78rem}
+.lab-list li[data-pass=false] b,.lab-list li[data-valid=false] b{color:#ff9b8a}
+.lab-list li[data-pass=true] b,.lab-list li[data-valid=true] b{color:#9ad59a}
+.v21-why summary{cursor:pointer;margin-top:6px}

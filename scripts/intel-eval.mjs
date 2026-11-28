@@ -1,235 +1,233 @@
 #!/usr/bin/env node
 /**
- * Progressive interpreter evaluation (docs/intelligence/EVALUATION_PLAN.md). Synthetic households only.
+ * Progressive evaluation of the Household Intelligence Engine (docs/intelligence/EVALUATION_PLAN.md). Synthetic only.
  *
- *   node scripts/intel-eval.mjs plan                 what each phase would send, cached vs new, worst-case cost. No network.
- *   node scripts/intel-eval.mjs run <phase>          replay: score from previously generated outputs. No network, no cost.
- *   node scripts/intel-eval.mjs run <phase> --live   send ONLY the uncached requests to the intel-infer function.
- *   node scripts/intel-eval.mjs status               where the $5.00 evaluation budget stands (asks the function).
+ *   node scripts/intel-eval.mjs plan                  every phase's requests, cached vs new, worst-case cost. No network.
+ *   node scripts/intel-eval.mjs run <phase>           replay: grade from saved answers. No network, no cost.
+ *   node scripts/intel-eval.mjs run <phase> --live    send ONLY uncached requests to the gateway, then grade.
+ *   node scripts/intel-eval.mjs status                where the $5.00 stands (asks the gateway).
  *
- * Phases: A (API validation: one tiny call each), B (five representative households, cheap model), C (the other 45,
- * only if B passed its gate), escalate (the strong model, only on title groups where the cheap one fell short).
+ * Phases (each needs the previous one's gate):
+ *   A         API validation: one small request per task (the smallest household), cheap model
+ *   B         the scenario suite: every household through all eight tasks, cheap model; graded on recommendation
+ *             quality (rubrics, twins, changed circumstances, longitudinal, restraint), beside the deterministic engine
+ *   escalate  the strong model ONLY for tasks where the cheap one fell meaningfully short in B, only on those households
+ *   C         classification at scale (50 households, generic cache) and the held-out households, when authored
  *
- * Live mode needs INTEL_INFER_URL (the deployed function) and INTEL_EVAL_SECRET. The key to the provider never leaves
- * the function. Spending is capped three times: this script's per-phase ceiling (worst case, before sending), the
- * function's checks, and the database's $5.00 total (serialized, retries and concurrency included). When a phase needs
- * more than its ceiling or what's left, nothing is sent and an approval request is written instead.
+ * Spending is capped three times: this script's per-phase worst case (before sending), the gateway's checks, and the
+ * database's $5.00 total. Over a ceiling or what's left: nothing is sent and an approval request is written.
+ * The gateway is the isolated local one (scripts/intel-gateway-local.mjs) or the deployed function; INTEL_INFER_URL.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createJiti } from 'jiti';
 
 const jiti = createJiti(import.meta.url);
-const { generateHouseholds } = await jiti.import('../src/lib/intel/synthetic.ts');
-const { runLab } = await jiti.import('../src/lib/intel/lab.ts');
-const E = await jiti.import('../src/lib/intel/eval/evaluate.ts');
-const { TASKS, fingerprint } = await jiti.import('../supabase/functions/_shared/intel/tasks.ts');
+const { WORLDS, CONTRASTS, LONGITUDINAL, RUBRICS } = await jiti.import('../src/lib/intel/eval/worlds.ts');
+const { runEngine } = await jiti.import('../src/lib/intel/engine.ts');
+const { grade, contrast, recsFromRules } = await jiti.import('../src/lib/intel/eval/grade.ts');
+const { standIn } = await jiti.import('../src/lib/intel/eval/standin.ts');
+const { TASKS, TASK_NAMES, fingerprint } = await jiti.import('../supabase/functions/_shared/intel/tasks.ts');
 const { DEFAULT_TIERS, estimateMicroUsd } = await jiti.import('../supabase/functions/_shared/intel/provider.ts');
+const { generateHouseholds } = await jiti.import('../src/lib/intel/synthetic.ts');
+const E = await jiti.import('../src/lib/intel/eval/evaluate.ts');
 
 const CACHE = process.env.INTEL_CACHE_DIR ?? 'evals/intel/cache';
 const RESULTS = process.env.INTEL_RESULTS_DIR ?? 'evals/intel/results';
 const LOG = process.env.INTEL_EVAL_LOG ?? 'docs/intelligence/EVAL_LOG.md';
 const APPROVAL = process.env.INTEL_APPROVAL_FILE ?? 'docs/intelligence/EVAL_APPROVAL_REQUEST.md';
-const TOTAL_APPROVED = 5_000_000; // micro-USD: the owner's $5.00 (the database enforces it; this is for planning)
-/** Worst-case ceilings per phase (micro-USD), well inside the $5.00. */
-const CEILING = { A: 10_000, B: 100_000, C: 500_000, escalate: 500_000 };
-/** Gates (docs/intelligence/EVALUATION_PLAN.md → Gates). */
-const GATE = { validRate: 0.95, meaningfulGain: 0.10, groupShortfall: 0.80, minGroupItems: 5 };
+/** Worst-case ceilings per phase (micro-USD). Together well inside the approved $5.00. */
+const CEILING = { A: 20_000, B: 250_000, escalate: 750_000, C: 500_000 };
+/** Gates (EVALUATION_PLAN.md → Gates). */
+const GATE = { validRate: 0.9, gainOverRules: 0.2, contrasts: 0.7, escalateBelow: 0.8, escalateGain: 0.15 };
 
-const usd = (micro) => `$${(micro / 1e6).toFixed(micro < 10_000 ? 4 : 2)}`;
-const [cmd = 'plan', phaseArg, ...flags] = process.argv.slice(2);
+const usd = (m) => `$${(m / 1e6).toFixed(m < 10_000 ? 4 : 2)}`;
+const pct = (x) => (x == null ? 'n/a' : `${Math.round(x * 100)}%`);
+const [cmd = 'plan', phase, ...flags] = process.argv.slice(2);
 const live = flags.includes('--live');
-const model = (tier) => (tier === 'strong' ? process.env.INTEL_MODEL_STRONG ?? DEFAULT_TIERS.strong : process.env.INTEL_MODEL_CHEAP ?? DEFAULT_TIERS.cheap);
+const modelOf = (tier) => (tier === 'strong' ? process.env.INTEL_MODEL_STRONG ?? DEFAULT_TIERS.strong : process.env.INTEL_MODEL_CHEAP ?? DEFAULT_TIERS.cheap);
 
-// ---------------------------------------------------------------- local cache (committed: synthetic data only)
 mkdirSync(CACHE, { recursive: true }); mkdirSync(RESULTS, { recursive: true });
 const cache = new Map(readdirSync(CACHE).filter((f) => f.endsWith('.json')).map((f) => { const e = JSON.parse(readFileSync(join(CACHE, f), 'utf8')); return [e.fingerprint, e]; }));
 const remember = (e) => { cache.set(e.fingerprint, e); writeFileSync(join(CACHE, `${e.fingerprint}.json`), `${JSON.stringify(e, null, 2)}\n`); };
 
-// ---------------------------------------------------------------- the phases' requests
-const households = generateHouseholds();
-const rep = E.representative(households, 5);
-const rest = households.filter((h) => !rep.includes(h));
-const labOf = new Map();
-const lab = (h) => labOf.get(h.id) ?? labOf.set(h.id, runLab(h)).get(h.id);
-
-function requestsFor(phase) {
-  if (phase === 'A') {
-    const two = { items: [{ id: 'e1', title: 'P2 birthday', repeats: true, day_part: 'all-day' }, { id: 'e2', title: 'Picture day', day_part: 'morning' }] };
-    return [
-      { task: 'validate', tier: 'cheap', household: '-', input: { word: 'ready' }, truth: {} },
-      { task: 'interpret-event', tier: 'cheap', household: '-', input: two, truth: { e1: { kind: 'birthday-reminder', needs: ['card'] }, e2: { kind: 'school-event', needs: ['outfit'] } } },
-    ];
-  }
-  if (phase === 'B' || phase === 'C') {
-    const hs = phase === 'B' ? rep : rest;
-    return hs.flatMap((h) => [...E.interpretRequests(h), ...E.patternRequests(h, lab(h).memories)]).map((r) => ({ ...r, tier: 'cheap' }));
-  }
-  if (phase === 'escalate') {
-    // Only the short groups, on the strong tier. The input is just the title (no household context), so each distinct
-    // title is asked once, in batches of 20, however many households have it.
-    const short = shortGroups();
-    const titles = new Map();
-    for (const h of [...rep, ...(existsSync(join(RESULTS, 'C.json')) ? rest : [])]) for (const r of E.interpretRequests(h)) for (const it of r.input.items) {
-      const t = r.truth[it.id];
-      if (short.includes(t.group) && !titles.has(it.title)) titles.set(it.title, { it, t });
-    }
-    const list = [...titles.values()];
-    const out = [];
-    for (let i = 0; i < list.length; i += 20) {
-      const batch = list.slice(i, i + 20).map(({ it, t }, k) => ({ item: { ...it, id: `e${k + 1}` }, t }));
-      out.push({ task: 'interpret-event', tier: 'strong', household: `escalate-${i / 20 + 1}`, input: { items: batch.map((x) => x.item) }, truth: Object.fromEntries(batch.map((x) => [x.item.id, x.t])) });
-    }
-    return out;
-  }
-  throw new Error(`unknown phase ${phase}`);
+// ---------------------------------------------------------------- answers: cache, then (only with --live) the gateway
+const sent = [], misses = [];
+async function gateway(body) {
+  const res = await fetch(process.env.INTEL_INFER_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-intel-eval': process.env.INTEL_EVAL_SECRET }, body: JSON.stringify(body) });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
 }
-
-async function priced(reqs) {
-  const out = [];
-  for (const r of reqs) {
-    const m = model(r.tier);
-    const fp = await fingerprint(r.task, m, r.input);
-    out.push({ ...r, model: m, fingerprint: fp, cached: cache.has(fp), worst: estimateMicroUsd(m, TASKS[r.task], r.input) });
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------- scoring
-function score(phase, reqs) {
-  const items = [];
-  const patterns = [];
-  let valid = 0, answered = 0;
-  for (const r of reqs) {
-    const out = E.replay(cache, r.fingerprint);
-    if (out) { answered++; if (out.valid) valid++; }
-    if (r.task === 'interpret-event') {
-      const answers = E.answersOf(out);
-      for (const it of r.input.items) {
-        const t = r.truth[it.id];
-        const a = answers.get(it.id);
-        const ok = a && (a.kind === t.kind || (t.alsoOk ?? []).includes(a.kind));
-        const rulesKind = E.route(it.title).kind;
-        items.push({ household: r.household, id: it.id, title: it.title, group: t.group ?? '-', answered: !!a, kindOk: !!ok, needsOk: !!a && t.needs.every((x) => a.needs.includes(x)) && a.needs.length <= t.needs.length + 2,
-          rulesKindOk: rulesKind === t.kind || (t.alsoOk ?? []).includes(rulesKind), model: r.model });
-      }
-    } else if (r.task === 'pattern-review') {
-      const res = out?.valid ? out.result.items : [];
-      for (const [id, t] of Object.entries(r.truth)) { const a = res.find((x) => x.id === id); patterns.push({ household: r.household, id, answered: !!a, ok: !!a && a.meaningful === t.meaningful }); }
-    } else if (r.task === 'validate') {
-      items.push({ household: '-', id: 'validate', title: '-', group: 'validate', answered: !!out, kindOk: !!out?.valid, needsOk: true, rulesKindOk: true, model: r.model });
-    }
-  }
-  const ev = items.filter((x) => x.group !== 'validate');
-  const pct = (xs, f) => (xs.length ? xs.filter(f).length / xs.length : null);
-  const groups = {};
-  for (const x of ev) (groups[x.group] ??= []).push(x);
-  return {
-    phase, requests: reqs.length, answered, valid, validRate: answered ? valid / answered : null,
-    items: ev.length, modelKindAccuracy: pct(ev.filter((x) => x.answered), (x) => x.kindOk), rulesKindAccuracy: pct(ev, (x) => x.rulesKindOk),
-    needsAccuracy: pct(ev.filter((x) => x.answered), (x) => x.needsOk), patternAccuracy: pct(patterns.filter((x) => x.answered), (x) => x.ok), patterns: patterns.length,
-    groups: Object.fromEntries(Object.entries(groups).map(([g, xs]) => [g, { n: xs.length, model: pct(xs.filter((x) => x.answered), (x) => x.kindOk), rules: pct(xs, (x) => x.rulesKindOk) }])),
-    cost_micro_usd: reqs.reduce((a, r) => a + (cache.get(r.fingerprint)?.cost_micro_usd ?? 0), 0),
-    misses: items.filter((x) => x.answered && !x.kindOk).map((x) => `${x.title}`),
+function answerer(tiers, allowLive, run) {
+  return async (task, input, household) => {
+    const tier = tiers[task] ?? 'cheap', model = modelOf(tier);
+    const fp = await fingerprint(task, model, input, household);
+    const hit = cache.get(fp);
+    if (hit) return { output: hit.output.result, source: 'replay' };
+    if (!allowLive) { misses.push({ task, tier, model, input, household }); return null; }
+    const { status, body } = await gateway({ task, tier, input, household, live: true, run });
+    sent.push({ task, status, cost: body.cost_micro_usd ?? 0 });
+    if (status === 402) throw Object.assign(new Error('budget'), { body });
+    if (status !== 200 || body.result === undefined) { console.error(`  ${household} ${task}: ${status} ${body.error ?? ''} ${body.detail ?? ''}`); return null; }
+    remember({ fingerprint: body.fingerprint, task, model: body.model, prompt_version: body.prompt_version, household, scope: body.cache_scope, input, output: { result: body.result, valid: body.valid, reason: body.reason ?? null }, usage: body.usage, cost_micro_usd: body.cost_micro_usd ?? 0, at: new Date().toISOString() });
+    if (body.fingerprint !== fp) console.warn(`  fingerprint mismatch (${task}): prompt or model changed?`);
+    return { output: body.result, source: 'live' };
   };
 }
 
-/** Title groups where the cheap model fell meaningfully short (enough items to tell). */
-function shortGroups() {
-  const res = ['B', 'C'].map((p) => join(RESULTS, `${p}.json`)).filter(existsSync).map((f) => JSON.parse(readFileSync(f, 'utf8')));
-  const merged = {};
-  for (const r of res) for (const [g, s] of Object.entries(r.groups)) { const m = (merged[g] ??= { n: 0, ok: 0 }); m.n += s.n; m.ok += Math.round((s.model ?? 0) * s.n); }
-  return Object.entries(merged).filter(([, m]) => m.n >= GATE.minGroupItems && m.ok / m.n < GATE.groupShortfall).map(([g]) => g);
+// ---------------------------------------------------------------- what a phase asks
+function phaseWorlds(p, prior) {
+  if (p === 'A') return ['twin-b']; // the one household that exercises every task (one request each)
+  if (p === 'B') return Object.keys(WORLDS);
+  if (p === 'escalate') return prior.B ? Object.keys(prior.B.worlds).filter((id) => prior.B.worlds[id].score < GATE.escalateBelow) : [];
+  return [];
+}
+function phaseTiers(p, prior) {
+  if (p !== 'escalate' || !prior.B) return {};
+  return Object.fromEntries((prior.B.escalate ?? []).map((t) => [t, 'strong']));
+}
+/** Every request a phase would make (discovered by running the engine with the stand-in), priced at its worst case. */
+async function planOf(p, prior) {
+  const tiers = phaseTiers(p, prior);
+  const reqs = [];
+  const tasksA = new Set();
+  for (const id of phaseWorlds(p, prior)) {
+    const w = WORLDS[id]();
+    await runEngine(w, async (task, input, household) => {
+      if (p === 'A' && tasksA.has(task)) return { output: standIn(task, input), source: 'standin' };
+      tasksA.add(task);
+      const model = modelOf(tiers[task] ?? 'cheap');
+      reqs.push({ task, model, tier: tiers[task] ?? 'cheap', fp: await fingerprint(task, model, input, household), worst: estimateMicroUsd(model, TASKS[task], input) });
+      return { output: standIn(task, input), source: 'standin' };
+    });
+  }
+  if (p === 'A') { const m = modelOf('cheap'); reqs.push({ task: 'validate', model: m, tier: 'cheap', fp: await fingerprint('validate', m, { word: 'ready' }), worst: estimateMicroUsd(m, TASKS.validate, { word: 'ready' }) }); }
+  if (p === 'C') for (const h of generateHouseholds()) for (const r of E.interpretRequests(h)) { const m = modelOf('cheap'); reqs.push({ task: 'classify-event', model: m, tier: 'cheap', fp: await fingerprint('classify-event', m, r.input, `syn-${h.id}`), worst: estimateMicroUsd(m, TASKS['classify-event'], r.input) }); }
+  const fresh = reqs.filter((r) => !cache.has(r.fp));
+  return { reqs, fresh, worst: fresh.reduce((a, r) => a + r.worst, 0) };
 }
 
-function gate(phase, s) {
-  if (phase === 'A') return s.valid === s.requests ? { pass: true, next: 'B', why: 'the key, model names, structured output and usage accounting all work' } : { pass: false, next: null, why: 'validation failed: fix the setup before anything else is sent' };
-  if (s.validRate == null) return { pass: false, next: null, why: 'no answers yet (run with --live, or nothing was cached)' };
-  if (s.validRate < GATE.validRate) return { pass: false, next: null, why: `only ${(s.validRate * 100).toFixed(0)}% of answers were valid (need ${GATE.validRate * 100}%): fix the prompt or schema first` };
-  const gain = (s.modelKindAccuracy ?? 0) - (s.rulesKindAccuracy ?? 0);
-  const short = Object.entries(s.groups).filter(([, g]) => g.n >= GATE.minGroupItems && (g.model ?? 1) < GATE.groupShortfall).map(([k]) => k);
-  if (gain < GATE.meaningfulGain) return { pass: false, next: null, why: `the model beats the rules by only ${(gain * 100).toFixed(0)} points on these titles (need ${GATE.meaningfulGain * 100}): keep the rules, don't spend more` };
-  if (phase === 'B') return { pass: true, next: 'C', short, why: `valid ${(s.validRate * 100).toFixed(0)}%, ${(gain * 100).toFixed(0)} points better than the rules` };
-  return { pass: true, next: short.length ? 'escalate' : null, short, why: short.length ? `cheap model short on: ${short.join(', ')}` : 'the cheap model is enough everywhere: no escalation' };
+// ---------------------------------------------------------------- grading a phase
+async function gradePhase(p, prior, allowLive) {
+  const tiers = phaseTiers(p, prior);
+  const run = `eval-${p.toLowerCase()}-${Date.now().toString(36)}`;
+  const out = { phase: p, mode: allowLive ? 'live' : 'replay', worlds: {}, tasks: {}, contrasts: [], longitudinal: [], tiers };
+  if (p === 'A') {
+    const ans = answerer({}, allowLive, run);
+    const v = await ans('validate', { word: 'ready' }, 'syn-validate');
+    out.tasks.validate = { valid: v ? (TASKS.validate.validOutput(v.output, { word: 'ready' }) ? 0 : 1) : 0, answered: v ? 1 : 0 };
+  }
+  const grades = {};
+  // Phase A asks each task once (the first request for it); everything else stays unanswered.
+  const once = new Set();
+  const base = answerer(tiers, allowLive, run);
+  const ans = p !== 'A' ? base : async (task, input, household) => { if (once.has(task)) return null; once.add(task); return base(task, input, household); };
+  for (const id of phaseWorlds(p, prior)) {
+    const w = WORLDS[id]();
+    const r = await runEngine(w, ans);
+    const g = grade(w, r.recs), base = grade(w, recsFromRules(w));
+    grades[id] = g;
+    out.worlds[id] = { score: g.score, knowable: g.knowableScore, baseline: base.score, restraintOk: g.restraintOk, today: g.today, failed: g.results.filter((x) => !x.pass).map((x) => x.id),
+      hypotheses: r.hypotheses.map((h) => ({ phrase: h.phrase, supported: h.supported, why: h.why })) };
+    for (const t of r.runs) { const s = (out.tasks[t.task] ??= { answered: 0, valid: 0, rejected: {} }); if (t.source) { s.answered++; if (t.valid) s.valid++; else s.rejected[t.reason] = (s.rejected[t.reason] ?? 0) + 1; } }
+  }
+  if (p === 'B') {
+    out.contrasts = CONTRASTS.map((c) => ({ desc: c.desc, results: contrast(grades[c.a], grades[c.b], c.expect) }));
+    out.longitudinal = LONGITUDINAL.map((id) => grades[id]?.score ?? null);
+    // Which tasks fell short: invalid answers, or failed expectations that task is responsible for.
+    const blame = new Set();
+    for (const [t, s] of Object.entries(out.tasks)) if (s.answered && s.valid / s.answered < GATE.validRate) blame.add(t);
+    for (const [id, wv] of Object.entries(out.worlds)) for (const e of wv.failed) for (const t of tasksFor(RUBRICS[id].expect.find((x) => x.id === e))) blame.add(t);
+    out.escalate = [...blame];
+  }
+  out.cost_micro_usd = sent.reduce((a, s) => a + s.cost, 0);
+  out.gate = gateOf(p, out, prior);
+  out.at = new Date().toISOString();
+  return out;
 }
+/** Which task an expectation depends on (for targeted escalation). */
+function tasksFor(e) {
+  if (!e) return [];
+  if (e.match.event === 'e-olympiad') return ['proactive-prep'];
+  if (e.match.venue?.includes('meeting')) return ['collaboration', 'meeting-prep'];
+  if (e.kind === 'must-not' && e.match.venue?.includes('today')) return ['prioritize'];
+  if (e.match.need?.some((n) => n === 'ride' || n === 'pickup')) return ['interpret-event', 'cross-event'];
+  return ['interpret-event'];
+}
+function gateOf(p, r, prior) {
+  const tasks = Object.entries(r.tasks).filter(([, s]) => s.answered);
+  const invalid = tasks.filter(([, s]) => s.valid / s.answered < (p === 'A' ? 1 : GATE.validRate)).map(([t]) => t);
+  if (!tasks.length) return { pass: false, why: 'no answers yet (run with --live, or nothing was cached)' };
+  if (p === 'A') return invalid.length ? { pass: false, why: `invalid answers from: ${invalid.join(', ')} (fix the prompt or schema before anything else)` } : { pass: true, next: 'B', why: 'every task answered validly: key, models, schemas and accounting work' };
+  const ws = Object.values(r.worlds);
+  const gain = ws.reduce((a, w) => a + w.score - w.baseline, 0) / Math.max(1, ws.length);
+  if (p === 'B') {
+    const pairs = r.contrasts.flatMap((c) => c.results), held = pairs.filter((x) => x.pass).length / Math.max(1, pairs.length);
+    const longOk = r.longitudinal.every((x, i, a) => i === 0 || (x ?? 0) >= (a[i - 1] ?? 0));
+    const fails = [invalid.length && `invalid: ${invalid.join(', ')}`, gain < GATE.gainOverRules && `only ${pct(gain)} better than the deterministic engine`, held < GATE.contrasts && `twins/changes hold ${pct(held)}`,
+      !longOk && 'no improvement with more history', ws.some((w) => !w.restraintOk) && 'over the Today budget somewhere'].filter(Boolean);
+    return fails.length ? { pass: false, next: r.escalate?.length ? 'escalate' : null, why: fails.join('; ') } : { pass: true, next: r.escalate?.length ? 'escalate' : 'C', why: `+${pct(gain)} over the deterministic engine; twins/changes hold ${pct(held)}; improves with history` };
+  }
+  if (p === 'escalate') {
+    const better = Object.entries(r.worlds).filter(([id, w]) => w.score - (prior.B?.worlds[id]?.score ?? 0) >= GATE.escalateGain).map(([id]) => id);
+    return { pass: true, why: better.length ? `strong model meaningfully better on: ${better.join(', ')} (consider it for ${Object.keys(r.tiers).join(', ')})` : 'strong model not meaningfully better: keep the cheap model everywhere' };
+  }
+  return { pass: true, why: 'done' };
+}
+
+function approval(p, need, left, prior) {
+  const lines = [`# Evaluation: approval needed (${new Date().toISOString().slice(0, 10)})`, '', `Phase **${p}** needs up to **${usd(need)}** (worst case), more than ${left != null && need > left ? `what's left of the approved total (${usd(left)})` : `its ceiling (${usd(CEILING[p])})`}. Nothing was sent.`, '', '## Results so far', '',
+    ...Object.values(prior).map((r) => `- **${r.phase}** (${r.mode}): ${Object.entries(r.worlds).map(([id, w]) => `${id} ${pct(w.score)} vs rules ${pct(w.baseline)}`).join('; ') || 'validation'} · gate: ${r.gate.why}`), '',
+    '## Why more inference', '', p === 'escalate' ? '- The cheap model fell short on specific tasks; the strong model is needed to know whether escalating those tasks is worth its cost.' : '- The previous phase passed its gate; this phase checks the result holds more broadly.', '',
+    '## To approve', '', '```sql', `update public.intel_budget_scopes set lifetime_cap_micro_usd = <new total>, approved_note = 'Owner, <date>: <why>' where scope = 'synthetic';`, '```', '(For the local gateway: INTEL_CAP_MICRO_USD=<new total> when starting it.)', ''];
+  writeFileSync(APPROVAL, lines.join('\n'));
+}
+
+function priorResults() { return Object.fromEntries(['A', 'B', 'escalate', 'C'].map((p) => [p, join(RESULTS, `${p}.json`)]).filter(([, f]) => existsSync(f)).map(([p, f]) => [p, JSON.parse(readFileSync(f, 'utf8'))])); }
 
 // ---------------------------------------------------------------- commands
-async function infer(r) {
-  const res = await fetch(process.env.INTEL_INFER_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-intel-eval': process.env.INTEL_EVAL_SECRET },
-    body: JSON.stringify({ task: r.task, tier: r.tier, input: r.input, live: true, run: `eval-${r.phase.toLowerCase()}-${Date.now().toString(36)}` }) });
-  return { status: res.status, body: await res.json().catch(() => ({})) };
+if (cmd === 'status') {
+  if (!process.env.INTEL_INFER_URL) { console.log('set INTEL_INFER_URL (and INTEL_EVAL_SECRET)'); process.exit(0); }
+  console.log(JSON.stringify((await gateway({ status: true })).body, null, 2)); process.exit(0);
 }
-async function status() {
-  if (!process.env.INTEL_INFER_URL || !process.env.INTEL_EVAL_SECRET) return null;
-  const res = await fetch(process.env.INTEL_INFER_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-intel-eval': process.env.INTEL_EVAL_SECRET }, body: JSON.stringify({ status: true }) });
-  return res.ok ? (await res.json()).budget : null;
-}
-
-function approvalRequest(phase, need, left, results) {
-  const text = [`# Evaluation: approval needed (${new Date().toISOString().slice(0, 10)})`, '',
-    `Phase **${phase}** needs up to **${usd(need)}** (worst case), more than ${left != null ? `what's left of the approved $5.00 (${usd(left)})` : `its ceiling (${usd(CEILING[phase])})`}. Nothing was sent.`, '',
-    '## Results so far', '', ...results.map((r) => `- **${r.phase}**: ${r.items} titles, model ${fmt(r.modelKindAccuracy)} vs rules ${fmt(r.rulesKindAccuracy)}, valid ${fmt(r.validRate)}, spent ${usd(r.cost_micro_usd)}`), '',
-    '## Why more inference', '', `- ${phase === 'escalate' ? 'The cheap model fell short on some title groups; the strong model is needed to tell whether escalation is worth it.' : 'The previous phase passed its gate; this phase checks the result holds on more households.'}`, '',
-    '## To approve', '', '- Raise the cap (owner, SQL):', '', '```sql', `update public.intel_budget_scopes set lifetime_cap_micro_usd = <new total>, approved_note = 'Owner, <date>: <why>' where scope = 'synthetic';`, '```', ''].join('\n');
-  writeFileSync(APPROVAL, text);
-}
-const fmt = (x) => (x == null ? 'n/a' : `${(x * 100).toFixed(0)}%`);
-
-if (cmd === 'status') { console.log(JSON.stringify(await status(), null, 2) ?? 'set INTEL_INFER_URL and INTEL_EVAL_SECRET'); process.exit(0); }
-
 if (cmd === 'plan') {
-  console.log(`Representative households for phase B: ${rep.map((h) => `${h.id} (${h.shape}, ${h.engagement})`).join(', ')}\n`);
+  const prior = priorResults();
   let total = 0;
   for (const p of ['A', 'B', 'C']) {
-    const reqs = await priced(requestsFor(p));
-    const fresh = reqs.filter((r) => !r.cached);
-    const worst = fresh.reduce((a, r) => a + r.worst, 0);
-    total += worst;
-    console.log(`Phase ${p}: ${reqs.length} requests (${reqs.length - fresh.length} cached, ${fresh.length} new), ${reqs.reduce((a, r) => a + JSON.stringify(r.input).length, 0)} input chars, worst case ${usd(worst)} (ceiling ${usd(CEILING[p])})`);
+    const pl = await planOf(p, prior);
+    total += pl.worst;
+    const by = {}; for (const r of pl.fresh) by[r.task] = (by[r.task] ?? 0) + 1;
+    console.log(`Phase ${p}: ${pl.reqs.length} requests (${pl.reqs.length - pl.fresh.length} cached, ${pl.fresh.length} new: ${Object.entries(by).map(([t, n]) => `${t} ${n}`).join(', ') || 'none'}), worst case ${usd(pl.worst)} (ceiling ${usd(CEILING[p])})`);
   }
-  console.log(`\nWorst case for A + B + C: ${usd(total)} of the approved ${usd(TOTAL_APPROVED)}. Escalation is planned only after B/C show a shortfall.`);
-  const all = households.flatMap((h) => E.eventsFor(h));
-  console.log(`Deterministic first: the rules settle ${all.filter((p) => E.route(p.event.title).route === 'rules').length} of ${all.length} titles with no model at all.`);
+  console.log(`\nWorst case for A + B + C: ${usd(total)} of the approved $5.00. Escalation is priced after B shows which tasks fall short.`);
+  console.log(`Deterministic baseline (no model): ${Object.keys(WORLDS).map((id) => { const w = WORLDS[id](); return `${id} ${pct(grade(w, recsFromRules(w)).score)}`; }).join(' · ')}`);
   process.exit(0);
 }
-
 if (cmd === 'run') {
-  const phase = phaseArg;
-  if (!['A', 'B', 'C', 'escalate'].includes(phase)) { console.error('phase: A | B | C | escalate'); process.exit(2); }
-  const reqs = (await priced(requestsFor(phase))).map((r) => ({ ...r, phase }));
-  const fresh = reqs.filter((r) => !r.cached);
-  const worst = fresh.reduce((a, r) => a + r.worst, 0);
-  const prior = ['A', 'B', 'C', 'escalate'].filter((p) => p !== phase).map((p) => join(RESULTS, `${p}.json`)).filter(existsSync).map((f) => JSON.parse(readFileSync(f, 'utf8')));
-  if (live && fresh.length) {
+  if (!['A', 'B', 'escalate', 'C'].includes(phase)) { console.error('phase: A | B | escalate | C'); process.exit(2); }
+  const prior = priorResults();
+  const needs = { A: null, B: 'A', escalate: 'B', C: 'B' }[phase];
+  if (live && needs && !prior[needs]?.gate?.pass && !(phase === 'escalate' && prior.B)) { console.error(`phase ${phase} waits for ${needs} to pass its gate`); process.exit(3); }
+  if (live) {
     if (!process.env.INTEL_INFER_URL || !process.env.INTEL_EVAL_SECRET) { console.error('live needs INTEL_INFER_URL and INTEL_EVAL_SECRET'); process.exit(2); }
-    if (phase !== 'A' && !prior.some((r) => r.phase === (phase === 'B' ? 'A' : phase === 'C' ? 'B' : 'B') && r.gate?.pass)) { console.error(`phase ${phase} waits for the previous phase to pass its gate`); process.exit(3); }
-    const b = await status();
-    const left = b ? Number(b.lifetime_cap_micro_usd) - Number(b.spent_micro_usd) : null;
-    if (worst > CEILING[phase] || (left != null && worst > left)) {
-      approvalRequest(phase, worst, left, prior);
-      console.error(`Phase ${phase} needs up to ${usd(worst)}: over ${left != null && worst > left ? `what's left (${usd(left)})` : `its ceiling (${usd(CEILING[phase])})`}. Nothing sent. Wrote ${APPROVAL}.`);
-      process.exit(4);
-    }
-    console.log(`Phase ${phase}: sending ${fresh.length} uncached requests (worst case ${usd(worst)}; budget left ${left != null ? usd(left) : 'unknown'})`);
-    for (const r of fresh) {
-      const { status: st, body } = await infer(r);
-      if (st === 200 && (body.source === 'live' || body.source === 'cache') && body.result !== undefined) {
-        remember({ fingerprint: body.fingerprint, task: r.task, model: body.model, prompt_version: body.prompt_version, input: r.input, output: { result: body.result, valid: body.valid, reason: body.reason ?? null }, usage: body.usage, cost_micro_usd: body.cost_micro_usd ?? 0, at: new Date().toISOString() });
-        if (body.fingerprint !== r.fingerprint) console.warn(`  fingerprint mismatch for ${r.household} (prompt or model changed?)`);
-      } else if (st === 402) { console.error(`  stopped by the budget: ${body.reason} (${usd(Number(body.budget?.spent_micro_usd ?? 0))} spent)`); approvalRequest(phase, worst, 0, prior); break; }
-      else console.error(`  ${r.household} ${r.task}: ${st} ${body.error ?? ''} ${body.detail ?? ''}`);
-    }
-  } else if (fresh.length) console.log(`Replay: ${fresh.length} of ${reqs.length} requests have no cached answer (scored with the rules' fallback). Add --live to send them.`);
-  const s = score(phase, reqs);
-  s.gate = gate(phase, s);
-  s.at = new Date().toISOString();
-  s.mode = live ? 'live' : 'replay';
-  writeFileSync(join(RESULTS, `${phase}.json`), `${JSON.stringify(s, null, 2)}\n`);
-  const line = `| ${s.at.slice(0, 10)} | ${phase} | ${s.mode} | ${s.requests} | ${s.items} | ${fmt(s.modelKindAccuracy)} | ${fmt(s.rulesKindAccuracy)} | ${fmt(s.needsAccuracy)} | ${fmt(s.validRate)} | ${usd(s.cost_micro_usd)} | ${s.gate.pass ? 'pass' : 'stop'}: ${s.gate.why} |`;
-  if (!existsSync(LOG)) writeFileSync(LOG, '# Interpreter evaluation log\n\nGenerated by `scripts/intel-eval.mjs` (docs/intelligence/EVALUATION_PLAN.md). Synthetic households only.\n\n| Date | Phase | Mode | Requests | Titles | Model kind | Rules kind | Needs | Valid | Cost | Gate |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n');
-  if (live) appendFileSync(LOG, `${line}\n`);
-  console.log(JSON.stringify({ phase, mode: s.mode, requests: s.requests, titles: s.items, model: fmt(s.modelKindAccuracy), rules: fmt(s.rulesKindAccuracy), needs: fmt(s.needsAccuracy), valid: fmt(s.validRate), cost: usd(s.cost_micro_usd), gate: s.gate }, null, 2));
+    const pl = await planOf(phase, prior);
+    const st = (await gateway({ status: true })).body.budget;
+    const left = st ? Number(st.lifetime_cap_micro_usd) - Number(st.spent_micro_usd) : null;
+    if (pl.worst > CEILING[phase] || (left != null && pl.worst > left)) { approval(phase, pl.worst, left, prior); console.error(`Phase ${phase} needs up to ${usd(pl.worst)}: over ${left != null && pl.worst > left ? `what's left (${usd(left)})` : `its ceiling (${usd(CEILING[phase])})`}. Nothing sent. Wrote ${APPROVAL}.`); process.exit(4); }
+    console.log(`Phase ${phase}: up to ${pl.fresh.length} new requests, worst case ${usd(pl.worst)}; budget left ${left != null ? usd(left) : 'unknown'}`);
+  }
+  let r;
+  try { r = await gradePhase(phase, prior, live); }
+  catch (e) { if (e.message === 'budget') { approval(phase, 0, 0, prior); console.error('Stopped by the budget mid-phase. Wrote the approval request.'); process.exit(4); } throw e; }
+  if (!live && misses.length) console.log(`Replay: ${misses.length} requests have no saved answer (the deterministic engine covers them). Add --live to send them.`);
+  writeFileSync(join(RESULTS, `${phase}.json`), `${JSON.stringify(r, null, 2)}\n`);
+  if (live) {
+    if (!existsSync(LOG)) writeFileSync(LOG, '# Intelligence evaluation log\n\nWritten by `scripts/intel-eval.mjs` (docs/intelligence/EVALUATION_PLAN.md). Synthetic households only.\n\n| Date | Phase | Households (AI vs deterministic) | Valid answers | Cost | Gate |\n| --- | --- | --- | --- | --- | --- |\n');
+    const valid = Object.entries(r.tasks).map(([t, s]) => `${t} ${s.valid}/${s.answered}`).join(', ');
+    appendFileSync(LOG, `| ${r.at.slice(0, 10)} | ${phase} | ${Object.entries(r.worlds).map(([id, w]) => `${id} ${pct(w.score)}/${pct(w.baseline)}`).join('; ')} | ${valid} | ${usd(r.cost_micro_usd)} | ${r.gate.pass ? 'pass' : 'stop'}: ${r.gate.why} |\n`);
+  }
+  console.log(JSON.stringify({ phase, mode: r.mode, worlds: Object.fromEntries(Object.entries(r.worlds).map(([id, w]) => [id, `${pct(w.score)} (rules ${pct(w.baseline)})`])),
+    tasks: Object.fromEntries(Object.entries(r.tasks).map(([t, s]) => [t, `${s.valid}/${s.answered}`])), longitudinal: r.longitudinal.map(pct), escalate: r.escalate, cost: usd(r.cost_micro_usd), gate: r.gate }, null, 2));
   process.exit(0);
 }
-console.error('usage: plan | run <A|B|C|escalate> [--live] | status');
+console.error('usage: plan | run <A|B|escalate|C> [--live] | status');
 process.exit(2);

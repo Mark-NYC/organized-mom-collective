@@ -1,0 +1,149 @@
+/**
+ * The Household Intelligence Lab (docs/intelligence/EVALUATION_PLAN.md → Lab): a private review tool, never product UI.
+ *
+ * Pick a household (twins, changed circumstances, a quiet week, the same family after 1, 6 or all weeks of history) and
+ * where answers come from:
+ *   - Deterministic engine only: V21 exactly as it ships today
+ *   - Saved AI answers (replay): previously generated, validated answers from evals/intel/cache. No calls, no cost.
+ *   - Scripted stand-in (NOT AI): rehearses the whole pipeline before any live inference
+ * The household is shown on the ACTUAL V21 Today and Family Meeting components (two phones side by side to compare),
+ * with every suggestion's "Why?", the rubric grades, each AI task's validity, and the patterns code accepted or rejected.
+ * Live inference never happens here: it is an explicit command (scripts/intel-eval.mjs … --live).
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { fingerprint, type TaskName } from '../../../supabase/functions/_shared/intel/tasks';
+import { DEFAULT_TIERS } from '../../../supabase/functions/_shared/intel/provider';
+import { runEngine, type Answer, type EngineResult } from '../../lib/intel/engine';
+import { standIn } from '../../lib/intel/eval/standin';
+import { CONTRASTS, LONGITUDINAL, RUBRICS, WORLDS } from '../../lib/intel/eval/worlds';
+import { contrast, grade, recsFromRules, type Grade } from '../../lib/intel/eval/grade';
+import { engineView, withEngine } from '../../lib/intel/view';
+import { memberColors } from '../../data/club/family-colors';
+import type { V16State } from '../../lib/v16/model';
+import type { World } from '../../lib/intel/world';
+import Meeting from '../v16/Meeting';
+import TodayV21 from '../v21/TodayV21';
+import type { Ctx, Route } from '../v16/shared';
+
+type Source = 'rules' | 'replay' | 'standin';
+const SOURCES: [Source, string][] = [['rules', 'Deterministic engine only (V21 today)'], ['replay', 'Saved AI answers (replay, no cost)'], ['standin', 'Scripted stand-in (NOT AI)']];
+
+// Saved answers (synthetic households only), bundled at build time. Empty until the first approved live run.
+const SAVED = import.meta.glob('../../../evals/intel/cache/*.json', { eager: true, import: 'default' }) as Record<string, { fingerprint: string; output: { result: unknown; valid: boolean } }>;
+const cache = new Map(Object.values(SAVED).map((e) => [e.fingerprint, e]));
+
+function answerFor(source: Source): Answer {
+  return async (task: TaskName, input, household) => {
+    if (source === 'standin') return { output: standIn(task, input), source: 'standin' };
+    if (source !== 'replay') return null;
+    const hit = cache.get(await fingerprint(task, DEFAULT_TIERS.cheap, input, household));
+    return hit?.output?.valid ? { output: hit.output.result, source: 'replay' } : null;
+  };
+}
+
+interface Run { world: World; result: EngineResult | null; grade: Grade; state: V16State }
+
+async function compute(id: string, source: Source): Promise<Run> {
+  const world = WORLDS[id]();
+  if (source === 'rules') return { world, result: null, grade: grade(world, recsFromRules(world)), state: world.state };
+  const result = await runEngine(world, answerFor(source));
+  return { world, result, grade: grade(world, result.recs), state: withEngine(world.state, engineView(world, result, source === 'replay' ? 'replay' : 'standin')) };
+}
+
+export default function LabApp() {
+  const [left, setLeft] = useState('twin-a');
+  const [right, setRight] = useState('twin-b');
+  const [source, setSource] = useState<Source>(cache.size ? 'replay' : 'standin');
+  const [route, setRoute] = useState<'today' | 'meeting'>('today');
+  const [runs, setRuns] = useState<Record<string, Run>>({});
+  const [summary, setSummary] = useState<{ rules: Record<string, number>; engine: Record<string, number>; contrasts: { desc: string; pass: number; total: number }[] } | null>(null);
+
+  useEffect(() => { let live = true; Promise.all([compute(left, source), compute(right, source)]).then(([a, b]) => { if (live) setRuns({ [left]: a, [right]: b }); }); return () => { live = false; }; }, [left, right, source]);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const ids = Object.keys(WORLDS);
+      const rules: Record<string, number> = {}, engine: Record<string, number> = {}, grades: Record<string, Grade> = {};
+      for (const id of ids) { const r = await compute(id, source); grades[id] = r.grade; engine[id] = r.grade.score; rules[id] = grade(r.world, recsFromRules(r.world)).score; }
+      const contrasts = CONTRASTS.map((c) => { const xs = contrast(grades[c.a], grades[c.b], c.expect); return { desc: c.desc, pass: xs.filter((x) => x.pass).length, total: xs.length }; });
+      if (live) setSummary({ rules, engine, contrasts });
+    })();
+    return () => { live = false; };
+  }, [source]);
+
+  return (
+    <div className="v21-stage lab-stage" data-lab>
+      <header className="lab-bar" aria-label="Lab controls (not part of the app)">
+        <p className="lab-title">Household Intelligence Lab <span>synthetic households only · nothing is sent anywhere</span></p>
+        <div className="lab-controls">
+          <label>Answers<select value={source} onChange={(e) => setSource(e.target.value as Source)} data-lab-source>{SOURCES.map(([v, l]) => <option key={v} value={v} disabled={v === 'replay' && !cache.size}>{l}{v === 'replay' && !cache.size ? ' · none saved yet' : ''}</option>)}</select></label>
+          <label>Left<select value={left} onChange={(e) => setLeft(e.target.value)} data-lab-left>{Object.keys(WORLDS).map((id) => <option key={id} value={id}>{WORLDS[id]().label}</option>)}</select></label>
+          <label>Right<select value={right} onChange={(e) => setRight(e.target.value)} data-lab-right>{Object.keys(WORLDS).map((id) => <option key={id} value={id}>{WORLDS[id]().label}</option>)}</select></label>
+          <div className="lab-seg" role="group" aria-label="Screen">
+            <button type="button" aria-pressed={route === 'today'} onClick={() => setRoute('today')} data-lab-route="today">Today</button>
+            <button type="button" aria-pressed={route === 'meeting'} onClick={() => setRoute('meeting')} data-lab-route="meeting">Family Meeting</button>
+          </div>
+        </div>
+        {source === 'standin' && <p className="lab-warn" data-lab-standin>Scripted stand-in: fixed logic over the context packs, used to rehearse the pipeline. It is not AI and is not evidence of model quality.</p>}
+        {source === 'replay' && <p className="lab-note">Saved answers from the evaluation ({cache.size}). A household or task without one falls back to the deterministic engine.</p>}
+      </header>
+
+      <div className="lab-pair">
+        {[left, right].map((id, i) => { const r = runs[id]; return r ? <Phone key={`${i}:${id}:${source}:${route}`} run={r} route={route} /> : <div key={i} className="lab-loading" aria-busy="true" />; })}
+      </div>
+
+      {summary && (
+        <section className="lab-panel" data-lab-summary>
+          <h2>Quality against the rubrics</h2>
+          <table><thead><tr><th>Household</th><th>Deterministic engine</th><th>{SOURCES.find((s) => s[0] === source)![1]}</th></tr></thead>
+            <tbody>{Object.keys(WORLDS).map((id) => <tr key={id}><td>{WORLDS[id]().label}</td><td>{pct(summary.rules[id])}</td><td>{source === 'rules' ? '·' : pct(summary.engine[id])}</td></tr>)}</tbody></table>
+          <p className="lab-small">Same week, different families, and changed circumstances: {summary.contrasts.map((c) => `${c.desc} ${c.pass}/${c.total}`).join(' · ')}</p>
+          <p className="lab-small">Longitudinal (same family, more history): {LONGITUDINAL.map((id) => pct(summary.engine[id] ?? summary.rules[id])).join(' → ')}</p>
+        </section>
+      )}
+      <div className="lab-pair">{[left, right].map((id, i) => runs[id] && <Details key={i} run={runs[id]} />)}</div>
+    </div>
+  );
+}
+
+function Phone({ run, route }: { run: Run; route: 'today' | 'meeting' }) {
+  const [s, setS] = useState<V16State>(() => (route === 'meeting' ? { ...run.state, meeting: { ...run.state.meeting, step: 1, started: true } } : run.state));
+  const w = run.world;
+  const people = w.household.members;
+  const ctx: Ctx = useMemo(() => ({
+    look: 'v17', gen: 21, s, set: (f) => setS((x) => f(x)), today: w.today, monday: w.monday, household: w.household, colors: memberColors(w.household),
+    names: Object.fromEntries(people.map((m) => [m.id, m.firstName])), people, kids: new Set(people.filter((m) => m.kind === 'child').map((m) => m.id)), club: null,
+    go: (_r: Route) => {},
+  }), [s, w, people]);
+  return (
+    <div className="lab-col" data-lab-world={w.id}>
+      <p className="lab-col-head">{w.label}</p>
+      <div className="v16 family-brand v17 v18 v21 v21-phone" data-look="v21" data-theme="brown" data-v16 data-route={route}>
+        <header className="v16-header"><div className="v16-header-inner"><span className="v21-wordmark">organized<em>family.</em></span></div></header>
+        <main className="v16-main">{route === 'today' ? <TodayV21 ctx={ctx} /> : <Meeting ctx={ctx} />}</main>
+      </div>
+    </div>
+  );
+}
+
+function Details({ run }: { run: Run }) {
+  const g = run.grade;
+  return (
+    <section className="lab-panel" data-lab-details={run.world.id}>
+      <h2>{run.world.label}: {pct(g.score)}{g.knowableScore !== g.score ? ` (${pct(g.knowableScore)} of what was knowable)` : ''}</h2>
+      <ul className="lab-list">{g.results.map((x) => <li key={x.id} data-pass={x.pass}><b>{x.pass ? '✓' : '✗'}</b> {x.desc}{!x.knowable ? ' · not knowable yet' : ''}<span>{x.why}</span></li>)}</ul>
+      <p className="lab-small">Today: {g.today} of at most {g.maxToday} {g.restraintOk ? '✓' : '✗ over budget'}</p>
+      {run.result && <>
+        <h3>AI tasks</h3>
+        <ul className="lab-list">{run.result.runs.map((t, i) => <li key={i} data-valid={t.valid}><b>{t.valid ? '✓' : '✗'}</b> {t.task} · {t.label}<span>{t.source ?? 'no answer'} · {JSON.stringify(t.pack.input).length} chars{t.reason && t.reason !== 'no-answer' ? ` · rejected: ${t.reason}` : ''}</span></li>)}</ul>
+        {run.result.hypotheses.length > 0 && <>
+          <h3>Patterns (re-tested by code)</h3>
+          <ul className="lab-list">{run.result.hypotheses.map((h, i) => <li key={i} data-pass={h.supported}><b>{h.supported ? '✓' : '✗'}</b> {h.phrase}<span>{h.why}</span></li>)}</ul>
+        </>}
+      </>}
+    </section>
+  );
+}
+
+const pct = (x: number | undefined) => (x == null ? '·' : `${Math.round(x * 100)}%`);
+export { RUBRICS };

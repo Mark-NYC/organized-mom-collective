@@ -204,6 +204,13 @@ create index intel_usage_month on public.intel_usage (month, scope, household_id
 -- Real households never use this table (their interpretations live in intel_interpretations, per household).
 create table public.intel_inference_cache (
   fingerprint text primary key check (fingerprint ~ '^[a-z0-9:_.-]{16,96}$'),
+  -- generic: a token-free classification, shared by every household. household: personalized, keyed to one
+  -- (synthetic) household and never shared; the fingerprint includes it, so another household can't even look it up.
+  scope text not null default 'household' check (scope in ('generic', 'household')),
+  household_key text check (household_key ~ '^syn-[a-z0-9-]{2,40}$'),
+  -- Personalized answers expire (1–30 days by task); a changed context pack already has a different fingerprint.
+  expires_at timestamptz not null default now() + interval '7 days',
+  check ((scope = 'generic') = (household_key is null)),
   task text not null check (task ~ '^[a-z-]{3,32}$'),
   model text not null check (char_length(model) <= 64),
   prompt_version text not null check (char_length(prompt_version) <= 32),
@@ -709,14 +716,18 @@ create function public.intel_budget_status(p_scope text) returns jsonb
 language sql stable security definer set search_path = '' as $$ select intel_private.budget_status(p_scope) $$;
 create function public.intel_cache_get(p_fingerprint text) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('output', output, 'usage', usage, 'model', model, 'prompt_version', prompt_version, 'cost_micro_usd', cost_micro_usd, 'created_at', created_at)
-    from public.intel_inference_cache where fingerprint = p_fingerprint
+  select jsonb_build_object('output', output, 'usage', usage, 'model', model, 'prompt_version', prompt_version, 'cost_micro_usd', cost_micro_usd, 'created_at', created_at,
+      'scope', scope, 'expires_at', expires_at)
+    from public.intel_inference_cache where fingerprint = p_fingerprint and expires_at > now()
 $$;
 create function public.intel_cache_put(p_fingerprint text, p jsonb) returns boolean
 language sql security definer set search_path = '' as $$
-  insert into public.intel_inference_cache (fingerprint, task, model, prompt_version, output, usage, cost_micro_usd)
-    values (p_fingerprint, p ->> 'task', p ->> 'model', p ->> 'prompt_version', p -> 'output', coalesce(p -> 'usage', '{}'::jsonb), coalesce((p ->> 'cost_micro_usd')::bigint, 0))
-    on conflict (fingerprint) do nothing
+  insert into public.intel_inference_cache as c (fingerprint, task, model, prompt_version, output, usage, cost_micro_usd, scope, household_key, expires_at)
+    values (p_fingerprint, p ->> 'task', p ->> 'model', p ->> 'prompt_version', p -> 'output', coalesce(p -> 'usage', '{}'::jsonb), coalesce((p ->> 'cost_micro_usd')::bigint, 0),
+      coalesce(p ->> 'scope', 'household'), nullif(p ->> 'household_key', ''), coalesce((p ->> 'expires_at')::timestamptz, now() + interval '7 days'))
+    -- The first answer is kept while it is valid; an expired one is replaced by a fresh answer.
+    on conflict (fingerprint) do update set output = excluded.output, usage = excluded.usage, cost_micro_usd = excluded.cost_micro_usd,
+      expires_at = excluded.expires_at, created_at = now() where c.expires_at <= now()
   returning true
 $$;
 revoke all on function public.intel_budget_reserve(uuid, text, text, int, bigint, text, text), public.intel_budget_settle(bigint, bigint, jsonb),

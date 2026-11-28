@@ -1,12 +1,14 @@
 /**
  * The intel-infer Edge Function: the ONLY place a model is called (docs/intelligence/EVALUATION_PLAN.md).
  *
- *   POST { task, input, tier?: 'cheap' | 'strong', live?: true, run }   with x-intel-eval: <INTEL_EVAL_SECRET>
+ *   POST { task, input, household?, tier?: 'cheap' | 'strong', live?: true, run }   with x-intel-eval: <INTEL_EVAL_SECRET>
  *
  * Stage C scope: synthetic evaluation only (budget scope 'synthetic', $5.00 in total). Real households are not served.
  *
  *  1. The task must be in the closed registry (../intel/tasks.ts); its input must pass the task's checks and size limit.
- *  2. Cache first: the same (task, prompt version, model, input) is answered from intel_inference_cache at no cost.
+ *  2. Cache first: the same (task, prompt version, model, context pack) is answered from intel_inference_cache at no
+ *     cost. Each task's policy (../intel/tasks.ts) decides the scope: a token-free classification is shared by every
+ *     household; everything personalized is keyed to its household (never shared) and expires (1–30 days).
  *  3. Without `live: true` it stops there ("miss"): replay never spends. Live inference is an explicit request.
  *  4. Reserve before calling (intel_budget_reserve): serialized in the database, the $5 total, $0.05 per call. Each
  *     retry is its own counted reservation (max 3 attempts, only for timeouts, 429 and 5xx).
@@ -33,6 +35,8 @@ export interface IntelInferDeps {
 interface Cached { output: { result: unknown; valid: boolean; reason: string | null }; usage: Record<string, number>; model: string; prompt_version: string; cost_micro_usd: number }
 
 const RUN = /^[a-z0-9-]{3,40}$/;
+/** Stage C: synthetic households only. */
+const HOUSEHOLD = /^syn-[a-z0-9-]{2,40}$/;
 
 export function createIntelInferHandler(deps: IntelInferDeps) {
   const tiers = deps.tiers ?? DEFAULT_TIERS;
@@ -54,8 +58,11 @@ export function createIntelInferHandler(deps: IntelInferDeps) {
     if (serialized.length > task.maxInputChars) return json({ error: 'input_too_large' }, 413);
     const bad = task.validInput(body.input);
     if (bad) return json({ error: 'invalid_input', detail: bad }, 400);
-    const fp = await fingerprint(name, model, body.input);
-    const base = { fingerprint: fp, task: name, model, prompt_version: task.promptVersion };
+    const policy = task.cache(body.input);
+    const household = body.household == null ? null : String(body.household);
+    if (policy.scope === 'household' && (!household || !HOUSEHOLD.test(household))) return json({ error: 'household_required' }, 400);
+    const fp = await fingerprint(name, model, body.input, policy.scope === 'household' ? household : null);
+    const base = { fingerprint: fp, task: name, model, prompt_version: task.promptVersion, cache_scope: policy.scope };
 
     const hit = await deps.db.rpc<Cached | null>('intel_cache_get', { p_fingerprint: fp });
     if (hit) return json({ ...base, source: 'cache', ...hit.output, cost_micro_usd: 0, original_cost_micro_usd: hit.cost_micro_usd, usage: hit.usage });
@@ -78,10 +85,12 @@ export function createIntelInferHandler(deps: IntelInferDeps) {
       if (res.ok) {
         const cost = costMicroUsd(model, res.usage);
         spent += cost;
-        await deps.db.rpc('intel_budget_settle', { p_id: r.id, p_actual_micro_usd: cost, p_usage: { ...res.usage, latency_ms: res.latencyMs, outcome: 'ok', prompt_version: task.promptVersion } });
+        // A real cost above the reservation means the estimate is too low for this task: recorded, never hidden.
+        await deps.db.rpc('intel_budget_settle', { p_id: r.id, p_actual_micro_usd: cost, p_usage: { ...res.usage, latency_ms: res.latencyMs, outcome: cost > estimate ? 'over-estimate' : 'ok', prompt_version: task.promptVersion } });
         const reason = task.validOutput(res.output, body.input);
         const output = { result: res.output, valid: !reason, reason };
-        await deps.db.rpc('intel_cache_put', { p_fingerprint: fp, p: { task: name, model, prompt_version: task.promptVersion, output, usage: res.usage, cost_micro_usd: cost } });
+        await deps.db.rpc('intel_cache_put', { p_fingerprint: fp, p: { task: name, model, prompt_version: task.promptVersion, output, usage: res.usage, cost_micro_usd: cost,
+          scope: policy.scope, household_key: policy.scope === 'household' ? household : null, expires_at: new Date(Date.now() + policy.ttlDays * 86_400_000).toISOString() } });
         return json({ ...base, source: 'live', ...output, attempts: attempt, cost_micro_usd: spent, usage: res.usage, latency_ms: res.latencyMs });
       }
       // Failed: what did it cost? Reported usage if any; the full estimate if it may have been processed; else nothing.

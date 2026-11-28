@@ -23,14 +23,16 @@ export const DEFAULT_TIERS: Record<Tier, string> = { cheap: 'gpt-6-luna', strong
 export interface Usage { input_tokens: number; cached_tokens: number; output_tokens: number; reasoning_tokens: number }
 
 /**
- * The most a call can cost, for the reservation: input estimated generously (one token per 3 characters, plus the
- * schema and system prompt), output at its hard ceiling. Micro-USD, rounded up, at least 1.
+ * The most a call can cost, for the reservation. It must be an UPPER bound, or concurrent calls could settle above the
+ * cap: input at one token per 2 characters (real text runs about 4) plus 500 tokens of overhead for the system prompt,
+ * schema and message wrapping, all at the uncached price; output at its hard ceiling (max_output_tokens, which
+ * includes reasoning). Micro-USD, rounded up, at least 1. A call that settles above it is flagged (over-estimate).
  */
 export function estimateMicroUsd(model: string, task: TaskSpec, input: unknown): number | null {
   const p = PRICES[model];
   if (!p) return null;
-  const chars = task.system.length + JSON.stringify(task.schema).length + JSON.stringify(input).length + 200;
-  const inTokens = Math.ceil(chars / 3);
+  const chars = task.system.length + JSON.stringify(task.schema).length + JSON.stringify(input).length;
+  const inTokens = Math.ceil(chars / 2) + 500;
   return Math.max(1, Math.ceil(inTokens * p.input + task.maxOutputTokens(input) * p.output));
 }
 

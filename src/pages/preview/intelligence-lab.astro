@@ -1,0 +1,22 @@
+---
+/**
+ * Household Intelligence Lab (docs/intelligence/EVALUATION_PLAN.md → Lab): a private review tool. Unlinked, noindex,
+ * web-only; no analytics, no service worker, no account, no server. Fictional synthetic households only, shown on the
+ * actual V21 Today and Family Meeting components. Answers come from the deterministic engine, saved evaluation answers
+ * (replay, no cost) or the scripted stand-in (labeled: not AI). It never calls a model.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LabApp from '../../components/intel/LabApp';
+import '../../styles/family-app-brand.css';
+import '../../styles/v16.css';
+import '../../styles/v17.css';
+import '../../styles/v18.css';
+import '../../styles/v21.css';
+import '../../styles/intel-lab.css';
+import '@fontsource-variable/figtree';
+import '@fontsource/kalam/latin-400.css';
+---
+<BaseLayout title="Household Intelligence Lab" description="Private review tool for the Household Intelligence Engine (synthetic households)." robots="noindex" tracking={false}>
+  <meta slot="head" name="theme-color" content="#111111" />
+  <LabApp client:only="react" />
+</BaseLayout>

@@ -16,6 +16,11 @@ are listed in §10.
 first. Full plan: [EVALUATION_PLAN.md](EVALUATION_PLAN.md). It supersedes the $40/month synthetic budget and the Luna
 vs Terra benchmark below (§4.6, §7).
 
+**Expanded 2026-11-28 (owner):** the evaluation now covers the whole engine (eight AI tasks: contextual
+interpretation, cross-event reasoning, proactive prep, collaboration, meeting prep, open-ended pattern discovery,
+prioritization and classification), grades recommendation quality on twins, changed circumstances and longitudinal
+histories, and is visible in the Lab on the real V21 screens. Architecture: [INTELLIGENCE_ARCHITECTURE.md](INTELLIGENCE_ARCHITECTURE.md).
+
 ---
 
 ## 1. Summary

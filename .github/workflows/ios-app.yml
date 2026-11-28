@@ -87,7 +87,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: AI evaluation budget ($5.00 total, serialized, retries counted), the inference function on the real budget rules, and the progressive evaluation rehearsed end to end (scripted model, no network, no spending)
+      - name: AI evaluation budget ($5.00 total, serialized, retries counted), the inference gateway on the real budget rules, and the progressive evaluation of all eight tasks rehearsed end to end on the isolated local gateway (scripted stand-in, ledger, no network, no spending)
         env:
           PGHOST: localhost
           PGUSER: postgres

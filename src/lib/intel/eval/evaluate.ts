@@ -6,18 +6,16 @@
  *   - route(): rules first; only what the rules can't settle goes to a model (and only ambiguous birthdays are
  *     second-guessed, because the rules are confidently wrong about them)
  *   - interpretRequests(): minimized, batched requests (≤ 20 titles, ids e1…, no other fields)
- *   - patternRequests(): only TENTATIVE statistical beliefs (confident ones need no model)
  *   - representative(): five households that together cover the shapes, engagement levels and scenarios
  *   - score*(): accuracy against the labels, with the rules-only baseline beside it
  *   - replay(): answers from previously generated outputs, at no cost; a miss falls back to the rules
  */
 import { classify } from '../../v18/playbooks';
-import type { MemoryRecord } from '../memory';
 import { rng, type SyntheticHousehold } from '../synthetic';
 import { CATALOG, type CatalogEvent } from './catalog';
 
 export interface PlannedEvent { id: string; event: CatalogEvent }
-export interface Request { task: 'interpret-event' | 'pattern-review'; household: string; input: Record<string, unknown>; truth: Record<string, unknown> }
+export interface Request { task: 'classify-event'; household: string; input: Record<string, unknown>; truth: Record<string, unknown> }
 
 const seedOf = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7);
 
@@ -50,25 +48,12 @@ export function interpretRequests(h: Pick<SyntheticHousehold, 'id'>): Request[] 
   for (let i = 0; i < routed.length; i += 20) {
     const batch = routed.slice(i, i + 20);
     out.push({
-      task: 'interpret-event', household: h.id,
+      task: 'classify-event', household: h.id,
       input: { items: batch.map((p) => ({ id: p.id, title: p.event.title, ...(p.event.repeats != null ? { repeats: p.event.repeats } : {}), ...(p.event.dayPart ? { day_part: p.event.dayPart } : {}) })) },
       truth: Object.fromEntries(batch.map((p) => [p.id, p.event])),
     });
   }
   return out;
-}
-
-/** Tentative statistical beliefs only (observed / confirmed ones are settled without a model). ≤ 10 per request. */
-export function patternRequests(h: SyntheticHousehold, memories: MemoryRecord[]): Request[] {
-  const expected = new Map(h.scenarios.flatMap((s) => s.expect.map((x) => [x.subject_key, x] as const)));
-  const cands = memories.filter((m) => m.status === 'tentative' && m.source === 'stats' && m.cadence && m.cadence !== 'irregular' && !m.visible_to && m.category !== 'preference' && m.category !== 'timing').slice(0, 10);
-  if (!cands.length) return [];
-  const weeks = (m: MemoryRecord) => (m.first_seen && m.last_seen ? Math.max(1, Math.round((Date.parse(m.last_seen) - Date.parse(m.first_seen)) / (7 * 86_400_000))) : 1);
-  return [{
-    task: 'pattern-review', household: h.id,
-    input: { candidates: cands.map((m, i) => ({ id: `c${i + 1}`, signal: m.subject_key.split(':')[0].slice(0, 32), cadence: m.cadence!, ...(m.content.anchor != null ? { anchor: String(m.content.anchor) } : {}), support: m.support, regularity: Number(m.content.regularity ?? 0), weeks_seen: weeks(m) })) },
-    truth: Object.fromEntries(cands.map((m, i) => [`c${i + 1}`, { meaningful: !!expected.get(m.subject_key) && !expected.get(m.subject_key)!.status.includes('absent') }])),
-  }];
 }
 
 /** Five households that together cover family shapes, engagement levels and as many scenarios as possible. */

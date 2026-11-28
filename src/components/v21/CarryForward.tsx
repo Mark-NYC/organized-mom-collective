@@ -33,6 +33,12 @@ export default function CarryForward({ ctx }: { ctx: Ctx }) {
       <p className="v18-heads-eyebrow">Since last time · {Math.min(i, items.length - 1) + 1} of {items.length}</p>
       <h2 className="v18-heads-title">{item.title}</h2>
       <p className="v18-heads-body">{item.detail}</p>
+      {item.why && item.why.length > 0 && (
+        <details className="v21-why" data-why>
+          <summary className="v21-link">Why?</summary>
+          <ul className="v18-heads-body mt-1 list-disc pl-5">{item.why.map((w) => <li key={w}>{w}</li>)}</ul>
+        </details>
+      )}
       <div className="v21-actions v21-actions--wrap">
         {(item.kind === 'declined' || item.kind === 'needs-owner') && adults.map((a) => (
           <button key={a.id} type="button" className="v21-btn" onClick={() => assign(a.id)} data-carry-owner={a.id}>{item.kind === 'needs-owner' ? `${a.firstName}, from now on` : `${a.firstName} will`}</button>

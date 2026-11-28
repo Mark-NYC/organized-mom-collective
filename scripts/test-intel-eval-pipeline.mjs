@@ -1,118 +1,84 @@
 #!/usr/bin/env node
 /**
- * Rehearses the whole progressive evaluation without a provider or any spending (docs/intelligence/EVALUATION_PLAN.md):
- * the real runner (scripts/intel-eval.mjs) in --live mode → a local intel-infer function → the real database budget on
- * a THROWAWAY database → a scripted "model" that answers from the labels with deliberate mistakes on some groups.
+ * Rehearses the whole progressive evaluation with NO model and NO spending (docs/intelligence/EVALUATION_PLAN.md):
+ * the real runner (scripts/intel-eval.mjs, --live) → the isolated local gateway (scripts/intel-gateway-local.mjs: the
+ * real handler, a THROWAWAY Postgres with the real $5 rules, the ledger) → the scripted stand-in instead of a provider.
  *
- * Checks: plan sends nothing; phases run in order and stop at their gates; only uncached requests are sent; replay
- * afterwards sends nothing and scores the same; escalation targets only the short groups, on the strong tier; a phase
- * that doesn't fit what's left of the budget sends nothing and writes an approval request; and the database total is
- * never exceeded.
+ * Checks: plan sends nothing; phase order is enforced; A asks each task once; B runs every household through the tasks
+ * and grades quality beside the deterministic engine; replay sends nothing and grades the same; personalized answers are
+ * keyed to one household; the cumulative spend survives a gateway restart (ledger); escalation targets only short tasks
+ * on the strong tier; a phase that doesn't fit what's left sends nothing and writes an approval request.
+ * It deletes nothing: everything lives in a new temporary directory, and the gateway's database is recreated on start.
  *
  *   PGHOST=localhost PGUSER=postgres PGPASSWORD=… node scripts/test-intel-eval-pipeline.mjs
  */
-import { createServer } from 'node:http';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createJiti } from 'jiti';
-import { intelTestDb } from './lib/intel-test-db.mjs';
-
-const jiti = createJiti(import.meta.url);
-const { createIntelInferHandler } = await jiti.import('../supabase/functions/_shared/handlers/intel-infer.ts');
-const { fakeProvider } = await jiti.import('../supabase/functions/_shared/intel/provider.ts');
-const { CATALOG } = await jiti.import('../src/lib/intel/eval/catalog.ts');
-
-const { db, asOwner, drop } = intelTestDb('intel_eval_pipeline');
-const byTitle = new Map(CATALOG.map((c) => [c.title, c]));
-// The scripted "model": right except on school days (cheap tier says "other" for them), always valid.
-const provider = fakeProvider((c) => {
-  const strong = c.model === 'gpt-6.1-terra';
-  const usage = { input_tokens: 700, cached_tokens: 0, output_tokens: 150, reasoning_tokens: 0 };
-  if (c.task.name === 'validate') return { ok: true, output: { ok: true, echo: c.input.word }, usage, latencyMs: 1, status: 'completed' };
-  if (c.task.name === 'pattern-review') return { ok: true, output: { items: c.input.candidates.map((x) => ({ id: x.id, meaningful: x.support >= 3, ask_family: x.support >= 3, label: 'weekly-activity' })) }, usage, latencyMs: 1, status: 'completed' };
-  return { ok: true, usage, latencyMs: 1, status: 'completed', output: { items: c.input.items.map((it) => {
-    const t = byTitle.get(it.title);
-    const wrong = !strong && t?.group === 'school-day';
-    return { id: it.id, kind: wrong ? 'other' : t?.kind ?? 'other', needs: wrong ? [] : t?.needs ?? [], is_exception: false, confidence: 0.8 };
-  }) } };
-});
-const handler = createIntelInferHandler({ db, provider, evalSecret: 'pipeline-secret', sleep: async () => {} });
-const srv = createServer(async (req, res) => {
-  let body = ''; for await (const ch of req) body += ch;
-  const r = await handler(new Request('http://local/intel-infer', { method: 'POST', headers: req.headers, body }));
-  res.writeHead(r.status, { 'content-type': 'application/json' }); res.end(await r.text());
-});
-await new Promise((r) => srv.listen(0, '127.0.0.1', r));
 
 const dir = mkdtempSync(join(tmpdir(), 'intel-eval-'));
-const env = { ...process.env, INTEL_INFER_URL: `http://127.0.0.1:${srv.address().port}`, INTEL_EVAL_SECRET: 'pipeline-secret',
-  INTEL_CACHE_DIR: join(dir, 'cache'), INTEL_RESULTS_DIR: join(dir, 'results'), INTEL_EVAL_LOG: join(dir, 'log.md'), INTEL_APPROVAL_FILE: join(dir, 'approval.md') };
-const run = (...args) => new Promise((resolve) => {
-  // async child so this process keeps serving the local function while the runner calls it
-  import('node:child_process').then(({ spawn }) => {
-    const p = spawn('node', ['scripts/intel-eval.mjs', ...args], { env });
-    let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d));
-    p.on('close', (code) => resolve({ code, out }));
-  });
+const PORT = 8790 + Math.floor(Math.random() * 100);
+const env = { ...process.env, INTEL_INFER_URL: `http://127.0.0.1:${PORT}`, INTEL_EVAL_SECRET: 'pipeline-secret', INTEL_LEDGER: join(dir, 'ledger.jsonl'), INTEL_EVAL_DB: 'intel_eval_pipeline',
+  INTEL_FAKE_PROVIDER: 'standin', INTEL_CACHE_DIR: join(dir, 'cache'), INTEL_RESULTS_DIR: join(dir, 'results'), INTEL_EVAL_LOG: join(dir, 'log.md'), INTEL_APPROVAL_FILE: join(dir, 'approval.md') };
+let gw;
+const startGateway = (extra = {}) => new Promise((resolve) => {
+  gw = spawn('node', ['scripts/intel-gateway-local.mjs', String(PORT)], { env: { ...env, ...extra } });
+  let out = ''; gw.stdout.on('data', (d) => { out += d; if (/evaluation budget/.test(out)) resolve(out); }); gw.stderr.on('data', (d) => (out += d));
 });
+const stopGateway = () => new Promise((r) => { gw.on('exit', r); gw.kill(); });
+const run = (extra, ...args) => new Promise((resolve) => { const p = spawn('node', ['scripts/intel-eval.mjs', ...args], { env: { ...env, ...extra } }); let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d)); p.on('close', (code) => resolve({ code, out })); });
 const result = (p) => JSON.parse(readFileSync(join(dir, 'results', `${p}.json`), 'utf8'));
-const files = () => (existsSync(join(dir, 'cache')) ? readdirSync(join(dir, 'cache')).length : 0);
-const spent = () => Number(JSON.parse(asOwner(`select intel_private.budget_status('synthetic')::text`)).spent_micro_usd);
+const ledger = () => (existsSync(env.INTEL_LEDGER) ? readFileSync(env.INTEL_LEDGER, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+const reserves = () => ledger().filter((l) => l.type === 'reserve');
+const spent = () => ledger().filter((l) => l.type === 'settle').reduce((a, l) => a + (l.actual ?? 0), 0);
 
 let failures = 0;
 const check = (name, ok, detail = '') => { if (!ok) failures++; console.log(`  ${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`); };
-console.log('progressive evaluation, rehearsed end to end (scripted model, real budget, no network)');
+console.log('progressive evaluation, rehearsed end to end (local gateway, real budget rules, scripted stand-in, no network)');
+let banner = await startGateway();
+check('the gateway starts isolated, with the stand-in clearly named', /SCRIPTED STAND-IN \(not AI\)/.test(banner) && /\$0\.0000 spent or held of \$5\.00/.test(banner), banner.trim().split('\n').pop());
 
-let r = await run('plan');
-check('plan: nothing sent, worst cases shown', r.code === 0 && provider.calls.length === 0 && /Phase B: .* worst case \$0\.\d+/.test(r.out));
-
-r = await run('run', 'B', '--live');
-check('B before A passes: refused, nothing sent', r.code === 3 && provider.calls.length === 0);
-
-r = await run('run', 'A', '--live');
-check('A: API validation passes with two tiny calls', r.code === 0 && provider.calls.length === 2 && result('A').gate.pass, r.out.slice(-200));
-
-r = await run('run', 'B', '--live');
+let r = await run({}, 'plan');
+check('plan: nothing sent, every phase priced', r.code === 0 && reserves().length === 0 && /Phase B: \d+ requests/.test(r.out));
+r = await run({}, 'run', 'B', '--live');
+check('B before A passes: refused, nothing sent', r.code === 3 && reserves().length === 0);
+r = await run({}, 'run', 'A', '--live');
+const a = result('A');
+check(`A: each task asked once (${reserves().length} requests)`, r.code === 0 && a.gate.pass && reserves().length === 8 && Object.keys(a.tasks).length === 8, a.gate.why);
+r = await run({}, 'run', 'B', '--live');
 const b = result('B');
-check(`B: five households, cheap model only (${provider.calls.length - 2} calls)`, b.mode === 'live' && provider.calls.slice(2).every((c) => c.model === 'gpt-6-luna'));
-check(`B: scored against the labels, rules baseline beside it (model ${Math.round(b.modelKindAccuracy * 100)}%, rules ${Math.round(b.rulesKindAccuracy * 100)}%)`, b.modelKindAccuracy > b.rulesKindAccuracy && b.gate.pass && b.gate.next === 'C');
-check('B: the cheap model\'s shortfall is found (school days)', (b.gate.short ?? []).includes('school-day'), JSON.stringify(b.gate.short));
+check(`B: every household through the tasks (${reserves().length - 8} more requests), graded beside the deterministic engine`, r.code === 0 && Object.keys(b.worlds).length === 7 && Object.values(b.worlds).every((w) => typeof w.baseline === 'number'));
+check('B: quality, twins, changes and history graded', b.contrasts.length === 3 && b.longitudinal.length === 3 && b.gate.pass, b.gate.why);
+const afterB = reserves().length, files = readdirSync(join(dir, 'cache')).length;
+r = await run({}, 'run', 'B');
+check('replay of B: nothing sent, same grades', reserves().length === afterB && JSON.stringify(result('B').worlds) === JSON.stringify(b.worlds) && result('B').mode === 'replay');
+r = await run({}, 'run', 'B', '--live');
+check('live again: everything cached, nothing sent', reserves().length === afterB && readdirSync(join(dir, 'cache')).length === files);
+const personal = readdirSync(join(dir, 'cache')).map((f) => JSON.parse(readFileSync(join(dir, 'cache', f), 'utf8'))).filter((e) => e.task !== 'validate');
+check('every personalized answer is keyed to one household', personal.length > 0 && personal.every((e) => e.scope === 'household' && /^syn-/.test(e.household)));
 
-const callsAfterB = provider.calls.length;
-const cachedAfterB = files();
-r = await run('run', 'B');
-check('replay of B: nothing sent, same scores, no cost', provider.calls.length === callsAfterB && JSON.stringify(result('B').groups) === JSON.stringify(b.groups) && result('B').mode === 'replay');
-r = await run('run', 'B', '--live');
-check('live again: everything cached, nothing sent', provider.calls.length === callsAfterB && files() === cachedAfterB);
+const before = spent();
+await stopGateway();
+banner = await startGateway();
+check(`restart: the cumulative spend is restored from the ledger ($${(before / 1e6).toFixed(4)})`, banner.includes(`$${(before / 1e6).toFixed(4)} spent or held`), banner.trim().split('\n').pop());
 
-r = await run('run', 'C', '--live');
-const c = result('C');
-check(`C: the other 45 households, after B passed (${provider.calls.length - callsAfterB} calls)`, c.mode === 'live' && c.requests >= 45 && c.gate.next === 'escalate', c.gate.why);
+if (b.escalate?.length) {
+  const n = reserves().length;
+  r = await run({}, 'run', 'escalate', '--live');
+  const esc = reserves().slice(n);
+  check(`escalate: strong model only, only for short tasks (${esc.length} requests: ${[...new Set(esc.map((x) => x.job))].join(', ') || 'none'})`, r.code === 0 && esc.every((x) => x.model === 'gpt-6.1-terra' && b.escalate.includes(x.job)), result('escalate').gate.why);
+}
 
-const before = provider.calls.length;
-r = await run('run', 'escalate', '--live');
-const esc = provider.calls.slice(before);
-check(`escalate: strong model, only on school-day titles, each distinct title once (${esc.length} call(s))`, esc.length >= 1 && esc.length <= 2 && esc.every((x) => x.model === 'gpt-6.1-terra' && x.input.items.every((it) => byTitle.get(it.title)?.group === 'school-day')));
-check(`escalate: the strong model fixes the shortfall (${Math.round(result('escalate').modelKindAccuracy * 100)}%)`, result('escalate').modelKindAccuracy === 1);
+// Out of budget: restart with a cap just above what's spent; with a fresh local cache, phase A can't fit → approval.
+await stopGateway();
+await startGateway({ INTEL_CAP_MICRO_USD: String(spent() + 10) });
+const n = reserves().length;
+r = await run({ INTEL_CACHE_DIR: join(dir, 'cache-fresh') }, 'run', 'A', '--live');
+const ap = existsSync(env.INTEL_APPROVAL_FILE) ? readFileSync(env.INTEL_APPROVAL_FILE, 'utf8') : '';
+check('over what\'s left: nothing sent, approval request with results so far and why', r.code === 4 && reserves().length === n && /approval needed/.test(ap) && /Results so far/.test(ap) && /Why more inference/.test(ap), r.out.trim().split('\n').pop());
+check('every live phase is in the log', ['| A |', '| B |'].every((x) => readFileSync(env.INTEL_EVAL_LOG, 'utf8').includes(x)));
 
-const total = spent();
-check(`spent so far is tiny and recorded: ${(total / 1e6).toFixed(4)} USD`, total > 0 && total < 100_000);
-
-// Out of budget: leave less than the next phase needs, clear the cache, ask for B again → approval request, nothing sent
-asOwner(`insert into public.intel_usage (scope, month, request_key, attempt, status, reserved_micro_usd, actual_micro_usd, job, model)
-  values ('synthetic', date_trunc('month', now())::date, 'earlier-spend-xx', 1, 'settled', 50000, ${5_000_000 - total - 50}, 'eval', 'luna')`);
-rmSync(join(dir, 'cache'), { recursive: true });
-asOwner('delete from public.intel_inference_cache');
-const n = provider.calls.length;
-r = await run('run', 'B', '--live');
-const approval = existsSync(join(dir, 'approval.md')) ? readFileSync(join(dir, 'approval.md'), 'utf8') : '';
-check('over what\'s left: nothing sent, approval request written with results so far and why', r.code === 4 && provider.calls.length === n && /approval needed/.test(approval) && /Results so far/.test(approval) && /Why more inference/.test(approval));
-check('the database total never went over $5.00', spent() <= 5_000_000, String(spent()));
-const log = readFileSync(join(dir, 'log.md'), 'utf8');
-check('every live phase is in the evaluation log', ['| A |', '| B |', '| C |', '| escalate |'].every((x) => log.includes(x)));
-
-srv.close(); drop(); rmSync(dir, { recursive: true, force: true });
+await stopGateway();
 console.log(failures ? `\n${failures} check(s) failed` : '\nall evaluation pipeline checks passed');
 process.exit(failures ? 1 : 0);

@@ -19,6 +19,7 @@ exception
   when insufficient_privilege then return err is null;
   when undefined_function then return err is null;
   when raise_exception then return err is null or sqlerrm = err;
+  when check_violation then return err = 'check';
 end $$;
 create function pg_temp.as_user(p_role text, p_sub text) returns void language plpgsql as $$
 begin
@@ -357,9 +358,18 @@ select pg_temp.expect((select bool_and(not has_function_privilege('authenticated
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('intel_budget_reserve', 'intel_budget_settle', 'intel_budget_status', 'intel_cache_get', 'intel_cache_put')),
   'budget and cache functions: service role only');
 select pg_temp.expect((select not has_table_privilege('authenticated', 'public.intel_inference_cache', 'select')), 'the evaluation cache is not readable by families');
-select pg_temp.expect(public.intel_cache_put('ab12cd34ef56ab78', '{"task":"interpret-event","model":"luna","prompt_version":"ie-1","output":{"kind":"other"},"cost_micro_usd":12}'), 'cache put');
-select pg_temp.expect((select public.intel_cache_put('ab12cd34ef56ab78', '{"task":"interpret-event","model":"luna","prompt_version":"ie-1","output":{"kind":"party"}}') is null), 'cache entries are immutable (first answer kept)');
+select pg_temp.expect(public.intel_cache_put('ab12cd34ef56ab78', '{"task":"classify-event","model":"luna","prompt_version":"ce-1","output":{"kind":"other"},"cost_micro_usd":12,"scope":"generic"}'), 'cache put (generic)');
+select pg_temp.expect((select public.intel_cache_put('ab12cd34ef56ab78', '{"task":"classify-event","model":"luna","prompt_version":"ce-1","output":{"kind":"party"},"scope":"generic"}') is null), 'a valid cache entry is immutable (first answer kept)');
 select pg_temp.expect((select public.intel_cache_get('ab12cd34ef56ab78') -> 'output' ->> 'kind' = 'other'), 'cache get');
+-- Personalized answers: keyed to one household, never shared, and they expire.
+select pg_temp.expect(pg_temp.fails($q$select public.intel_cache_put('cd34ef56ab78ab12', '{"task":"interpret-event","model":"luna","prompt_version":"ie-2","output":{"x":1},"scope":"household"}')$q$, 'check'),
+  'a personalized answer must name its household');
+select pg_temp.expect(pg_temp.fails($q$select public.intel_cache_put('cd34ef56ab78ab13', '{"task":"classify-event","model":"luna","prompt_version":"ce-1","output":{"x":1},"scope":"generic","household_key":"syn-01"}')$q$, 'check'),
+  'a generic answer cannot carry a household');
+select pg_temp.expect(public.intel_cache_put('cd34ef56ab78ab12', '{"task":"interpret-event","model":"luna","prompt_version":"ie-2","output":{"v":"old"},"scope":"household","household_key":"syn-01","expires_at":"2020-01-01T00:00:00Z"}'), 'put an expired personalized answer');
+select pg_temp.expect((select public.intel_cache_get('cd34ef56ab78ab12') is null), 'an expired personalized answer is never served');
+select pg_temp.expect(public.intel_cache_put('cd34ef56ab78ab12', '{"task":"interpret-event","model":"luna","prompt_version":"ie-2","output":{"v":"new"},"scope":"household","household_key":"syn-01","expires_at":"2099-01-01T00:00:00Z"}'), 'a fresh answer replaces the expired one');
+select pg_temp.expect((select public.intel_cache_get('cd34ef56ab78ab12') -> 'output' ->> 'v' = 'new'), 'and is served');
 select pg_temp.expect((select (intel_private.budget_reserve(null, 'household', 'request-x', 1, 100, 'eval', 'luna')) ->> 'reason' = 'invalid'), 'household scope needs a household');
 -- Serialization: reservations take the scope lock (concurrent callers wait instead of both passing the check).
 select pg_temp.expect((select prosrc like '%pg_advisory_xact_lock(hashtextextended(''intel-budget:''%' from pg_proc where proname = 'budget_reserve'),

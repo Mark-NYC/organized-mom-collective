@@ -1,0 +1,217 @@
+/**
+ * The contextual intelligence layer (docs/intelligence/INTELLIGENCE_ARCHITECTURE.md): context packs (minimal but
+ * sufficient), the eight tasks' validators (grounding and semantic checks), cache isolation and invalidation, the
+ * evaluation households and rubrics, pattern re-testing, explanations, the opt-in V21 hooks and the Lab's no-calls rule.
+ * No model is called anywhere here: the scripted stand-in (not AI) exercises the pipeline.
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { TokenSpace, collabPack, crossPack, interpretPack, meetingPack, patternPack, prepPack, prioritizePack, upcomingEvents } from '../src/lib/intel/context';
+import { runEngine } from '../src/lib/intel/engine';
+import { contrast, grade, recsFromRules, testHypothesis } from '../src/lib/intel/eval/grade';
+import { standIn } from '../src/lib/intel/eval/standin';
+import { CONTRASTS, EVAL_MONDAY, LONGITUDINAL, RUBRICS, WORLDS } from '../src/lib/intel/eval/worlds';
+import { engineView, withEngine } from '../src/lib/intel/view';
+import { buildTodayV21, carryForward } from '../src/lib/v21/today';
+import { markSeen } from '../src/lib/v21/model';
+import { addDays } from '../src/lib/calendar/recurrence';
+import { TASKS, fingerprint, idsIn, phraseOk } from '../supabase/functions/_shared/intel/tasks';
+
+const worlds = Object.fromEntries(Object.keys(WORLDS).map((id) => [id, WORLDS[id]()]));
+const B = () => WORLDS['twin-b']();
+const packsOf = (id: string) => {
+  const w = WORLDS[id](); const ts = new TokenSpace(w);
+  return [
+    ...upcomingEvents(w, 7).filter((e) => !e.recurring).map((e) => ['interpret-event', interpretPack(ts, e.link, e.date)] as const),
+    ...(w.state.extraEvents.some((e) => e.id === 'e-olympiad') ? [['proactive-prep', prepPack(ts, 'e-olympiad', addDays(EVAL_MONDAY, 12))] as const] : []),
+    ['cross-event', crossPack(ts)] as const, ['collaboration', collabPack(ts)] as const,
+    ...(w.observations.length ? [['pattern-discovery', patternPack(ts)] as const] : []),
+  ];
+};
+
+describe('context packs: minimal, relevant, sufficient', () => {
+  it('every pack for every household passes its task\'s own input checks and stays small', () => {
+    for (const id of Object.keys(WORLDS)) for (const [task, p] of packsOf(id)) {
+      expect(TASKS[task].validInput(p.input), `${id} ${task}`).toBeNull();
+      expect(JSON.stringify(p.input).length, `${id} ${task}`).toBeLessThan(TASKS[task].maxInputChars);
+    }
+  });
+  it('carry no names, ages, private calendar titles, notes or dates', () => {
+    for (const id of Object.keys(WORLDS)) {
+      const w = worlds[id];
+      const names = w.household.members.map((m) => m.firstName);
+      for (const [task, p] of packsOf(id)) {
+        const text = JSON.stringify(p.input);
+        for (const n of names) expect(text, `${id} ${task} ${n}`).not.toMatch(new RegExp(`\\b${n}\\b`));
+        expect(text, `${id} ${task}`).not.toMatch(/Volunteer|Saturday shift|"Work"|birthYear|birthMonth|20\d\d-\d\d-\d\d|Grandma/);
+      }
+    }
+  });
+  it('keep what reasoning needs: for Gomez\'s tournament, who usually drives, that gear was missed, who can own it, who is busy', () => {
+    const w = B(); const ts = new TokenSpace(w);
+    const p = interpretPack(ts, 'e-tournament', addDays(EVAL_MONDAY, 5));
+    const facts = (p.input as { facts: { fact: string; need: string }[] }).facts;
+    expect(facts.some((f) => f.fact === 'usually-owner' && f.need === 'ride')).toBe(true);
+    expect(facts.some((f) => f.fact === 'forgot-before' && f.need === 'gear')).toBe(true);
+    expect(facts.some((f) => f.fact === 'child-can-own' && f.need === 'gear')).toBe(true);
+    expect(facts.filter((f) => f.fact === 'adult-unavailable').length).toBeGreaterThanOrEqual(2);
+    expect((p.input as { event: { adults_needed: boolean } }).event.adults_needed).toBe(true);
+  });
+  it('a one-off busy day is never generalized into a weekday habit', () => {
+    const w = B(); const ts = new TokenSpace(w);
+    const facts = (interpretPack(ts, 'e-tournament', addDays(EVAL_MONDAY, 5)).input as { facts: { fact: string; about: string; member: string }[] }).facts.filter((f) => f.fact === 'adult-unavailable');
+    expect(facts.some((f) => f.about === 'day:5')).toBe(true); // Maria's one volunteer shift
+    expect(facts.some((f) => f.about === 'weekday:6')).toBe(true); // Luis works every Saturday
+  });
+  it('a first-time event gets analogies from the family\'s own history (away games, a field trip), one per series, with who did what', () => {
+    const w = B(); const ts = new TokenSpace(w);
+    const a = (prepPack(ts, 'e-olympiad', addDays(EVAL_MONDAY, 12)).input as { analogies: { title: string; times: number; needs_done: { need: string; missed: number }[] }[] }).analogies;
+    expect(a.map((x) => x.title).sort()).toEqual(['Field trip to the science museum', 'Soccer game (away)']);
+    expect(a.find((x) => x.title.startsWith('Soccer'))!.times).toBe(5);
+    expect(a.find((x) => x.title.startsWith('Soccer'))!.needs_done.find((n) => n.need === 'gear')!.missed).toBe(2);
+  });
+  it('tokens are stable across a household\'s packs, and map back to names only on our side', () => {
+    const w = B(); const ts = new TokenSpace(w);
+    const m1 = ts.member('b-maria');
+    expect(m1).toBe('M1');
+    expect(ts.label(`${m1} drives`)).toBe('Maria drives');
+    expect(ts.title('Grandma’s birthday')).toMatch(/^P[0-9]+’s birthday$/);
+  });
+});
+
+describe('the eight tasks: grounding and semantic checks', () => {
+  const w = B(); const ts = new TokenSpace(w);
+  const ie = interpretPack(ts, 'e-tournament', addDays(EVAL_MONDAY, 5));
+  const xe = crossPack(ts);
+  it('the stand-in\'s answers pass every validator for every household (pipeline integrity)', () => {
+    for (const id of Object.keys(WORLDS)) for (const [task, p] of packsOf(id)) expect(TASKS[task].validOutput(standIn(task, p.input), p.input), `${id} ${task}`).toBeNull();
+  });
+  it('rejects invented ids, uncited claims and blame or assignment language', () => {
+    const ok = standIn('interpret-event', ie.input);
+    expect(TASKS['interpret-event'].validOutput({ ...ok, evidence: ['F99'] }, ie.input)).toBe('evidence');
+    expect(TASKS['interpret-event'].validOutput({ ...ok, phrase: 'M3 forgot her gear again.' }, ie.input)).toBe('phrase');
+    expect(phraseOk('M1 should have packed it', idsIn(ie.input))).toBe(false);
+    expect(phraseOk('Ask M9 to drive', idsIn(ie.input))).toBe(false);
+  });
+  it('a child is suggested only for what the family decided they can own', () => {
+    const ok = standIn('interpret-event', ie.input);
+    const bad = { ...ok, needs: [{ need: 'ride', status: 'suggest', covered_by: '', suggested_owner: 'M3', basis: ['F1'], lead_days: 0, confidence: 0.5 }] };
+    expect(TASKS['interpret-event'].validOutput(bad, ie.input)).toBe('owner');
+  });
+  it('a "usual" needs the family\'s habit as its basis', () => {
+    const bad = { ...standIn('interpret-event', ie.input), needs: [{ need: 'gift', status: 'usual', covered_by: '', suggested_owner: '', basis: ['F2'], lead_days: 0, confidence: 0.5 }] };
+    expect(TASKS['interpret-event'].validOutput(bad, ie.input)).toBe('usual-without-habit');
+  });
+  it('a need an agreement covers is never re-suggested', () => {
+    const wc = WORLDS['twin-b-changed'](); const tc = new TokenSpace(wc);
+    const p = interpretPack(tc, 'e-tournament', addDays(EVAL_MONDAY, 5));
+    const fact = (p.input as { facts: { id: string }[] }).facts[0].id;
+    const bad = { ...standIn('interpret-event', p.input), needs: [{ need: 'gear', status: 'suggest', covered_by: '', suggested_owner: '', basis: [fact], lead_days: 1, confidence: 0.6 }] };
+    expect(TASKS['interpret-event'].validOutput(bad, p.input)).toBe('resuggests-covered');
+  });
+  it('a "conflict" must be real: code checks the overlap (or that every adult is busy)', () => {
+    const ev = (xe.input as { events: { id: string; title: string }[] }).events;
+    const practice = ev.find((e) => /practice/i.test(e.title))!.id, early = ev.find((e) => /dismissal/i.test(e.title))!.id;
+    const fake = { interactions: [{ id: 'x1', type: 'conflict', involves: [practice, early], day: 1, severity: 0.5, suggestion: 'ask', evidence: [practice], phrase: '' }] };
+    expect(TASKS['cross-event'].validOutput(fake, xe.input)).toBe('conflict-not-real');
+    expect(TASKS['cross-event'].validOutput(standIn('cross-event', xe.input), xe.input)).toBeNull();
+    expect((standIn('cross-event', xe.input).interactions as unknown[]).length).toBeGreaterThan(0); // Saturday, Wednesday: nobody free
+  });
+  it('balance is never raised on Today; feedback is respected; budgets hold', () => {
+    const co = collabPack(ts);
+    const bal = { items: [{ id: 'c1', type: 'rebalance-question', about: ['M1'], venue: 'today', suggestion: 'check-in', evidence: ['M1'], phrase: '' }] };
+    expect(TASKS.collaboration.validOutput(bal, co.input)).toBe('balance-on-today');
+    const pr = prioritizePack(ts, 'b-maria', [{ id: 'C1', task: 'x', about: [], summary: 'prepare', evidence: [], feedback: 'never' }, { id: 'C2', task: 'x', about: [], summary: 'prepare', evidence: [] }]);
+    expect(TASKS.prioritize.validOutput({ decisions: [{ id: 'C1', surface: 'today', rank: 1, reason: 'urgent' }, { id: 'C2', surface: 'today', rank: 2, reason: 'urgent' }] }, pr.input)).toBe('ignores-feedback');
+    const many = prioritizePack(ts, 'b-maria', Array.from({ length: 5 }, (_, i) => ({ id: `C${i + 1}`, task: 'x', about: [], summary: 'prepare', evidence: [] })));
+    expect(TASKS.prioritize.validOutput({ decisions: Array.from({ length: 5 }, (_, i) => ({ id: `C${i + 1}`, surface: 'today', rank: i, reason: 'urgent' })) }, many.input)).toBe('over-budget');
+  });
+  it('a meeting agenda stays within the family\'s time and cites candidates', () => {
+    const mp = meetingPack(ts, [{ id: 'C1', task: 'collaboration', about: ['M1'], summary: 'balance', evidence: ['M1'] }]);
+    const long = { agenda: [1, 2, 3, 4].map((k) => ({ id: `a${k}`, candidate: 'C1', kind: 'decide', about: ['M1'], question: 'What works for M1?', minutes: 5, evidence: [] })), skip: [] };
+    expect(TASKS['meeting-prep'].validOutput(long, mp.input)).toBe('too-long');
+  });
+});
+
+describe('caching: shared only when generic, isolated and invalidated when personal', () => {
+  it('a token-free classification is shared across households; a personalized answer never is', async () => {
+    const generic = { items: [{ id: 'e1', title: 'Picture day' }] };
+    expect(TASKS['classify-event'].cache(generic).scope).toBe('generic');
+    expect(await fingerprint('classify-event', 'm', generic, 'syn-a')).toBe(await fingerprint('classify-event', 'm', generic, 'syn-b'));
+    expect(TASKS['classify-event'].cache({ items: [{ id: 'e1', title: 'P2 birthday' }] }).scope).toBe('household');
+    const p = interpretPack(new TokenSpace(B()), 'e-tournament', addDays(EVAL_MONDAY, 5));
+    expect(await fingerprint('interpret-event', 'm', p.input, 'syn-a')).not.toBe(await fingerprint('interpret-event', 'm', p.input, 'syn-b'));
+  });
+  it('a change in agreements, history, prompt version or model changes the key', async () => {
+    const pb = interpretPack(new TokenSpace(B()), 'e-tournament', addDays(EVAL_MONDAY, 5));
+    const pc = interpretPack(new TokenSpace(WORLDS['twin-b-changed']()), 'e-tournament', addDays(EVAL_MONDAY, 5));
+    const p6 = interpretPack(new TokenSpace(WORLDS['twin-b@6w']()), 'e-tournament', addDays(EVAL_MONDAY, 5));
+    const f = (x: unknown, m = 'gpt-6-luna') => fingerprint('interpret-event', m, x, 'syn-b');
+    expect(new Set([await f(pb.input), await f(pc.input), await f(p6.input), await f(pb.input, 'gpt-6.1-terra')]).size).toBe(4);
+  });
+  it('personalized answers expire (1–30 days); classifications last a year', () => {
+    for (const t of ['interpret-event', 'cross-event', 'proactive-prep', 'collaboration', 'meeting-prep', 'pattern-discovery', 'prioritize'] as const) {
+      const ttl = TASKS[t].cache({}).ttlDays;
+      expect(TASKS[t].cache({}).scope, t).toBe('household');
+      expect(ttl, t).toBeGreaterThanOrEqual(1); expect(ttl, t).toBeLessThanOrEqual(30);
+    }
+  });
+});
+
+describe('quality: different families, changed circumstances, more knowledge', () => {
+  const standin = async (id: string) => { const w = WORLDS[id](); const r = await runEngine(w, async (task, input) => ({ output: standIn(task, input), source: 'standin' })); return grade(w, r.recs); };
+  it('the deterministic engine (V21 today) is restrained but can\'t tell the twins apart: the gap AI must close', () => {
+    const g = Object.fromEntries(Object.keys(WORLDS).map((id) => [id, grade(worlds[id], recsFromRules(worlds[id]))]));
+    expect(g['twin-b'].score).toBeLessThan(0.5);
+    for (const c of CONTRASTS) expect(contrast(g[c.a], g[c.b], c.expect).every((x) => !x.pass), c.desc).toBe(true);
+    expect(g['twin-a-quiet'].score).toBe(1); // restraint is right on a quiet week
+  });
+  it('the pipeline (with the stand-in) differentiates the twins, adapts to change and improves with history', async () => {
+    const g: Record<string, Awaited<ReturnType<typeof standin>>> = {};
+    for (const id of Object.keys(WORLDS)) g[id] = await standin(id);
+    for (const c of CONTRASTS) expect(contrast(g[c.a], g[c.b], c.expect).every((x) => x.pass), c.desc).toBe(true);
+    const l = LONGITUDINAL.map((id) => g[id].score);
+    expect(l[0]).toBeLessThan(l[1]); expect(l[1]).toBeLessThanOrEqual(l[2]);
+    for (const id of Object.keys(WORLDS)) expect(g[id].restraintOk, id).toBe(true);
+  });
+  it('every rubric is about outcomes and has both kinds of expectation where it should', () => {
+    for (const [id, r] of Object.entries(RUBRICS)) expect(r.expect.length, id).toBeGreaterThan(0);
+    expect(RUBRICS['twin-a'].expect.filter((e) => e.kind === 'must-not').length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('open-ended pattern discovery: code re-tests every claim', () => {
+  it('keeps a real pattern (trash late in late-work weeks) and rejects a coincidence', () => {
+    const rows = Object.fromEntries(B().observations.map((r) => [r.key, r.weeks]));
+    expect(testHypothesis(rows['late-work'], rows['trash-late'], { relation: 'more-likely-when' }).supported).toBe(true);
+    expect(testHypothesis(rows['late-work'], rows['asks'], { relation: 'more-likely-when' }).supported).toBe(false);
+    expect(testHypothesis(rows.practice, rows['trash-late'], { relation: 'more-likely-when' }).supported).toBe(false);
+  });
+});
+
+describe('the real V21 screens, opt-in', () => {
+  const people = (w: ReturnType<typeof B>) => w.household.members.map((m) => ({ id: m.id, firstName: m.firstName, kind: m.kind === 'adult' ? 'adult' as const : 'child' as const }));
+  it('without an engine view, Today and the meeting are exactly as before', () => {
+    const w = B(); const inp = { s: w.state, monday: w.monday, today: w.today, people: people(w) };
+    expect(buildTodayV21(inp).matters.some((m) => m.kind === 'suggestion')).toBe(false);
+    expect(carryForward(inp).some((c) => c.kind === 'agenda')).toBe(false);
+  });
+  it('with one, Today shows grounded suggestions (with "Why?") and the meeting shows the agenda; "Got it" puts one away', async () => {
+    const w = B(); const r = await runEngine(w, async (task, input) => ({ output: standIn(task, input), source: 'standin' }));
+    const view = engineView(w, r, 'standin');
+    const s = withEngine(w.state, view);
+    const inp = { s, monday: w.monday, today: w.today, people: people(w) };
+    const sug = buildTodayV21(inp).matters.filter((m) => m.kind === 'suggestion');
+    expect(sug.length).toBeGreaterThan(0);
+    expect(sug.every((m) => (m.why ?? []).length > 0 && !/\b[MESADFHRP][0-9]+\b/.test(m.title + (m.why ?? []).join(' ')))).toBe(true);
+    expect(carryForward(inp).filter((c) => c.kind === 'agenda').length).toBeGreaterThan(0);
+    const after = markSeen(s, 'b-maria', sug[0].key, w.today);
+    expect(buildTodayV21({ ...inp, s: after }).matters.some((m) => m.key === sug[0].key)).toBe(false);
+  });
+  it('the Lab never calls a model: no fetch or provider code in the Lab, the engine, the stand-in or the view', () => {
+    for (const f of ['src/components/intel/LabApp.tsx', 'src/lib/intel/engine.ts', 'src/lib/intel/eval/standin.ts', 'src/lib/intel/view.ts', 'src/lib/intel/context.ts'])
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(/fetch\(|openai\.com|OPENAI_API_KEY|openAiProvider/);
+    expect(readFileSync('src/components/intel/LabApp.tsx', 'utf8')).toMatch(/Scripted stand-in \(NOT AI\)/);
+    expect(readFileSync('src/pages/preview/intelligence-lab.astro', 'utf8')).toMatch(/robots="noindex" tracking=\{false\}/);
+  });
+});

@@ -1,200 +1,179 @@
-# Interpreter evaluation plan: $5 total, progressive, cheapest model first
+# Evaluation plan: the whole intelligence vision, $5 total, progressive
 
-**Owner decision (2026-11-28):** the AI evaluation budget is **$5.00 in total**, not $40 a month.
+**Owner decisions:**
+- **2026-11-28 (first):** $5.00 total for AI evaluation, progressive, cheapest model first, cache and replay,
+  backend-enforced cap, approval before more.
+- **2026-11-28 (second):** evaluate contextual reasoning across the whole engine, not just event classification.
+  Recommendation quality, twins, changed circumstances, longitudinal improvement, isolated personalized caching, a
+  separate evaluation environment, and the Lab on the actual Today and Family Meeting.
 
-- Evaluate progressively and expand only when results justify it.
-- Use the cheapest suitable model by default; benchmark a stronger model only where the cheap one falls meaningfully
-  short.
-- Reuse cached outputs, keep payloads minimal, and stay deterministic wherever AI isn't needed.
-- The Lab replays saved AI outputs at no cost; live inference is an explicit development action.
-- The cap is enforced in our backend, not only by provider alerts, and counts retries and concurrent requests.
-- Any spending beyond $5 needs a results report and the owner's approval.
-- **Production:** below $0.40 per active household per month, aiming substantially lower.
-
-Synthetic households only. Nothing here touches real household data.
+Architecture: [INTELLIGENCE_ARCHITECTURE.md](INTELLIGENCE_ARCHITECTURE.md). Synthetic households only. **No live call
+has been made.**
 
 ---
 
-## 1. How spending is capped (three layers, the database is the authority)
+## 1. What we measure: recommendation quality, not classification
 
-| Layer | Where | What it stops |
+Each evaluation household is a real V21 state with accumulated history, and has a **rubric** of outcomes.
+
+| Measure | How |
+| --- | --- |
+| **Must** | What a good engine surfaces (with acceptable suggested owners and lead times) |
+| **Must-not** | What it must not surface: covered by an agreement or habit, not needed for this family, balance on Today |
+| **Restraint** | Today stays within its budget; a quiet week stays (almost) quiet |
+| **Grounding** | Every answer cites ids from its pack (validators); explanations come only from those rows |
+| **Twins** | Two families with the **identical** upcoming week get **appropriately different** recommendations |
+| **Changed circumstances** | The same family after a change gets recommendations that **adapt** (expected outcomes flip) |
+| **Longitudinal** | The same family with 1 week, 6 weeks and all of its history: quality must rise as knowledge accumulates |
+| **Patterns** | Discovered relationships must survive code's re-test on the data (support, lift, Fisher p ≤0.05) |
+| **Beside the deterministic engine** | Every household is also graded on what V21 does today, with no AI |
+
+Classification accuracy (phase C) is reported but is not the goal.
+
+---
+
+## 2. The scenario suite (`src/lib/intel/eval/worlds.ts`)
+
+| Household | What's special | Expected (abridged) |
 | --- | --- | --- |
-| **Database** (authority) | `intel_private.budget_reserve` (migration `20261216`), scope `synthetic` | **$5.00 cumulative** (all months, never resets), **$0.05 per call**. Serialized with an advisory lock, so concurrent requests can't both pass the check. Every retry is its own counted reservation (max 3). A reservation that expires without a report **keeps counting at its estimate**. Only a call that never left is released |
-| **Inference function** | `supabase/functions/intel-infer` | Reserves before every provider call and settles after. Closed task list. Input size and content checks. A model without a price is never called. Replay requests (no `live: true`) never reserve |
-| **Runner** | `scripts/intel-eval.mjs` | A worst-case ceiling per phase, checked before anything is sent. Phase order (each phase needs the previous one's gate). Over the ceiling or what's left: **sends nothing and writes an approval request** |
+| **Parkers (twin A)** | Sam drives to away games; Ava packs her own gear early (and can own lunch); they call Grandma; Jess is home Wednesdays; short meetings | No gear alarm, no ride problem, no gift, no pickup conflict; Olympiad: lunch (Ava can pack), early ride (Sam) |
+| **Gomez (twin B)** | Same week. Maria drives but volunteers Saturday; Luis works Saturdays; gear missed at the last 2 away games; a gift for Grandma bought early every year; both adults work Wednesday; a declined pickup request; Maria carries 80% | Saturday ride needs coordinating; gear the night before (Sofia can own it); Grandma's gift; Wednesday pickup needs an owner; the declined request or load at the meeting, never on Today |
+| **Parkers, Sam starts Saturday shifts** | One change | Now the ride needs a plan (Jess is free) |
+| **Gomez, Sofia owns her bag, Luis free Saturdays** | Two changes | No gear suggestion (agreement covers it); no ride conflict; Luis is the natural driver |
+| **Gomez after 1 week / 6 weeks** | Same week, less history | Lower scores at first; must rise with knowledge ("knowable yet?" is shown separately) |
+| **Parkers, a quiet week** | Everything covered | Nothing on Today |
+| **First-time event** (in A and B) | Science Olympiad regional, never before | Analogies from each family's own history decide lunch, ride, early start and who |
+| **Patterns** (B) | 12 weeks: Luis's trash runs late in weeks he works late | Kept (p 0.01); a coincidence ("Maria asks in late-work weeks", p 0.14) rejected |
 
-**Provider alerts:** set a $5 budget and alerts on the OpenAI project too, but only as a backstop.
-
-**Raising the cap is an owner decision**, recorded on the scope row:
-
-```sql
-update public.intel_budget_scopes set lifetime_cap_micro_usd = <new total>, approved_note = 'Owner, <date>: <why>' where scope = 'synthetic';
-```
-
-**Tested:**
-- `supabase/tests/household-intelligence-engine.sql`: the total holds across months; expired reservations still count;
-  the per-call max; release; service-role-only access.
-- `scripts/test-intel-budget-concurrency.sh`: 10 parallel workers against $0.05 of headroom → exactly 5 fit, total
-  exactly $5.00.
-- `scripts/test-intel-infer-db.mjs`: the real handler on the real rules; 30 concurrent live requests with $0.001 left →
-  10 ran, 20 stopped, never over $5.00; retries counted; timeouts charged in full.
-- `scripts/test-intel-eval-pipeline.mjs`: the whole progressive run, rehearsed with a scripted model.
+**Held-out households (before phase C, not yet built).** Two or three more, written from a short description by a
+separate pass. Neither prompts nor the stand-in are tuned on them, so phase C measures generalization, not fit.
 
 ---
 
-## 2. Deterministic first
+## 3. Results so far (no AI)
 
-The model is asked only what the rules can't settle.
+| Household | Deterministic engine (V21 today) | Scripted stand-in (**not AI**) |
+| --- | --- | --- |
+| Parkers (twin A) | 71% | 100% |
+| Gomez (twin B) | 25% | 100% |
+| Parkers, Saturday shifts | 67% | 100% |
+| Gomez, changed | 60% | 100% |
+| Gomez after 1 week → 6 weeks → all | 25% → 25% → 25% | 63% → 88% → 100% |
+| Parkers, quiet week | 100% | 100% |
+| Twins and changes (7 expected contrasts) | **0 of 7** | 7 of 7 |
 
-- **Event kinds:**
-  - the rules (`classify()` in `src/lib/v18/playbooks.ts`) decide at confidence ≥ 0.75;
-  - only the rest go to the model;
-  - one deliberate exception: a "birthday" title without party words is second-guessed, because the rules are
-    confidently wrong about reminders.
-  - On the synthetic calendars, the rules settle 163 of 698 titles with no model, and they're always right on those.
-- **Patterns:** observed and confirmed beliefs need no model; only **tentative** statistical candidates are offered for
-  review.
-- **Everything the Stage B engine does** (cadence, memory, ownership, load, timing, preferences, privacy) is
-  deterministic and costs nothing.
-
----
-
-## 3. Minimal payloads
-
-- **What goes in:** the title with people as tokens (P2, S1), whether it repeats, and the part of the day. That's all.
-  `validInput()` rejects extra fields, links, emails, phone numbers and street addresses.
-- **What stays out:** descriptions, notes, ages, locations and household ids.
-- **Batching:** ≤20 titles per request.
-- **Short, stable prompts** (cache-friendly prefix), strict JSON schemas, a hard `max_output_tokens` per task.
-- **Measured input:**
-  - 2,938 characters for all of phase B (six requests);
-  - 24,347 characters for phase C (49 requests).
+**How to read this:**
+- The deterministic engine is restrained, which is right on a quiet week. But it is blind to history and can't tell
+  the twins apart. That is the gap the AI tasks must close.
+- The **scripted stand-in** is fixed logic over the context packs. It was written while looking at these rubrics, so
+  it proves the plumbing works and the packs carry enough context. It is **not** evidence of model quality and is
+  labeled everywhere.
 
 ---
 
-## 4. Reuse: cached outputs and replay
+## 4. Budget and safeguards (unchanged, approved)
 
-- **Fingerprint:** every answer is keyed by a SHA-256 fingerprint of (task, prompt version, exact model, exact
-  minimized input).
-- **Two caches:**
-  - **server:** `intel_inference_cache` (service role only; synthetic evaluation only), so a repeat is free even if a
-    local cache is lost;
-  - **local:** `evals/intel/cache/<fingerprint>.json`, committed (synthetic data only). Runs and the Lab read it
-    without any network.
-- **Replay** (`node scripts/intel-eval.mjs run <phase>` without `--live`):
-  - scores from saved answers;
-  - a miss falls back to the rules;
-  - no request, no reservation, no cost.
-- **Lab:** `interpretWithReplay()` in `src/lib/intel/lab.ts` gives any household's calendar as the engine would read it,
-  using only saved answers. There is no provider code in the Lab.
-- **Escalation** asks each distinct title once, however many households have it. In the rehearsal that was 1 call
-  instead of 50.
-- **Invalid answers** (outside the closed vocabularies) are cached too, marked invalid and never used. A replay
-  reproduces exactly what the model did, without paying again.
+**Cap and enforcement:**
+- **$5.00 cumulative**, enforced in the database: serialized reservations, retries counted, unsettled reservations kept
+  at their estimate, $0.05 per call.
+- One gateway (the only place a model is called).
+- Cache-first; replay is free.
+- An approval request instead of any spend beyond what's left or a phase's ceiling.
+
+**Estimates are upper bounds.** A reservation must never be below the real cost, or concurrent calls could settle above
+the cap. A test caught exactly that, $0.0001 over $5.00 under 30 concurrent requests, and it's fixed:
+- input is estimated at one token per 2 characters plus 500 tokens of overhead (real text runs about 4 characters per
+  token);
+- output at its hard ceiling;
+- any call that settles above its reservation is recorded as `over-estimate`.
 
 ---
 
-## 5. Phases and gates
+## 5. Where it runs: the isolated local backend (recommended)
 
-| Phase | What | Model | Worst case (at the recorded prices) | Ceiling | Gate to go on |
-| --- | --- | --- | --- | --- | --- |
-| **A** API validation | One `validate` call and one 2-title `interpret-event` | cheap | $0.0002 | $0.01 | Both valid: key, model id, structured output and usage accounting work |
-| **B** five representative households | Their routed titles and tentative patterns | cheap | $0.002 | $0.10 | ≥95% valid answers **and** ≥10 points better than the rules on the same titles |
-| **C** the other 45 | Same, only after B passed | cheap | $0.02 | $0.50 | Same gate; reports title groups where the cheap model is <80% right (≥5 titles) |
-| **escalate** | Only the short groups' distinct titles | strong | depends on the groups (cents) | $0.50 | Escalate a task in production only if the strong model is meaningfully better there |
-| meeting brief (later) | Not built yet | cheap first | estimated before running | needs approval | Same rule: cheap first; strong only for a shown shortfall |
+`scripts/intel-gateway-local.mjs` runs the **same gateway handler** on this machine:
+- a **throwaway local Postgres** with the real budget rules and cache;
+- no Supabase project, no production migration, no real data.
 
-**The five households** (`representative()`):
-- syn-34: single-parent, low engagement;
-- syn-04: two-parent, high engagement;
-- syn-36: two-parent, medium engagement;
-- syn-10: multigenerational, medium engagement, learning switched off;
-- syn-01: two-parent, medium engagement.
+**Ledger.** The container is temporary, so every reservation and settlement goes to `evals/intel/ledger.jsonl`. It is
+committed with the results and replayed on start, so the $5 total survives sessions. A reservation with no settlement
+is restored at its full estimate. The OpenAI project budget ($5, alerts) is a second, independent backstop.
 
-Together they cover every family shape and engagement level, 15 of the 18 scenarios, and every title group.
+**Provider key:** a network secret for `api.openai.com` saved on this session's environment through the secure form.
+The session's proxy adds it to requests, so the key is never in the repository, in a file, or visible to me. Setting
+`OPENAI_API_KEY` in the gateway's environment works too.
 
-**If a gate fails, spending stops.** A model that doesn't beat the rules by a meaningful margin isn't worth paying for.
-The result is reported, and the rules stay.
-
-**Model ids and prices:** `gpt-6-luna` (cheap) and `gpt-6.1-terra` (strong), with prices from Stage A (OpenAI's pricing
-page, read 2026-11-28). Phase A is what confirms the ids work. If OpenAI's names or prices differ when we start, update
-`PRICES` and `DEFAULT_TIERS` in `supabase/functions/_shared/intel/provider.ts` (or set `INTEL_MODEL_CHEAP` /
-`INTEL_MODEL_STRONG`). An unpriced model is refused.
+The deployed Edge Function remains the option for later (production needs the migration anyway).
 
 ---
 
-## 6. When more money is needed
+## 6. Phases and gates
 
-`scripts/intel-eval.mjs` won't send a phase whose worst case exceeds its ceiling or what's left of the total. Instead it
-writes `docs/intelligence/EVAL_APPROVAL_REQUEST.md` with:
-- the results so far;
-- why more inference is needed;
-- the exact amount;
-- the SQL to approve.
+| Phase | What | Model | Requests | Worst case | Ceiling | Gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| **A** | API and schema validation: one request per task (Gomez), plus `validate` | cheap | 8 | $0.004 | $0.02 | Every task answers validly (key, model ids, eight strict schemas, accounting) |
+| **B** | The scenario suite: every household through all tasks | cheap | 53 | $0.03 | $0.25 | ≥90% valid per task; **≥20 points better than the deterministic engine** on average; ≥70% of twin/change contrasts hold; longitudinal non-decreasing; within the Today budget everywhere |
+| **escalate** | Only the tasks B blames (invalid answers, or failed expectations those tasks own), only on households scoring <80%, on the strong model | strong | priced after B (the rehearsal needed 4) | | $0.75 | Adopt the strong model for a task only if it improves those households by ≥15 points |
+| **C** | Held-out households (generalization) and classification at scale (50 households, generic cache) | cheap | ~50+ | $0.02+ | $0.50 | Held-out quality close to B (no overfitting) |
 
-I bring that to you before anything else is spent. The same happens if the database refuses a reservation mid-phase.
+- **Worst case for A + B + C:** about $0.05 of the $5.00, at the prices recorded in Stage A. Phase A confirms the model
+  ids, and prices are updated in `provider.ts` if OpenAI's differ.
+- **If a gate fails, spending stops.** A model that doesn't beat the deterministic engine meaningfully isn't worth its
+  cost on that task. The result is reported, and the deterministic engine keeps working.
+
+**Rehearsed end to end in CI** (`scripts/test-intel-eval-pipeline.mjs`). It uses the real runner, the local gateway,
+the real budget rules and the ledger, with the scripted stand-in instead of a model and no network:
+- phases run in order, and A asks each task once;
+- B grades beside the deterministic engine; replay is free;
+- personalized answers are keyed per household;
+- spend survives a restart;
+- escalation is targeted;
+- over-budget phases write an approval request and send nothing.
 
 ---
 
-## 7. Running it (once the setup below is approved and done)
+## 7. The Lab
+
+`/preview/intelligence-lab` is unlinked and noindex, with synthetic households only. It never calls a model.
+- **Pick:** two households side by side (twins, before and after a change, early and late history).
+- **Answers:** deterministic engine only, **saved AI answers** (replay, no cost), or the **scripted stand-in** (labeled
+  NOT AI).
+- **See:** the actual V21 Today and Family Meeting for each, with every suggestion's "Why?"; the rubric results; each
+  task's validity and pack size; patterns accepted or rejected by code; the quality table and the longitudinal line.
+
+After phase B runs live, its saved answers appear under "Saved AI answers", and that is the view of real intelligence
+on the real screens.
+
+---
+
+## 8. Commands
 
 ```bash
 node scripts/intel-eval.mjs plan
 ```
 
 ```bash
-INTEL_INFER_URL=https://uvqhmlqwmgnohhduttip.supabase.co/functions/v1/intel-infer INTEL_EVAL_SECRET=… node scripts/intel-eval.mjs run A --live
+node scripts/intel-gateway-local.mjs
 ```
-
-Then B, C and escalation the same way, each only after the previous gate passed. Results go to
-`evals/intel/results/<phase>.json` and `docs/intelligence/EVAL_LOG.md`.
 
 ```bash
-node scripts/intel-eval.mjs status
+INTEL_INFER_URL=http://127.0.0.1:8788 INTEL_EVAL_SECRET=local-eval node scripts/intel-eval.mjs run A --live
 ```
 
-**Setup this needs** (none of it is done; each step needs your approval):
-1. **The engine's database objects in a Supabase project.** I recommend applying the reviewed migrations
-   (`20261210_app_feedback`, then `20261216_household_intelligence_engine`) to production. Both are additive and
-   rehearsed, AI is off for every household, and the evaluation uses only its own synthetic-scope tables. The
-   alternative is a separate evaluation project.
-2. **Deploy `intel-infer`** with `--no-verify-jwt`. It accepts only requests carrying `x-intel-eval` with the secret.
-3. **Function secrets (dashboard or `supabase secrets set`; never in chat or the repository):**
-   - `OPENAI_API_KEY` from the `organized-family-eval` project, owned by a service account;
-   - `INTEL_EVAL_SECRET`, a long random string.
-4. **On OpenAI:** set the evaluation project's budget to $5 with alerts, as the backstop.
+Then B, escalate (if B blames tasks) and C the same way, each only after the previous gate.
+
+- `node scripts/intel-eval.mjs run B` replays and re-grades with no network.
+- Results go to `evals/intel/results/`, saved answers to `evals/intel/cache/`, the log to `docs/intelligence/EVAL_LOG.md`.
+- An over-budget phase writes `docs/intelligence/EVAL_APPROVAL_REQUEST.md`.
 
 ---
 
-## 8. Production cost: aim well under $0.40
+## 9. What's needed before the first live call
 
-$0.40 stays the hard cap per household (`intel_settings.monthly_budget_micro_usd`). **The aim is under $0.05 per active
-household per month.**
+1. **Your review of this plan** and the architecture.
+2. **A network secret for `api.openai.com`**, saved through the secure form when I ask. It should come from an
+   `organized-family-eval` OpenAI project with a $5 budget. Synthetic data only, so Zero Data Retention isn't needed
+   yet; it is before any real household data.
+3. **Your go-ahead for phase A** (well under a cent).
 
-**Levers:**
-1. **Rules first, as above.** Most recurring titles are settled once.
-2. **Interpret a recurring series once,** cached per household (`intel_interpretations`), not every occurrence.
-3. **Generic titles across households.** Titles with no person or series tokens ("Picture day", "Early dismissal") can
-   share one cached interpretation. Only the interpretation is reused, and only titles seen in at least 5 households
-   (proposal; it needs your sign-off because it pools across families).
-4. **The cheap model for everything by default,** including the weekly meeting brief. The strong model only for a task
-   where evaluation shows a meaningful shortfall.
-5. **Small context:**
-   - the meeting brief gets code-computed facts and ≤30 memory rows (target ≤10k input tokens);
-   - stable system prompts, which prompt caching discounts;
-   - background mode for weekly jobs (30–40% off). No Batch API, because it isn't eligible for Zero Data Retention.
-6. **The cap's own behavior:**
-   - at 80% of a household's month, everything runs on the cheap model;
-   - at 100%, rules only until the month resets;
-   - the global monthly cap backs it up.
-
-**Estimate per active household per month** (cheap model, the levers above):
-
-| Job | Estimate |
-| --- | --- |
-| New-title interpretation | about $0.001 |
-| Pattern review | about $0.001 |
-| Weekly meeting brief (~10k in / 3k out, 4.3 a month) | about $0.011 |
-| **Total** | **≈ $0.015**, roughly 1/25 of the cap |
-
-Phase B/C measurements replace these estimates with real token counts.
+Then I report A, and B only if A passes.

@@ -102,7 +102,18 @@ export interface CardDraft {
   zone?: boolean;
 }
 
+/**
+ * The Household Intelligence Engine's view for this household (src/lib/intel/view.ts): what it would put on Today and
+ * on the Family Meeting agenda, already prioritized and validated, with plain-language reasons. Optional: absent in
+ * production today, so V21 renders exactly as before. The private Household Intelligence Lab sets it.
+ */
+export interface EngineCard { key: string; title: string; meta: string; icon: string; why: string[]; source: 'ai' | 'replay' | 'standin' }
+export interface EngineAgendaItem { key: string; title: string; detail: string; why: string[]; source: EngineCard['source'] }
+export interface EngineView { today: EngineCard[]; agenda: EngineAgendaItem[]; generatedOn: string }
+
 export interface V21Intel {
+  /** The intelligence engine's suggestions (opt-in; see EngineView). */
+  engine?: EngineView;
   requests?: Record<string, HandRequest>;
   intents?: Record<string, Intent>;
   decisions?: Record<string, Decision>;

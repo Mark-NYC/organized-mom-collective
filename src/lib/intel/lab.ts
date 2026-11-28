@@ -137,7 +137,7 @@ export async function interpretWithReplay(h: Pick<SyntheticHousehold, 'id'>, cac
   const answers = new Map<string, { kind: string; needs: string[] }>();
   let replayed = 0, misses = 0;
   for (const r of interpretRequests(h)) {
-    const out = replay(cache, await fingerprint('interpret-event', model, r.input));
+    const out = replay(cache, await fingerprint('classify-event', model, r.input));
     if (out) replayed++; else misses++;
     for (const [id, a] of answersOf(out)) answers.set(id, a);
   }

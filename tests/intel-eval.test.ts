@@ -6,8 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CATALOG } from '../src/lib/intel/eval/catalog';
-import { eventsFor, interpretRequests, patternRequests, representative, route, scoreInterpret, type CacheEntry } from '../src/lib/intel/eval/evaluate';
-import { interpretWithReplay, runLab } from '../src/lib/intel/lab';
+import { eventsFor, interpretRequests, representative, route, scoreInterpret, type CacheEntry } from '../src/lib/intel/eval/evaluate';
+import { interpretWithReplay } from '../src/lib/intel/lab';
 import { generateHouseholds } from '../src/lib/intel/synthetic';
 import { estimateMicroUsd } from '../supabase/functions/_shared/intel/provider';
 import { EVENT_KINDS, NEED_IDS, TASKS, fingerprint } from '../supabase/functions/_shared/intel/tasks';
@@ -46,22 +46,13 @@ describe('deterministic first', () => {
 describe('requests are small, minimized and valid', () => {
   it('every interpret request passes the task\'s own input checks, ≤ 20 titles, nothing but id/title/repeats/day part', () => {
     for (const h of hs) for (const r of interpretRequests(h)) {
-      expect(TASKS['interpret-event'].validInput(r.input), h.id).toBeNull();
-      expect(JSON.stringify(r.input).length).toBeLessThanOrEqual(TASKS['interpret-event'].maxInputChars);
-    }
-  });
-  it('pattern review gets only tentative statistical beliefs, never private or confirmed ones', () => {
-    for (const h of hs.slice(0, 15)) {
-      const mem = runLab(h).memories;
-      for (const r of patternRequests(h, mem)) {
-        expect(TASKS['pattern-review'].validInput(r.input), h.id).toBeNull();
-        expect((r.input.candidates as unknown[]).length).toBeLessThanOrEqual(mem.filter((m) => m.status === 'tentative').length);
-      }
+      expect(TASKS['classify-event'].validInput(r.input), h.id).toBeNull();
+      expect(JSON.stringify(r.input).length).toBeLessThanOrEqual(TASKS['classify-event'].maxInputChars);
     }
   });
   it('the whole A + B + C plan costs cents at the cheap model\'s prices (worst case)', () => {
     const reqs = hs.flatMap((h) => interpretRequests(h));
-    const worst = reqs.reduce((a, r) => a + estimateMicroUsd('gpt-6-luna', TASKS['interpret-event'], r.input)!, 0);
+    const worst = reqs.reduce((a, r) => a + estimateMicroUsd('gpt-6-luna', TASKS['classify-event'], r.input)!, 0);
     expect(worst).toBeLessThan(100_000); // under $0.10 for all 50 households, against the $5.00 approved
   });
 });
@@ -95,8 +86,8 @@ describe('Lab replay', () => {
     const h = hs[3];
     const [first, ...others] = interpretRequests(h);
     const cache = new Map<string, CacheEntry>();
-    const fp = await fingerprint('interpret-event', 'gpt-6-luna', first.input);
-    cache.set(fp, { fingerprint: fp, task: 'interpret-event', model: 'gpt-6-luna', prompt_version: 'ie-1', input: first.input, cost_micro_usd: 300, at: '2026-11-28',
+    const fp = await fingerprint('classify-event', 'gpt-6-luna', first.input);
+    cache.set(fp, { fingerprint: fp, task: 'classify-event', model: 'gpt-6-luna', prompt_version: 'ce-1', input: first.input, cost_micro_usd: 300, at: '2026-11-28',
       output: { valid: true, reason: null, result: { items: (first.input.items as { id: string }[]).map((it) => ({ id: it.id, kind: 'school-event', needs: ['outfit'], is_exception: false, confidence: 0.7 })) } } });
     const r = await interpretWithReplay(h, cache);
     expect(r.replayed).toBe(1);
@@ -108,8 +99,8 @@ describe('Lab replay', () => {
   it('an invalid saved answer is never used', async () => {
     const h = hs[3];
     const [first] = interpretRequests(h);
-    const fp = await fingerprint('interpret-event', 'gpt-6-luna', first.input);
-    const cache = new Map<string, CacheEntry>([[fp, { fingerprint: fp, task: 'interpret-event', model: 'gpt-6-luna', prompt_version: 'ie-1', input: first.input, cost_micro_usd: 300, at: '2026-11-28',
+    const fp = await fingerprint('classify-event', 'gpt-6-luna', first.input);
+    const cache = new Map<string, CacheEntry>([[fp, { fingerprint: fp, task: 'classify-event', model: 'gpt-6-luna', prompt_version: 'ce-1', input: first.input, cost_micro_usd: 300, at: '2026-11-28',
       output: { valid: false, reason: 'kind', result: { items: [{ id: 'e1', kind: 'sleepover' }] } } }]]);
     expect((await interpretWithReplay(h, cache)).events.some((e) => e.source === 'replay')).toBe(false);
   });
@@ -117,7 +108,8 @@ describe('Lab replay', () => {
     for (const f of ['src/lib/intel/lab.ts', 'src/lib/intel/eval/evaluate.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/fetch\(|openai\.com|OPENAI_API_KEY/);
     const runner = readFileSync('scripts/intel-eval.mjs', 'utf8');
     expect(runner).toMatch(/const live = flags\.includes\('--live'\);/);
-    expect(runner).toMatch(/if \(live && fresh\.length\)/);
+    expect(runner).toMatch(/if \(live\) \{/);
+    expect(runner).toMatch(/if \(!allowLive\) \{ misses\.push/);
     expect(runner).not.toMatch(/OPENAI_API_KEY|api\.openai\.com/); // the key never leaves the function
   });
 });

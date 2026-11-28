@@ -220,6 +220,20 @@ function MatterCard({ ctx, m, onPlan, onAsk }: { ctx: Ctx; m: Matter; onPlan: ()
       </div>
     );
   }
+  if (m.kind === 'suggestion') {
+    return (
+      <div className="v21-card" data-matter="suggestion" data-key={m.key} data-source={m.source}>
+        {head}
+        {m.why && m.why.length > 0 && (
+          <details className="v21-why" data-why>
+            <summary className="v21-link">Why?</summary>
+            <ul className="v21-meta mt-1 list-disc pl-5">{m.why.map((w) => <li key={w}>{w}</li>)}</ul>
+          </details>
+        )}
+        <div className="v21-actions"><button type="button" className="v21-btn" onClick={ack} data-ack>Got it</button></div>
+      </div>
+    );
+  }
   // changed
   return (
     <div className="v21-card" data-matter={m.kind} data-key={m.key}>

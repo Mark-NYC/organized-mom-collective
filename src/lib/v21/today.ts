@@ -22,7 +22,7 @@ import {
   type Decision, type HandRequest, type Intent,
 } from './model';
 
-export type MatterKind = 'request-in' | 'conflict' | 'needs-owner' | 'declined' | 'changed' | 'accepted' | 'waiting' | 'focus' | 'practice';
+export type MatterKind = 'request-in' | 'conflict' | 'needs-owner' | 'declined' | 'changed' | 'accepted' | 'waiting' | 'focus' | 'practice' | 'suggestion';
 
 export interface Matter {
   key: string;
@@ -44,6 +44,9 @@ export interface Matter {
   overlaps?: string;
   /** Short name for headlines: "Friday pickup". */
   label?: string;
+  /** Suggestion (the intelligence engine): its plain-language reasons, and where it came from. */
+  why?: string[];
+  source?: string;
 }
 
 export interface PlanItem { part: Part; date: string; time: string | null; done: boolean; mine: boolean; dueTonight?: boolean; covering?: string; cleaningKey?: string }
@@ -243,7 +246,7 @@ export function buildTodayV21(inp: TodayInput): TodayV21 {
   const names = Object.fromEntries(people.map((p) => [p.id, p.firstName]));
   const adults = people.filter((p) => p.kind === 'adult').map((p) => p.id);
   const matters = [...requestMatters(inp, viewer, names), ...conflicts(inp, viewer, adults, names), ...eachTimeNeeds(inp, viewer, adults, names),
-    ...changedAgreements(inp, viewer, names), ...focusMatters(inp, viewer, names)].sort((a, b) => b.weight - a.weight);
+    ...changedAgreements(inp, viewer, names), ...engineMatters(s, viewer), ...focusMatters(inp, viewer, names)].sort((a, b) => b.weight - a.weight);
   const plan = planFor(s, monday, today, viewer);
   const planned = new Set(matters.map((m) => m.request?.subject.kind === 'event' ? m.request.subject.link : m.decision?.eventLink).filter(Boolean));
   const week: WeekItem[] = ahead(s, today, 6).filter((o) => !/^(school|family meeting)$/i.test(o.event.title))
@@ -264,6 +267,13 @@ export function buildTodayV21(inp: TodayInput): TodayV21 {
   return { viewer, headline, sub, matters, plan, week, routines, weekly, quiet: !attention.length, firstTime };
 }
 
+/** The intelligence engine's suggestions for Today (only when the engine view is present; none in production today). */
+function engineMatters(s: V16State, viewer: string): Matter[] {
+  return (intelOf(s).engine?.today ?? []).filter((c) => !seen(s, viewer, c.key)).map((c, i) => ({
+    key: c.key, kind: 'suggestion' as const, title: c.title, meta: c.meta, icon: c.icon, attention: true, weight: 40 - i, why: c.why, source: c.source,
+  }));
+}
+
 function headlineFor(matters: Matter[], attention: Matter[], plan: PlanItem[], names: Record<string, string>, viewer: string, firstTime: boolean): { headline: string; sub: string | null } {
   const sub = attention.length ? `${NUM[Math.min(attention.length, 4)]} your attention.` : null;
   const top = attention[0];
@@ -276,6 +286,7 @@ function headlineFor(matters: Matter[], attention: Matter[], plan: PlanItem[], n
   if (top?.kind === 'needs-owner') return { headline: `${top.decision?.label ?? 'Something'} needs a plan.`.replace(/^./, (c) => c.toUpperCase()), sub };
   if (top?.kind === 'declined') return { headline: `${top.label ?? top.request!.title} still needs a plan.`.replace(/^./, (c) => c.toUpperCase()), sub };
   if (top?.kind === 'changed') return { headline: 'The plan changed.', sub };
+  if (top?.kind === 'suggestion') return { headline: top.title, sub };
   const accepted = matters.find((m) => m.kind === 'accepted');
   if (accepted) return { headline: `${names[accepted.request!.to] ?? 'Someone'} has it.`, sub: 'One less thing to carry.' };
   if (firstTime) return { headline: 'Let’s make your first plan.', sub: 'It starts with a ten-minute Family Meeting.' };
@@ -318,7 +329,7 @@ export function widgetFor(model: TodayV21): WidgetState {
 
 // ------------------------------------------------------------------ Family Meeting continuity
 
-export interface CarryItem { key: string; title: string; detail: string; kind: 'declined' | 'needs-owner' | 'waiting' | 'changed' | 'unplanned' }
+export interface CarryItem { key: string; title: string; detail: string; kind: 'declined' | 'needs-owner' | 'waiting' | 'changed' | 'unplanned' | 'agenda'; why?: string[] }
 
 /**
  * What the next meeting picks up without anyone reconstructing the last one: requests that were declined and still need
@@ -341,5 +352,7 @@ export function carryForward(inp: TodayInput): CarryItem[] {
     const next = ahead(s, today, 7).filter((o) => linkOf(o.event) === d.eventLink).filter((o) => !agreedParts(s).some((p) => p.eventLink === d.eventLink && p.ownerId && partDate(s, inp.monday, p) === o.date));
     if (next.length) out.push({ key: `carry:each:${d.id}`, kind: 'needs-owner', title: d.title ?? d.text, detail: `${next.map((o) => dayName(o.date)).join(', ')} · we decide this each week` });
   }
+  // The intelligence engine's agenda (only when the engine view is present; none in production today).
+  for (const a of intelOf(s).engine?.agenda ?? []) out.push({ key: a.key, kind: 'agenda', title: a.title, detail: a.detail, why: a.why });
   return out.filter((x) => !talked[x.key]);
 }

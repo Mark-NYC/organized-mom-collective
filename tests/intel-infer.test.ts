@@ -21,7 +21,7 @@ describe('the task registry', () => {
     for (const k of ['field-trip', 'birthday-party', 'party', 'sports-game', 'sports-practice', 'performance', 'appointment', 'routine', 'other']) expect(EVENT_KINDS).toContain(k);
   });
   it('inputs are minimized: no extra fields, no links, emails, phones or addresses, size-limited', () => {
-    const t = TASKS['interpret-event'];
+    const t = TASKS['classify-event'];
     expect(t.validInput(events)).toBeNull();
     expect(t.validInput({ items: [{ id: 'e1', title: 'P2 party', description: 'bring cake' }] })).toBe('fields');
     expect(t.validInput({ items: [{ id: 'e1', title: 'P2 party', age: 7 }] })).toBe('fields');
@@ -29,7 +29,7 @@ describe('the task registry', () => {
     expect(t.validInput({ items: Array.from({ length: 21 }, (_, i) => ({ id: `e${i}`, title: 'x' })) })).toBe('items');
   });
   it('outputs are validated: closed kinds and needs, only input ids, each once, all answered', () => {
-    const t = TASKS['interpret-event'];
+    const t = TASKS['classify-event'];
     expect(t.validOutput(good, events)).toBeNull();
     expect(t.validOutput({ items: [{ ...good.items[0], kind: 'sleepover' }, good.items[1]] }, events)).toBe('kind');
     expect(t.validOutput({ items: [{ ...good.items[0], needs: ['buy-a-pony'] }, good.items[1]] }, events)).toBe('needs');
@@ -38,10 +38,10 @@ describe('the task registry', () => {
     expect(t.validOutput({ items: [good.items[0], good.items[0]] }, events)).toBe('id');
   });
   it('fingerprints are stable over key order and change with the model, prompt or input', async () => {
-    const a = await fingerprint('interpret-event', 'gpt-6-luna', { items: [{ title: 'x', id: 'e1' }] });
-    expect(await fingerprint('interpret-event', 'gpt-6-luna', { items: [{ id: 'e1', title: 'x' }] })).toBe(a);
-    expect(await fingerprint('interpret-event', 'gpt-6.1-terra', { items: [{ id: 'e1', title: 'x' }] })).not.toBe(a);
-    expect(await fingerprint('interpret-event', 'gpt-6-luna', { items: [{ id: 'e1', title: 'y' }] })).not.toBe(a);
+    const a = await fingerprint('classify-event', 'gpt-6-luna', { items: [{ title: 'x', id: 'e1' }] });
+    expect(await fingerprint('classify-event', 'gpt-6-luna', { items: [{ id: 'e1', title: 'x' }] })).toBe(a);
+    expect(await fingerprint('classify-event', 'gpt-6.1-terra', { items: [{ id: 'e1', title: 'x' }] })).not.toBe(a);
+    expect(await fingerprint('classify-event', 'gpt-6-luna', { items: [{ id: 'e1', title: 'y' }] })).not.toBe(a);
     expect(a).toMatch(/^f[0-9a-f]{40}$/);
     expect(canonical({ b: 1, a: [2, { d: 1, c: 0 }] })).toBe('{"a":[2,{"c":0,"d":1}],"b":1}');
   });
@@ -49,7 +49,7 @@ describe('the task registry', () => {
 
 describe('pricing and reservations', () => {
   it('the estimate covers the real cost (input generously, output at its ceiling)', () => {
-    const t = TASKS['interpret-event'];
+    const t = TASKS['classify-event'];
     const est = estimateMicroUsd('gpt-6-luna', t, events)!;
     const realistic = costMicroUsd('gpt-6-luna', usage(Math.ceil(JSON.stringify(events).length / 4) + 400, t.maxOutputTokens(events)));
     expect(est).toBeGreaterThanOrEqual(realistic);
@@ -71,11 +71,11 @@ describe('the OpenAI adapter', () => {
   it('Responses API, store: false, strict JSON schema, hard output ceiling, key only in the header', async () => {
     sent = [];
     const p = openAiProvider('sk-test', respond(200, { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(good) }] }], usage: { input_tokens: 500, output_tokens: 90, input_tokens_details: { cached_tokens: 100 }, output_tokens_details: { reasoning_tokens: 20 } } }) as typeof fetch);
-    const r = await p.call({ model: 'gpt-6-luna', task: TASKS['interpret-event'], input: events });
+    const r = await p.call({ model: 'gpt-6-luna', task: TASKS['classify-event'], input: events });
     expect(r).toMatchObject({ ok: true, output: good, usage: { input_tokens: 500, cached_tokens: 100, output_tokens: 90, reasoning_tokens: 20 } });
     expect(sent[0].url).toBe('https://api.openai.com/v1/responses');
     expect(sent[0].auth).toBe('Bearer sk-test');
-    expect(sent[0].body).toMatchObject({ model: 'gpt-6-luna', store: false, max_output_tokens: TASKS['interpret-event'].maxOutputTokens(events), text: { format: { type: 'json_schema', strict: true, name: 'interpret_event' } } });
+    expect(sent[0].body).toMatchObject({ model: 'gpt-6-luna', store: false, max_output_tokens: TASKS['classify-event'].maxOutputTokens(events), text: { format: { type: 'json_schema', strict: true, name: 'classify_event' } } });
     expect(JSON.stringify(sent[0].body)).not.toContain('sk-test');
   });
   it('4xx is refused before inference (not billed, no retry); 429 and 5xx retry; timeouts count as sent', async () => {
@@ -119,7 +119,7 @@ function fakeDb(capMicroUsd = 5_000_000) {
     },
   };
 }
-const post = (body: unknown, secret = 's3cret') => new Request('https://x/intel-infer', { method: 'POST', headers: { 'x-intel-eval': secret }, body: JSON.stringify(body) });
+const post = (body: unknown, secret = 's3cret') => new Request('https://x/intel-infer', { method: 'POST', headers: { 'x-intel-eval': secret }, body: JSON.stringify({ household: 'syn-test', ...(body as object) }) });
 const ok = (output: unknown, u = usage()): ProviderResult => ({ ok: true, output, usage: u, latencyMs: 5, status: 'completed' });
 
 describe('the inference function', () => {
@@ -128,17 +128,23 @@ describe('the inference function', () => {
     expect((await h(post({ task: 'validate', input: { word: 'hi' }, run: 'phase-a' }, 'nope'))).status).toBe(401);
     expect((await createIntelInferHandler({ db: fakeDb(), provider: null, evalSecret: null })(post({}))).status).toBe(401);
   });
+  it('a personalized request must name its (synthetic) household', async () => {
+    const h = createIntelInferHandler({ db: fakeDb(), provider: null, evalSecret: 's3cret' });
+    const bare = new Request('https://x/intel-infer', { method: 'POST', headers: { 'x-intel-eval': 's3cret' }, body: JSON.stringify({ task: 'classify-event', input: events, run: 'r-1' }) });
+    expect((await h(bare)).status).toBe(400);
+    expect((await h(post({ task: 'classify-event', input: events, run: 'r-1', household: 'real-family' }))).status).toBe(400);
+  });
   it('refuses unknown tasks, tiers, oversize and unminimized input', async () => {
     const h = createIntelInferHandler({ db: fakeDb(), provider: null, evalSecret: 's3cret' });
     expect((await h(post({ task: 'write-a-poem', input: {}, run: 'r-1' }))).status).toBe(400);
     expect((await h(post({ task: 'validate', tier: 'best', input: { word: 'hi' }, run: 'r-1' }))).status).toBe(400);
-    expect((await h(post({ task: 'interpret-event', input: { items: [{ id: 'e1', title: 'x'.repeat(4000) }] }, run: 'r-1' }))).status).toBe(413);
-    expect((await h(post({ task: 'interpret-event', input: { items: [{ id: 'e1', title: 'Party', notes: 'gate code 1234' }] }, run: 'r-1' }))).status).toBe(400);
+    expect((await h(post({ task: 'classify-event', input: { items: [{ id: 'e1', title: 'x'.repeat(4000) }] }, run: 'r-1' }))).status).toBe(413);
+    expect((await h(post({ task: 'classify-event', input: { items: [{ id: 'e1', title: 'Party', notes: 'gate code 1234' }] }, run: 'r-1' }))).status).toBe(400);
   });
   it('replay never spends: without live it answers from the cache or reports a miss, and never calls the provider', async () => {
     const db = fakeDb(); const provider = fakeProvider(() => ok(good));
     const h = createIntelInferHandler({ db, provider, evalSecret: 's3cret' });
-    const r = await (await h(post({ task: 'interpret-event', input: events, run: 'replay-1' }))).json();
+    const r = await (await h(post({ task: 'classify-event', input: events, run: 'replay-1' }))).json();
     expect(r).toMatchObject({ source: 'miss', cost_micro_usd: 0 });
     expect(provider.calls).toHaveLength(0);
     expect(db.usage).toHaveLength(0);
@@ -146,17 +152,17 @@ describe('the inference function', () => {
   it('a live call reserves, calls the cheap model, settles the real cost, validates and caches; the same request is then free', async () => {
     const db = fakeDb(); const provider = fakeProvider(() => ok(good));
     const h = createIntelInferHandler({ db, provider, evalSecret: 's3cret' });
-    const r = await (await h(post({ task: 'interpret-event', input: events, live: true, run: 'phase-b-1' }))).json();
-    expect(r).toMatchObject({ source: 'live', valid: true, model: 'gpt-6-luna', prompt_version: 'ie-1', attempts: 1, cost_micro_usd: costMicroUsd('gpt-6-luna', usage()) });
+    const r = await (await h(post({ task: 'classify-event', input: events, live: true, run: 'phase-b-1' }))).json();
+    expect(r).toMatchObject({ source: 'live', valid: true, model: 'gpt-6-luna', prompt_version: 'ce-1', attempts: 1, cost_micro_usd: costMicroUsd('gpt-6-luna', usage()) });
     expect(db.usage).toMatchObject([{ status: 'settled', actual: costMicroUsd('gpt-6-luna', usage()) }]);
-    const again = await (await h(post({ task: 'interpret-event', input: events, live: true, run: 'phase-b-2' }))).json();
+    const again = await (await h(post({ task: 'classify-event', input: events, live: true, run: 'phase-b-2' }))).json();
     expect(again).toMatchObject({ source: 'cache', valid: true, cost_micro_usd: 0, result: good });
     expect(provider.calls).toHaveLength(1);
   });
   it('an answer outside the closed vocabulary is paid for, cached as invalid, and never used', async () => {
     const db = fakeDb();
     const h = createIntelInferHandler({ db, provider: fakeProvider(() => ok({ items: [{ id: 'e1', kind: 'sleepover', needs: [], is_exception: false, confidence: 1 }] })), evalSecret: 's3cret' });
-    const r = await (await h(post({ task: 'interpret-event', input: events, live: true, run: 'phase-b-1' }))).json();
+    const r = await (await h(post({ task: 'classify-event', input: events, live: true, run: 'phase-b-1' }))).json();
     expect(r).toMatchObject({ source: 'live', valid: false, reason: 'kind' });
     expect([...db.cache.values()][0]).toMatchObject({ output: { valid: false, reason: 'kind' } });
   });
@@ -164,8 +170,8 @@ describe('the inference function', () => {
     const db = fakeDb();
     const provider = fakeProvider((_, n) => (n === 1 ? { ok: false, error: 'http-503', sent: true, retry: true, latencyMs: 3 } : ok(good)));
     const h = createIntelInferHandler({ db, provider, evalSecret: 's3cret', sleep: async () => {} });
-    const r = await (await h(post({ task: 'interpret-event', input: events, live: true, run: 'phase-b-1' }))).json();
-    const est = estimateMicroUsd('gpt-6-luna', TASKS['interpret-event'], events)!;
+    const r = await (await h(post({ task: 'classify-event', input: events, live: true, run: 'phase-b-1' }))).json();
+    const est = estimateMicroUsd('gpt-6-luna', TASKS['classify-event'], events)!;
     expect(r).toMatchObject({ source: 'live', valid: true, attempts: 2, cost_micro_usd: est + costMicroUsd('gpt-6-luna', usage()) });
     expect(db.usage.map((u) => [u.attempt, u.status, u.actual])).toEqual([[1, 'settled', est], [2, 'settled', costMicroUsd('gpt-6-luna', usage())]]);
   });
@@ -185,7 +191,7 @@ describe('the inference function', () => {
   it('stops at the budget: 402 with where the budget stands, and the provider is not called', async () => {
     const db = fakeDb(10); const provider = fakeProvider(() => ok(good));
     const h = createIntelInferHandler({ db, provider, evalSecret: 's3cret' });
-    const res = await h(post({ task: 'interpret-event', input: events, live: true, run: 'phase-b-1' }));
+    const res = await h(post({ task: 'classify-event', input: events, live: true, run: 'phase-b-1' }));
     expect(res.status).toBe(402);
     expect(await res.json()).toMatchObject({ error: 'budget', reason: 'lifetime_budget', budget: { lifetime_cap_micro_usd: 10 } });
     expect(provider.calls).toHaveLength(0);
@@ -197,7 +203,7 @@ describe('the inference function', () => {
   it('the strong tier is a deliberate choice and maps to the strong model', async () => {
     const db = fakeDb(); const provider = fakeProvider(() => ok(good));
     const h = createIntelInferHandler({ db, provider, evalSecret: 's3cret' });
-    await h(post({ task: 'interpret-event', tier: 'strong', input: events, live: true, run: 'escalate-1' }));
+    await h(post({ task: 'classify-event', tier: 'strong', input: events, live: true, run: 'escalate-1' }));
     expect(provider.calls[0].model).toBe('gpt-6.1-terra');
   });
 });
