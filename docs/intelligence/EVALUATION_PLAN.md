@@ -153,8 +153,11 @@ node scripts/intel-eval.mjs plan
 ```
 
 ```bash
-node scripts/intel-gateway-local.mjs
+NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt INTEL_PROXY_KEY=1 node scripts/intel-gateway-local.mjs
 ```
+
+In a cloud session the key is a network secret the proxy adds. Node's built-in fetch uses the proxy only with
+`NODE_USE_ENV_PROXY=1`; without it, OpenAI answers 401 (no key).
 
 ```bash
 INTEL_INFER_URL=http://127.0.0.1:8788 INTEL_EVAL_SECRET=local-eval node scripts/intel-eval.mjs run A --live

@@ -26,7 +26,7 @@
     },
     "context": {
       "tasks.ts (shared rules)": "77f77ad0870c501bb5fb7f04af77b49f92147669ad269b526d2b61e7e82d75c6",
-      "provider.ts (prices, bounds)": "0fdc0fb16361cdee5163d52bf8c44c0b2370ddd9bad2b75ab2f1fbb55c2d9b68",
+      "provider.ts (prices, bounds)": "5aab8450c11ea748b4716388e9b13965bad4546f8a14096103c146b45bd3f553",
       "world.ts": "bd2d6aa5aa6c7ee3ccc404510b940f799b8a1188b6df27cf82cce32676e162a6",
       "context.ts": "10ace673a5cbb1f94f68d498e39502009af3660c9e059aaacbd63fac8ffbb749",
       "engine.ts": "461a33aaf4d4467d81c2b0e78fa0566ccf4f370a037db02017984798ad5b6b2a"

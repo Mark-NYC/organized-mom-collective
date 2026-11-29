@@ -105,9 +105,12 @@ export function openAiProvider(apiKey: string, fetchFn: typeof fetch = fetch, ba
       const j = await res.json().catch(() => null) as Record<string, unknown> | null;
       const usage = readUsage(j?.usage);
       if (!res.ok) {
-        // 4xx (bad request, auth, unknown model): refused before any inference, not billed. 429/5xx: retry.
-        const retry = res.status === 429 || res.status >= 500;
-        return { ok: false, error: `http-${res.status}`, sent: res.status >= 500, retry, usage: usage ?? undefined, latencyMs };
+        // 4xx (bad request, auth, unknown model, quota): refused before any inference, not billed. A rate limit (429)
+        // or 5xx is worth retrying; an exhausted quota or billing problem (429 insufficient_quota) is not.
+        const code = String(((j?.error as Record<string, unknown> | undefined)?.code ?? (j?.error as Record<string, unknown> | undefined)?.type) ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 22);
+        const quota = /quota|billing|credit/.test(code);
+        const retry = (res.status === 429 && !quota) || res.status >= 500;
+        return { ok: false, error: `http-${res.status}${code ? `-${code}` : ''}`, sent: res.status >= 500, retry, usage: usage ?? undefined, latencyMs };
       }
       const text = outputText(j);
       if (!usage) return { ok: false, error: 'no-usage', sent: true, retry: false, latencyMs };

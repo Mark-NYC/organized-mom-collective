@@ -1,0 +1,138 @@
+{
+  "phase": "A",
+  "mode": "live",
+  "worlds": {
+    "twin-b": {
+      "score": 0.25,
+      "knowable": 0.25,
+      "baseline": 0.25,
+      "restraintOk": true,
+      "today": 0,
+      "failed": [
+        "b-ride",
+        "b-gear",
+        "b-gift",
+        "b-pickup",
+        "b-declined",
+        "b-olympiad-lunch"
+      ],
+      "hypotheses": []
+    }
+  },
+  "tasks": {
+    "validate": {
+      "valid": 0,
+      "answered": 0
+    },
+    "interpret-event": {
+      "answered": 0,
+      "valid": 0,
+      "rejected": {}
+    },
+    "proactive-prep": {
+      "answered": 0,
+      "valid": 0,
+      "rejected": {}
+    },
+    "cross-event": {
+      "answered": 0,
+      "valid": 0,
+      "rejected": {}
+    },
+    "collaboration": {
+      "answered": 0,
+      "valid": 0,
+      "rejected": {}
+    },
+    "pattern-discovery": {
+      "answered": 0,
+      "valid": 0,
+      "rejected": {}
+    }
+  },
+  "contrasts": [],
+  "longitudinal": [],
+  "tiers": {},
+  "cost_micro_usd": 0,
+  "list_cost_micro_usd": 0,
+  "calls": [
+    {
+      "task": "validate",
+      "status": 502,
+      "valid": null,
+      "reason": "provider",
+      "latency_ms": null,
+      "cost_micro_usd": 0,
+      "list_cost_micro_usd": 0,
+      "reserved_micro_usd": 0,
+      "usage": null,
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 502,
+      "valid": null,
+      "reason": "provider",
+      "latency_ms": null,
+      "cost_micro_usd": 0,
+      "list_cost_micro_usd": 0,
+      "reserved_micro_usd": 0,
+      "usage": null,
+      "outside": false
+    },
+    {
+      "task": "proactive-prep",
+      "status": 502,
+      "valid": null,
+      "reason": "provider",
+      "latency_ms": null,
+      "cost_micro_usd": 0,
+      "list_cost_micro_usd": 0,
+      "reserved_micro_usd": 0,
+      "usage": null,
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 502,
+      "valid": null,
+      "reason": "provider",
+      "latency_ms": null,
+      "cost_micro_usd": 0,
+      "list_cost_micro_usd": 0,
+      "reserved_micro_usd": 0,
+      "usage": null,
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 502,
+      "valid": null,
+      "reason": "provider",
+      "latency_ms": null,
+      "cost_micro_usd": 0,
+      "list_cost_micro_usd": 0,
+      "reserved_micro_usd": 0,
+      "usage": null,
+      "outside": false
+    },
+    {
+      "task": "pattern-discovery",
+      "status": 502,
+      "valid": null,
+      "reason": "provider",
+      "latency_ms": null,
+      "cost_micro_usd": 0,
+      "list_cost_micro_usd": 0,
+      "reserved_micro_usd": 0,
+      "usage": null,
+      "outside": false
+    }
+  ],
+  "outsideBounds": 0,
+  "gate": {
+    "pass": false,
+    "why": "no answers yet (run with --live, or nothing was cached)"
+  },
+  "at": "2026-11-29T13:17:36.783Z"
+}

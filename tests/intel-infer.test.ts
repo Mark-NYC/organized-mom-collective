@@ -104,8 +104,12 @@ describe('the OpenAI adapter', () => {
   it('4xx is refused before inference (not billed, no retry); 429 and 5xx retry; timeouts count as sent', async () => {
     const r400 = await openAiProvider('k', respond(400, { error: { message: 'bad' } }) as typeof fetch).call({ model: 'm', task: TASKS.validate, input: { word: 'a' } });
     expect(r400).toMatchObject({ ok: false, sent: false, retry: false, error: 'http-400' });
-    const r429 = await openAiProvider('k', respond(429, {}) as typeof fetch).call({ model: 'm', task: TASKS.validate, input: { word: 'a' } });
-    expect(r429).toMatchObject({ ok: false, sent: false, retry: true });
+    const r429 = await openAiProvider('k', respond(429, { error: { code: 'rate_limit_exceeded' } }) as typeof fetch).call({ model: 'm', task: TASKS.validate, input: { word: 'a' } });
+    expect(r429).toMatchObject({ ok: false, sent: false, retry: true, error: 'http-429-rate-limit-exceeded' });
+    const quota = await openAiProvider('k', respond(429, { error: { code: 'insufficient_quota' } }) as typeof fetch).call({ model: 'm', task: TASKS.validate, input: { word: 'a' } });
+    expect(quota).toMatchObject({ ok: false, sent: false, retry: false, error: 'http-429-insufficient-quota' });
+    const credit = await openAiProvider('k', respond(429, { error: { code: 'credit_balance_exhausted' } }) as typeof fetch).call({ model: 'm', task: TASKS.validate, input: { word: 'a' } });
+    expect(credit).toMatchObject({ retry: false });
     const r503 = await openAiProvider('k', respond(503, {}) as typeof fetch).call({ model: 'm', task: TASKS.validate, input: { word: 'a' } });
     expect(r503).toMatchObject({ ok: false, sent: true, retry: true });
     const timeout = await openAiProvider('k', (async () => { const e = new Error('t'); e.name = 'TimeoutError'; throw e; }) as typeof fetch).call({ model: 'm', task: TASKS.validate, input: { word: 'a' } });
