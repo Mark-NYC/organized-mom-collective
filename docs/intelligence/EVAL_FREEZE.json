@@ -21,6 +21,7 @@
       "twin-b@1w": "6bda51491cc54fc6dd78c8ed330f50236b3a80ff6f571332940324e7031c5690",
       "twin-b@6w": "5f3b75b9cf7697b19e0e3b93c0bbe44e0b566364c9265c7c96b95acb7646e090",
       "twin-a-quiet": "fb96988b74734067a9edc1041d909b62d77899cb6c8d851f63b24bddff4376ec",
+      "twin-b-routine": "2c6301c720e799ee39850bda7aa527a828b64ead39200fe869f98b0e2298cdd2",
       "held-okafor": "f95faec72fcf753da6b5cbedf2a417ebcb6b0d0d23dbe515203c4f7dc1ea6111",
       "held-lindqvist": "e525cb81ce72f6f00249b1f74cb5012ffdde41db96b21dd2c9986b15db07fbf5"
     },
@@ -28,17 +29,19 @@
       "tasks.ts (shared rules)": "30a4d5fba81bcf705309cad331e1526a7b4177e2c7c77f355590ae7f136526d9",
       "provider.ts (prices, bounds)": "fa2b89de193d383c302185367ece0eecc5ff82dc6f5ee9a9bb1a180971d48553",
       "world.ts": "bd2d6aa5aa6c7ee3ccc404510b940f799b8a1188b6df27cf82cce32676e162a6",
-      "context.ts": "5b06458c4ac538a4eb91a555295b71333461389738f8bce4cf2e7889b6bc2397",
-      "engine.ts": "c06b383bdd1eea39b20e88754fefae95884cc8e378e088a3a38cf27c2f6583e0"
+      "context.ts": "b47e0235c9a695f2c07b4679632a0952192badab0d9c73f2b9c584b5faaece3f",
+      "engine.ts": "8c9bd2bbf125a6502d489b78517da7eda4fa625c2a3ba26f9b6f6b4fc8fe5be8"
     },
     "scoring": {
-      "rubrics": "c15a82e60a3514a19732e2014b9795922ffe88585266be83b984e31c9fe05c1c",
-      "contrasts": "65d6c7ab204fb0986f2ff0cc0e600dbc3db84ad730a83691d5c9c9b299ea1304",
+      "rubrics": "34437c296e5ae3f1ab476eb19f11e1610618a7744b11eb0444bdbfceeb494156",
+      "contrasts": "2c9fa7cf0aed681484818488c7f2f62bd0dedad082059817336a6e853a584ad0",
       "longitudinal": "a5db129cd0796b0a8f3e2512e69ad6b23db4bc02c4b5c45aba06e00f93fd2b5b",
       "heldoutRubrics": "648d6afa4c97f86f66e49311c36bea5b7fb74e678e1d5e5b003dfb57ec6f05d7",
-      "grade.ts": "205622b0a7b008a5379d3fc9eca8bca913ff31de3cfa1e3dc490c888cd45b443",
+      "grade.ts": "c8b48832882bef1629189aef925768b770b47ceb94eb41a51192b9ab78ef663b",
       "timeline.ts (rubric v2)": "198dc2161312337c9b186b00c6ba60648d808a00481e18216cbdfe2da41a1240",
-      "gates": "2fb57963e8a751b0fd564df8c10f957e11b970593fd18296aa3285c49ec48dbf"
+      "scoring.ts (scoring v3)": "5a046fabaa52717bc22b57a9057f96776ee3906c3ed968d6eaa1ab5b6ce26d6f",
+      "consolidate.ts": "914bf38b87a76a1969cdd210cc68c53b1fe9efdc3b6450a13dc9bbc7098375eb",
+      "gates": "1ec9fe1004bec9123c74c1278f5ab716c8b477c00074fab36ba32a442c0248f4"
     }
   }
 }

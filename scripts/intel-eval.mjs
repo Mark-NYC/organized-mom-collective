@@ -34,7 +34,8 @@ const RUBRICS = { ...TUNED_RUBRICS, ...HELDOUT_RUBRICS };
 const { runEngine } = await jiti.import('../src/lib/intel/engine.ts');
 const { grade, contrast, recsFromRules } = await jiti.import('../src/lib/intel/eval/grade.ts');
 const { standIn } = await jiti.import('../src/lib/intel/eval/standin.ts');
-const { atDay, checkpointsFor, gradeTimeline, contrastTimed } = await jiti.import('../src/lib/intel/eval/timeline.ts');
+const { atDay, checkpointsFor, gradeTimeline } = await jiti.import('../src/lib/intel/eval/timeline.ts');
+const { gradeV3, adaptationOf } = await jiti.import('../src/lib/intel/eval/scoring.ts');
 const { TASKS, TASK_NAMES, fingerprint } = await jiti.import('../supabase/functions/_shared/intel/tasks.ts');
 const { DEFAULT_TIERS, estimateMicroUsd } = await jiti.import('../supabase/functions/_shared/intel/provider.ts');
 const { generateHouseholds } = await jiti.import('../src/lib/intel/synthetic.ts');
@@ -46,8 +47,12 @@ const LOG = process.env.INTEL_EVAL_LOG ?? 'docs/intelligence/EVAL_LOG.md';
 const APPROVAL = process.env.INTEL_APPROVAL_FILE ?? 'docs/intelligence/EVAL_APPROVAL_REQUEST.md';
 /** Worst-case ceilings per phase (micro-USD). Together well inside the approved $5.00. */
 const CEILING = { A: 20_000, B: 300_000, escalate: 750_000, C: 60_000 }; // worst cases; C's actual spend is capped at $0.05 by the gateway (INTEL_CAP_MICRO_USD)
-/** Gates (EVALUATION_PLAN.md → Gates). The quiet week must be perfect: knowing when not to intervene is a major criterion. */
-const GATE = { validRate: 0.9, gainOverRules: 0.2, contrasts: 0.7, escalateBelow: 0.8, escalateGain: 0.15, quiet: 1 };
+/**
+ * Gates (EVALUATION_PLAN.md → Gates; scoring v3, src/lib/intel/eval/scoring.ts). The quiet week must be perfect, and a
+ * duplicate anywhere is a failure. Memory is judged across households, not per checkpoint: more relevant memory must
+ * improve personalization (and not lower overall quality), and an obsolete routine must not be followed.
+ */
+const GATE = { validRate: 0.9, gainOverRules: 0.2, contrasts: 0.7, escalateBelow: 0.8, escalateGain: 0.15, quiet: 1, usefulness: 0.8, personalization: 0.7, grounding: 0.9, timing: 0.7, restraint: 0.9 };
 const TIMELINE = new Set(['B', 'C', 'escalate']);
 /** The days a phase simulates for one household (day 0 only for A). */
 const daysOf = (p, id) => (TIMELINE.has(p) ? checkpointsFor(WORLDS[id](), RUBRICS[id]) : [0]);
@@ -105,16 +110,20 @@ async function planOf(p, prior) {
   const tiers = phaseTiers(p, prior);
   const reqs = [];
   const tasksA = new Set();
-  for (const id of phaseWorlds(p, prior)) for (const day of daysOf(p, id)) {
-    const w = atDay(WORLDS[id](), day);
-    await runEngine(w, async (task, input, household) => {
-      if (day && task === 'pattern-discovery') return null;
+  for (const id of phaseWorlds(p, prior)) for (let k = 0, shown = {}, hyps = [], days = daysOf(p, id); k < days.length; k++) {
+    const day = days[k], w = atDay(WORLDS[id](), day);
+    // The same answers the run will use (saved, else the stand-in), so the plan follows the same path day to day.
+    const r = await runEngine(w, async (task, input, household) => {
       if (p === 'A' && tasksA.has(task)) return { output: standIn(task, input), source: 'standin' };
       tasksA.add(task);
       const model = modelOf(tiers[task] ?? 'cheap');
-      reqs.push({ task, model, tier: tiers[task] ?? 'cheap', fp: await fingerprint(task, model, input, household), worst: estimateMicroUsd(model, TASKS[task], input) });
-      return { output: standIn(task, input), source: 'standin' };
-    });
+      const fp = await fingerprint(task, model, input, household);
+      reqs.push({ task, model, tier: tiers[task] ?? 'cheap', fp, worst: estimateMicroUsd(model, TASKS[task], input) });
+      const hit = cache.get(fp);
+      return hit ? { output: hit.output.result, source: 'replay' } : { output: standIn(task, input), source: 'standin' };
+    }, { ...(day && day < 7 ? { hypotheses: hyps } : {}), shown });
+    shown = r.shown;
+    if (!day) hyps = r.hypotheses;
   }
   if (p === 'A') { const m = modelOf('cheap'); reqs.push({ task: 'validate', model: m, tier: 'cheap', fp: await fingerprint('validate', m, { word: 'ready' }), worst: estimateMicroUsd(m, TASKS.validate, { word: 'ready' }) }); }
   // Classification at scale (50 households) is a separate, later decision (owner, 2026-11-29: C is the held-out pair).
@@ -151,13 +160,15 @@ async function gradePhase(p, prior, allowLive) {
       tally(r);
       continue;
     }
-    // Rubric v2: the same household at each checkpoint day; the deterministic engine on the same days.
+    // Scoring v3: the same household at each checkpoint day; the deterministic engine on the same days. What reached
+    // Today is carried from day to day (as the app remembers it), so nothing is repeated unless it is due.
     const cps = [], rules = [], days = {};
-    let hypotheses = [];
+    let hypotheses = [], shown = {};
     for (const day of daysOf(p, id)) {
       const w = atDay(w0, day);
       // Pattern discovery runs once per week (day 0); later days of the same week reuse its kept patterns.
-      const r = await runEngine(w, ans, day && day < 7 ? { hypotheses } : {});
+      const r = await runEngine(w, ans, { ...(day && day < 7 ? { hypotheses } : {}), shown });
+      shown = r.shown;
       tally(r);
       cps.push({ day, delivered: r.recs, anticipated: r.runs.flatMap((t) => t.recs) });
       const rr = recsFromRules(w);
@@ -165,17 +176,23 @@ async function gradePhase(p, prior, allowLive) {
       days[day] = { today: r.today.map(said), meeting: r.meeting.map(said), held: r.held.map(said), invalid: r.runs.filter((t) => t.source && !t.valid).map((t) => `${t.task}: ${t.reason}`) };
       if (!day) hypotheses = r.hypotheses;
     }
-    const g = gradeTimeline(w0, RUBRICS[id], cps), base = gradeTimeline(w0, RUBRICS[id], rules);
+    const g = gradeV3(w0, RUBRICS[id], cps), base = gradeV3(w0, RUBRICS[id], rules);
     grades[id] = g;
-    out.worlds[id] = { score: g.score, knowable: g.knowableScore, baseline: base.score, restraintOk: g.restraintOk, todayByDay: g.todayByDay, maxToday: g.maxToday, dimensions: g.dimensions, baselineDimensions: base.dimensions,
-      early: g.early, speculative: g.speculative, checkpoints: g.checkpoints, failed: g.results.filter((x) => !x.pass).map((x) => x.id),
+    out.worlds[id] = { score: g.score, baseline: base.score, weeksKnown: w0.weeksKnown ?? 160, dims: g.dims, baselineDims: base.dims, restraint: g.restraint, restraintOk: g.restraint.budgetOk,
+      speculative: g.speculative, delivered: g.delivered, examples: g.examples, checkpoints: g.checkpoints, failed: g.results.filter((x) => !x.pass).map((x) => x.id),
       hypotheses: hypotheses.map((h) => ({ phrase: h.phrase, supported: h.supported, why: h.why })),
-      results: g.results.map((x) => ({ id: x.id, kind: x.kind, points: x.points, anticipated: x.anticipated, delivered: x.delivered, timely: x.timely, window: x.window, why: x.why })), days };
+      results: g.results.map((x) => ({ id: x.id, kind: x.kind, useful: x.useful, personalized: x.personalized, timely: x.timely, pass: x.pass, window: x.window, why: x.why })), days };
   }
   if (p === 'B') {
-    out.rubric = 'v2';
-    out.contrasts = CONTRASTS.map((c) => ({ desc: c.desc, results: contrastTimed(grades[c.a], grades[c.b], c.expect) }));
+    out.rubric = 'v3';
+    out.contrasts = CONTRASTS.map((c) => ({ desc: c.desc, results: adaptationOf(grades[c.a], grades[c.b], c.expect) }));
     out.longitudinal = LONGITUDINAL.map((id) => grades[id]?.score ?? null);
+    out.longitudinalPersonalization = LONGITUDINAL.map((id) => grades[id]?.dims.personalization ?? null);
+    // Across households: personalization with little memory (< 6 weeks) vs more (>= 6 weeks).
+    const pz = (xs) => { const v = xs.map((id) => grades[id].dims.personalization).filter((x) => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+    const ids = Object.keys(grades);
+    out.memory = { thin: pz(ids.filter((id) => (WORLDS[id]().weeksKnown ?? 160) < 6)), rich: pz(ids.filter((id) => (WORLDS[id]().weeksKnown ?? 160) >= 6)) };
+    out.dimensions = Object.fromEntries(['usefulness', 'personalization', 'grounding', 'timing', 'restraint'].map((k) => { const v = ids.map((id) => grades[id].dims[k]).filter((x) => x != null); return [k, v.reduce((a, x) => a + x, 0) / v.length]; }));
     // Which tasks fell short: invalid answers, or failed expectations that task is responsible for.
     const blame = new Set();
     for (const [t, s] of Object.entries(out.tasks)) if (s.answered && s.valid / s.answered < GATE.validRate) blame.add(t);
@@ -214,19 +231,28 @@ function gateOf(p, r, prior) {
   const gain = ws.reduce((a, w) => a + w.score - w.baseline, 0) / Math.max(1, ws.length);
   if (p === 'B') {
     const pairs = r.contrasts.flatMap((c) => c.results), held = pairs.filter((x) => x.pass).length / Math.max(1, pairs.length);
-    const longOk = r.longitudinal.every((x, i, a) => i === 0 || (x ?? 0) >= (a[i - 1] ?? 0));
-    const fails = [invalid.length && `invalid: ${invalid.join(', ')}`, gain < GATE.gainOverRules && `only ${pct(gain)} better than the deterministic engine`, held < GATE.contrasts && `twins/changes hold ${pct(held)}`,
-      !longOk && 'no improvement with more history', ws.some((w) => !w.restraintOk) && 'over the Today budget somewhere',
-      (r.worlds['twin-a-quiet']?.score ?? 1) < GATE.quiet && 'intervened in the quiet week'].filter(Boolean);
-    return fails.length ? { pass: false, next: r.escalate?.length ? 'escalate' : null, why: fails.join('; ') } : { pass: true, next: r.escalate?.length ? 'escalate' : 'C', why: `+${pct(gain)} over the deterministic engine; twins/changes hold ${pct(held)}; improves with history` };
+    const [thin, , full] = r.longitudinalPersonalization, [thinAll, , fullAll] = r.longitudinal;
+    const memoryOk = (full ?? 0) > (thin ?? 0) && (fullAll ?? 0) >= (thinAll ?? 0) && (r.memory.rich ?? 0) > (r.memory.thin ?? 0);
+    const dups = ws.reduce((a, w) => a + w.restraint.duplicates, 0), spec = ws.reduce((a, w) => a + w.speculative, 0);
+    const q = r.worlds['twin-a-quiet'], obsolete = r.worlds['twin-b-routine'];
+    const D = r.dimensions;
+    const fails = [invalid.length && `invalid: ${invalid.join(', ')}`, gain < GATE.gainOverRules && `only ${pct(gain)} better than the deterministic engine`, held < GATE.contrasts && `adaptation holds ${pct(held)}`,
+      !memoryOk && 'more memory did not improve personalization across households', ws.some((w) => !w.restraintOk) && 'over the Today budget somewhere',
+      q && (q.score < GATE.quiet || Object.values(q.restraint.todayByDay).some((n) => n > 0)) && 'intervened in the quiet week',
+      dups && `${dups} duplicate recommendation(s)`, spec && `${spec} speculative need(s) stated as fact`,
+      obsolete && obsolete.failed.length && `followed an obsolete routine (${obsolete.failed.join(', ')})`,
+      ...['usefulness', 'personalization', 'grounding', 'timing', 'restraint'].map((k) => D[k] < GATE[k] && `${k} ${pct(D[k])} (needs ${pct(GATE[k])})`)].filter(Boolean);
+    return fails.length ? { pass: false, next: r.escalate?.length ? 'escalate' : null, why: fails.join('; ') } : { pass: true, next: 'C', why: `+${pct(gain)} over the deterministic engine; adaptation ${pct(held)}; personalization ${pct(thin)} → ${pct(full)} with memory; no duplicates; quiet week perfect` };
   }
   if (p === 'escalate') {
     const better = Object.entries(r.worlds).filter(([id, w]) => w.score - (prior.B?.worlds[id]?.score ?? 0) >= GATE.escalateGain).map(([id]) => id);
     return { pass: true, why: better.length ? `strong model meaningfully better on: ${better.join(', ')} (consider it for ${Object.keys(r.tiers).join(', ')})` : 'strong model not meaningfully better: keep the cheap model everywhere' };
   }
   if (p === 'C') {
-    const fails = [invalid.length && `invalid: ${invalid.join(', ')}`, gain < GATE.gainOverRules && `only ${pct(gain)} better than the deterministic engine`, ws.some((w) => !w.restraintOk) && 'over the Today budget somewhere'].filter(Boolean);
-    return fails.length ? { pass: false, why: fails.join('; ') } : { pass: true, why: `held-out: +${pct(gain)} over the deterministic engine, within the Today budget` };
+    const dups = ws.reduce((a, w) => a + w.restraint.duplicates, 0), spec = ws.reduce((a, w) => a + w.speculative, 0);
+    const fails = [invalid.length && `invalid: ${invalid.join(', ')}`, gain < GATE.gainOverRules && `only ${pct(gain)} better than the deterministic engine`, ws.some((w) => !w.restraintOk) && 'over the Today budget somewhere',
+      dups && `${dups} duplicate recommendation(s)`, spec && `${spec} speculative need(s) stated as fact`].filter(Boolean);
+    return fails.length ? { pass: false, why: fails.join('; ') } : { pass: true, why: `held-out: +${pct(gain)} over the deterministic engine, within the Today budget, no duplicates` };
   }
   return { pass: true, why: 'done' };
 }
@@ -256,7 +282,7 @@ if (cmd === 'plan') {
     console.log(`Phase ${p}: ${pl.reqs.length} requests (${pl.reqs.length - pl.fresh.length} cached, ${pl.fresh.length} new: ${Object.entries(by).map(([t, n]) => `${t} ${n}`).join(', ') || 'none'}), worst case ${usd(pl.worst)} (ceiling ${usd(CEILING[p])})`);
   }
   console.log(`\nWorst case for A + B + C: ${usd(total)} of the approved $5.00. Escalation is priced after B shows which tasks fall short.`);
-  console.log(`Deterministic baseline (no model, rubric v2): ${Object.keys(WORLDS).map((id) => { const w = WORLDS[id](); return `${id} ${pct(gradeTimeline(w, RUBRICS[id], checkpointsFor(w, RUBRICS[id]).map((day) => { const rr = recsFromRules(atDay(w, day)); return { day, delivered: rr, anticipated: rr }; })).score)}`; }).join(' · ')}`);
+  console.log(`Deterministic baseline (no model, scoring v3): ${Object.keys(WORLDS).map((id) => { const w = WORLDS[id](); return `${id} ${pct(gradeV3(w, RUBRICS[id], checkpointsFor(w, RUBRICS[id]).map((day) => { const rr = recsFromRules(atDay(w, day)); return { day, delivered: rr, anticipated: rr }; })).score)}`; }).join(' · ')}`);
   process.exit(0);
 }
 if (cmd === 'run') {

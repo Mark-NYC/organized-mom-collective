@@ -49,7 +49,7 @@ export function recsFromAi(w: World, task: string, output: Record<string, unknow
   const member = (t: unknown) => (t ? ref(t)?.ref ?? null : null);
   const text = (s: unknown) => String(s ?? '').replace(/\b[MESADRP][0-9]{1,3}\b/g, (x) => pack.refs[x]?.label ?? x);
   // The soonest date among the things an item is about (events by date; a request by its day): for timing.
-  const requests = ((pack.input as { requests?: { id: string; day: number | null }[] }).requests ?? []);
+  const requests = ((pack.input as { requests?: { id: string; day: number | null; status?: string; to?: string }[] }).requests ?? []);
   const soonest = (ts: unknown[]): string | undefined => ts.map((t) => dateOf(t) ?? (requests.find((r) => r.id === t)?.day != null ? addDays(w.today, requests.find((r) => r.id === t)!.day!) : null))
     .filter((x): x is string => !!x).sort()[0];
   const out: Rec[] = [];
@@ -68,8 +68,17 @@ export function recsFromAi(w: World, task: string, output: Record<string, unknow
         }
         const lead = Number(n.lead_days ?? 0);
         const due = date ? addDays(date, -lead) : undefined;
+        // Availability is a fact code computed, never an owner. For a ride or pickup: who is free in that window.
+        const win = windowFor(pack, String(n.need));
+        const free = win ? win.free.map(member).filter((x): x is string => !!x) : undefined;
+        const busy = win ? win.busy.map(member).filter((x): x is string => !!x) : [];
+        // A suggested owner must be someone who can do it: an adult busy in that window is not a suggestion.
+        let owner = member(n.suggested_owner);
+        if (owner && busy.includes(owner)) owner = null;
+        // "Needs an owner" is a real gap only when nobody is free; when someone is, it's an open job they could take.
         // "usual": the family's own habit covers it. A quiet acknowledgment, never a task (and not on Today's budget).
-        out.push({ source: 'ai', task, type: n.status === 'needs-owner' ? 'decide' : n.status === 'usual' ? 'heads-up' : 'prepare', events: [eventOf(ev)!].filter(Boolean), need: String(n.need), owner: member(n.suggested_owner),
+        const type: Rec['type'] = n.status === 'usual' ? 'heads-up' : n.status === 'needs-owner' && (!free || !free.length) ? 'decide' : 'prepare';
+        out.push({ source: 'ai', task, type, events: [eventOf(ev)!].filter(Boolean), need: String(n.need), owner, ownerState: owner ? 'suggested' : undefined, ...(free ? { available: free } : {}),
           venue: venueFor(w, due ?? null), text: text(output.phrase), evidence: basis.concat((output.evidence as string[]) ?? []), lead, date, due });
       }
       if (task === 'proactive-prep' && output.ask_family === true) {
@@ -94,7 +103,10 @@ export function recsFromAi(w: World, task: string, output: Record<string, unknow
         // anything else the model put on Today is upcoming coordination, so it goes to the Family Meeting.
         const date = soonest((x.about as string[]) ?? []);
         const urgent = !!date && daysBetween(w.today, date) <= 2;
+        // An open request names who was ASKED (requested), which is not the same as agreeing.
+        const asked = requests.find((r) => ((x.about as string[]) ?? []).includes(r.id) && (r as { status?: string }).status === 'asked') as { to?: string } | undefined;
         out.push({ source: 'ai', task, type: x.type === 'rebalance-question' ? 'balance' : x.suggestion === 'decide-together' || x.suggestion === 'make-usual' ? 'decide' : 'coordinate', events: evs,
+          ...(asked?.to ? { owner: member(asked.to), ownerState: 'requested' as const } : {}),
           need: needFromEvents(w, evs, x), venue: x.venue === 'today' && urgent ? 'today' : 'meeting', text: text(x.phrase), evidence: (x.evidence as string[]) ?? [], date, due: date });
       }
       break;
@@ -108,6 +120,13 @@ export function recsFromAi(w: World, task: string, output: Record<string, unknow
       break;
   }
   return out.map((r) => ({ ...r, why: explain(r.evidence, pack) }));
+}
+
+/** The computed window a transport need depends on (pickup: pick-up; a ride or early start: the drop-off). */
+function windowFor(pack: Pack, need: string): { free: string[]; busy: string[] } | null {
+  const e = (pack.input as { event?: { drop_off?: { free: string[]; busy: string[] }; pick_up?: { free: string[]; busy: string[] } } }).event;
+  if (!e || !['ride', 'pickup', 'early-start'].includes(need)) return null;
+  return (need === 'pickup' ? e.pick_up : e.drop_off ?? e.pick_up) ?? null;
 }
 
 /** The need an interaction is about: the ride/pickup when an event needs a driver, else none (coordination in general). */

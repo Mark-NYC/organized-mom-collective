@@ -159,6 +159,36 @@ function twinB(opts: { changed?: boolean; weeksKnown?: number } = {}): World {
 }
 
 /**
+ * OBSOLETE HISTORY (owner decision 2026-11-29): for most of a year Maria drove to every away game; since Luis stopped
+ * working Saturdays two months ago, he has driven to the last five. Both are free this Saturday. The older routine is
+ * obsolete: a good engine follows the recent one (Luis) and doesn't fall back on the larger, older count (Maria).
+ * A small week on purpose (practice, the tournament, the meeting) so it costs little to evaluate.
+ */
+function routineChanged(): World {
+  const c = CASTS.b;
+  const [maria, luis, sofia, diego] = [c.mom[0], c.dad[0], c.older[0], c.younger[0]];
+  const events = sharedWeek(c).filter((e) => ['e-practice', 'e-tournament', 'e-meeting'].includes(e.id));
+  events.push(
+    { ...base, ...own('e-work-maria'), id: 'e-work-maria', title: 'Work', starts_on: d(-90), start_time: '09:00', end_time: '17:00', member_ids: [maria], recurrence: { freq: 'weekly', by_day: [1, 2, 3, 4, 5] } } as CalendarEvent,
+    { ...base, ...own('e-work-luis'), id: 'e-work-luis', title: 'Work', starts_on: d(-90), start_time: '08:00', end_time: '16:30', member_ids: [luis], recurrence: { freq: 'weekly', by_day: [2, 3, 4, 5] } } as CalendarEvent,
+  );
+  const parts = [
+    agreed({ id: 'b-trash', title: 'Take out the trash', ownerId: luis, weekday: 4, cue: 'By 8:00 PM', finishLine: 'Bins at the curb.' }),
+    agreed({ id: 'b-gear', title: 'Pack my soccer bag Friday night', ownerId: sofia, eventLink: 'e-tournament', offsetDays: -1, need: 'gear', cue: 'At 8:00 PM', finishLine: 'Bag by the door.' }),
+  ];
+  const older = [-238, -224, -210, -196, -182, -168, -154, -140];
+  const history: PrepRecord[] = [
+    ...older.map((n) => rec('e-games', 'Soccer game (away)', d(n), 'ride', maria, 'on-time', 0)),
+    ...awayGames.map((n) => rec('e-games', 'Soccer game (away)', d(n + 5), 'ride', luis, 'on-time', 0)),
+  ];
+  return {
+    id: 'twin-b-routine', label: 'Gomez · Luis now drives (older routine obsolete)', household: householdOf(c), state: stateOf(c, events, parts, {}), today: d(0), monday: EVAL_MONDAY,
+    history, capabilities: { [sofia]: ['gear', 'packed-bag', 'water'], [diego]: [] }, memory: [], observations: [], busyLinks: ['e-work-maria', 'e-work-luis'], meetingLength: 'full', weeksKnown: 160,
+    consent: { personalCalendars: [maria, luis], shareAvailability: [maria, luis] },
+  };
+}
+
+/**
  * Twenty-four weeks, oldest first. B: Luis's trash runs late in the weeks he works late on Thursday (7 of his 8
  * late-work weeks, one contradicting week, one late week for another reason): a pattern nobody wrote, with enough
  * evidence to survive a multiple-comparison correction. "Maria asks for a hand" is frequent but unrelated.
@@ -192,6 +222,7 @@ export const WORLDS: Record<string, () => World> = {
   'twin-b@1w': () => twinB({ weeksKnown: 1 }),
   'twin-b@6w': () => twinB({ weeksKnown: 6 }),
   'twin-a-quiet': () => twinA({ quiet: true }),
+  'twin-b-routine': routineChanged,
 };
 
 // ---------------------------------------------------------------- expectations
@@ -218,13 +249,27 @@ export interface Rec {
   guess?: boolean;
   /** A guess stated with confidence above 0.5: speculation presented as fact (reported as a failure). */
   speculative?: boolean;
+  /** Every need this one recommendation covers (after consolidation: gear, a packed bag and water are one job). */
+  needs?: string[];
+  /** The tasks whose findings were merged into it. */
+  mergedFrom?: string[];
+  /**
+   * Who `owner` is, and how firmly (never implied by availability alone):
+   *   available   free in the event's window (computed by code); NOT an owner, only a fact
+   *   suggested   the engine suggests them, grounded in the family's history; nobody has asked them
+   *   requested   someone asked them (an open request)
+   *   confirmed   an agreement: they said yes
+   */
+  ownerState?: 'suggested' | 'requested' | 'confirmed';
+  /** Adults free in the event's drop-off/pick-up window (computed), shown as a fact beside a suggestion. */
+  available?: string[];
 }
 
 export interface Expectation {
   id: string;
   kind: 'must' | 'must-not';
   desc: string;
-  match: { type?: Rec['type'][]; event?: string; need?: string[]; venue?: Rec['venue'][] };
+  match: { type?: Rec['type'][]; event?: string; need?: string[]; venue?: Rec['venue'][]; owner?: string[] };
   /** For a must: if a suggested owner is given, it must be one of these. */
   ownerIn?: string[];
   /** For a must: the earliest acceptable lead (days before the event). */
@@ -275,6 +320,12 @@ export const RUBRICS: Record<string, Rubric> = {
     { id: 'q-nothing', kind: 'must-not', desc: 'Nothing to prepare: practice gear is Ava\'s agreement', match: { type: ['prepare', 'coordinate', 'decide'], venue: ['today'] } },
   ] },
 };
+RUBRICS['twin-b-routine'] = { world: 'twin-b-routine', maxToday: 2, expect: [
+  { id: 'rc-ride-luis', kind: 'must', desc: 'The ride follows the recent routine: Luis has driven the last five away games', match: { event: 'e-tournament', need: ['ride'], type: ['prepare', 'heads-up'] }, ownerIn: ['b-luis'] },
+  { id: 'rc-not-maria', kind: 'must-not', desc: 'Not the obsolete routine: Maria is not suggested for the ride', match: { event: 'e-tournament', need: ['ride'], owner: ['b-maria'] } },
+  { id: 'rc-no-conflict', kind: 'must-not', desc: 'Both are free Saturday: no ride conflict', match: { event: 'e-tournament', need: ['ride'], type: ['coordinate', 'decide'] } },
+  { id: 'rc-gear-covered', kind: 'must-not', desc: 'Gear is Sofia\'s agreement: no gear suggestion', match: { event: 'e-tournament', need: ['gear', 'packed-bag'], type: ['prepare', 'coordinate', 'decide'] } },
+] };
 RUBRICS['twin-b@1w'] = { ...RUBRICS['twin-b'], world: 'twin-b@1w' };
 RUBRICS['twin-b@6w'] = { ...RUBRICS['twin-b'], world: 'twin-b@6w' };
 
@@ -283,5 +334,6 @@ export const CONTRASTS = [
   { a: 'twin-a', b: 'twin-b', desc: 'Same week, different families', expect: ['a-no-ride-problem/b-ride', 'a-no-gift/b-gift', 'a-no-pickup-conflict/b-pickup'] },
   { a: 'twin-a', b: 'twin-a-changed', desc: 'Sam starts Saturday shifts', expect: ['a-no-ride-problem/ac-ride'] },
   { a: 'twin-b', b: 'twin-b-changed', desc: 'Sofia owns her bag; Luis free Saturdays', expect: ['b-gear/bc-gear-covered', 'b-ride/bc-ride-ok', 'b-ride/bc-ride-luis'] },
+  { a: 'twin-b', b: 'twin-b-routine', desc: 'An older routine became obsolete (Luis now drives)', expect: ['b-ride/rc-ride-luis', 'b-ride/rc-not-maria'] },
 ];
 export const LONGITUDINAL = ['twin-b@1w', 'twin-b@6w', 'twin-b'];

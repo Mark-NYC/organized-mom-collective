@@ -7,16 +7,30 @@ import { dayName, type V16State } from '../v16/model';
 import type { EngineView, Intel } from '../v21/model';
 import type { EngineResult } from './engine';
 import type { Rec } from './eval/worlds';
+import { needKey } from './consolidate';
 import type { World } from './world';
 
 const NEED: Record<string, string> = { ride: 'A ride', pickup: 'Pickup', gear: 'Gear', lunch: 'Lunch', gift: 'A gift', card: 'A card', rsvp: 'The RSVP', outfit: 'An outfit', 'packed-bag': 'A packed bag', water: 'Water', snack: 'A snack', 'early-start': 'An early start', forms: 'Forms', costume: 'A costume', childcare: 'Childcare' };
 
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+/**
+ * The card title, from the recommendation's STATE, not the model's sentence, so it never claims more than is true:
+ * available (free then) is a fact, suggested is "could", requested is "asked", and only an agreement is "is doing it".
+ */
 function titleOf(w: World, r: Rec): string {
   const ev = w.state.extraEvents.find((e) => r.events.includes(e.id));
-  const owner = r.owner ? w.household.members.find((m) => m.id === r.owner)?.firstName : null;
-  const need = r.need ? NEED[r.need] ?? r.need : null;
+  const name = (id: string | null | undefined) => (id ? w.household.members.find((m) => m.id === id)?.firstName ?? null : null);
+  const owner = name(r.owner);
+  const needs = (r.needs?.length ? r.needs : r.need ? [r.need] : []).map((n) => NEED[n] ?? n);
+  const need = needs.length ? list([needs[0], ...needs.slice(1).map((x) => x.toLowerCase())]) : null;
   if (r.type === 'decide' && need && ev) return `${need} for ${ev.title} needs a plan`;
-  if (r.type === 'prepare' && need && ev) return owner ? `${owner} could handle ${need.toLowerCase()} for ${ev.title}` : `${need} for ${ev.title}`;
+  if (r.type === 'prepare' && need && ev) {
+    if (owner && r.ownerState === 'requested') return `${need} for ${ev.title}: ${owner} was asked`;
+    if (owner) return `${owner} could handle ${need.toLowerCase()} for ${ev.title} (not asked yet)`;
+    const free = (r.available ?? []).map(name).filter((x): x is string => !!x);
+    return free.length ? `${need} for ${ev.title}: ${list(free)} ${free.length > 1 ? 'are' : 'is'} free then` : `${need} for ${ev.title}`;
+  }
   if (r.type === 'coordinate' && ev) return r.text || `${ev.title} needs coordinating`;
   return r.text || (ev ? ev.title : 'Something to look at');
 }
@@ -30,7 +44,7 @@ function metaOf(w: World, r: Rec): string {
 
 export function engineView(w: World, r: EngineResult, source: 'ai' | 'replay' | 'standin'): EngineView {
   const seen = new Set<string>();
-  const key = (x: Rec) => `${x.type}|${x.events.join(',')}|${x.need ?? ''}`;
+  const key = (x: Rec) => needKey(x);
   const today = r.today.filter((x) => x.type !== 'heads-up' && !seen.has(key(x)) && seen.add(key(x))).map((x, i) => ({
     key: `engine:${i}:${key(x)}`, title: titleOf(w, x), meta: metaOf(w, x), icon: `${x.need ?? ''} ${titleOf(w, x)}`, why: x.why ?? [], source,
   }));

@@ -191,9 +191,14 @@ export function interpretPack(ts: TokenSpace, link: string, date: string): Pack 
   if (!o) throw new Error(`no occurrence ${link}@${date}`);
   const kind = classify(o.event.title).kind;
   const attendees = new Set(o.event.member_ids);
-  const fs = facts(w).filter((f) => f.about === link || f.about === `kind:${kind}` || (f.fact === 'child-can-own' && f.member && attendees.has(f.member))
+  // A first-time event keeps the family's analogous history (and who usually does what there) as it approaches.
+  const firstTime = !o.event.recurrence && !w.history.some((h) => h.title.toLowerCase() === o.event.title.toLowerCase());
+  const analog = new Set(firstTime ? analogousSeries(w, o.event.title, kind).map((x) => x.hs[0].event) : []);
+  // "other" is no kind (it means unknown): an unfamiliar event borrows from its analogies, not from other unknowns.
+  const byKind = !(analog.size && kind === 'other');
+  const fs = facts(w).filter((f) => f.about === link || (byKind && f.about === `kind:${kind}`) || (f.fact === 'child-can-own' && f.member && attendees.has(f.member))
     || ((f.fact === 'prefers-option' || f.fact === 'usually-not-needed' || f.fact === 'decided-each-time') && (f.about === link || f.about === `title:${o.event.title.toLowerCase()}`))
-    || ((f.fact === 'usually-owner' || f.fact === 'done-early' || f.fact === 'forgot-before') && w.history.some((h) => h.event === f.about && h.title.toLowerCase() === o.event.title.toLowerCase())));
+    || ((f.fact === 'usually-owner' || f.fact === 'done-early' || f.fact === 'forgot-before') && (analog.has(f.about) || w.history.some((h) => h.event === f.about && h.title.toLowerCase() === o.event.title.toLowerCase()))));
   const parts = agreedParts(w.state).filter((p) => p.eventLink === link || (p.ownerId && attendees.has(p.ownerId) && p.weekday === DOW(date))).slice(0, 6);
   const decisions = Object.values((w.state.intel as Intel)?.decisions ?? {}).filter((d) => d.eventLink === link || d.titleKey === o.event.title.toLowerCase()).slice(0, 3);
   const seen = w.history.some((h) => h.event === link && h.eventDate < w.today);
@@ -203,7 +208,7 @@ export function interpretPack(ts: TokenSpace, link: string, date: string): Pack 
     agreements: parts.map((p) => agreementRow(ts, p, date)),
     decisions: decisions.map((d) => ({ id: ts.of('decision', d.id)!, kind: d.kind, about: ts.of('series', link) ?? ts.of('event', `${link}@${date}`)!, need: d.need ?? '', choice: d.choice ?? '', owner: ts.member(d.ownerId ?? null) })),
     facts: factRows(ts, fs, 12),
-    history: historyRows(ts, (h) => h.event === link || classify(h.title).kind === kind, 8),
+    history: historyRows(ts, (h) => h.event === link || analog.has(h.event) || (!analog.size && classify(h.title).kind === kind), 8),
   };
   return { input, refs: ts.refsFor(input) };
 }
@@ -238,12 +243,13 @@ export function crossPack(ts: TokenSpace, days = 7): Pack {
   return { input, refs: ts.refsFor(input) };
 }
 
-// ---------------------------------------------------------------- 4. proactive preparation (a first-time event)
-
-export function prepPack(ts: TokenSpace, link: string, date: string): Pack {
-  const w = ts.w;
-  const o = ahead(w.state, w.today, 21).find((x) => linkOf(x.event) === link && x.date === date)!;
-  const kind = classify(o.event.title).kind;
+/**
+ * Earlier series of this family that are like a first-time event (by kind, shared words, or the same broad cluster, e.g.
+ * an away day), best first, one per series. Used by proactive preparation AND, once the event is within the week, by
+ * interpretation, so the analogies stay with the event for its whole preparation lifecycle.
+ */
+export function analogousSeries(w: World, title: string, kind: string): { hs: World['history'] }[] {
+  const o = { event: { title } };
   const words = new Set(o.event.title.toLowerCase().split(/\W+/).filter((x) => x.length > 3));
   // Broad families of events that call for similar preparation. 'other' is no family: it means "unknown".
   const AWAY = /away|regional|tournament|trip|meet\b|competition|olympiad|game|match/i;
@@ -259,6 +265,16 @@ export function prepPack(ts: TokenSpace, link: string, date: string): Pack {
     const c = cluster(hs[0].title, k);
     return { hs, score: (k === kind && kind !== 'other' ? 2 : 0) + shared + (mine && c === mine ? 2 : 0) };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || b.hs[0].eventDate.localeCompare(a.hs[0].eventDate)).slice(0, 6);
+  return scored;
+}
+
+// ---------------------------------------------------------------- 4. proactive preparation (a first-time event)
+
+export function prepPack(ts: TokenSpace, link: string, date: string): Pack {
+  const w = ts.w;
+  const o = ahead(w.state, w.today, 21).find((x) => linkOf(x.event) === link && x.date === date)!;
+  const kind = classify(o.event.title).kind;
+  const scored = analogousSeries(w, o.event.title, kind);
   const analogies = scored.map(({ hs }, i) => {
     const byNeed = new Map<string, World['history']>();
     for (const h of hs) (byNeed.get(h.need) ?? byNeed.set(h.need, []).get(h.need)!).push(h);

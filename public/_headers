@@ -33,3 +33,34 @@
   X-Content-Type-Options: nosniff
   X-Robots-Tag: noindex, nofollow
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Household Intelligence Lab (preview builds only): synthetic households bundled in the page. The owner's session may
+# reach Supabase ONLY for sign-in (/auth/v1/) and the owner check (rpc/admin_whoami); every table and every other
+# function is blocked by the browser (CSP path matching), so the Lab cannot read or change real household records.
+/preview/intelligence-lab
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://uvqhmlqwmgnohhduttip.supabase.co/auth/v1/ https://uvqhmlqwmgnohhduttip.supabase.co/rest/v1/rpc/admin_whoami; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+/preview/intelligence-lab/
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://uvqhmlqwmgnohhduttip.supabase.co/auth/v1/ https://uvqhmlqwmgnohhduttip.supabase.co/rest/v1/rpc/admin_whoami; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+/preview/intelligence-lab/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://uvqhmlqwmgnohhduttip.supabase.co/auth/v1/ https://uvqhmlqwmgnohhduttip.supabase.co/rest/v1/rpc/admin_whoami; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+

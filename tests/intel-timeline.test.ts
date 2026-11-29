@@ -64,3 +64,73 @@ describe('simulated time and the Today gate', () => {
     }
   });
 });
+
+import { consolidate, needKey } from '../src/lib/intel/consolidate';
+import { duplicatesOf, gradeV3 } from '../src/lib/intel/eval/scoring';
+
+describe('consolidation: one recommendation per need, across all tasks', () => {
+  const pickup = (task: string, extra: Partial<Rec> = {}): Rec => ({ source: 'ai', task, type: 'coordinate', events: ['e-early'], need: 'pickup', venue: 'today', text: task, evidence: [`F${task.length}`], ...extra });
+  it('interpretation, cross-event and collaboration finding the same pickup become one card with combined evidence', () => {
+    const out = consolidate([pickup('collaboration'), pickup('cross-event'), pickup('interpret-event', { type: 'decide', owner: null })]);
+    expect(out).toHaveLength(1);
+    expect(out[0].mergedFrom!.sort()).toEqual(['collaboration', 'cross-event', 'interpret-event']);
+    expect(new Set(out[0].evidence).size).toBe(3);
+  });
+  it('gear, a packed bag and water are one job; a ride for the same event is another', () => {
+    const k = (need: string): Rec => ({ ...gear('week'), need, owner: need === 'ride' ? null : 'b-sofia' });
+    const out = consolidate([k('gear'), k('packed-bag'), k('water'), k('ride')]);
+    expect(out.map((r) => r.needs)).toEqual([['gear', 'packed-bag', 'water'], ['ride']]);
+  });
+  it('something to act on leads over a quiet "usual" note about the same need', () => {
+    const out = consolidate([{ ...gear('week'), type: 'heads-up', need: 'gift', events: ['e-grandma'] }, { ...gear('week'), type: 'decide', need: 'gift', events: ['e-grandma'], owner: null }]);
+    expect(out[0].type).toBe('decide');
+  });
+});
+
+describe('scoring v3: six dimensions, duplicates are failures', () => {
+  const ride = (owner: string | null, evidence: string[], venue: Rec['venue'] = 'today'): Rec => ({ source: 'ai', task: 'interpret-event', type: 'prepare', events: ['e-tournament'], need: 'ride', owner, ownerState: owner ? 'suggested' : undefined, venue, text: 'Ride', evidence, why: evidence.length ? ['x'] : [] });
+  const r = { world: 'twin-b-changed', maxToday: 3, expect: [RUBRICS['twin-b-changed'].expect.find((e) => e.id === 'bc-ride-luis')!] };
+  it('a generic but useful suggestion earns usefulness, not personalization', () => {
+    const g = gradeV3(WORLDS['twin-b-changed'](), r, [{ day: 0, delivered: [ride(null, [])], anticipated: [ride(null, [])] }]);
+    expect(g.results[0]).toMatchObject({ useful: 1, personalized: 0 });
+    expect(g.dims.personalization).toBe(0);
+  });
+  it('the right owner grounded in the family\'s history earns personalization', () => {
+    const g = gradeV3(WORLDS['twin-b-changed'](), r, [{ day: 0, delivered: [ride('b-luis', ['H1'])], anticipated: [ride('b-luis', ['H1'])] }]);
+    expect(g.results[0]).toMatchObject({ useful: 1, personalized: 1 });
+  });
+  it('the same need twice on one day, or on Today and the meeting, is a duplicate failure', () => {
+    expect(duplicatesOf([ride('b-luis', ['H1']), ride(null, ['F1'])])).toHaveLength(1);
+    const agenda: Rec = { source: 'ai', task: 'meeting-prep', type: 'decide', events: ['e-tournament'], venue: 'meeting', text: 'Who drives?', evidence: [] };
+    expect(duplicatesOf([ride('b-luis', ['H1']), agenda])).toHaveLength(1);
+    const g = gradeV3(WORLDS['twin-b-changed'](), r, [{ day: 0, delivered: [ride('b-luis', ['H1']), agenda], anticipated: [] }]);
+    expect(g.restraint.duplicates).toBe(1);
+    expect(g.dims.restraint).toBeLessThan(1);
+  });
+  it('shown on Today on one day and again on a later day before it is due is a repetition', () => {
+    const early = { ...ride('b-luis', ['H1']), due: '2026-12-05' };
+    const g = gradeV3(WORLDS['twin-b-changed'](), r, [{ day: 0, delivered: [early], anticipated: [] }, { day: 2, delivered: [early], anticipated: [] }]);
+    expect(g.restraint.repeats).toBe(1);
+  });
+  it('the need key ignores which task found it', () => {
+    expect(needKey(ride('b-luis', []))).toBe(needKey({ ...ride(null, []), task: 'collaboration', type: 'coordinate' }));
+  });
+});
+
+describe('availability is never agreement', () => {
+  it('a free adult is listed as available, not as the owner; a busy one is never suggested', async () => {
+    const { recsFromAi } = await import('../src/lib/intel/eval/grade');
+    const { TokenSpace, interpretPack } = await import('../src/lib/intel/context');
+    const w = WORLDS['twin-b-changed'](), ts = new TokenSpace(w);
+    const p = interpretPack(ts, 'e-tournament', '2026-12-05');
+    const ev = (p.input as { event: { id: string } }).event.id;
+    const out = (owner: string) => ({ event: ev, reading: { kind: 'sports-game', is_exception: false, unusual_for_household: false }, needs: [{ need: 'ride', status: 'needs-owner', covered_by: '', suggested_owner: owner, basis: [ev], lead_days: 1, confidence: 0.8 }], nothing_needed: false, evidence: [ev], phrase: '' });
+    const none = recsFromAi(w, 'interpret-event', out(''), p)[0];
+    expect(none).toMatchObject({ type: 'prepare', owner: null, available: ['b-luis'] });
+    expect(none.ownerState).toBeUndefined();
+    const busy = recsFromAi(w, 'interpret-event', out(ts.member('b-maria')), p)[0];
+    expect(busy.owner).toBeNull(); // Maria volunteers then: not a suggestion
+    const luis = recsFromAi(w, 'interpret-event', out(ts.member('b-luis')), p)[0];
+    expect(luis).toMatchObject({ owner: 'b-luis', ownerState: 'suggested' });
+  });
+});

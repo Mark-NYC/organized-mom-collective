@@ -15,7 +15,8 @@
  */
 import { TASKS, type TaskName } from '../../../supabase/functions/_shared/intel/tasks';
 import { TokenSpace, collabPack, crossPack, interpretPack, meetingPack, patternPack, prepPack, prioritizePack, upcomingEvents, type Candidate, type Pack } from './context';
-import { daysBetween } from './cadence';
+import { addDays, daysBetween } from './cadence';
+import { consolidate, needKey } from './consolidate';
 import { recsFromAi, recsFromRules, testHypotheses } from './eval/grade';
 import type { Rec } from './eval/worlds';
 import { ahead } from '../v21/today';
@@ -26,7 +27,7 @@ export type Answer = (task: TaskName, input: Record<string, unknown>, household:
 
 export interface TaskRun { task: TaskName; label: string; pack: Pack; output: unknown; source: string | null; valid: boolean; reason: string | null; recs: Rec[] }
 export interface Hypothesis { subject: string; object: string; relation: string; phrase: string; supported: boolean; why: string }
-export interface EngineResult { world: string; runs: TaskRun[]; recs: Rec[]; rules: Rec[]; hypotheses: Hypothesis[]; today: Rec[]; meeting: Rec[]; held: Rec[] }
+export interface EngineResult { world: string; runs: TaskRun[]; recs: Rec[]; rules: Rec[]; hypotheses: Hypothesis[]; today: Rec[]; meeting: Rec[]; held: Rec[]; shown: Record<string, string> }
 
 /** Days until the next Family Meeting (7 when the household has none scheduled). */
 const meetingIn = (w: World) => { const m = ahead(w.state, w.today, 8).find((o) => /^family meeting$/i.test(o.event.title)); return m ? daysBetween(w.today, m.date) : 7; };
@@ -34,8 +35,10 @@ const meetingIn = (w: World) => { const m = ahead(w.state, w.today, 8).find((o) 
 /**
  * opts.hypotheses: patterns already discovered this week (pattern discovery runs weekly, on week-long series, so later
  * days of the same week reuse it instead of asking again).
+ * opts.shown: what already reached Today, by need (consolidate.ts → needKey) and the day it was shown. Something
+ * already shown is not repeated on Today unless it is due today. The result's `shown` carries it forward.
  */
-export async function runEngine(w: World, answer: Answer, opts: { prioritize?: boolean; hypotheses?: Hypothesis[] } = {}): Promise<EngineResult> {
+export async function runEngine(w: World, answer: Answer, opts: { prioritize?: boolean; hypotheses?: Hypothesis[]; shown?: Record<string, string> } = {}): Promise<EngineResult> {
   const ts = new TokenSpace(w);
   const runs: TaskRun[] = [];
   const household = `syn-${w.id.replace(/[^a-z0-9-]/g, '-')}`;
@@ -48,7 +51,9 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
     return run;
   };
 
-  // 1. each event this week; first-time events up to three weeks out get proactive preparation instead
+  // 1. each event this week; first-time events further out (up to three weeks) get proactive preparation. As a
+  // first-time event comes within the week it moves to interpretation, which now keeps its analogies (context.ts →
+  // analogousSeries): Phase B v2 lost "Sam drove all 5 away games" at exactly that point.
   const firstTimes = ahead(w.state, w.today, 21).filter((o) => !o.event.recurrence && !/^family meeting$/i.test(o.event.title) && !(w.busyLinks ?? []).includes(linkOf(o.event))
     && daysBetween(w.today, o.date) > 7 && !w.history.some((h) => h.title.toLowerCase() === o.event.title.toLowerCase()));
   for (const e of upcomingEvents(w, 7).filter((x) => !x.recurring)) await ask('interpret-event', e.title, interpretPack(ts, e.link, e.date));
@@ -72,7 +77,9 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
   const rules = recsFromRules(w);
   const candidates: Candidate[] = [];
   const tokenOf = (ev: string) => [...ts.refs.values()].find((r) => (r.kind === 'event' && r.ref.startsWith(`${ev}@`)) || (r.kind === 'series' && r.ref === ev))?.token;
-  for (const r of [...cross.recs, ...collab.recs, ...rules.filter((x) => x.venue === 'meeting')]) {
+  // Upcoming coordination only: nothing that will already have happened by the meeting; one candidate per need.
+  const meetingDate = addDays(w.today, meetingIn(w));
+  for (const r of consolidate([...cross.recs, ...collab.recs, ...rules.filter((x) => x.venue === 'meeting')]).filter((x) => !x.date || x.date >= meetingDate)) {
     const about = r.events.map(tokenOf).filter((x): x is string => !!x);
     const ev = r.evidence.filter((x) => /^[MESADR][0-9]+$/.test(x));
     candidates.push({ id: `C${candidates.length + 1}`, task: r.task.startsWith('carry') ? 'carry' : r.task, about: about.length ? about : ev.slice(0, 2), summary: r.type, evidence: ev.length ? ev : about });
@@ -82,14 +89,17 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
   if (usable.length) await ask('meeting-prep', 'Family Meeting', meetingPack(ts, usable));
 
   // Guesses about unfamiliar events never reach anyone as tasks (the family is asked instead, at the meeting).
-  const ai = runs.flatMap((r) => r.recs).filter((r) => !r.guess);
+  // One recommendation per need across all eight tasks, the meeting agenda included (consolidate.ts).
+  const ai = consolidate(runs.flatMap((r) => r.recs).filter((r) => !r.guess));
   let recs = [...ai];
   // days_until: when the action is actually due (the event's date minus its lead), computed by code.
   const until = (r: Rec) => (r.due ? Math.max(0, daysBetween(w.today, r.due)) : r.venue === 'today' ? 0 : r.venue === 'meeting' ? meetingIn(w) : 3);
   // Today is for what is due now or tomorrow, or an unresolved handoff in the next two days (owner decision
   // 2026-11-29). Code holds anything placed on Today earlier than that; it surfaces again when its window opens.
   const timely = (r: Rec) => until(r) <= 1 || ((r.type === 'coordinate' || r.type === 'decide') && !!r.date && daysBetween(w.today, r.date) <= 2);
-  let today = recs.filter((r) => r.venue === 'today' && timely(r)), meeting = recs.filter((r) => r.venue === 'meeting'), held: Rec[] = recs.filter((r) => r.venue === 'today' && !timely(r));
+  // Already shown on Today: not again unless it is due today (no repeating the same thing day after day).
+  const repeat = (r: Rec) => !!opts.shown?.[needKey(r)] && opts.shown[needKey(r)] < w.today && until(r) > 0;
+  let today = recs.filter((r) => r.venue === 'today' && timely(r) && !repeat(r)), meeting = recs.filter((r) => r.venue === 'meeting'), held: Rec[] = recs.filter((r) => r.venue === 'today' && (!timely(r) || repeat(r)));
   recs = recs.filter((r) => !held.includes(r));
   // 6. prioritization and restraint over everything that would reach someone this week
   if (opts.prioritize !== false && ai.length) {
@@ -101,7 +111,7 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
     const pr = await ask('prioritize', 'What to surface', prioritizePack(ts, viewer, cands));
     if (pr.valid) {
       const surf = new Map((pr.output as { decisions: { id: string; surface: string }[] }).decisions.map((d) => [d.id, d.surface]));
-      const placed = pool.map((r, k) => { const s = surf.get(`C${k + 1}`) ?? 'hold'; return { r, s: s === 'today' && !timely(r) ? 'hold' : s }; });
+      const placed = pool.map((r, k) => { const s = surf.get(`C${k + 1}`) ?? 'hold'; return { r, s: s === 'today' && (!timely(r) || repeat(r)) ? 'hold' : s }; });
       today = placed.filter((x) => x.s === 'today').map((x) => ({ ...x.r, venue: 'today' as const }));
       held = placed.filter((x) => x.s === 'hold' || x.s === 'drop').map((x) => x.r);
       const tomorrow = placed.filter((x) => x.s === 'tomorrow').map((x) => ({ ...x.r, venue: 'week' as const }));
@@ -109,5 +119,13 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
       recs = [...today, ...tomorrow, ...meeting];
     }
   }
-  return { world: w.id, runs, recs, rules, hypotheses, today, meeting, held };
+  // Today and the Family Meeting never carry the same need: what is on Today now leaves the agenda.
+  const onToday = new Set(today.map(needKey)), todayEvents = new Set(today.flatMap((r) => r.events));
+  const dropFromMeeting = (r: Rec) => onToday.has(needKey(r)) || (r.task === 'meeting-prep' && r.events.length > 0 && r.events.every((e) => todayEvents.has(e)));
+  held = [...held, ...meeting.filter(dropFromMeeting)];
+  meeting = meeting.filter((r) => !dropFromMeeting(r));
+  recs = recs.filter((r) => r.venue !== 'meeting' || !dropFromMeeting(r));
+  const shown = { ...(opts.shown ?? {}) };
+  for (const r of today) shown[needKey(r)] ??= w.today;
+  return { world: w.id, runs, recs, rules, hypotheses, today, meeting, held, shown };
 }

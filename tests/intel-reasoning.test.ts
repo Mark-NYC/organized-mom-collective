@@ -182,7 +182,8 @@ describe('quality: different families, changed circumstances, more knowledge', (
   it('the pipeline (with the stand-in) differentiates the twins, adapts to change and improves with history', async () => {
     const g: Record<string, Awaited<ReturnType<typeof standin>>> = {};
     for (const id of Object.keys(WORLDS)) g[id] = await standin(id);
-    for (const c of CONTRASTS) expect(contrast(g[c.a], g[c.b], c.expect).every((x) => x.pass), c.desc).toBe(true);
+    // The stand-in has no notion of recency, so the obsolete-routine contrast is left to the model (it must show it).
+    for (const c of CONTRASTS.filter((x) => x.b !== 'twin-b-routine')) expect(contrast(g[c.a], g[c.b], c.expect).every((x) => x.pass), c.desc).toBe(true);
     const l = LONGITUDINAL.map((id) => g[id].score);
     expect(l[0]).toBeLessThan(l[1]); expect(l[1]).toBeLessThanOrEqual(l[2]);
     for (const id of Object.keys(WORLDS)) expect(g[id].restraintOk, id).toBe(true);
@@ -261,6 +262,25 @@ describe('the real V21 screens, opt-in', () => {
 });
 
 describe('the Lab requires real owner authorization, and is not in production builds', () => {
+  it('the browser lets the Lab reach Supabase only to sign in and check the owner role: no household table or function', () => {
+    const h = readFileSync('public/_headers', 'utf8');
+    for (const path of ['/preview/intelligence-lab', '/preview/intelligence-lab/', '/preview/intelligence-lab/*']) {
+      const block = h.split(/\n(?=\/)/).find((b) => b.split('\n')[0].trim() === path)!;
+      expect(block, path).toBeTruthy();
+      const connect = block.match(/connect-src ([^;]+)/)![1].trim().split(/\s+/);
+      expect(connect).toEqual(["'self'", 'https://uvqhmlqwmgnohhduttip.supabase.co/auth/v1/', 'https://uvqhmlqwmgnohhduttip.supabase.co/rest/v1/rpc/admin_whoami']);
+      expect(block).toMatch(/frame-ancestors 'none'/);
+      expect(block).toMatch(/Cache-Control: no-store/);
+    }
+  });
+  it('the Lab gate asks the database only who is signed in (admin_whoami), and the Lab reads only bundled synthetic data', () => {
+    const gate = readFileSync('src/components/admin/AdminGate.tsx', 'utf8');
+    expect([...gate.matchAll(/adminRpc<[^>]*>\(s, '([a-z_]+)'/g)].map((m) => m[1])).toEqual(['admin_whoami']);
+    expect(gate).not.toMatch(/adminSelect\(/);
+    const lab = readFileSync('src/components/intel/LabApp.tsx', 'utf8');
+    expect(lab).toMatch(/import\.meta\.glob\('\.\.\/\.\.\/\.\.\/evals\/intel\/cache\/\*\.json'/);
+    expect(lab).not.toMatch(/adminRpc|adminSelect|accountRpc|supabase-config|createClient/);
+  });
   it('opens only for a database-confirmed owner (fail-closed)', async () => {
     const { labAllowed } = await import('../src/components/intel/LabGate');
     expect(labAllowed({ role: 'owner', databaseReady: true })).toBe(true);

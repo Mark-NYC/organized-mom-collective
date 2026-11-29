@@ -21,7 +21,8 @@ import { standIn } from '../../lib/intel/eval/standin';
 import { CONTRASTS, LONGITUDINAL, RUBRICS as TUNED_RUBRICS, WORLDS as TUNED } from '../../lib/intel/eval/worlds';
 import { HELDOUT, HELDOUT_RUBRICS } from '../../lib/intel/eval/heldout';
 import { recsFromRules } from '../../lib/intel/eval/grade';
-import { atDay, checkpointsFor, contrastTimed, gradeTimeline, type Checkpoint, type TimedGrade } from '../../lib/intel/eval/timeline';
+import { atDay, checkpointsFor, type Checkpoint } from '../../lib/intel/eval/timeline';
+import { adaptationOf, gradeV3, type V3Grade } from '../../lib/intel/eval/scoring';
 import { addDays } from '../../lib/calendar/recurrence';
 import { engineView, withEngine } from '../../lib/intel/view';
 import { memberColors } from '../../data/club/family-colors';
@@ -52,29 +53,38 @@ const RUBRICS = { ...TUNED_RUBRICS, ...HELDOUT_RUBRICS };
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const dayLabel = (w: World, n: number) => { const d = addDays(w.today, n); return `${WEEKDAY[new Date(`${d}T12:00:00Z`).getUTCDay()]} ${d.slice(5)} (day ${n})`; };
 
-interface Run { world: World; day: number; result: EngineResult | null; state: V16State; timed: TimedGrade }
+interface Run { world: World; day: number; result: EngineResult | null; state: V16State; graded: V3Grade }
 
-/** One household on one simulated day (patterns discovered on day 0 carry through that week, as in the evaluation). */
-async function at(id: string, source: Source, day: number): Promise<{ world: World; result: EngineResult | null }> {
-  const w0 = WORLDS[id](), world = atDay(w0, day);
-  if (source === 'rules') return { world, result: null };
-  const hypotheses = day > 0 && day < 7 ? (await runEngine(w0, answerFor(source))).hypotheses : undefined;
-  return { world, result: await runEngine(world, answerFor(source), hypotheses ? { hypotheses } : {}) };
-}
-/** Rubric v2 over every checkpoint of the household. */
-async function timeline(id: string, source: Source): Promise<TimedGrade> {
-  const w0 = WORLDS[id]();
-  const cps: Checkpoint[] = [];
-  for (const day of checkpointsFor(w0, RUBRICS[id])) {
-    const { world, result } = await at(id, source, day);
-    cps.push(result ? { day, delivered: result.recs, anticipated: result.runs.flatMap((t) => t.recs) } : { day, delivered: recsFromRules(world), anticipated: recsFromRules(world) });
-  }
-  return gradeTimeline(w0, RUBRICS[id], cps);
+/**
+ * A household over its checkpoint days, exactly as the evaluation runs it: patterns found on day 0 carry through that
+ * week, and what reached Today is remembered from day to day (so nothing is repeated unless it is due).
+ */
+const timelines = new Map<string, Promise<{ days: Map<number, { world: World; result: EngineResult | null }>; graded: V3Grade }>>();
+function timeline(id: string, source: Source) {
+  const k = `${id}:${source}`;
+  if (!timelines.has(k)) timelines.set(k, (async () => {
+    const w0 = WORLDS[id]();
+    const days = new Map<number, { world: World; result: EngineResult | null }>();
+    const cps: Checkpoint[] = [];
+    let shown: Record<string, string> = {}, hypotheses: EngineResult['hypotheses'] | undefined;
+    for (const day of checkpointsFor(w0, RUBRICS[id])) {
+      const world = atDay(w0, day);
+      if (source === 'rules') { const rr = recsFromRules(world); days.set(day, { world, result: null }); cps.push({ day, delivered: rr, anticipated: rr }); continue; }
+      const result = await runEngine(world, answerFor(source), { ...(day && day < 7 && hypotheses ? { hypotheses } : {}), shown });
+      shown = result.shown;
+      if (!day) hypotheses = result.hypotheses;
+      days.set(day, { world, result });
+      cps.push({ day, delivered: result.recs, anticipated: result.runs.flatMap((t) => t.recs) });
+    }
+    return { days, graded: gradeV3(w0, RUBRICS[id], cps) };
+  })());
+  return timelines.get(k)!;
 }
 async function compute(id: string, source: Source, day: number): Promise<Run> {
-  const { world, result } = await at(id, source, day);
-  const timed = await timeline(id, source);
-  return { world, day, result, timed, state: result ? withEngine(world.state, engineView(world, result, source === 'replay' ? 'replay' : 'standin')) : world.state };
+  const t = await timeline(id, source);
+  const at = t.days.get(day) ?? { world: atDay(WORLDS[id](), day), result: null };
+  const { world, result } = at;
+  return { world, day, result, graded: t.graded, state: result ? withEngine(world.state, engineView(world, result, source === 'replay' ? 'replay' : 'standin')) : world.state };
 }
 
 export default function LabApp() {
@@ -93,9 +103,9 @@ export default function LabApp() {
     let live = true;
     (async () => {
       const ids = Object.keys(WORLDS);
-      const rules: Record<string, number> = {}, engine: Record<string, number> = {}, grades: Record<string, TimedGrade> = {};
-      for (const id of ids) { const g = await timeline(id, source); grades[id] = g; engine[id] = g.score; rules[id] = (await timeline(id, 'rules')).score; }
-      const contrasts = CONTRASTS.map((c) => { const xs = contrastTimed(grades[c.a], grades[c.b], c.expect); return { desc: c.desc, pass: xs.filter((x) => x.pass).length, total: xs.length }; });
+      const rules: Record<string, number> = {}, engine: Record<string, number> = {}, grades: Record<string, V3Grade> = {};
+      for (const id of ids) { const g = (await timeline(id, source)).graded; grades[id] = g; engine[id] = g.score; rules[id] = (await timeline(id, 'rules')).graded.score; }
+      const contrasts = CONTRASTS.map((c) => { const xs = adaptationOf(grades[c.a], grades[c.b], c.expect); return { desc: c.desc, pass: xs.filter((x) => x.pass).length, total: xs.length }; });
       if (live) setSummary({ rules, engine, contrasts });
     })();
     return () => { live = false; };
@@ -126,7 +136,7 @@ export default function LabApp() {
 
       {summary && (
         <section className="lab-panel" data-lab-summary>
-          <h2>Quality against the rubrics (v2: over simulated time)</h2>
+          <h2>Quality against the rubrics (scoring v3: six dimensions over simulated time)</h2>
           <table><thead><tr><th>Household</th><th>Deterministic engine</th><th>{SOURCES.find((s) => s[0] === source)![1]}</th></tr></thead>
             <tbody>{Object.keys(WORLDS).map((id) => <tr key={id}><td>{WORLDS[id]().label}</td><td>{pct(summary.rules[id])}</td><td>{source === 'rules' ? '·' : pct(summary.engine[id])}</td></tr>)}</tbody></table>
           <p className="lab-small">Same week, different families, and changed circumstances: {summary.contrasts.map((c) => `${c.desc} ${c.pass}/${c.total}`).join(' · ')}</p>
@@ -159,14 +169,15 @@ function Phone({ run, route }: { run: Run; route: 'today' | 'meeting' }) {
 }
 
 function Details({ run }: { run: Run }) {
-  const g = run.timed;
-  const mark = (x: TimedGrade['results'][number]) => (x.kind === 'must-not' ? (x.pass ? '✓' : '✗') : x.timely ? '✓' : x.anticipated ? '½' : '✗');
+  const g = run.graded, d = g.dims, r = g.restraint;
+  const mark = (x: V3Grade['results'][number]) => (x.kind === 'must-not' ? (x.pass ? '✓' : '✗') : x.pass ? '✓' : x.useful ? '½' : '✗');
   return (
     <section className="lab-panel" data-lab-details={run.world.id}>
-      <h2>{run.world.label}: {pct(g.score)}{g.knowableScore !== g.score ? ` (${pct(g.knowableScore)} of what was knowable)` : ''}</h2>
-      <p className="lab-small">Anticipated {pct(g.dimensions.anticipation)} · delivered {pct(g.dimensions.delivery)} · on time {pct(g.dimensions.timing)} · must-nots held {pct(g.dimensions.mustNots)} · checkpoints: days {g.checkpoints.join(', ')}</p>
+      <h2>{run.world.label}: {pct(g.score)}</h2>
+      <p className="lab-small" data-lab-dims>Useful {pct(d.usefulness)} · personalized {pct(d.personalization ?? undefined)} · grounded {pct(d.grounding)} · on time {pct(d.timing)} · restraint {pct(d.restraint)} · checkpoints: days {g.checkpoints.join(', ')}</p>
       <ul className="lab-list">{g.results.map((x) => <li key={x.id} data-pass={x.pass}><b>{mark(x)}</b> {x.desc}{x.window ? ` · window day ${x.window.from}–${x.window.due}` : ''}{!x.knowable ? ' · not knowable yet' : ''}<span>{x.why}</span></li>)}</ul>
-      <p className="lab-small">Today by day: {Object.entries(g.todayByDay).map(([d, n]) => `day ${d}: ${n}`).join(' · ')} (at most {g.maxToday}) {g.restraintOk ? '✓' : '✗ over budget'}{g.early.length ? ` · ${g.early.length} shown before their window` : ''}</p>
+      <p className="lab-small">Today by day: {Object.entries(r.todayByDay).map(([k, n]) => `day ${k}: ${n}`).join(' · ')} (at most {r.maxToday}) {r.budgetOk ? '✓' : '✗ over budget'} · duplicates {r.duplicates} · repeated {r.repeats} · too early {r.early}{g.speculative ? ` · speculative ${g.speculative}` : ''}</p>
+      {g.examples.duplicates.length > 0 && <p className="lab-small" data-lab-dups>Duplicates: {g.examples.duplicates.join(' · ')}</p>}
       {run.result && run.result.held.length > 0 && <p className="lab-small" data-lab-held>Held for later on this day: {run.result.held.map((h) => h.text || `${h.type} ${h.need ?? ''}`).join(' · ')}</p>}
       {run.result && <>
         <h3>AI tasks</h3>
