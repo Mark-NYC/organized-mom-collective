@@ -20,12 +20,17 @@ const [SITE = 'dist', OUT = 'e2e-intel-lab'] = process.argv.slice(2);
 const API = 'http://127.0.0.1:54321';
 const PASSWORD = 'e2e-test-password';
 mkdirSync(OUT, { recursive: true });
+// The real Content-Security-Policy for the Lab (public/_headers), pointed at the local test backend instead of the project.
+const LAB_CSP = readFileSync('public/_headers', 'utf8').split(/\n(?=\/)/).find((b) => b.startsWith('/preview/intelligence-lab/*'))
+  .match(/Content-Security-Policy: (.+)/)[1].replaceAll('https://uvqhmlqwmgnohhduttip.supabase.co', API);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const srv = createServer((req, res) => {
   const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   const file = [join(SITE, p), join(SITE, p, 'index.html'), join(SITE, `${p}.html`)].find((f) => existsSync(f) && statSync(f).isFile());
   if (!file) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(readFileSync(file));
+  const headers = { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' };
+  if (p.startsWith('/preview/intelligence-lab')) headers['Content-Security-Policy'] = LAB_CSP;
+  res.writeHead(200, headers); res.end(readFileSync(file));
 });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r));
 const base = `http://localhost:${srv.address().port}/preview/intelligence-lab`;
@@ -66,6 +71,11 @@ await ctx.close();
 ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
 page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(e.message));
+// Every request the owner's Lab makes to the backend: only sign-in and the owner check may ever leave the page.
+const api = [];
+page.on('request', (rq) => { if (rq.url().startsWith(API)) api.push(`${rq.method()} ${new URL(rq.url()).pathname}`); });
+const blocked = [];
+page.on('console', (m) => { if (/Content Security Policy|Refused to connect/i.test(m.text())) blocked.push(m.text().slice(0, 160)); });
 await signIn(page, 'lab-owner@e2e.test');
 await page.waitForSelector('[data-lab]', { timeout: 30000 }).catch(() => {});
 check('the owner: the Lab opens', (await page.locator('[data-lab]').count()) === 1);
@@ -105,6 +115,10 @@ for (const [l, r, name] of timed) {
   }
   await page.selectOption('[data-lab-day]', days[0]);
 }
+check('the owner\'s Lab reached the backend only for sign-in and the owner check', api.length > 0 && api.every((x) => /^(POST|GET) \/auth\/v1\/|^POST \/rest\/v1\/rpc\/admin_whoami$/.test(x)), [...new Set(api)].join(', '));
+// The policy really blocks a table read with the owner's session (as if Lab code tried to read households).
+const probe = await page.evaluate(async (base) => { try { await fetch(`${base}/rest/v1/households?select=id`); return 'reached'; } catch { return 'blocked'; } }, API);
+check('a household table read from the Lab page is blocked by the browser', probe === 'blocked');
 check('the day control advances simulated time', (await page.locator('[data-lab-advance]').count()) === 1);
 check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 await browser.close(); srv.close();

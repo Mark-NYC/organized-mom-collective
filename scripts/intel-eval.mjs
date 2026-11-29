@@ -5,6 +5,7 @@
  *   node scripts/intel-eval.mjs plan                  every phase's requests, cached vs new, worst-case cost. No network.
  *   node scripts/intel-eval.mjs run <phase>           replay: grade from saved answers. No network, no cost.
  *   node scripts/intel-eval.mjs run <phase> --live    send ONLY uncached requests to the gateway, then grade.
+ *   … --live --cap-actual                           spend up to what the gateway's cap leaves (an approved actual amount)
  *   node scripts/intel-eval.mjs status                where the $5.00 stands (asks the gateway).
  *
  * Phases (each needs the previous one's gate):
@@ -299,12 +300,23 @@ if (cmd === 'run') {
     const pl = await planOf(phase, prior);
     const st = (await gateway({ status: true })).body.budget;
     const left = st ? Number(st.lifetime_cap_micro_usd) - Number(st.spent_micro_usd) : null;
-    if (pl.worst > CEILING[phase] || (left != null && pl.worst > left)) { approval(phase, pl.worst, left, prior); console.error(`Phase ${phase} needs up to ${usd(pl.worst)}: over ${left != null && pl.worst > left ? `what's left (${usd(left)})` : `its ceiling (${usd(CEILING[phase])})`}. Nothing sent. Wrote ${APPROVAL}.`); process.exit(4); }
+    // --cap-actual: the owner approved an ACTUAL amount, enforced by the gateway's hard cap (INTEL_CAP_MICRO_USD), which
+    // stops the run before any call that could exceed it. The worst case may then exceed what's left.
+    const capActual = flags.includes('--cap-actual') && left != null && left > 0;
+    if (capActual && pl.worst > left) console.log(`Worst case ${usd(pl.worst)} exceeds what's left (${usd(left)}); the gateway's hard cap stops the run at ${usd(left)} actual.`);
+    if (pl.worst > CEILING[phase] || (!capActual && left != null && pl.worst > left)) { approval(phase, pl.worst, left, prior); console.error(`Phase ${phase} needs up to ${usd(pl.worst)}: over ${left != null && pl.worst > left ? `what's left (${usd(left)})` : `its ceiling (${usd(CEILING[phase])})`}. Nothing sent. Wrote ${APPROVAL}.`); process.exit(4); }
     console.log(`Phase ${phase}: up to ${pl.fresh.length} new requests, worst case ${usd(pl.worst)}; budget left ${left != null ? usd(left) : 'unknown'}`);
   }
   let r;
   try { r = await gradePhase(phase, prior, live); }
-  catch (e) { if (e.message === 'budget') { approval(phase, 0, 0, prior); console.error('Stopped by the budget mid-phase. Wrote the approval request.'); process.exit(4); } throw e; }
+  catch (e) {
+    if (e.message !== 'budget') throw e;
+    // Stopped by the hard cap: grade what was answered (saved answers only) so the partial result is still visible.
+    approval(phase, 0, 0, prior);
+    r = await gradePhase(phase, prior, false); r.mode = 'partial (stopped by the budget cap)';
+    writeFileSync(join(RESULTS, `${phase}.json`), `${JSON.stringify(r, null, 2)}\n`);
+    console.error(`Stopped by the budget mid-phase. Partial results in ${RESULTS}/${phase}.json; wrote the approval request.`); process.exit(4);
+  }
   if (!live && misses.length) console.log(`Replay: ${misses.length} requests have no saved answer (the deterministic engine covers them). Add --live to send them.`);
   writeFileSync(join(RESULTS, `${phase}.json`), `${JSON.stringify(r, null, 2)}\n`);
   if (live) {
