@@ -1,0 +1,288 @@
+{
+  "fingerprint": "f61832f567c4956b90a61caee61382111fc92f408",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-3",
+  "household": "syn-unseen-01",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Volleyball practice",
+        "day": 1,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Volleyball practice",
+        "day": 3,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Volleyball game (away)",
+        "day": 5,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "14:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "14:00",
+          "to_time": "14:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "P1’s birthday",
+        "day": 6,
+        "weekday": 0,
+        "time": null,
+        "end": null,
+        "attendees": [],
+        "series": null,
+        "adults_needed": false
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Pack my bag the night before",
+        "owner": "M3",
+        "covers": {
+          "event": "E3",
+          "need": "gear"
+        },
+        "rhythm": "event",
+        "day": 4,
+        "time": "20:00"
+      }
+    ],
+    "busy": [
+      {
+        "id": "E12",
+        "member": "M1",
+        "day": 0,
+        "from_time": "07:00",
+        "to_time": "15:30"
+      },
+      {
+        "id": "E13",
+        "member": "M2",
+        "day": 0,
+        "from_time": "09:00",
+        "to_time": "13:00"
+      },
+      {
+        "id": "E14",
+        "member": "M1",
+        "day": 1,
+        "from_time": "07:00",
+        "to_time": "15:30"
+      },
+      {
+        "id": "E15",
+        "member": "M2",
+        "day": 1,
+        "from_time": "09:00",
+        "to_time": "13:00"
+      },
+      {
+        "id": "E16",
+        "member": "M1",
+        "day": 2,
+        "from_time": "07:00",
+        "to_time": "15:30"
+      },
+      {
+        "id": "E17",
+        "member": "M2",
+        "day": 2,
+        "from_time": "09:00",
+        "to_time": "13:00"
+      },
+      {
+        "id": "E18",
+        "member": "M1",
+        "day": 3,
+        "from_time": "07:00",
+        "to_time": "15:30"
+      },
+      {
+        "id": "E19",
+        "member": "M2",
+        "day": 3,
+        "from_time": "09:00",
+        "to_time": "13:00"
+      },
+      {
+        "id": "E20",
+        "member": "M1",
+        "day": 4,
+        "from_time": "07:00",
+        "to_time": "15:30"
+      },
+      {
+        "id": "E21",
+        "member": "M2",
+        "day": 4,
+        "from_time": "09:00",
+        "to_time": "13:00"
+      },
+      {
+        "id": "E22",
+        "member": "M1",
+        "day": 7,
+        "from_time": "07:00",
+        "to_time": "15:30"
+      },
+      {
+        "id": "E23",
+        "member": "M2",
+        "day": 7,
+        "from_time": "09:00",
+        "to_time": "13:00"
+      }
+    ],
+    "facts": []
+  },
+  "output": {
+    "result": {
+      "interactions": [
+        {
+          "id": "x1",
+          "type": "covered",
+          "involves": [
+            "A2",
+            "E3"
+          ],
+          "day": 4,
+          "severity": 0.1,
+          "suggestion": "nothing",
+          "evidence": [
+            "A2",
+            "E3"
+          ],
+          "phrase": "A2 covers E3’s gear preparation."
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1514,
+    "cached_tokens": 0,
+    "output_tokens": 181,
+    "reasoning_tokens": 108
+  },
+  "cost_micro_usd": 280,
+  "list_cost_micro_usd": 242,
+  "reserved_micro_usd": 1997,
+  "latency_ms": 1931,
+  "at": "2026-11-29T17:17:57.014Z"
+}

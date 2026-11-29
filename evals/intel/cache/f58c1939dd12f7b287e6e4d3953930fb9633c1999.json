@@ -1,0 +1,233 @@
+{
+  "fingerprint": "f58c1939dd12f7b287e6e4d3953930fb9633c1999",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-02-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E3",
+      "title": "Baseball game (away)",
+      "day": 5,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "14:00",
+      "attendees": [
+        "M2"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [],
+        "busy": [
+          "M1"
+        ]
+      },
+      "pick_up": {
+        "from_time": "14:00",
+        "to_time": "14:45",
+        "free": [],
+        "busy": [
+          "M1"
+        ]
+      },
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "gear",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "packed-bag",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "water",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "lunch",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "snack",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E3",
+      "reading": {
+        "kind": "sports-game",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M2",
+          "basis": [
+            "E3",
+            "F1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.8
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M2",
+          "basis": [
+            "E3",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.8
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M2",
+          "basis": [
+            "E3",
+            "F3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.8
+        },
+        {
+          "need": "lunch",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M2",
+          "basis": [
+            "E3",
+            "F4"
+          ],
+          "lead_days": 1,
+          "confidence": 0.65
+        },
+        {
+          "need": "snack",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M2",
+          "basis": [
+            "E3",
+            "F5"
+          ],
+          "lead_days": 1,
+          "confidence": 0.65
+        },
+        {
+          "need": "ride",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.95
+        },
+        {
+          "need": "pickup",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.95
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E3",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5"
+      ],
+      "phrase": "M2 can get ready for E3, and the ride and pickup still need coordinating."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1173,
+    "cached_tokens": 0,
+    "output_tokens": 637,
+    "reasoning_tokens": 289
+  },
+  "cost_micro_usd": 466,
+  "list_cost_micro_usd": 436,
+  "reserved_micro_usd": 1695,
+  "latency_ms": 4617,
+  "at": "2026-11-29T17:19:32.416Z"
+}

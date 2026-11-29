@@ -1,0 +1,283 @@
+{
+  "fingerprint": "fa076a82b3ff08e0d25910052c43f8761f5e16a6c",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-03",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E3",
+      "title": "Soccer game (away)",
+      "day": 5,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "14:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "14:00",
+        "to_time": "14:45",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "kind_hint": "sports-game",
+      "first_time": false
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "E3",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "usually-owner",
+        "about": "E3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "done-early",
+        "about": "E3",
+        "need": "gear",
+        "member": "",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F5",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F6",
+        "fact": "done-early",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F7",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F8",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F9",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F10",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F11",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "snack",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M1",
+        "on_time": 9,
+        "late": 0,
+        "missed": 0,
+        "last": -12
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "by": "M3",
+        "on_time": 9,
+        "late": 0,
+        "missed": 0,
+        "last": -12
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E3",
+      "reading": {
+        "kind": "sports-game",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [
+        {
+          "need": "ride",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E3",
+            "F1",
+            "F4",
+            "H1",
+            "M1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.99
+        },
+        {
+          "need": "gear",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E3",
+            "F2",
+            "F3",
+            "F5",
+            "F6",
+            "H2",
+            "M3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.99
+        }
+      ],
+      "nothing_needed": true,
+      "evidence": [
+        "E3",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "H1",
+        "H2",
+        "M1",
+        "M3"
+      ],
+      "phrase": "M1 and M3 have E3 covered by their usual routines."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1578,
+    "cached_tokens": 0,
+    "output_tokens": 474,
+    "reasoning_tokens": 281
+  },
+  "cost_micro_usd": 435,
+  "list_cost_micro_usd": 395,
+  "reserved_micro_usd": 1840,
+  "latency_ms": 3916,
+  "at": "2026-11-29T17:19:57.718Z"
+}

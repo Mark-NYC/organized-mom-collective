@@ -1,0 +1,186 @@
+{
+  "fingerprint": "f37db72284373faf75fdefc8b9f24fb54b717b94d",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-unseen-02",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      }
+    ],
+    "requests": [],
+    "decisions": [],
+    "facts": [],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Baseball practice",
+        "day": 0,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Baseball practice",
+        "day": 2,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Baseball game (away)",
+        "day": 4,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "14:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "14:00",
+          "to_time": "14:45",
+          "free": [],
+          "busy": [
+            "M1"
+          ]
+        }
+      },
+      {
+        "id": "E6",
+        "title": "Baseball practice",
+        "day": 7,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": [
+        {
+          "id": "c1",
+          "type": "unresolved",
+          "about": [
+            "E3"
+          ],
+          "venue": "meeting",
+          "suggestion": "ask",
+          "evidence": [
+            "E3"
+          ],
+          "phrase": "Could we coordinate drop-off and pick-up for E3, since no adult is listed as free for either window?"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1082,
+    "cached_tokens": 0,
+    "output_tokens": 71,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 171,
+  "list_cost_micro_usd": 144,
+  "reserved_micro_usd": 1631,
+  "latency_ms": 1236,
+  "at": "2026-11-29T17:19:12.389Z"
+}
