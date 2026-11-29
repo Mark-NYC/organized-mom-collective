@@ -38,7 +38,7 @@ const bytes = (s: string) => new TextEncoder().encode(s).length;
  * includes reasoning) is enforced by the provider. Checked against the provider's reported usage after every call.
  */
 export function tokenBounds(task: TaskSpec, input: unknown): { input: number; output: number } {
-  return { input: bytes(task.system) + bytes(JSON.stringify(input)) + bytes(JSON.stringify(task.schema)) + WRAPPER_TOKENS, output: task.maxOutputTokens(input) };
+  return { input: bytes(task.system) + bytes(JSON.stringify(input)) + bytes(JSON.stringify(task.schema(input))) + WRAPPER_TOKENS, output: task.maxOutputTokens(input) };
 }
 
 /**
@@ -91,7 +91,7 @@ export function openAiProvider(apiKey: string, fetchFn: typeof fetch = fetch, ba
         input: JSON.stringify(input),
         max_output_tokens: task.maxOutputTokens(input),
         reasoning: { effort: task.reasoning },
-        text: { format: { type: 'json_schema', name: task.name.replace(/-/g, '_'), schema: task.schema, strict: true } },
+        text: { format: { type: 'json_schema', name: task.name.replace(/-/g, '_'), schema: task.schema(input), strict: true } },
       };
       let res: Response;
       try {

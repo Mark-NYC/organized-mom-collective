@@ -1,0 +1,145 @@
+{
+  "fingerprint": "fe77c8ed3b9fa847ca2adf82ff6f27df7bd56a375",
+  "task": "meeting-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "mp-3",
+  "household": "syn-twin-a-quiet",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "meeting_day": 6,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "lunch",
+          "packed-bag",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "snack"
+        ]
+      }
+    ],
+    "week": [
+      {
+        "id": "E1",
+        "title": "Soccer practice",
+        "day": 1,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true
+      },
+      {
+        "id": "E2",
+        "title": "Soccer practice",
+        "day": 3,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true
+      },
+      {
+        "id": "E4",
+        "title": "Soccer practice",
+        "day": 8,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true
+      }
+    ],
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "collaboration",
+        "about": [
+          "S1",
+          "S1"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "E1",
+          "E2"
+        ]
+      }
+    ],
+    "preference": {
+      "length": "short",
+      "minutes": 10
+    },
+    "items": [
+      {
+        "id": "S1",
+        "kind": "series",
+        "title": "Soccer practice"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "agenda": [
+        {
+          "id": "a1",
+          "candidate": "C1",
+          "kind": "coordinate",
+          "about": [
+            "E1",
+            "E2",
+            "S1"
+          ],
+          "question": "How will we coordinate adult coverage for this week's soccer practices?",
+          "minutes": 3,
+          "evidence": [
+            "E1",
+            "E2"
+          ]
+        }
+      ],
+      "skip": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 781,
+    "cached_tokens": 0,
+    "output_tokens": 139,
+    "reasoning_tokens": 65
+  },
+  "cost_micro_usd": 168,
+  "list_cost_micro_usd": 148,
+  "reserved_micro_usd": 1730,
+  "latency_ms": 1690,
+  "at": "2026-11-29T13:34:13.777Z"
+}

@@ -48,7 +48,11 @@ export interface TaskSpec {
   name: TaskName;
   promptVersion: string;
   system: string;
-  schema: Record<string, unknown>;
+  /**
+   * Strict JSON schema for THIS request: every field that names something is an enum of the ids actually in the
+   * input (Phase A showed a free string invites sentences and titles where an id belongs), with a short description.
+   */
+  schema: (input: unknown) => Record<string, unknown>;
   /** Hard ceiling on output tokens, INCLUDING reasoning (sent as max_output_tokens; the provider enforces it). */
   maxOutputTokens: (input: unknown) => number;
   maxInputChars: number;
@@ -111,7 +115,7 @@ const ALLOWED_KEYS = new Set(['as_of', 'members', 'id', 'role', 'can_own', 'even
   'agreements', 'owner', 'covers', 'need', 'rhythm', 'weekday', 'decisions', 'kind', 'about', 'choice', 'facts', 'fact', 'member', 'strength', 'times', 'source', 'history', 'by', 'on_time', 'late',
   'missed', 'last', 'analogies', 'needs_done', 'lead_days', 'outcome', 'requests', 'from', 'to', 'status', 'age_days', 'reports', 'load', 'share', 'agreed', 'observed', 'meeting_day', 'week',
   'candidates', 'task', 'summary', 'evidence', 'urgency', 'importance', 'confidence', 'days_until', 'shown_days', 'feedback', 'for_viewer', 'viewer', 'assistance', 'budget', 'today', 'meeting',
-  'length', 'window_weeks', 'rows', 'what', 'weeks', 'items', 'word', 'adults_needed', 'busy', 'from_time', 'to_time', 'late_count', 'last_owner', 'preference', 'open', 'made']);
+  'length', 'minutes', 'window_weeks', 'rows', 'what', 'weeks', 'items', 'word', 'adults_needed', 'busy', 'from_time', 'to_time', 'late_count', 'last_owner', 'preference', 'open', 'made']);
 function keysOk(x: unknown): boolean {
   if (Array.isArray(x)) return x.every(keysOk);
   if (isObj(x)) return Object.entries(x).every(([k, v]) => ALLOWED_KEYS.has(k) && keysOk(v));
@@ -121,9 +125,27 @@ const ttl = (scope: CachePolicy['scope'], ttlDays: number) => () => ({ scope, tt
 
 // ---------------------------------------------------------------- shared output pieces
 
-const NEED_ITEM = obj({
-  need: en(NEED_VOCAB), status: en(['covered', 'usual', 'needs-owner', 'suggest', 'not-needed']), covered_by: str, suggested_owner: str,
-  basis: strs, lead_days: int, confidence: num,
+// ---------------------------------------------------------------- per-request id enums (grounding by construction)
+
+const described = <T extends O>(x: T, description: string) => ({ ...x, description });
+/** The ids in an input, optionally only those with given prefixes ('M', 'E'…), sorted; never empty for the schema. */
+const idList = (i: unknown, prefixes = 'MESADFHRXCOP', extra: string[] = []) => {
+  const xs = [...idsIn(i)].filter((x) => prefixes.includes(x[0])).sort();
+  return [...new Set([...xs, ...extra])].length ? [...new Set([...xs, ...extra])] : [''];
+};
+/** One id from the input. */
+const idOf = (i: unknown, d: string, prefixes?: string, extra: string[] = []) => described({ type: 'string', enum: idList(i, prefixes, extra) }, d);
+/** Several ids from the input. */
+const idsOf = (i: unknown, d: string, prefixes?: string) => described({ type: 'array', items: { type: 'string', enum: idList(i, prefixes) } }, d);
+/** A household member, or '' for none. */
+const memberOf = (i: unknown, d: string) => idOf(i, d, 'M', ['']);
+const EVIDENCE = 'ids from the input this rests on (facts F…, history H…, agreements A…, events E…, members M…, decisions D…, requests R…); ids only, no sentences';
+const PHRASE = described(str, 'one short, kind sentence; refer to people and events only by their ids (M1, E2…); no blame');
+
+const needItem = (i: unknown) => obj({
+  need: en(NEED_VOCAB), status: en(['covered', 'usual', 'needs-owner', 'suggest', 'not-needed']),
+  covered_by: idOf(i, 'the agreement id that covers this need, or \'\'', 'A', ['']), suggested_owner: memberOf(i, 'who could take it (a member id), or \'\''),
+  basis: idsOf(i, EVIDENCE), lead_days: described(int, 'days before the event it should be done (0-14)'), confidence: described(num, '0 to 1'),
 });
 function needsOk(needs: unknown, input: O, ids: Set<string>, members: Map<string, O>): string | null {
   const agreements = new Map(arr(input.agreements).filter(isObj).map((a) => [String(a.id), a]));
@@ -154,7 +176,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
   validate: {
     name: 'validate', promptVersion: 'v-1',
     system: 'Reply with JSON only. Set ok to true and echo the word you were given.',
-    schema: obj({ ok: bool, echo: str }),
+    schema: () => obj({ ok: bool, echo: str }),
     maxOutputTokens: () => 64, maxInputChars: 60, reasoning: 'none', cache: ttl('generic', 365),
     validInput: (i) => (isObj(i) && shortText(i.word, 20) && Object.keys(i).length === 1 ? null : 'input'),
     validOutput: (o, i) => (isObj(o) && o.ok === true && typeof o.echo === 'string' && isObj(i) && o.echo.toLowerCase().includes(String(i.word).toLowerCase()) ? null : 'output'),
@@ -162,13 +184,13 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 1. Event classification: inexpensive, minimal, aggressively cached (across households when titles are token-free).
   'classify-event': {
-    name: 'classify-event', promptVersion: 'ce-1',
+    name: 'classify-event', promptVersion: 'ce-2',
     system: [
       'Classify family calendar event titles. Titles use codes instead of names (P1 is a person, S1 a series).',
       'For each item choose the single best kind and the needs a parent typically handles beforehand, only from the allowed lists.',
       'birthday-reminder = someone\'s birthday to remember (a text, a card), not a party. Use honest confidence; prefer "other" over guessing. JSON only.',
     ].join(' '),
-    schema: obj({ items: list(obj({ id: str, kind: en(EVENT_KINDS), needs: list(en(NEED_IDS)), is_exception: bool, confidence: num })) }),
+    schema: (i) => obj({ items: list(obj({ id: described({ type: 'string', enum: arr((i as O)?.items).map((x) => String((x as O).id)) }, 'the item\'s id'), kind: en(EVENT_KINDS), needs: list(en(NEED_IDS)), is_exception: bool, confidence: described(num, '0 to 1') })) }),
     maxOutputTokens: (i) => 60 + 48 * arr((i as O)?.items).length, maxInputChars: 3000, reasoning: 'none',
     cache: (i) => ({ scope: arr((i as O)?.items).every((it) => isObj(it) && !/\b[MPS][0-9]+\b/.test(String(it.title))) ? 'generic' : 'household', ttlDays: 365 }),
     validInput(i) {
@@ -198,14 +220,14 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 2. Contextual interpretation: what this event means for THIS household.
   'interpret-event': {
-    name: 'interpret-event', promptVersion: 'ie-2',
+    name: 'interpret-event', promptVersion: 'ie-3',
     system: [
       'You help one specific family get ready for one upcoming event. People are codes (M1…); every agreement, decision, fact and history row has an id.',
       'Using ONLY this family\'s agreements, decisions, facts and preparation history, decide for each relevant need whether it is covered by an agreement, covered by the family\'s usual habit (usual: cite the usually-owner fact), needs an owner, should be suggested, or is not needed for this family.',
       'Ground every judgment: cite the ids it rests on in basis. Suggest an owner only when the family\'s own history or agreements support it; a child only for needs they can own. Never re-suggest what an agreement covers.',
       'If nothing is needed for this family, say so (nothing_needed true). The phrase is one short, kind sentence using codes, no blame. JSON only.',
     ].join(' '),
-    schema: obj({ event: str, reading: obj({ kind: en(EVENT_KINDS), is_exception: bool, unusual_for_household: bool }), needs: list(NEED_ITEM), nothing_needed: bool, evidence: strs, phrase: str }),
+    schema: (i) => obj({ event: idOf(i, 'the event\'s id (event.id)', 'E'), reading: obj({ kind: en(EVENT_KINDS), is_exception: bool, unusual_for_household: bool }), needs: list(needItem(i)), nothing_needed: bool, evidence: idsOf(i, EVIDENCE), phrase: PHRASE }),
     maxOutputTokens: () => 2000, maxInputChars: 7000, reasoning: 'low', cache: ttl('household', 7),
     validInput: (i) => (isObj(i) && membersInput(i) && isObj(i.event) && REF.test(String(i.event.id)) && shortText(i.event.title, 80) && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
@@ -224,14 +246,15 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 3. Cross-event reasoning: how the coming days interact.
   'cross-event': {
-    name: 'cross-event', promptVersion: 'xe-1',
+    name: 'cross-event', promptVersion: 'xe-2',
     system: [
       'You look across one family\'s coming week. Events, standing agreements (with their day and time), adults\' busy times and reported circumstances each have an id; people are codes.',
       'Find the few interactions that matter: real overlaps, transitions too tight for the people involved, preparation that stacks up on one evening, agreements put at risk, routines disrupted. Also note when an apparent problem is already covered.',
       'Every interaction involves at least two ids from the input and cites evidence. A conflict must be a real overlap: someone has to be in two places, or an event that needs an adult (adults_needed) happens while every adult is busy. Prefer fewer, important findings; an empty list is fine. Phrase: one short sentence with codes, no blame. JSON only.',
     ].join(' '),
-    schema: obj({ interactions: list(obj({ id: str, type: en(['conflict', 'tight-transition', 'stacked-prep', 'agreement-at-risk', 'routine-disrupted', 'covered']), involves: strs, day: int, severity: num,
-      suggestion: en(['ask', 'swap', 'prepare-earlier', 'simplify', 'meeting', 'nothing']), evidence: strs, phrase: str })) }),
+    schema: (i) => obj({ interactions: list(obj({ id: described(str, 'your own short label, e.g. x1'), type: en(['conflict', 'tight-transition', 'stacked-prep', 'agreement-at-risk', 'routine-disrupted', 'covered']),
+      involves: idsOf(i, 'at least two ids of the events, agreements or busy times involved', 'EAMF'), day: described(int, 'days from today'), severity: described(num, '0 to 1'),
+      suggestion: en(['ask', 'swap', 'prepare-earlier', 'simplify', 'meeting', 'nothing']), evidence: idsOf(i, EVIDENCE), phrase: PHRASE })) }),
     maxOutputTokens: () => 2500, maxInputChars: 9000, reasoning: 'low', cache: ttl('household', 1),
     validInput: (i) => (isObj(i) && membersInput(i) && Array.isArray(i.events) && i.events.length <= 30 && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
@@ -250,14 +273,15 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 4. Proactive preparation: an event the household has never had, reasoned from its own analogous history.
   'proactive-prep': {
-    name: 'proactive-prep', promptVersion: 'pp-1',
+    name: 'proactive-prep', promptVersion: 'pp-2',
     system: [
       'A family has an event they have never had before. You get the event, how this family prepared for similar events (analogies, with outcomes), relevant facts and agreements. People are codes.',
       'Anticipate the specific preparation this family will likely need, grounded in their own history (cite analogy, fact or agreement ids in basis) or in what this kind of event plainly requires.',
       'Suggest a lead time and, only when their history supports it, an owner (a child only for needs they can own). When unsure what the event involves, set ask_family. Phrase: one short sentence with codes. JSON only.',
     ].join(' '),
-    schema: obj({ event: str, needs: list(obj({ need: en(NEED_VOCAB), why: en(['analogous-event', 'event-type', 'household-fact', 'attendee']), basis: strs, suggested_owner: str, lead_days: int, confidence: num })),
-      ask_family: bool, evidence: strs, phrase: str }),
+    schema: (i) => obj({ event: idOf(i, 'the event\'s id (event.id)', 'E'), needs: list(obj({ need: en(NEED_VOCAB), why: en(['analogous-event', 'event-type', 'household-fact', 'attendee']), basis: idsOf(i, EVIDENCE),
+      suggested_owner: memberOf(i, 'who could take it (a member id), or \'\''), lead_days: described(int, 'days before the event (0-14)'), confidence: described(num, '0 to 1') })),
+      ask_family: bool, evidence: idsOf(i, EVIDENCE), phrase: PHRASE }),
     maxOutputTokens: () => 2000, maxInputChars: 6000, reasoning: 'low', cache: ttl('household', 3),
     validInput: (i) => (isObj(i) && membersInput(i) && isObj(i.event) && Array.isArray(i.analogies) && i.analogies.length <= 8 && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
@@ -278,14 +302,15 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 5. Collaboration reasoning: coordination between the adults.
   'collaboration': {
-    name: 'collaboration', promptVersion: 'co-1',
+    name: 'collaboration', promptVersion: 'co-2',
     system: [
       'You help two (or more) adults in one family coordinate. You get open and declined requests, decisions they make each time (and how often they were made late), agreements where who actually does it differs from who agreed, load share, and reported circumstances. People are codes.',
       'Identify unresolved coordination, disrupted arrangements, decisions worth making once together, and gentle questions about balance. Balance questions belong at the Family Meeting, never on Today.',
       'Never assign or blame; suggest asking, deciding together, making something usual, or checking in. Cite evidence ids. Fewer is better; an empty list is fine. Phrase: one short sentence with codes. JSON only.',
     ].join(' '),
-    schema: obj({ items: list(obj({ id: str, type: en(['unresolved', 'disrupted', 'shared-decision', 'rebalance-question', 'make-it-usual']), about: strs, venue: en(['today', 'meeting']),
-      suggestion: en(['ask', 'decide-together', 'make-usual', 'check-in']), evidence: strs, phrase: str })) }),
+    schema: (i) => obj({ items: list(obj({ id: described(str, 'your own short label, e.g. c1'), type: en(['unresolved', 'disrupted', 'shared-decision', 'rebalance-question', 'make-it-usual']),
+      about: idsOf(i, 'ids of the requests, decisions, events or members this is about'), venue: en(['today', 'meeting']),
+      suggestion: en(['ask', 'decide-together', 'make-usual', 'check-in']), evidence: idsOf(i, EVIDENCE), phrase: PHRASE })) }),
     maxOutputTokens: () => 2000, maxInputChars: 6000, reasoning: 'low', cache: ttl('household', 1),
     validInput: (i) => (isObj(i) && membersInput(i) && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
@@ -303,13 +328,16 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 6. Family Meeting preparation: a concise, personalized agenda.
   'meeting-prep': {
-    name: 'meeting-prep', promptVersion: 'mp-1',
+    name: 'meeting-prep', promptVersion: 'mp-3',
     system: [
       'You prepare one family\'s weekly Family Meeting. You get the coming week and candidate topics already checked by code (each with an id, its source and evidence), plus the family\'s preferred meeting length. People are codes.',
-      'Choose at most five topics that matter most for this family this week, phrase each as one short question everyone can answer, estimate minutes, and stay within the time. Celebrate what went well when the evidence supports it.',
+      'Choose at most five topics that matter most for this family this week, phrase each as one short question everyone can answer, and estimate minutes. The minutes of all agenda items together must not exceed preference.minutes; skip what doesn\'t fit. Celebrate what went well when the evidence supports it.',
       'Every agenda item comes from a candidate or cites evidence ids. No blame. Skip what can wait. JSON only.',
     ].join(' '),
-    schema: obj({ agenda: list(obj({ id: str, candidate: str, kind: en(['decide', 'check-in', 'celebrate', 'plan-ahead', 'coordinate']), about: strs, question: str, minutes: int, evidence: strs })), skip: strs }),
+    schema: (i) => obj({ agenda: list(obj({ id: described(str, 'your own short label, e.g. a1'), candidate: idOf(i, 'the candidate id (C…) this comes from, or \'\'', 'C', ['']),
+      kind: en(['decide', 'check-in', 'celebrate', 'plan-ahead', 'coordinate']), about: idsOf(i, 'ids of who or what it is about'),
+      question: described(str, 'one short question everyone can answer; people and events by id; no blame'), minutes: described(int, '1 to 5; all items together at most preference.minutes'), evidence: idsOf(i, EVIDENCE) })),
+      skip: idsOf(i, 'candidate ids (C…) left for later', 'C') }),
     maxOutputTokens: () => 2500, maxInputChars: 9000, reasoning: 'low', cache: ttl('household', 7),
     validInput: (i) => (isObj(i) && membersInput(i) && Array.isArray(i.candidates) && i.candidates.length <= 15 && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
@@ -317,7 +345,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
       if (o.agenda.length > 5) return 'too-many';
       const ids = idsIn(i);
       const cands = new Set(arr(i.candidates).map((c) => String((c as O).id)));
-      const limit = (i.preference as O)?.length === 'short' ? 10 : 15;
+      const limit = Number((i.preference as O)?.minutes ?? ((i.preference as O)?.length === 'short' ? 10 : 15));
       let minutes = 0;
       for (const a of o.agenda) {
         if (!isObj(a) || (a.candidate !== '' && !cands.has(String(a.candidate)))) return 'candidate';
@@ -333,13 +361,14 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 7. Open-ended pattern discovery: hypotheses, every one re-tested by code on the household's data.
   'pattern-discovery': {
-    name: 'pattern-discovery', promptVersion: 'pd-1',
+    name: 'pattern-discovery', promptVersion: 'pd-2',
     system: [
       'You look for patterns in one family\'s last weeks that nobody programmed: what tends to go together, come before, or make something more or less likely. Each row has an id and a week-by-week series (1 = it happened that week, oldest first).',
       'Propose at most five hypotheses between two rows, each with a relation and the number of weeks you believe support it. Prefer patterns that would help the family plan. Code will re-test every claim on the data; unsupported ones are discarded.',
       'Phrase: one short neutral sentence with codes, no blame. JSON only.',
     ].join(' '),
-    schema: obj({ hypotheses: list(obj({ id: str, subject: str, relation: en(PATTERN_RELATIONS), object: str, claimed_weeks: int, phrase: str })) }),
+    schema: (i) => obj({ hypotheses: list(obj({ id: described(str, 'your own short label, e.g. h1'), subject: idOf(i, 'a row id (O…)', 'O'), relation: en(PATTERN_RELATIONS),
+      object: idOf(i, 'another row id (O…)', 'O'), claimed_weeks: described(int, 'how many weeks you believe support it'), phrase: PHRASE })) }),
     maxOutputTokens: () => 2000, maxInputChars: 9000, reasoning: 'low', cache: ttl('household', 30),
     validInput: (i) => (isObj(i) && Array.isArray(i.rows) && i.rows.length >= 2 && i.rows.length <= 40 && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
@@ -357,12 +386,12 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 8. Prioritization and restraint: what matters, where, when, or nothing.
   'prioritize': {
-    name: 'prioritize', promptVersion: 'pr-2',
+    name: 'prioritize', promptVersion: 'pr-3',
     system: [
       'You decide what one adult sees. You get candidate items (from rules and other analyses) with urgency, importance, confidence, days until they matter, how long they have been shown, the family\'s feedback, and whether it is this adult\'s concern; plus the family\'s assistance setting and an attention budget.',
       'Decide each candidate: today, tomorrow, meeting, hold (later), or drop. Respect feedback (never/not-relevant means drop). Stay within the budget; quiet is a good outcome when little matters. Give a reason from the list. JSON only.',
     ].join(' '),
-    schema: obj({ decisions: list(obj({ id: str, surface: en(['today', 'tomorrow', 'meeting', 'hold', 'drop']), rank: int,
+    schema: (i) => obj({ decisions: list(obj({ id: idOf(i, 'the candidate id (C…)', 'C'), surface: en(['today', 'tomorrow', 'meeting', 'hold', 'drop']), rank: int,
       reason: en(['urgent', 'needs-decision', 'grounded-pattern', 'low-value', 'already-handled', 'respect-feedback', 'not-for-viewer', 'too-early', 'for-meeting']) })) }),
     maxOutputTokens: (i) => 100 + 40 * arr((i as O)?.candidates).length, maxInputChars: 6000, reasoning: 'none', cache: ttl('household', 1),
     validInput: (i) => (isObj(i) && Array.isArray(i.candidates) && i.candidates.length >= 1 && i.candidates.length <= 20 && isObj(i.budget) && keysOk(i) ? null : 'input'),

@@ -3,15 +3,15 @@
   "note": "Frozen before any live call. Changing a prompt, household, rubric, gate or the grading code requires regenerating this file deliberately (node scripts/intel-freeze.mjs --write); the diff shows what moved.",
   "hashes": {
     "prompts": {
-      "validate": "daa4fd5cb39a0aff70bc59e823bf2a291f600c20610462b61bc8cae602e32601",
-      "classify-event": "f1b79f80dafe1f19902640bebcb24082016f36da9bf2dbf8db0159fb288cfe47",
-      "interpret-event": "b5ebe88c6cc6124c112530970e363e0974ea088089abe56715fa0907f589c43a",
-      "cross-event": "c53d120c3d76eb04f1c17c1eb14dd550dc682a526f3b870a8249635aff61fa40",
-      "proactive-prep": "52840646b9a20c97a14680b2077b6e41941e80c15f1a6d2b82f006e01f367d8e",
-      "collaboration": "6b6921cb21dd835cd1987456d0bd4b642ac8c70504231dace04c895de13c58da",
-      "meeting-prep": "88bae87dbaf5652460044ca62c7f58774b27b0b3e7fb7db6e139130517acd78b",
-      "pattern-discovery": "8105de3a45d620f3bb6e997fad327df81e5c0a3a279eeb81a8dbe55d58c83d7d",
-      "prioritize": "4e3b89bee192df9ff89d15da33855d0e5063c4babed50402860808853d77aa09"
+      "validate": "be5708bfbb3db31f6c397e34beccaa694853f8247da7b6c162061087bd5bf40e",
+      "classify-event": "bfc898443fbfb073a5a22ddcd6dcf31a098ee98c76deabd6532f64fbdc364819",
+      "interpret-event": "3561deb8668665f01fa7199158eacc71beb0dc60f6edab36502b1f532c638417",
+      "cross-event": "138f0c08dd6c1c51f555a3a2bcf0ee8f28c329f7f751d7ba9e050dc92217c1f5",
+      "proactive-prep": "24a9b273236dd25241d5227a4b7aa16629ace2a40105dbb7dedca9afc0da044d",
+      "collaboration": "753abca496a4b35859da49c505d01d5a370218539b4934a6678c6165e6f23d19",
+      "meeting-prep": "d2a969e41b8d0dc43be3fa040923fb8a6d54f92af9a5f6b2c92a6800156b8f18",
+      "pattern-discovery": "c33ea1f4e22e3b12cc9db7f12464ec3741bd2a0a68c833f043ab2903be255770",
+      "prioritize": "df102f406aac55ba2c54335d17a411a24dedc546991e3f77dbd59297324d04b5"
     },
     "households": {
       "twin-a": "b2ce50a58b658f9024ee94ee879842371aa502c88d533022eecfd77529d5b3fe",
@@ -25,10 +25,10 @@
       "held-lindqvist": "e525cb81ce72f6f00249b1f74cb5012ffdde41db96b21dd2c9986b15db07fbf5"
     },
     "context": {
-      "tasks.ts (shared rules)": "77f77ad0870c501bb5fb7f04af77b49f92147669ad269b526d2b61e7e82d75c6",
-      "provider.ts (prices, bounds)": "5aab8450c11ea748b4716388e9b13965bad4546f8a14096103c146b45bd3f553",
+      "tasks.ts (shared rules)": "d280b39f1aaf428a67cdd33e4ee525f5c4dd494b0d5e26104008291e299f7b9c",
+      "provider.ts (prices, bounds)": "fa2b89de193d383c302185367ece0eecc5ff82dc6f5ee9a9bb1a180971d48553",
       "world.ts": "bd2d6aa5aa6c7ee3ccc404510b940f799b8a1188b6df27cf82cce32676e162a6",
-      "context.ts": "10ace673a5cbb1f94f68d498e39502009af3660c9e059aaacbd63fac8ffbb749",
+      "context.ts": "9a6a7a20dec3398df5d001bf3eab442b2c1ad8057ffa906617504438a7d7c257",
       "engine.ts": "461a33aaf4d4467d81c2b0e78fa0566ccf4f370a037db02017984798ad5b6b2a"
     },
     "scoring": {

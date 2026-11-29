@@ -1,0 +1,184 @@
+{
+  "fingerprint": "f538c02f1ae18fcbe67f5df3fa04a1ac813979a09",
+  "task": "proactive-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "pp-2",
+  "household": "syn-twin-b-1w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E9",
+      "title": "Science Olympiad regional",
+      "day": 12,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "16:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "analogies": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "adult-unavailable",
+        "about": "weekday:6",
+        "need": "",
+        "member": "M2",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Unload the dishwasher",
+        "owner": "M3",
+        "covers": null,
+        "rhythm": "routine"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E9",
+      "needs": [
+        {
+          "need": "ride",
+          "why": "event-type",
+          "basis": [
+            "E9"
+          ],
+          "suggested_owner": "",
+          "lead_days": 7,
+          "confidence": 0.52
+        },
+        {
+          "need": "lunch",
+          "why": "event-type",
+          "basis": [
+            "E9"
+          ],
+          "suggested_owner": "",
+          "lead_days": 2,
+          "confidence": 0.62
+        },
+        {
+          "need": "snack",
+          "why": "event-type",
+          "basis": [
+            "E9"
+          ],
+          "suggested_owner": "",
+          "lead_days": 2,
+          "confidence": 0.58
+        },
+        {
+          "need": "water",
+          "why": "event-type",
+          "basis": [
+            "E9",
+            "F3"
+          ],
+          "suggested_owner": "M3",
+          "lead_days": 1,
+          "confidence": 0.72
+        },
+        {
+          "need": "packed-bag",
+          "why": "event-type",
+          "basis": [
+            "E9",
+            "F2"
+          ],
+          "suggested_owner": "M3",
+          "lead_days": 1,
+          "confidence": 0.62
+        }
+      ],
+      "ask_family": true,
+      "evidence": [
+        "E9",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "phrase": "Could M1 and M2 confirm the plans and what M3 should bring for E9?"
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 921,
+    "cached_tokens": 0,
+    "output_tokens": 603,
+    "reasoning_tokens": 372
+  },
+  "cost_micro_usd": 417,
+  "list_cost_micro_usd": 394,
+  "reserved_micro_usd": 1538,
+  "latency_ms": 4141,
+  "at": "2026-11-29T13:33:16.314Z"
+}

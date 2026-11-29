@@ -1,0 +1,268 @@
+{
+  "fingerprint": "f94d9712250ba24913edfe00c8451baf773086221",
+  "task": "proactive-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "pp-1",
+  "household": "syn-twin-b",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E9",
+      "title": "Science Olympiad regional",
+      "day": 12,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "16:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "analogies": [
+      {
+        "id": "H1",
+        "title": "Field trip to the science museum",
+        "kind": "field-trip",
+        "times": 1,
+        "needs_done": [
+          {
+            "need": "lunch",
+            "by": "M1",
+            "on_time": 1,
+            "late": 0,
+            "missed": 0
+          }
+        ],
+        "lead_days": 1,
+        "last": -40
+      },
+      {
+        "id": "H2",
+        "title": "Soccer game (away)",
+        "kind": "sports-game",
+        "times": 5,
+        "needs_done": [
+          {
+            "need": "ride",
+            "by": "M1",
+            "on_time": 5,
+            "late": 0,
+            "missed": 0
+          },
+          {
+            "need": "gear",
+            "by": "M3",
+            "on_time": 3,
+            "late": 0,
+            "missed": 2
+          }
+        ],
+        "lead_days": 0,
+        "last": -9
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.4,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.4,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F6",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F7",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F8",
+        "fact": "adult-unavailable",
+        "about": "weekday:6",
+        "need": "",
+        "member": "M2",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Unload the dishwasher",
+        "owner": "M3",
+        "covers": null,
+        "rhythm": "routine"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "Science Olympiad regional (E9), day 12, 08:00–16:00; M3 attends and an adult is needed.",
+      "needs": [
+        {
+          "need": "ride",
+          "why": "analogous-event",
+          "basis": [
+            "H2",
+            "F1",
+            "F8"
+          ],
+          "suggested_owner": "M1",
+          "lead_days": 1,
+          "confidence": 0.83
+        },
+        {
+          "need": "lunch",
+          "why": "analogous-event",
+          "basis": [
+            "H1"
+          ],
+          "suggested_owner": "M1",
+          "lead_days": 1,
+          "confidence": 0.72
+        },
+        {
+          "need": "gear",
+          "why": "analogous-event",
+          "basis": [
+            "H2",
+            "F2",
+            "F5"
+          ],
+          "suggested_owner": "M3",
+          "lead_days": 1,
+          "confidence": 0.75
+        },
+        {
+          "need": "packed-bag",
+          "why": "event-type",
+          "basis": [
+            "F6"
+          ],
+          "suggested_owner": "M3",
+          "lead_days": 1,
+          "confidence": 0.62
+        },
+        {
+          "need": "water",
+          "why": "event-type",
+          "basis": [
+            "F7"
+          ],
+          "suggested_owner": "M3",
+          "lead_days": 1,
+          "confidence": 0.68
+        }
+      ],
+      "ask_family": true,
+      "evidence": [
+        "H1: M1 prepared lunch on time for a science museum field trip.",
+        "H2/F1: M1 handled rides on all five away soccer games; F8 says M2 is unavailable on weekday 6.",
+        "H2/F2: M3 has sometimes forgotten sports gear; F5 confirms M3 can own gear.",
+        "F6–F7: M3 can own a packed bag and water."
+      ],
+      "phrase": "M1, can you confirm the ride and lunch plan? M3, please check your gear, bag, and water; what does this regional require?"
+    },
+    "valid": false,
+    "reason": "event"
+  },
+  "usage": {
+    "input_tokens": 950,
+    "cached_tokens": 0,
+    "output_tokens": 612,
+    "reasoning_tokens": 255
+  },
+  "cost_micro_usd": 425,
+  "list_cost_micro_usd": 401,
+  "reserved_micro_usd": 1558,
+  "latency_ms": 4817,
+  "at": "2026-11-29T13:27:12.964Z"
+}

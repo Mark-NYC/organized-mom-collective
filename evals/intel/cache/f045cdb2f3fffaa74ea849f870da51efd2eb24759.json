@@ -1,0 +1,136 @@
+{
+  "fingerprint": "f045cdb2f3fffaa74ea849f870da51efd2eb24759",
+  "task": "pattern-discovery",
+  "model": "gpt-6-luna",
+  "prompt_version": "pd-2",
+  "household": "syn-twin-a",
+  "scope": "household",
+  "input": {
+    "window_weeks": 24,
+    "rows": [
+      {
+        "id": "O1",
+        "what": "part-late",
+        "about": "A2",
+        "title": "Take out the trash done late",
+        "weeks": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "O2",
+        "what": "event",
+        "about": "S1",
+        "title": "Soccer practice",
+        "weeks": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "O3",
+        "what": "event",
+        "about": "",
+        "title": "Pizza night",
+        "weeks": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "hypotheses": [
+        {
+          "id": "h1",
+          "subject": "O1",
+          "relation": "more-likely-when",
+          "object": "O3",
+          "claimed_weeks": 2,
+          "phrase": "O1 happened more often in weeks with O3."
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 553,
+    "cached_tokens": 0,
+    "output_tokens": 344,
+    "reasoning_tokens": 282
+  },
+  "cost_micro_usd": 242,
+  "list_cost_micro_usd": 228,
+  "reserved_micro_usd": 1350,
+  "latency_ms": 2935,
+  "at": "2026-11-29T13:31:41.028Z"
+}

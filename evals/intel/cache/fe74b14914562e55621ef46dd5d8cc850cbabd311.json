@@ -1,0 +1,95 @@
+{
+  "fingerprint": "fe74b14914562e55621ef46dd5d8cc850cbabd311",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-3",
+  "household": "syn-twin-b-1w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "P1’s birthday",
+      "day": 6,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "reading": {
+        "kind": "birthday-party",
+        "is_exception": true,
+        "unusual_for_household": false
+      },
+      "needs": [
+        {
+          "need": "gift",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E5"
+          ],
+          "lead_days": 1,
+          "confidence": 0.55
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E5"
+      ],
+      "phrase": "A gift may be worth considering for E5."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 848,
+    "cached_tokens": 0,
+    "output_tokens": 424,
+    "reasoning_tokens": 327
+  },
+  "cost_micro_usd": 318,
+  "list_cost_micro_usd": 297,
+  "reserved_micro_usd": 1555,
+  "latency_ms": 4571,
+  "at": "2026-11-29T13:33:11.936Z"
+}

@@ -1,0 +1,289 @@
+{
+  "fingerprint": "f7f53f1f033fab6ec8366438ad39b8cd5d0e38238",
+  "task": "meeting-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "mp-3",
+  "household": "syn-twin-b-6w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "meeting_day": 6,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "week": [
+      {
+        "id": "E1",
+        "title": "Soccer practice",
+        "day": 1,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true
+      },
+      {
+        "id": "E2",
+        "title": "Early dismissal",
+        "day": 2,
+        "weekday": 3,
+        "time": "12:30",
+        "end": "12:45",
+        "attendees": [
+          "M3",
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true
+      },
+      {
+        "id": "E3",
+        "title": "Soccer practice",
+        "day": 3,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true
+      },
+      {
+        "id": "E4",
+        "title": "Soccer tournament (away)",
+        "day": 5,
+        "weekday": 6,
+        "time": "07:30",
+        "end": "15:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true
+      },
+      {
+        "id": "E5",
+        "title": "P1’s birthday",
+        "day": 6,
+        "weekday": 0,
+        "time": null,
+        "end": null,
+        "attendees": [],
+        "series": null,
+        "adults_needed": false
+      },
+      {
+        "id": "E7",
+        "title": "Soccer practice",
+        "day": 8,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true
+      }
+    ],
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "cross-event",
+        "about": [
+          "E2"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "E2",
+          "E17",
+          "E18"
+        ]
+      },
+      {
+        "id": "C2",
+        "task": "cross-event",
+        "about": [
+          "E4"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "E4",
+          "E23",
+          "E24"
+        ]
+      },
+      {
+        "id": "C3",
+        "task": "collaboration",
+        "about": [
+          "S1",
+          "E2",
+          "S1"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "E1",
+          "E2",
+          "E3"
+        ]
+      },
+      {
+        "id": "C4",
+        "task": "collaboration",
+        "about": [
+          "E4"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "E4"
+        ]
+      },
+      {
+        "id": "C5",
+        "task": "collaboration",
+        "about": [
+          "R1"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "R1"
+        ]
+      }
+    ],
+    "preference": {
+      "length": "full",
+      "minutes": 15
+    },
+    "items": [
+      {
+        "id": "E17",
+        "kind": "event",
+        "title": "Busy (M2) · day 2"
+      },
+      {
+        "id": "E18",
+        "kind": "event",
+        "title": "Busy (M1) · day 2"
+      },
+      {
+        "id": "E23",
+        "kind": "event",
+        "title": "Busy (M2) · day 5"
+      },
+      {
+        "id": "E24",
+        "kind": "event",
+        "title": "Busy (M1) · day 5"
+      },
+      {
+        "id": "S1",
+        "kind": "series",
+        "title": "Soccer practice"
+      },
+      {
+        "id": "R1",
+        "kind": "request",
+        "title": "Pick up M4"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "agenda": [
+        {
+          "id": "a1",
+          "candidate": "C1",
+          "kind": "coordinate",
+          "about": [
+            "E2",
+            "M4"
+          ],
+          "question": "Who can arrange pickup for M4 after E2, and what backup should we use?",
+          "minutes": 5,
+          "evidence": [
+            "E2",
+            "E17",
+            "E18"
+          ]
+        },
+        {
+          "id": "a2",
+          "candidate": "C2",
+          "kind": "coordinate",
+          "about": [
+            "E4"
+          ],
+          "question": "How will we cover the adult support needed for E4 while M1 and M2 are busy?",
+          "minutes": 5,
+          "evidence": [
+            "E4",
+            "E23",
+            "E24"
+          ]
+        },
+        {
+          "id": "a3",
+          "candidate": "C3",
+          "kind": "plan-ahead",
+          "about": [
+            "S1",
+            "E1",
+            "E3"
+          ],
+          "question": "What should we prepare for M3’s soccer practices, and who can handle gear?",
+          "minutes": 5,
+          "evidence": [
+            "E1",
+            "E2",
+            "E3"
+          ]
+        }
+      ],
+      "skip": [
+        "C4",
+        "C5"
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1237,
+    "cached_tokens": 0,
+    "output_tokens": 653,
+    "reasoning_tokens": 442
+  },
+  "cost_micro_usd": 482,
+  "list_cost_micro_usd": 451,
+  "reserved_micro_usd": 1886,
+  "latency_ms": 5518,
+  "at": "2026-11-29T13:33:58.906Z"
+}

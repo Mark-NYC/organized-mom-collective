@@ -25,7 +25,7 @@ export async function freezeHashes() {
   const { TASKS } = await jiti.import('../supabase/functions/_shared/intel/tasks.ts');
   const { WORLDS, RUBRICS, CONTRASTS, LONGITUDINAL } = await jiti.import('../src/lib/intel/eval/worlds.ts');
   const { HELDOUT, HELDOUT_RUBRICS } = await jiti.import('../src/lib/intel/eval/heldout.ts');
-  const prompts = Object.fromEntries(Object.entries(TASKS).map(([k, t]) => [k, sha({ v: t.promptVersion, system: t.system, schema: t.schema, reasoning: t.reasoning, maxInputChars: t.maxInputChars,
+  const prompts = Object.fromEntries(Object.entries(TASKS).map(([k, t]) => [k, sha({ v: t.promptVersion, system: t.system, schema: t.schema.toString(), reasoning: t.reasoning, maxInputChars: t.maxInputChars,
     maxOutputTokens: t.maxOutputTokens.toString(), cache: t.cache.toString(), validInput: t.validInput.toString(), validOutput: t.validOutput.toString() })]));
   const households = Object.fromEntries([...Object.entries(WORLDS), ...Object.entries(HELDOUT)].map(([k, mk]) => [k, sha(mk())]));
   const runner = readFileSync('scripts/intel-eval.mjs', 'utf8');

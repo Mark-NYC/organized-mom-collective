@@ -1,0 +1,333 @@
+{
+  "fingerprint": "f8a910c779eac3f6c12e13dfad76a42f09921d1f5",
+  "task": "prioritize",
+  "model": "gpt-6-luna",
+  "prompt_version": "pr-3",
+  "household": "syn-twin-b-changed",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "viewer": "M1",
+    "assistance": "standard",
+    "budget": {
+      "today": 3,
+      "meeting": 5
+    },
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "interpret-event",
+        "about": [
+          "E2"
+        ],
+        "summary": "decide",
+        "urgency": 0.9,
+        "importance": 0.8,
+        "confidence": 0.7,
+        "days_until": 1,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C2",
+        "task": "interpret-event",
+        "about": [
+          "E4"
+        ],
+        "summary": "decide",
+        "urgency": 0.5,
+        "importance": 0.8,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C3",
+        "task": "interpret-event",
+        "about": [
+          "E4"
+        ],
+        "summary": "decide",
+        "urgency": 0.5,
+        "importance": 0.8,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C4",
+        "task": "interpret-event",
+        "about": [
+          "E4"
+        ],
+        "summary": "decide",
+        "urgency": 0.5,
+        "importance": 0.8,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C5",
+        "task": "interpret-event",
+        "about": [
+          "E4"
+        ],
+        "summary": "decide",
+        "urgency": 0.5,
+        "importance": 0.8,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C6",
+        "task": "interpret-event",
+        "about": [
+          "E5"
+        ],
+        "summary": "heads-up",
+        "urgency": 0.5,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C7",
+        "task": "proactive-prep",
+        "about": [
+          "E9"
+        ],
+        "summary": "prepare",
+        "urgency": 0.5,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C8",
+        "task": "proactive-prep",
+        "about": [
+          "E9"
+        ],
+        "summary": "prepare",
+        "urgency": 0.5,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C9",
+        "task": "proactive-prep",
+        "about": [
+          "E9"
+        ],
+        "summary": "prepare",
+        "urgency": 0.5,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C10",
+        "task": "proactive-prep",
+        "about": [
+          "E9"
+        ],
+        "summary": "prepare",
+        "urgency": 0.5,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C11",
+        "task": "proactive-prep",
+        "about": [
+          "E9"
+        ],
+        "summary": "prepare",
+        "urgency": 0.5,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C12",
+        "task": "cross-event",
+        "about": [
+          "E2"
+        ],
+        "summary": "coordinate",
+        "urgency": 0.5,
+        "importance": 0.8,
+        "confidence": 0.7,
+        "days_until": 4,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C13",
+        "task": "collaboration",
+        "about": [],
+        "summary": "coordinate",
+        "urgency": 0.9,
+        "importance": 0.8,
+        "confidence": 0.7,
+        "days_until": 1,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C14",
+        "task": "collaboration",
+        "about": [
+          "S1",
+          "E2",
+          "S1",
+          "E4"
+        ],
+        "summary": "coordinate",
+        "urgency": 0.9,
+        "importance": 0.8,
+        "confidence": 0.7,
+        "days_until": 1,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "decisions": [
+        {
+          "id": "C1",
+          "surface": "today",
+          "rank": 1,
+          "reason": "urgent"
+        },
+        {
+          "id": "C2",
+          "surface": "meeting",
+          "rank": 3,
+          "reason": "for-meeting"
+        },
+        {
+          "id": "C3",
+          "surface": "hold",
+          "rank": 10,
+          "reason": "low-value"
+        },
+        {
+          "id": "C4",
+          "surface": "hold",
+          "rank": 11,
+          "reason": "low-value"
+        },
+        {
+          "id": "C5",
+          "surface": "hold",
+          "rank": 12,
+          "reason": "low-value"
+        },
+        {
+          "id": "C6",
+          "surface": "meeting",
+          "rank": 4,
+          "reason": "for-meeting"
+        },
+        {
+          "id": "C7",
+          "surface": "meeting",
+          "rank": 5,
+          "reason": "for-meeting"
+        },
+        {
+          "id": "C8",
+          "surface": "hold",
+          "rank": 13,
+          "reason": "low-value"
+        },
+        {
+          "id": "C9",
+          "surface": "hold",
+          "rank": 14,
+          "reason": "low-value"
+        },
+        {
+          "id": "C10",
+          "surface": "hold",
+          "rank": 15,
+          "reason": "low-value"
+        },
+        {
+          "id": "C11",
+          "surface": "hold",
+          "rank": 16,
+          "reason": "low-value"
+        },
+        {
+          "id": "C12",
+          "surface": "meeting",
+          "rank": 2,
+          "reason": "for-meeting"
+        },
+        {
+          "id": "C13",
+          "surface": "today",
+          "rank": 2,
+          "reason": "urgent"
+        },
+        {
+          "id": "C14",
+          "surface": "today",
+          "rank": 3,
+          "reason": "urgent"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1136,
+    "cached_tokens": 0,
+    "output_tokens": 267,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 276,
+  "list_cost_micro_usd": 248,
+  "reserved_micro_usd": 936,
+  "latency_ms": 2116,
+  "at": "2026-11-29T13:32:59.365Z"
+}

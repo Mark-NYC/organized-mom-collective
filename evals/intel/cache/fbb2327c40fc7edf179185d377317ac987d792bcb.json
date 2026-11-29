@@ -1,0 +1,30 @@
+{
+  "fingerprint": "fbb2327c40fc7edf179185d377317ac987d792bcb",
+  "task": "validate",
+  "model": "gpt-6-luna",
+  "prompt_version": "v-1",
+  "household": "syn-validate",
+  "scope": "generic",
+  "input": {
+    "word": "ready"
+  },
+  "output": {
+    "result": {
+      "ok": true,
+      "echo": "ready"
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 60,
+    "cached_tokens": 0,
+    "output_tokens": 16,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 16,
+  "list_cost_micro_usd": 14,
+  "reserved_micro_usd": 185,
+  "latency_ms": 1668,
+  "at": "2026-11-29T13:27:02.808Z"
+}

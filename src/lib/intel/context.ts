@@ -281,7 +281,8 @@ export function meetingPack(ts: TokenSpace, candidates: Candidate[]): Pack {
     as_of: 0, meeting_day: next ? daysBetween(w.today, next.date) : 7, members: membersPack(ts),
     week: ahead(w.state, w.today, 8).filter((o) => !/^family meeting$/i.test(o.event.title) && !(w.busyLinks ?? []).includes(linkOf(o.event))).slice(0, 20).map((o) => eventRow(ts, o)),
     candidates: candidates.slice(0, 15).map((c) => ({ id: c.id, task: c.task, about: c.about, summary: c.summary, evidence: c.evidence })),
-    preference: { length: w.meetingLength ?? 'full' },
+    // The time budget in minutes, explicitly (Phase A: "full" alone left the model to guess the limit).
+    preference: { length: w.meetingLength ?? 'full', minutes: w.meetingLength === 'short' ? 10 : 15 },
     // Everything the candidates refer to that isn't listed above (a request, a later event), by id and title only.
     items: [] as { id: string; kind: string; title: string }[],
   };

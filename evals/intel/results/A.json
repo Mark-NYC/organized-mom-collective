@@ -3,136 +3,105 @@
   "mode": "live",
   "worlds": {
     "twin-b": {
-      "score": 0.25,
-      "knowable": 0.25,
+      "score": 0.63,
+      "knowable": 0.63,
       "baseline": 0.25,
       "restraintOk": true,
-      "today": 0,
+      "today": 3,
       "failed": [
-        "b-ride",
         "b-gear",
         "b-gift",
-        "b-pickup",
-        "b-declined",
         "b-olympiad-lunch"
       ],
-      "hypotheses": []
+      "hypotheses": [
+        {
+          "phrase": "Take out the trash done late and Luis works late Thursday often occur in the same week.",
+          "supported": true,
+          "why": "7 of 8 weeks, 87.5% vs 6.25% otherwise, 1 contradicting, p 1.8e-4 (2.6e-2 after 150 comparisons)"
+        },
+        {
+          "phrase": "Maria asks for a hand and Unload the dishwasher done often occur in the same week.",
+          "supported": false,
+          "why": "lift 1.05; difference 0.13 too small to matter; p 0.41 → 1 after 150 comparisons"
+        },
+        {
+          "phrase": "Pizza night appears less often in weeks when Maria asks for a hand occurs.",
+          "supported": false,
+          "why": "only 3 supporting weeks; difference 0.06 too small to matter; 5 of 8 weeks contradict it; p 0.55 → 1 after 150 comparisons"
+        }
+      ]
     }
   },
   "tasks": {
     "validate": {
-      "valid": 0,
-      "answered": 0
+      "valid": 1,
+      "answered": 1
     },
     "interpret-event": {
-      "answered": 0,
-      "valid": 0,
+      "answered": 1,
+      "valid": 1,
       "rejected": {}
     },
     "proactive-prep": {
-      "answered": 0,
-      "valid": 0,
+      "answered": 1,
+      "valid": 1,
       "rejected": {}
     },
     "cross-event": {
-      "answered": 0,
-      "valid": 0,
+      "answered": 1,
+      "valid": 1,
       "rejected": {}
     },
     "collaboration": {
-      "answered": 0,
-      "valid": 0,
+      "answered": 1,
+      "valid": 1,
       "rejected": {}
     },
     "pattern-discovery": {
-      "answered": 0,
-      "valid": 0,
+      "answered": 1,
+      "valid": 1,
+      "rejected": {}
+    },
+    "meeting-prep": {
+      "answered": 1,
+      "valid": 1,
+      "rejected": {}
+    },
+    "prioritize": {
+      "answered": 1,
+      "valid": 1,
       "rejected": {}
     }
   },
   "contrasts": [],
   "longitudinal": [],
   "tiers": {},
-  "cost_micro_usd": 0,
-  "list_cost_micro_usd": 0,
+  "cost_micro_usd": 483,
+  "list_cost_micro_usd": 453,
   "calls": [
     {
-      "task": "validate",
-      "status": 502,
-      "valid": null,
-      "reason": "provider",
-      "latency_ms": null,
-      "cost_micro_usd": 0,
-      "list_cost_micro_usd": 0,
-      "reserved_micro_usd": 0,
-      "usage": null,
-      "outside": false
-    },
-    {
-      "task": "interpret-event",
-      "status": 502,
-      "valid": null,
-      "reason": "provider",
-      "latency_ms": null,
-      "cost_micro_usd": 0,
-      "list_cost_micro_usd": 0,
-      "reserved_micro_usd": 0,
-      "usage": null,
-      "outside": false
-    },
-    {
-      "task": "proactive-prep",
-      "status": 502,
-      "valid": null,
-      "reason": "provider",
-      "latency_ms": null,
-      "cost_micro_usd": 0,
-      "list_cost_micro_usd": 0,
-      "reserved_micro_usd": 0,
-      "usage": null,
-      "outside": false
-    },
-    {
-      "task": "cross-event",
-      "status": 502,
-      "valid": null,
-      "reason": "provider",
-      "latency_ms": null,
-      "cost_micro_usd": 0,
-      "list_cost_micro_usd": 0,
-      "reserved_micro_usd": 0,
-      "usage": null,
-      "outside": false
-    },
-    {
-      "task": "collaboration",
-      "status": 502,
-      "valid": null,
-      "reason": "provider",
-      "latency_ms": null,
-      "cost_micro_usd": 0,
-      "list_cost_micro_usd": 0,
-      "reserved_micro_usd": 0,
-      "usage": null,
-      "outside": false
-    },
-    {
-      "task": "pattern-discovery",
-      "status": 502,
-      "valid": null,
-      "reason": "provider",
-      "latency_ms": null,
-      "cost_micro_usd": 0,
-      "list_cost_micro_usd": 0,
-      "reserved_micro_usd": 0,
-      "usage": null,
+      "task": "meeting-prep",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 5410,
+      "cost_micro_usd": 483,
+      "list_cost_micro_usd": 453,
+      "reserved_micro_usd": 1872,
+      "usage": {
+        "input_tokens": 1198,
+        "cached_tokens": 0,
+        "output_tokens": 666,
+        "reasoning_tokens": 484
+      },
       "outside": false
     }
   ],
   "outsideBounds": 0,
   "gate": {
-    "pass": false,
-    "why": "no answers yet (run with --live, or nothing was cached)"
+    "pass": true,
+    "next": "B",
+    "why": "every task answered validly: key, models, schemas and accounting work"
   },
-  "at": "2026-11-29T13:17:36.783Z"
+  "at": "2026-11-29T13:30:37.928Z"
 }

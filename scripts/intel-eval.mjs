@@ -168,7 +168,12 @@ function gateOf(p, r, prior) {
   const tasks = Object.entries(r.tasks).filter(([, s]) => s.answered);
   const invalid = tasks.filter(([, s]) => s.valid / s.answered < (p === 'A' ? 1 : GATE.validRate)).map(([t]) => t);
   if (!tasks.length) return { pass: false, why: 'no answers yet (run with --live, or nothing was cached)' };
-  if (p === 'A') return invalid.length ? { pass: false, why: `invalid answers from: ${invalid.join(', ')} (fix the prompt or schema before anything else)` } : { pass: true, next: 'B', why: 'every task answered validly: key, models, schemas and accounting work' };
+  if (p === 'A') {
+    // Every task must have been answered (not only the ones that happened to be reached) and every answer valid.
+    const missing = TASK_NAMES.filter((t) => t !== 'classify-event' && !r.tasks[t]?.answered);
+    if (missing.length) return { pass: false, why: `no answer from: ${missing.join(', ')}` };
+    return invalid.length ? { pass: false, why: `invalid answers from: ${invalid.join(', ')} (fix the prompt or schema before anything else)` } : { pass: true, next: 'B', why: 'every task answered validly: key, models, schemas and accounting work' };
+  }
   const ws = Object.values(r.worlds);
   const gain = ws.reduce((a, w) => a + w.score - w.baseline, 0) / Math.max(1, ws.length);
   if (p === 'B') {

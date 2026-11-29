@@ -1,0 +1,218 @@
+{
+  "fingerprint": "f96572c917f826949e75231d899273f784c938187",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-3",
+  "household": "syn-twin-b-6w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E4",
+      "title": "Soccer tournament (away)",
+      "day": 5,
+      "weekday": 6,
+      "time": "07:30",
+      "end": "15:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.67,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F6",
+        "fact": "adult-unavailable",
+        "about": "day:5",
+        "need": "",
+        "member": "M1",
+        "strength": 1,
+        "times": 1,
+        "source": "observed"
+      },
+      {
+        "id": "F7",
+        "fact": "adult-unavailable",
+        "about": "weekday:6",
+        "need": "",
+        "member": "M2",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M1",
+        "on_time": 3,
+        "late": 0,
+        "missed": 0,
+        "last": -9
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "by": "M3",
+        "on_time": 1,
+        "late": 0,
+        "missed": 2,
+        "last": -9
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E4",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "ride",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E4",
+            "F1",
+            "F6",
+            "F7",
+            "H1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.85
+        },
+        {
+          "need": "gear",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E4",
+            "F2",
+            "F3",
+            "H2",
+            "M3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.9
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E4",
+        "F1",
+        "F2",
+        "F3",
+        "F6",
+        "F7",
+        "H1",
+        "H2",
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "phrase": "M3 has a tournament at E4; a ride and gear check need attention."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1260,
+    "cached_tokens": 0,
+    "output_tokens": 447,
+    "reasoning_tokens": 252
+  },
+  "cost_micro_usd": 381,
+  "list_cost_micro_usd": 350,
+  "reserved_micro_usd": 1705,
+  "latency_ms": 4244,
+  "at": "2026-11-29T13:33:37.645Z"
+}

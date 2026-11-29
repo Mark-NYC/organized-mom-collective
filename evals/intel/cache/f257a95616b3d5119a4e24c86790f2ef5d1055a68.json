@@ -1,0 +1,208 @@
+{
+  "fingerprint": "f257a95616b3d5119a4e24c86790f2ef5d1055a68",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-3",
+  "household": "syn-twin-a",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "lunch",
+          "packed-bag",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "snack"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "Early dismissal",
+      "day": 2,
+      "weekday": 3,
+      "time": "12:30",
+      "end": "12:45",
+      "attendees": [
+        "M3",
+        "M4"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:other",
+        "need": "pickup",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "usually-owner",
+        "about": "kind:other",
+        "need": "pickup",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F6",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F7",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "snack",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F8",
+        "fact": "child-can-own",
+        "about": "M4",
+        "need": "snack",
+        "member": "M4",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F9",
+        "fact": "adult-unavailable",
+        "about": "weekday:3",
+        "need": "",
+        "member": "M2",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:other",
+        "need": "pickup",
+        "by": "M1",
+        "on_time": 3,
+        "late": 0,
+        "missed": 0,
+        "last": -10
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "other",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "pickup",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E2",
+            "F1",
+            "H1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.95
+        }
+      ],
+      "nothing_needed": true,
+      "evidence": [
+        "E2",
+        "F1",
+        "H1"
+      ],
+      "phrase": "M1 usually handles pickup for E2."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1305,
+    "cached_tokens": 0,
+    "output_tokens": 330,
+    "reasoning_tokens": 223
+  },
+  "cost_micro_usd": 329,
+  "list_cost_micro_usd": 296,
+  "reserved_micro_usd": 1723,
+  "latency_ms": 3334,
+  "at": "2026-11-29T13:31:18.314Z"
+}

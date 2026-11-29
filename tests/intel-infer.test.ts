@@ -59,7 +59,7 @@ describe('pricing and reservations', () => {
     const t = TASKS['interpret-event'];
     const input = { members: [], event: { id: 'E1', title: 'Pjamas day ü' } };
     const b = tokenBounds(t, input);
-    const sentBytes = new TextEncoder().encode(t.system + JSON.stringify(input) + JSON.stringify(t.schema)).length;
+    const sentBytes = new TextEncoder().encode(t.system + JSON.stringify(input) + JSON.stringify(t.schema(input))).length;
     expect(b.input).toBe(sentBytes + WRAPPER_TOKENS);
     expect(b.output).toBe(t.maxOutputTokens(input));
     expect(estimateMicroUsd('gpt-6-luna', t, input)).toBe(Math.ceil(b.input * PRICES['gpt-6-luna'].cacheWrite + b.output * PRICES['gpt-6-luna'].output));
@@ -70,6 +70,14 @@ describe('pricing and reservations', () => {
     const big = { items: Array.from({ length: 20 }, (_, i) => ({ id: `e${i}`, title: 'x'.repeat(80) })) };
     expect(tokenBounds(TASKS['classify-event'], big).input).toBeLessThan(MAX_INPUT_TOKENS);
     expect(estimateMicroUsd('gpt-6-luna', { ...TASKS['classify-event'], system: 'x'.repeat(MAX_INPUT_TOKENS) }, big)).toBeNull();
+  });
+  it('every id field is an enum of the ids in THIS request (no sentences, titles or invented ids can be decoded)', () => {
+    const input = { members: [{ id: 'M1', role: 'adult', can_own: [] }], event: { id: 'E7', title: 'x' }, facts: [{ id: 'F2' }] };
+    const sch = TASKS['interpret-event'].schema(input) as { properties: Record<string, { enum?: string[]; items?: { enum?: string[] } }> };
+    expect(sch.properties.event.enum).toEqual(['E7']);
+    expect(sch.properties.evidence.items!.enum).toEqual(['E7', 'F2', 'M1']);
+    const cls = TASKS['classify-event'].schema(events) as { properties: { items: { items: { properties: { id: { enum: string[] } } } } } };
+    expect(cls.properties.items.items.properties.id.enum).toEqual(['e1', 'e2']);
   });
   it('every task states its reasoning effort; reasoning tasks have room for it', () => {
     for (const t of Object.values(TASKS)) {
@@ -180,7 +188,7 @@ describe('the inference function', () => {
     const db = fakeDb(); const provider = fakeProvider(() => ok(good));
     const h = createIntelInferHandler({ db, provider, evalSecret: 's3cret' });
     const r = await (await h(post({ task: 'classify-event', input: events, live: true, run: 'phase-b-1' }))).json();
-    expect(r).toMatchObject({ source: 'live', valid: true, model: 'gpt-6-luna', prompt_version: 'ce-1', attempts: 1, cost_micro_usd: costMicroUsd('gpt-6-luna', usage()) });
+    expect(r).toMatchObject({ source: 'live', valid: true, model: 'gpt-6-luna', prompt_version: 'ce-2', attempts: 1, cost_micro_usd: costMicroUsd('gpt-6-luna', usage()) });
     expect(db.usage).toMatchObject([{ status: 'settled', actual: costMicroUsd('gpt-6-luna', usage()) }]);
     const again = await (await h(post({ task: 'classify-event', input: events, live: true, run: 'phase-b-2' }))).json();
     expect(again).toMatchObject({ source: 'cache', valid: true, cost_micro_usd: 0, result: good });

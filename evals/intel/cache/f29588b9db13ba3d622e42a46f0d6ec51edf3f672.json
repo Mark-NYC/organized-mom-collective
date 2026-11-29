@@ -1,0 +1,136 @@
+{
+  "fingerprint": "f29588b9db13ba3d622e42a46f0d6ec51edf3f672",
+  "task": "pattern-discovery",
+  "model": "gpt-6-luna",
+  "prompt_version": "pd-2",
+  "household": "syn-twin-a-changed",
+  "scope": "household",
+  "input": {
+    "window_weeks": 24,
+    "rows": [
+      {
+        "id": "O1",
+        "what": "part-late",
+        "about": "A2",
+        "title": "Take out the trash done late",
+        "weeks": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "O2",
+        "what": "event",
+        "about": "S1",
+        "title": "Soccer practice",
+        "weeks": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "O3",
+        "what": "event",
+        "about": "",
+        "title": "Pizza night",
+        "weeks": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "hypotheses": [
+        {
+          "id": "h1",
+          "subject": "O1",
+          "relation": "co-occurs",
+          "object": "O3",
+          "claimed_weeks": 2,
+          "phrase": "O1 and O3 both happened in weeks 14 and 21."
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 553,
+    "cached_tokens": 0,
+    "output_tokens": 293,
+    "reasoning_tokens": 230
+  },
+  "cost_micro_usd": 216,
+  "list_cost_micro_usd": 202,
+  "reserved_micro_usd": 1350,
+  "latency_ms": 2457,
+  "at": "2026-11-29T13:32:20.981Z"
+}

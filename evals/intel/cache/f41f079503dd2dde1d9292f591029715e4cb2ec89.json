@@ -1,0 +1,358 @@
+{
+  "fingerprint": "f41f079503dd2dde1d9292f591029715e4cb2ec89",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-2",
+  "household": "syn-twin-b-1w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Soccer practice",
+        "day": 1,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true
+      },
+      {
+        "id": "E2",
+        "title": "Early dismissal",
+        "day": 2,
+        "weekday": 3,
+        "time": "12:30",
+        "end": "12:45",
+        "attendees": [
+          "M3",
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true
+      },
+      {
+        "id": "E3",
+        "title": "Soccer practice",
+        "day": 3,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true
+      },
+      {
+        "id": "E4",
+        "title": "Soccer tournament (away)",
+        "day": 5,
+        "weekday": 6,
+        "time": "07:30",
+        "end": "15:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true
+      },
+      {
+        "id": "E5",
+        "title": "P1’s birthday",
+        "day": 6,
+        "weekday": 0,
+        "time": null,
+        "end": null,
+        "attendees": [],
+        "series": null,
+        "adults_needed": false
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A1",
+        "title": "Take out the trash",
+        "owner": "M2",
+        "covers": null,
+        "rhythm": "weekly",
+        "weekday": 4,
+        "day": 3,
+        "time": "20:00"
+      }
+    ],
+    "busy": [
+      {
+        "id": "E14",
+        "member": "M1",
+        "day": 0,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E15",
+        "member": "M2",
+        "day": 1,
+        "from_time": "08:00",
+        "to_time": "16:30"
+      },
+      {
+        "id": "E16",
+        "member": "M1",
+        "day": 1,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E17",
+        "member": "M2",
+        "day": 2,
+        "from_time": "08:00",
+        "to_time": "16:30"
+      },
+      {
+        "id": "E18",
+        "member": "M1",
+        "day": 2,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E19",
+        "member": "M2",
+        "day": 3,
+        "from_time": "08:00",
+        "to_time": "16:30"
+      },
+      {
+        "id": "E20",
+        "member": "M1",
+        "day": 3,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E21",
+        "member": "M2",
+        "day": 4,
+        "from_time": "08:00",
+        "to_time": "16:30"
+      },
+      {
+        "id": "E22",
+        "member": "M1",
+        "day": 4,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E23",
+        "member": "M2",
+        "day": 5,
+        "from_time": "07:00",
+        "to_time": "15:00"
+      },
+      {
+        "id": "E24",
+        "member": "M1",
+        "day": 5,
+        "from_time": "07:00",
+        "to_time": "12:00"
+      },
+      {
+        "id": "E25",
+        "member": "M1",
+        "day": 7,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "adult-unavailable",
+        "about": "weekday:1",
+        "need": "",
+        "member": "M1",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "adult-unavailable",
+        "about": "weekday:2",
+        "need": "",
+        "member": "M1",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "adult-unavailable",
+        "about": "weekday:3",
+        "need": "",
+        "member": "M1",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "adult-unavailable",
+        "about": "weekday:4",
+        "need": "",
+        "member": "M1",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F5",
+        "fact": "adult-unavailable",
+        "about": "weekday:5",
+        "need": "",
+        "member": "M1",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F6",
+        "fact": "adult-unavailable",
+        "about": "weekday:2",
+        "need": "",
+        "member": "M2",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F7",
+        "fact": "adult-unavailable",
+        "about": "weekday:3",
+        "need": "",
+        "member": "M2",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F8",
+        "fact": "adult-unavailable",
+        "about": "weekday:4",
+        "need": "",
+        "member": "M2",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F9",
+        "fact": "adult-unavailable",
+        "about": "weekday:5",
+        "need": "",
+        "member": "M2",
+        "strength": 1,
+        "times": 4,
+        "source": "observed"
+      },
+      {
+        "id": "F10",
+        "fact": "adult-unavailable",
+        "about": "day:5",
+        "need": "",
+        "member": "M1",
+        "strength": 1,
+        "times": 1,
+        "source": "observed"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "interactions": [
+        {
+          "id": "x1",
+          "type": "conflict",
+          "involves": [
+            "E2",
+            "E17",
+            "E18"
+          ],
+          "day": 2,
+          "severity": 0.95,
+          "suggestion": "ask",
+          "evidence": [
+            "E2",
+            "E17",
+            "E18"
+          ],
+          "phrase": "Could M1 or M2 arrange coverage for E2, since both are busy then?"
+        },
+        {
+          "id": "x2",
+          "type": "conflict",
+          "involves": [
+            "E4",
+            "E23",
+            "E24"
+          ],
+          "day": 5,
+          "severity": 0.9,
+          "suggestion": "ask",
+          "evidence": [
+            "E4",
+            "E23",
+            "E24"
+          ],
+          "phrase": "Could M1 or M2 arrange coverage for the start of E4, while both are busy?"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1713,
+    "cached_tokens": 0,
+    "output_tokens": 455,
+    "reasoning_tokens": 291
+  },
+  "cost_micro_usd": 442,
+  "list_cost_micro_usd": 399,
+  "reserved_micro_usd": 2068,
+  "latency_ms": 3398,
+  "at": "2026-11-29T13:33:19.940Z"
+}
