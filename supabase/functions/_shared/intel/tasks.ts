@@ -115,7 +115,7 @@ const ALLOWED_KEYS = new Set(['as_of', 'members', 'id', 'role', 'can_own', 'even
   'agreements', 'owner', 'covers', 'need', 'rhythm', 'weekday', 'decisions', 'kind', 'about', 'choice', 'facts', 'fact', 'member', 'strength', 'times', 'source', 'history', 'by', 'on_time', 'late',
   'missed', 'last', 'analogies', 'needs_done', 'lead_days', 'outcome', 'requests', 'from', 'to', 'status', 'age_days', 'reports', 'load', 'share', 'agreed', 'observed', 'meeting_day', 'week',
   'candidates', 'task', 'summary', 'evidence', 'urgency', 'importance', 'confidence', 'days_until', 'shown_days', 'feedback', 'for_viewer', 'viewer', 'assistance', 'budget', 'today', 'meeting',
-  'length', 'minutes', 'window_weeks', 'rows', 'what', 'weeks', 'items', 'word', 'adults_needed', 'busy', 'from_time', 'to_time', 'late_count', 'last_owner', 'preference', 'open', 'made']);
+  'length', 'minutes', 'window_weeks', 'rows', 'what', 'weeks', 'items', 'word', 'adults_needed', 'busy', 'from_time', 'to_time', 'late_count', 'last_owner', 'preference', 'open', 'made', 'buffer_minutes', 'drop_off', 'pick_up', 'free']);
 function keysOk(x: unknown): boolean {
   if (Array.isArray(x)) return x.every(keysOk);
   if (isObj(x)) return Object.entries(x).every(([k, v]) => ALLOWED_KEYS.has(k) && keysOk(v));
@@ -169,6 +169,13 @@ function needsOk(needs: unknown, input: O, ids: Set<string>, members: Map<string
   return null;
 }
 
+// ---------------------------------------------------------------- shared prompt pieces
+
+/** Availability is computed by code (src/lib/intel/context.ts → availabilityFor); the model reasons about coordination. */
+const AVAILABILITY = 'For events that need an adult, drop_off and pick_up give the exact windows (travel time included) and which adults are free (no known conflict) or busy, computed by code. Use them as given; never infer availability from weekdays or job titles. A ride or pickup needs coordinating only when its window has no free adult, or the usual person is busy and someone else is free.';
+/** Where things belong (owner decision, 2026-11-29). */
+const VENUES = 'Where things belong: Today is for timely actions, meaningful changes, preparation due now or tomorrow, and handoffs that are unresolved AND time-sensitive. The Family Meeting is for upcoming coordination, workload, flexible responsibilities and decisions that benefit from agreeing together. Neither (leave it out) for anything routine, already resolved or covered, irrelevant, or speculative.';
+
 // ---------------------------------------------------------------- the tasks
 
 export const TASKS: Record<TaskName, TaskSpec> = {
@@ -220,11 +227,12 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 2. Contextual interpretation: what this event means for THIS household.
   'interpret-event': {
-    name: 'interpret-event', promptVersion: 'ie-3',
+    name: 'interpret-event', promptVersion: 'ie-4',
     system: [
       'You help one specific family get ready for one upcoming event. People are codes (M1…); every agreement, decision, fact and history row has an id.',
       'Using ONLY this family\'s agreements, decisions, facts and preparation history, decide for each relevant need whether it is covered by an agreement, covered by the family\'s usual habit (usual: cite the usually-owner fact), needs an owner, should be suggested, or is not needed for this family.',
       'Ground every judgment: cite the ids it rests on in basis. Suggest an owner only when the family\'s own history or agreements support it; a child only for needs they can own. Never re-suggest what an agreement covers.',
+      AVAILABILITY,
       'If nothing is needed for this family, say so (nothing_needed true). The phrase is one short, kind sentence using codes, no blame. JSON only.',
     ].join(' '),
     schema: (i) => obj({ event: idOf(i, 'the event\'s id (event.id)', 'E'), reading: obj({ kind: en(EVENT_KINDS), is_exception: bool, unusual_for_household: bool }), needs: list(needItem(i)), nothing_needed: bool, evidence: idsOf(i, EVIDENCE), phrase: PHRASE }),
@@ -246,11 +254,12 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 3. Cross-event reasoning: how the coming days interact.
   'cross-event': {
-    name: 'cross-event', promptVersion: 'xe-2',
+    name: 'cross-event', promptVersion: 'xe-3',
     system: [
       'You look across one family\'s coming week. Events, standing agreements (with their day and time), adults\' busy times and reported circumstances each have an id; people are codes.',
       'Find the few interactions that matter: real overlaps, transitions too tight for the people involved, preparation that stacks up on one evening, agreements put at risk, routines disrupted. Also note when an apparent problem is already covered.',
-      'Every interaction involves at least two ids from the input and cites evidence. A conflict must be a real overlap: someone has to be in two places, or an event that needs an adult (adults_needed) happens while every adult is busy. Prefer fewer, important findings; an empty list is fine. Phrase: one short sentence with codes, no blame. JSON only.',
+      AVAILABILITY,
+      'Every interaction involves at least two ids from the input and cites evidence. A conflict must be a real overlap: someone has to be in two places, or a drop-off or pick-up window has no free adult. Prefer fewer, important findings; an empty list is fine. Phrase: one short sentence with codes, no blame. JSON only.',
     ].join(' '),
     schema: (i) => obj({ interactions: list(obj({ id: described(str, 'your own short label, e.g. x1'), type: en(['conflict', 'tight-transition', 'stacked-prep', 'agreement-at-risk', 'routine-disrupted', 'covered']),
       involves: idsOf(i, 'at least two ids of the events, agreements or busy times involved', 'EAMF'), day: described(int, 'days from today'), severity: described(num, '0 to 1'),
@@ -273,11 +282,14 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 4. Proactive preparation: an event the household has never had, reasoned from its own analogous history.
   'proactive-prep': {
-    name: 'proactive-prep', promptVersion: 'pp-2',
+    name: 'proactive-prep', promptVersion: 'pp-3',
     system: [
       'A family has an event they have never had before. You get the event, how this family prepared for similar events (analogies, with outcomes), relevant facts and agreements. People are codes.',
       'Anticipate the specific preparation this family will likely need, grounded in their own history (cite analogy, fact or agreement ids in basis) or in what this kind of event plainly requires.',
-      'Suggest a lead time and, only when their history supports it, an owner (a child only for needs they can own). When unsure what the event involves, set ask_family. Phrase: one short sentence with codes. JSON only.',
+      'Suggest a lead time and, only when their history supports it, an owner (a child only for needs they can own).',
+      'Do not invent requirements: use why "event-type" only for what this kind of event plainly requires; anything you merely suspect stays out of needs (or has confidence 0.5 or less) and you set ask_family so the family can say what the event involves.',
+      AVAILABILITY,
+      'Phrase: one short sentence with codes. JSON only.',
     ].join(' '),
     schema: (i) => obj({ event: idOf(i, 'the event\'s id (event.id)', 'E'), needs: list(obj({ need: en(NEED_VOCAB), why: en(['analogous-event', 'event-type', 'household-fact', 'attendee']), basis: idsOf(i, EVIDENCE),
       suggested_owner: memberOf(i, 'who could take it (a member id), or \'\''), lead_days: described(int, 'days before the event (0-14)'), confidence: described(num, '0 to 1') })),
@@ -302,10 +314,12 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 5. Collaboration reasoning: coordination between the adults.
   'collaboration': {
-    name: 'collaboration', promptVersion: 'co-2',
+    name: 'collaboration', promptVersion: 'co-3',
     system: [
       'You help two (or more) adults in one family coordinate. You get open and declined requests, decisions they make each time (and how often they were made late), agreements where who actually does it differs from who agreed, load share, and reported circumstances. People are codes.',
       'Identify unresolved coordination, disrupted arrangements, decisions worth making once together, and gentle questions about balance. Balance questions belong at the Family Meeting, never on Today.',
+      AVAILABILITY,
+      VENUES,
       'Never assign or blame; suggest asking, deciding together, making something usual, or checking in. Cite evidence ids. Fewer is better; an empty list is fine. Phrase: one short sentence with codes. JSON only.',
     ].join(' '),
     schema: (i) => obj({ items: list(obj({ id: described(str, 'your own short label, e.g. c1'), type: en(['unresolved', 'disrupted', 'shared-decision', 'rebalance-question', 'make-it-usual']),
@@ -328,10 +342,11 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 6. Family Meeting preparation: a concise, personalized agenda.
   'meeting-prep': {
-    name: 'meeting-prep', promptVersion: 'mp-3',
+    name: 'meeting-prep', promptVersion: 'mp-4',
     system: [
       'You prepare one family\'s weekly Family Meeting. You get the coming week and candidate topics already checked by code (each with an id, its source and evidence), plus the family\'s preferred meeting length. People are codes.',
-      'Choose at most five topics that matter most for this family this week, phrase each as one short question everyone can answer, and estimate minutes. The minutes of all agenda items together must not exceed preference.minutes; skip what doesn\'t fit. Celebrate what went well when the evidence supports it.',
+      'Choose at most five topics that matter most for this family this week, most important first, phrase each as one short question everyone can answer, and estimate minutes. The minutes of all agenda items together must not exceed preference.minutes; if they would, code keeps your items in order until the time runs out and defers the rest. Celebrate what went well when the evidence supports it.',
+      VENUES,
       'Every agenda item comes from a candidate or cites evidence ids. No blame. Skip what can wait. JSON only.',
     ].join(' '),
     schema: (i) => obj({ agenda: list(obj({ id: described(str, 'your own short label, e.g. a1'), candidate: idOf(i, 'the candidate id (C…) this comes from, or \'\'', 'C', ['']),
@@ -345,16 +360,13 @@ export const TASKS: Record<TaskName, TaskSpec> = {
       if (o.agenda.length > 5) return 'too-many';
       const ids = idsIn(i);
       const cands = new Set(arr(i.candidates).map((c) => String((c as O).id)));
-      const limit = Number((i.preference as O)?.minutes ?? ((i.preference as O)?.length === 'short' ? 10 : 15));
-      let minutes = 0;
       for (const a of o.agenda) {
         if (!isObj(a) || (a.candidate !== '' && !cands.has(String(a.candidate)))) return 'candidate';
         if (!refsOk(a.about, ids, 1) || !refsOk(a.evidence, ids, a.candidate ? 0 : 1)) return 'grounding';
         if (typeof a.minutes !== 'number' || a.minutes < 1 || a.minutes > 5) return 'minutes';
-        minutes += a.minutes;
         if (!phraseOk(a.question, ids, 120)) return 'question';
       }
-      if (minutes > limit) return 'too-long';
+      // Over the time budget is not invalid: trimAgenda() keeps items in order until the minutes run out.
       return refsOk(o.skip, cands) ? null : 'skip';
     },
   },
@@ -386,10 +398,12 @@ export const TASKS: Record<TaskName, TaskSpec> = {
 
   // 8. Prioritization and restraint: what matters, where, when, or nothing.
   'prioritize': {
-    name: 'prioritize', promptVersion: 'pr-3',
+    name: 'prioritize', promptVersion: 'pr-4',
     system: [
       'You decide what one adult sees. You get candidate items (from rules and other analyses) with urgency, importance, confidence, days until they matter, how long they have been shown, the family\'s feedback, and whether it is this adult\'s concern; plus the family\'s assistance setting and an attention budget.',
-      'Decide each candidate: today, tomorrow, meeting, hold (later), or drop. Respect feedback (never/not-relevant means drop). Stay within the budget; quiet is a good outcome when little matters. Give a reason from the list. JSON only.',
+      'Decide each candidate: today, tomorrow, meeting, hold (later), or drop. days_until is how many days until the action is due (0 = today). Respect feedback (never/not-relevant means drop). Stay within the budget; quiet is a good outcome when little matters.',
+      VENUES,
+      'Give a reason from the list. JSON only.',
     ].join(' '),
     schema: (i) => obj({ decisions: list(obj({ id: idOf(i, 'the candidate id (C…)', 'C'), surface: en(['today', 'tomorrow', 'meeting', 'hold', 'drop']), rank: int,
       reason: en(['urgent', 'needs-decision', 'grounded-pattern', 'low-value', 'already-handled', 'respect-feedback', 'not-for-viewer', 'too-early', 'for-meeting']) })) }),
@@ -447,6 +461,23 @@ function overlaps(input: O, involved: string[]): boolean {
     if (adults.every(busy)) return true;
   }
   return false;
+}
+
+/**
+ * The Family Meeting's time budget, enforced by code (owner decision 2026-11-29): the agenda keeps the model's items in
+ * order (most important first) while they fit preference.minutes; the rest are deferred, never shown as an invalid
+ * agenda. Returns the kept agenda and the deferred items.
+ */
+export function trimAgenda(output: unknown, input: unknown): { agenda: O[]; deferred: O[]; minutes: number; limit: number } {
+  const pref = (isObj(input) ? input.preference : null) as O | null;
+  const limit = Number(pref?.minutes ?? (pref?.length === 'short' ? 10 : 15));
+  const agenda: O[] = [], deferred: O[] = [];
+  let minutes = 0;
+  for (const a of arr(isObj(output) ? output.agenda : null).filter(isObj)) {
+    const m = Number(a.minutes);
+    if (minutes + m <= limit) { agenda.push(a); minutes += m; } else deferred.push(a);
+  }
+  return { agenda, deferred, minutes, limit };
 }
 
 /** Canonical JSON (sorted keys), so the same request always has the same fingerprint. */

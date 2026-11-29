@@ -25,6 +25,8 @@ export function explain(ids: string[], pack: Pack): string[] {
   const need = (n: unknown) => NEED[String(n)] ?? String(n ?? '');
   const rows = new Map<string, Row>();
   for (const key of ['facts', 'history', 'analogies', 'agreements', 'decisions', 'requests', 'busy', 'items']) for (const r of (input[key] as Row[] | undefined) ?? []) rows.set(String(r.id), { ...r, _k: key });
+  // Events carry the availability code computed (drop-off / pick-up windows): "Maria and Luis are busy for the drop-off (6:45–7:30)".
+  for (const r of [...((input.events as Row[] | undefined) ?? []), ...((input.week as Row[] | undefined) ?? []), ...(input.event ? [input.event as Row] : [])]) if (!rows.has(String(r.id))) rows.set(String(r.id), { ...r, _k: 'event' });
   const out: string[] = [];
   for (const id of [...new Set(ids)]) {
     const r = rows.get(id);
@@ -56,6 +58,11 @@ export function explain(ids: string[], pack: Pack): string[] {
       case 'decisions': line = `You decided: ${name(r.id)}`; break;
       case 'requests': line = `${name(r.id)} was ${r.status === 'declined' ? 'declined' : 'asked'}`; break;
       case 'busy': line = `${who} is busy then`; break;
+      case 'event': {
+        const parts = (['drop_off', 'pick_up'] as const).map((k) => [k, r[k] as Row | undefined] as const).filter(([, x]) => x && ((x.busy as string[]) ?? []).length);
+        line = parts.map(([k, x]) => `${list(((x!.busy as string[]) ?? []).map(name))} ${(x!.busy as string[]).length > 1 ? 'are' : 'is'} busy for the ${k === 'drop_off' ? 'drop-off' : 'pickup'} (${clock(x!.from_time)}–${clock(x!.to_time)})`).join('; ');
+        break;
+      }
       case 'items': line = String(r.title).replace(/\b[MP][0-9]+\b/g, (t) => name(t) || t).replace(/ · day (-?\d+)$/, (_m, d) => (Number(d) === 0 ? ' · today' : Number(d) === 1 ? ' · tomorrow' : ` · in ${d} days`)); break;
     }
     if (line) out.push(line);
@@ -64,3 +71,5 @@ export function explain(ids: string[], pack: Pack): string[] {
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const clock = (t: unknown) => { const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')}`; };

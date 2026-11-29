@@ -28,7 +28,14 @@ export interface TaskRun { task: TaskName; label: string; pack: Pack; output: un
 export interface Hypothesis { subject: string; object: string; relation: string; phrase: string; supported: boolean; why: string }
 export interface EngineResult { world: string; runs: TaskRun[]; recs: Rec[]; rules: Rec[]; hypotheses: Hypothesis[]; today: Rec[]; meeting: Rec[]; held: Rec[] }
 
-export async function runEngine(w: World, answer: Answer, opts: { prioritize?: boolean } = {}): Promise<EngineResult> {
+/** Days until the next Family Meeting (7 when the household has none scheduled). */
+const meetingIn = (w: World) => { const m = ahead(w.state, w.today, 8).find((o) => /^family meeting$/i.test(o.event.title)); return m ? daysBetween(w.today, m.date) : 7; };
+
+/**
+ * opts.hypotheses: patterns already discovered this week (pattern discovery runs weekly, on week-long series, so later
+ * days of the same week reuse it instead of asking again).
+ */
+export async function runEngine(w: World, answer: Answer, opts: { prioritize?: boolean; hypotheses?: Hypothesis[] } = {}): Promise<EngineResult> {
   const ts = new TokenSpace(w);
   const runs: TaskRun[] = [];
   const household = `syn-${w.id.replace(/[^a-z0-9-]/g, '-')}`;
@@ -50,8 +57,8 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
   const cross = await ask('cross-event', 'The coming week', crossPack(ts));
   const collab = await ask('collaboration', 'Coordination', collabPack(ts));
   // 4. pattern discovery: keep only what the data supports
-  const hypotheses: Hypothesis[] = [];
-  if (w.observations.length >= 2) {
+  const hypotheses: Hypothesis[] = [...(opts.hypotheses ?? [])];
+  if (!opts.hypotheses && w.observations.length >= 2) {
     const pp = patternPack(ts);
     const run = await ask('pattern-discovery', 'Patterns', pp);
     if (run.valid) {
@@ -74,20 +81,27 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
   const usable = candidates.filter((c) => c.about.length && c.evidence.length);
   if (usable.length) await ask('meeting-prep', 'Family Meeting', meetingPack(ts, usable));
 
-  const ai = runs.flatMap((r) => r.recs);
+  // Guesses about unfamiliar events never reach anyone as tasks (the family is asked instead, at the meeting).
+  const ai = runs.flatMap((r) => r.recs).filter((r) => !r.guess);
   let recs = [...ai];
-  let today = recs.filter((r) => r.venue === 'today'), meeting = recs.filter((r) => r.venue === 'meeting'), held: Rec[] = [];
+  // days_until: when the action is actually due (the event's date minus its lead), computed by code.
+  const until = (r: Rec) => (r.due ? Math.max(0, daysBetween(w.today, r.due)) : r.venue === 'today' ? 0 : r.venue === 'meeting' ? meetingIn(w) : 3);
+  // Today is for what is due now or tomorrow, or an unresolved handoff in the next two days (owner decision
+  // 2026-11-29). Code holds anything placed on Today earlier than that; it surfaces again when its window opens.
+  const timely = (r: Rec) => until(r) <= 1 || ((r.type === 'coordinate' || r.type === 'decide') && !!r.date && daysBetween(w.today, r.date) <= 2);
+  let today = recs.filter((r) => r.venue === 'today' && timely(r)), meeting = recs.filter((r) => r.venue === 'meeting'), held: Rec[] = recs.filter((r) => r.venue === 'today' && !timely(r));
+  recs = recs.filter((r) => !held.includes(r));
   // 6. prioritization and restraint over everything that would reach someone this week
   if (opts.prioritize !== false && ai.length) {
     const pool = ai.filter((r) => r.venue !== 'meeting' || r.task !== 'meeting-prep');
     const viewer = w.household.members.find((m) => m.isAccountHolder)?.id ?? w.household.members[0].id;
     const cands = pool.map((r, k) => ({ id: `C${k + 1}`, task: r.task, about: r.events.map(tokenOf).filter((x): x is string => !!x), summary: r.type, evidence: [],
-      urgency: r.venue === 'today' ? 0.9 : 0.5, importance: r.type === 'decide' || r.type === 'coordinate' ? 0.8 : 0.6, days_until: r.venue === 'today' ? 1 : 4,
+      urgency: until(r) <= 1 ? 0.9 : until(r) <= 3 ? 0.6 : 0.3, importance: r.type === 'decide' || r.type === 'coordinate' ? 0.8 : 0.6, days_until: until(r),
       feedback: (w.feedback ?? []).find((f) => r.need && f.pattern.endsWith(`:${r.need}`))?.kind ?? '' }));
     const pr = await ask('prioritize', 'What to surface', prioritizePack(ts, viewer, cands));
     if (pr.valid) {
       const surf = new Map((pr.output as { decisions: { id: string; surface: string }[] }).decisions.map((d) => [d.id, d.surface]));
-      const placed = pool.map((r, k) => ({ r, s: surf.get(`C${k + 1}`) ?? 'hold' }));
+      const placed = pool.map((r, k) => { const s = surf.get(`C${k + 1}`) ?? 'hold'; return { r, s: s === 'today' && !timely(r) ? 'hold' : s }; });
       today = placed.filter((x) => x.s === 'today').map((x) => ({ ...x.r, venue: 'today' as const }));
       held = placed.filter((x) => x.s === 'hold' || x.s === 'drop').map((x) => x.r);
       const tomorrow = placed.filter((x) => x.s === 'tomorrow').map((x) => ({ ...x.r, venue: 'week' as const }));

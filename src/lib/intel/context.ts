@@ -98,14 +98,52 @@ function membersPack(ts: TokenSpace) {
   });
 }
 
+/** Minutes an adult needs on either side of an event: getting there (away days are farther), or a school pickup. */
+export const TRAVEL = { away: 45, local: 20, pickup: 15 } as const;
+const AWAY_DAY = /away|regional|tournament|trip|meet\b|competition|olympiad|game|match/i;
+/** Kinds of event children are taken to and from (by kind, so it generalizes beyond the titles we have seen). */
+const TRANSPORT_KINDS = new Set(['sports-game', 'sports-practice', 'tournament', 'party', 'birthday-party', 'performance', 'appointment']);
+const PICKUP_ONLY = /dismissal|pick ?up/i;
+const mins = (t: string | null | undefined) => { const m = String(t ?? '').match(/^(\d{2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const hhmm = (x: number) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+
+/**
+ * Which adults can do the drop-off and the pick-up for one event: computed by code, not left to the model
+ * (Phase B: "Sam is unavailable on weekdays" without hours produced a false "who covers practice?").
+ *
+ * Each window includes the travel buffer (TRAVEL). An adult is busy in a window only when a consented busy time
+ * (sharedBusy: their own two consents) overlaps it; "free" means no known conflict. Works for any event that needs an
+ * adult, whatever its kind. A school pickup (early dismissal) has only the pick-up window, at its start.
+ */
+export function availabilityFor(w: World, o: { event: import('../calendar/recurrence').CalendarEvent; date: string }) {
+  const start = mins(o.event.start_time), end = mins(o.event.end_time) ?? (start != null ? start + 60 : null);
+  if (start == null || end == null) return null;
+  const pickupOnly = PICKUP_ONLY.test(o.event.title);
+  const buffer = pickupOnly ? TRAVEL.pickup : AWAY_DAY.test(o.event.title) ? TRAVEL.away : TRAVEL.local;
+  const links = new Set(w.busyLinks ?? []);
+  const busy = occurrences(eventsFor(w.state, mondayOf(o.date)).filter((e) => links.has(linkOf(e)) && sharedBusy(w, e.member_ids[0])), o.date, o.date)
+    .map((x) => ({ who: x.event.member_ids[0], from: mins(x.event.start_time) ?? 0, to: mins(x.event.end_time) ?? 24 * 60 }));
+  const adults = w.household.members.filter((m) => m.kind === 'adult' && !m.archived).map((m) => m.id);
+  const window = (from: number, to: number) => {
+    const taken = adults.filter((a) => busy.some((b) => b.who === a && b.from < to && from < b.to));
+    return { from_time: hhmm(Math.max(0, from)), to_time: hhmm(Math.min(24 * 60 - 1, to)), free: adults.filter((a) => !taken.includes(a)), busy: taken };
+  };
+  return { buffer, drop_off: pickupOnly ? null : window(start - buffer, start), pick_up: pickupOnly ? window(start - buffer, start + 15) : window(end, end + buffer) };
+}
+
 function eventRow(ts: TokenSpace, o: { event: import('../calendar/recurrence').CalendarEvent; date: string }) {
   const link = linkOf(o.event);
+  // Children going somewhere (or let out early) need an adult to get them there or back.
+  const adultsNeeded = o.event.member_ids.length > 0 && o.event.member_ids.every((m) => ts.w.household.members.find((x) => x.id === m)?.kind !== 'adult')
+    && (TRANSPORT_KINDS.has(classify(o.event.title).kind) || /dismissal|game|tournament|away|trip|olympiad|regional|meet\b|party|practice/i.test(o.event.title));
+  const av = adultsNeeded ? availabilityFor(ts.w, o) : null;
+  const tok = (x: { from_time: string; to_time: string; free: string[]; busy: string[] } | null) => x && { from_time: x.from_time, to_time: x.to_time, free: x.free.map((m) => ts.member(m)).filter(Boolean), busy: x.busy.map((m) => ts.member(m)).filter(Boolean) };
   return {
     id: ts.of('event', `${link}@${o.date}`)!, title: ts.title(o.event.title), day: daysBetween(ts.w.today, o.date), weekday: DOW(o.date), time: o.event.start_time ?? null, end: o.event.end_time ?? null,
     attendees: o.event.member_ids.map((m) => ts.member(m)).filter(Boolean), series: o.event.recurrence ? ts.of('series', link) : null,
-    // Children going somewhere (or let out early) need an adult to get them there or back.
-    adults_needed: o.event.member_ids.length > 0 && o.event.member_ids.every((m) => ts.w.household.members.find((x) => x.id === m)?.kind !== 'adult')
-      && /dismissal|game|tournament|away|trip|olympiad|regional|meet\b|party|practice/i.test(o.event.title),
+    adults_needed: adultsNeeded,
+    // Computed availability with travel buffers ("free" = no known conflict). The model reasons about coordination, not overlaps.
+    ...(av ? { buffer_minutes: av.buffer, ...(av.drop_off ? { drop_off: tok(av.drop_off) } : {}), pick_up: tok(av.pick_up) } : {}),
   };
 }
 
@@ -154,7 +192,7 @@ export function interpretPack(ts: TokenSpace, link: string, date: string): Pack 
   const kind = classify(o.event.title).kind;
   const attendees = new Set(o.event.member_ids);
   const fs = facts(w).filter((f) => f.about === link || f.about === `kind:${kind}` || (f.fact === 'child-can-own' && f.member && attendees.has(f.member))
-    || (f.fact === 'adult-unavailable' && (f.about === `weekday:${DOW(date)}` || f.about === `date:${date}`)) || ((f.fact === 'prefers-option' || f.fact === 'usually-not-needed' || f.fact === 'decided-each-time') && (f.about === link || f.about === `title:${o.event.title.toLowerCase()}`))
+    || ((f.fact === 'prefers-option' || f.fact === 'usually-not-needed' || f.fact === 'decided-each-time') && (f.about === link || f.about === `title:${o.event.title.toLowerCase()}`))
     || ((f.fact === 'usually-owner' || f.fact === 'done-early' || f.fact === 'forgot-before') && w.history.some((h) => h.event === f.about && h.title.toLowerCase() === o.event.title.toLowerCase())));
   const parts = agreedParts(w.state).filter((p) => p.eventLink === link || (p.ownerId && attendees.has(p.ownerId) && p.weekday === DOW(date))).slice(0, 6);
   const decisions = Object.values((w.state.intel as Intel)?.decisions ?? {}).filter((d) => d.eventLink === link || d.titleKey === o.event.title.toLowerCase()).slice(0, 3);
@@ -195,7 +233,7 @@ export function crossPack(ts: TokenSpace, days = 7): Pack {
     as_of: 0, members: membersPack(ts), events,
     agreements: agreements.slice(0, 20),
     busy: busy.map((o) => ({ id: ts.of('event', `${linkOf(o.event)}@${o.date}`)!, member: ts.member(o.event.member_ids[0]), day: daysBetween(w.today, o.date), from_time: o.event.start_time, to_time: o.event.end_time })).slice(0, 14),
-    facts: factRows(ts, facts(w).filter((f) => f.fact === 'adult-unavailable' || f.fact === 'often-late' || f.fact === 'forgot-before'), 10),
+    facts: factRows(ts, facts(w).filter((f) => f.fact === 'often-late' || f.fact === 'forgot-before'), 10),
   };
   return { input, refs: ts.refsFor(input) };
 }
@@ -240,8 +278,8 @@ export function prepPack(ts: TokenSpace, link: string, date: string): Pack {
     as_of: 0, members: membersPack(ts),
     event: { ...eventRow(ts, o), kind_hint: kind, first_time: true },
     analogies,
-    facts: factRows(ts, facts(w).filter((f) => (f.member && attendees.has(f.member)) || f.about === `weekday:${DOW(date)}` || f.about === `date:${date}` || f.fact === 'forgot-before'
-      || (f.fact === 'usually-owner' && scored.some(({ hs }) => f.about === hs[0].event || f.about === `kind:${classify(hs[0].title).kind}`))), 12),
+    facts: factRows(ts, facts(w).filter((f) => f.fact !== 'adult-unavailable' && ((f.member && attendees.has(f.member)) || f.fact === 'forgot-before'
+      || (f.fact === 'usually-owner' && scored.some(({ hs }) => f.about === hs[0].event || f.about === `kind:${classify(hs[0].title).kind}`)))), 12),
     agreements: agreedParts(w.state).filter((p) => p.ownerId && attendees.has(p.ownerId)).slice(0, 4).map((p) => agreementRow(ts, p)),
   };
   return { input, refs: ts.refsFor(input) };
@@ -261,7 +299,7 @@ export function collabPack(ts: TokenSpace): Pack {
     return { id: ts.of('decision', d.id)!, kind: d.kind, about: (d.eventLink && ts.of('series', d.eventLink)) || '', need: d.need ?? '', late_count: hist.filter((h) => h.outcome === 'late' || h.outcome === 'missed').length,
       times: hist.length, last_owner: ts.member([...hist].sort((a, b) => b.eventDate.localeCompare(a.eventDate))[0]?.by) };
   });
-  const fs = facts(w).filter((f) => f.fact === 'carries-most' || f.fact === 'owner-differs' || f.fact === 'adult-unavailable');
+  const fs = facts(w).filter((f) => f.fact === 'carries-most' || f.fact === 'owner-differs');
   const input = { as_of: 0, members: membersPack(ts).filter((m) => m.role === 'adult'), requests, decisions, facts: factRows(ts, fs, 8),
     events: ahead(w.state, w.today, 7).filter((o) => o.event.member_ids.some((m) => w.household.members.find((x) => x.id === m)?.kind !== 'adult')).slice(0, 10).map((o) => eventRow(ts, o)) };
   // Children attend events but aren't parties to adult coordination: keep them as attendees only.

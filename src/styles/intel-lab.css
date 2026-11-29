@@ -29,3 +29,5 @@
 .lab-list li[data-pass=false] b,.lab-list li[data-valid=false] b{color:#ff9b8a}
 .lab-list li[data-pass=true] b,.lab-list li[data-valid=true] b{color:#9ad59a}
 .v21-why summary{cursor:pointer;margin-top:6px}
+.lab-step{padding:8px 12px;border-radius:8px;background:#1d1b1a;color:#e9e4df;border:1px solid #3a3533;font-size:.85rem;align-self:flex-end}
+.lab-step:disabled{opacity:.4}

@@ -15,7 +15,7 @@ import { engineView, withEngine } from '../src/lib/intel/view';
 import { buildTodayV21, carryForward } from '../src/lib/v21/today';
 import { markSeen } from '../src/lib/v21/model';
 import { addDays } from '../src/lib/calendar/recurrence';
-import { TASKS, fingerprint, idsIn, phraseOk } from '../supabase/functions/_shared/intel/tasks';
+import { TASKS, fingerprint, idsIn, phraseOk, trimAgenda } from '../supabase/functions/_shared/intel/tasks';
 
 const worlds = Object.fromEntries(Object.keys(WORLDS).map((id) => [id, WORLDS[id]()]));
 const B = () => WORLDS['twin-b']();
@@ -54,14 +54,23 @@ describe('context packs: minimal, relevant, sufficient', () => {
     expect(facts.some((f) => f.fact === 'usually-owner' && f.need === 'ride')).toBe(true);
     expect(facts.some((f) => f.fact === 'forgot-before' && f.need === 'gear')).toBe(true);
     expect(facts.some((f) => f.fact === 'child-can-own' && f.need === 'gear')).toBe(true);
-    expect(facts.filter((f) => f.fact === 'adult-unavailable').length).toBeGreaterThanOrEqual(2);
-    expect((p.input as { event: { adults_needed: boolean } }).event.adults_needed).toBe(true);
+    const ev = (p.input as { event: { adults_needed: boolean; buffer_minutes: number; drop_off: { from_time: string; free: string[]; busy: string[] }; pick_up: { free: string[] } } }).event;
+    expect(ev.adults_needed).toBe(true);
+    // Who is busy is computed by code for THIS event, with travel time (away: 45 minutes before 7:30).
+    expect(ev.buffer_minutes).toBe(45);
+    expect(ev.drop_off).toMatchObject({ from_time: '06:45', free: [], busy: [ts.member('b-maria'), ts.member('b-luis')] });
+    expect(ev.pick_up.free).toEqual([ts.member('b-maria'), ts.member('b-luis')]);
   });
-  it('a one-off busy day is never generalized into a weekday habit', () => {
+  it('availability is per event and date, never a weekday-level guess (no "unavailable on weekdays" in any pack)', () => {
     const w = B(); const ts = new TokenSpace(w);
-    const facts = (interpretPack(ts, 'e-tournament', addDays(EVAL_MONDAY, 5)).input as { facts: { fact: string; about: string; member: string }[] }).facts.filter((f) => f.fact === 'adult-unavailable');
-    expect(facts.some((f) => f.about === 'day:5')).toBe(true); // Maria's one volunteer shift
-    expect(facts.some((f) => f.about === 'weekday:6')).toBe(true); // Luis works every Saturday
+    for (const p of [interpretPack(ts, 'e-tournament', addDays(EVAL_MONDAY, 5)), crossPack(ts), collabPack(ts), prepPack(ts, 'e-olympiad', addDays(EVAL_MONDAY, 12))])
+      expect(JSON.stringify(p.input)).not.toMatch(/adult-unavailable|weekday:/);
+    // Practice at 5:30 after work that ends at 5: everyone is free (the Phase B false question).
+    const practice = (crossPack(ts).input as { events: { title: string; drop_off?: { free: string[] } }[] }).events.find((e) => /practice/i.test(e.title))!;
+    expect(practice.drop_off!.free).toEqual([ts.member('b-maria'), ts.member('b-luis')]);
+    // Maria's one volunteer shift blocks only that Saturday; with Luis free (the changed world), he is free for it.
+    const ch = new TokenSpace(WORLDS['twin-b-changed']());
+    expect((interpretPack(ch, 'e-tournament', addDays(EVAL_MONDAY, 5)).input as { event: { drop_off: { free: string[] } } }).event.drop_off.free).toEqual([ch.member('b-luis')]);
   });
   it('a first-time event gets analogies from the family\'s own history (away games, a field trip), one per series, with who did what', () => {
     const w = B(); const ts = new TokenSpace(w);
@@ -126,10 +135,14 @@ describe('the eight tasks: grounding and semantic checks', () => {
     const many = prioritizePack(ts, 'b-maria', Array.from({ length: 5 }, (_, i) => ({ id: `C${i + 1}`, task: 'x', about: [], summary: 'prepare', evidence: [] })));
     expect(TASKS.prioritize.validOutput({ decisions: Array.from({ length: 5 }, (_, i) => ({ id: `C${i + 1}`, surface: 'today', rank: i, reason: 'urgent' })) }, many.input)).toBe('over-budget');
   });
-  it('a meeting agenda stays within the family\'s time and cites candidates', () => {
+  it('a meeting agenda over the family\'s time is trimmed by code, in order, never shown over time', () => {
     const mp = meetingPack(ts, [{ id: 'C1', task: 'collaboration', about: ['M1'], summary: 'balance', evidence: ['M1'] }]);
     const long = { agenda: [1, 2, 3, 4].map((k) => ({ id: `a${k}`, candidate: 'C1', kind: 'decide', about: ['M1'], question: 'What works for M1?', minutes: 5, evidence: [] })), skip: [] };
-    expect(TASKS['meeting-prep'].validOutput(long, mp.input)).toBe('too-long');
+    expect(TASKS['meeting-prep'].validOutput(long, mp.input)).toBeNull();
+    const t = trimAgenda(long, mp.input);
+    expect(t.minutes).toBeLessThanOrEqual(t.limit);
+    expect(t.agenda.map((a) => a.id)).toEqual(['a1', 'a2', 'a3'].slice(0, Math.floor(t.limit / 5)));
+    expect(t.deferred.length).toBe(4 - t.agenda.length);
   });
 });
 

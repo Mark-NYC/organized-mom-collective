@@ -16,6 +16,7 @@ import type { Pack } from '../context';
 import { explain } from '../explain';
 import type { World } from '../world';
 import { RUBRICS, type Expectation, type Rec } from './worlds';
+import { trimAgenda } from '../../../../supabase/functions/_shared/intel/tasks';
 
 export const peopleOf = (w: World): Person[] => w.household.members.map((m) => ({ id: m.id, firstName: m.firstName, kind: m.kind === 'adult' ? 'adult' : 'child', age: m.birthYear ? Number(w.today.slice(0, 4)) - m.birthYear : undefined }));
 const venueFor = (w: World, date: string | null | undefined): Rec['venue'] => (!date || daysBetween(w.today, date) <= 1 ? 'today' : 'week');
@@ -47,15 +48,32 @@ export function recsFromAi(w: World, task: string, output: Record<string, unknow
   const dateOf = (t: unknown): string | null => { const r = ref(t); return r?.kind === 'event' ? r.ref.split('@')[1] : null; };
   const member = (t: unknown) => (t ? ref(t)?.ref ?? null : null);
   const text = (s: unknown) => String(s ?? '').replace(/\b[MESADRP][0-9]{1,3}\b/g, (x) => pack.refs[x]?.label ?? x);
+  // The soonest date among the things an item is about (events by date; a request by its day): for timing.
+  const requests = ((pack.input as { requests?: { id: string; day: number | null }[] }).requests ?? []);
+  const soonest = (ts: unknown[]): string | undefined => ts.map((t) => dateOf(t) ?? (requests.find((r) => r.id === t)?.day != null ? addDays(w.today, requests.find((r) => r.id === t)!.day!) : null))
+    .filter((x): x is string => !!x).sort()[0];
   const out: Rec[] = [];
   switch (task) {
     case 'interpret-event': case 'proactive-prep': {
       const ev = (pack.input as { event: { id: string } }).event.id;
+      const date = dateOf(ev) ?? undefined;
       for (const n of (output.needs as Record<string, unknown>[]) ?? []) {
         if (task === 'interpret-event' && (n.status === 'covered' || n.status === 'not-needed')) continue;
+        // Unfamiliar events: a need resting on nothing in this family's history is a guess, not a task. It's kept out
+        // of what reaches people (the family is asked instead) and counted as speculation when stated confidently.
+        const basis = (n.basis as string[]) ?? [];
+        if (task === 'proactive-prep' && n.why === 'event-type' && !basis.length) {
+          out.push({ source: 'ai', task, type: 'heads-up', events: [eventOf(ev)!].filter(Boolean), need: String(n.need), owner: null, venue: 'week', text: '', evidence: [], guess: true, speculative: Number(n.confidence ?? 0) > 0.5, date });
+          continue;
+        }
+        const lead = Number(n.lead_days ?? 0);
+        const due = date ? addDays(date, -lead) : undefined;
         // "usual": the family's own habit covers it. A quiet acknowledgment, never a task (and not on Today's budget).
         out.push({ source: 'ai', task, type: n.status === 'needs-owner' ? 'decide' : n.status === 'usual' ? 'heads-up' : 'prepare', events: [eventOf(ev)!].filter(Boolean), need: String(n.need), owner: member(n.suggested_owner),
-          venue: venueFor(w, dateOf(ev) ? addDays(dateOf(ev)!, -Number(n.lead_days ?? 0)) : null), text: text(output.phrase), evidence: ((n.basis as string[]) ?? []).concat((output.evidence as string[]) ?? []), lead: Number(n.lead_days ?? 0) });
+          venue: venueFor(w, due ?? null), text: text(output.phrase), evidence: basis.concat((output.evidence as string[]) ?? []), lead, date, due });
+      }
+      if (task === 'proactive-prep' && output.ask_family === true) {
+        out.push({ source: 'ai', task, type: 'check-in', events: [eventOf(ev)!].filter(Boolean), owner: null, venue: 'meeting', text: `What does ${text(ev)} involve?`, evidence: [ev], date });
       }
       break;
     }
@@ -64,19 +82,25 @@ export function recsFromAi(w: World, task: string, output: Record<string, unknow
         if (x.type === 'covered' || x.suggestion === 'nothing') continue;
         const evs = ((x.involves as string[]) ?? []).map(eventOf).filter((e): e is string => !!e);
         const busyOnly = evs.every((e) => (w.busyLinks ?? []).includes(e));
+        const date = soonest((x.involves as string[]) ?? []);
         out.push({ source: 'ai', task, type: x.suggestion === 'meeting' ? 'check-in' : x.suggestion === 'prepare-earlier' ? 'prepare' : 'coordinate', events: busyOnly ? [] : evs.filter((e) => !(w.busyLinks ?? []).includes(e)),
-          need: needFromEvents(w, evs, x), venue: x.suggestion === 'meeting' ? 'meeting' : Number(x.day) <= 1 ? 'today' : 'week', text: text(x.phrase), evidence: (x.evidence as string[]) ?? [] });
+          need: needFromEvents(w, evs, x), venue: x.suggestion === 'meeting' ? 'meeting' : Number(x.day) <= 1 ? 'today' : 'week', text: text(x.phrase), evidence: (x.evidence as string[]) ?? [], date, due: date });
       }
       break;
     case 'collaboration':
       for (const x of (output.items as Record<string, unknown>[]) ?? []) {
         const evs = ((x.about as string[]) ?? []).map(eventOf).filter((e): e is string => !!e);
+        // Today only for a handoff that is unresolved AND time-sensitive (about something in the next two days);
+        // anything else the model put on Today is upcoming coordination, so it goes to the Family Meeting.
+        const date = soonest((x.about as string[]) ?? []);
+        const urgent = !!date && daysBetween(w.today, date) <= 2;
         out.push({ source: 'ai', task, type: x.type === 'rebalance-question' ? 'balance' : x.suggestion === 'decide-together' || x.suggestion === 'make-usual' ? 'decide' : 'coordinate', events: evs,
-          need: needFromEvents(w, evs, x), venue: x.venue === 'meeting' ? 'meeting' : 'today', text: text(x.phrase), evidence: (x.evidence as string[]) ?? [] });
+          need: needFromEvents(w, evs, x), venue: x.venue === 'today' && urgent ? 'today' : 'meeting', text: text(x.phrase), evidence: (x.evidence as string[]) ?? [], date, due: date });
       }
       break;
     case 'meeting-prep':
-      for (const a of (output.agenda as Record<string, unknown>[]) ?? []) {
+      // The time budget is code's: items beyond preference.minutes are deferred (trimAgenda), never shown over time.
+      for (const a of trimAgenda(output, pack.input).agenda) {
         const evs = ((a.about as string[]) ?? []).map(eventOf).filter((e): e is string => !!e);
         const t = a.kind === 'celebrate' ? 'celebrate' : a.kind === 'decide' ? 'decide' : a.kind === 'check-in' ? 'check-in' : 'coordinate';
         out.push({ source: 'ai', task, type: t, events: evs, venue: 'meeting', text: text(a.question), evidence: (a.evidence as string[]) ?? [] });

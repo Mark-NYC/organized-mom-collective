@@ -29,7 +29,8 @@ export function standIn(task: string, i: O): O {
 }
 
 const adults = (i: O) => (i.members as O[]).filter((m) => m.role === 'adult').map((m) => m.id as string);
-const unavailable = (i: O, member: string, day: number, weekday: number) => (i.facts as O[]).some((f) => f.fact === 'adult-unavailable' && f.member === member && (f.about === `day:${day}` || f.about === `weekday:${weekday}`));
+/** Busy for this event's drop-off or pick-up, from the windows code computed (travel time included). */
+const unavailable = (i: O, member: string, ev: O = i.event) => [ev?.drop_off, ev?.pick_up].some((x: O | undefined) => x && (x.busy as string[]).includes(member));
 
 function interpret(i: O): O {
   const ev = i.event, day = ev.day;
@@ -49,16 +50,16 @@ function interpret(i: O): O {
     const usual = facts.find((f) => f.fact === 'usually-owner' && f.need === need);
     const forgot = facts.find((f) => f.fact === 'forgot-before' && f.need === need);
     const early = facts.find((f) => f.fact === 'done-early' && f.need === need);
-    const usualFree = usual && !(adults(i).includes(usual.member) && unavailable(i, usual.member, day, ev.weekday));
+    const usualFree = usual && !(adults(i).includes(usual.member) && unavailable(i, usual.member));
     if (usual && usualFree && !forgot) { needs.push({ need, status: 'usual', covered_by: '', suggested_owner: usual.member, basis: [usual.id], lead_days: 0, confidence: usual.strength }); evidence.add(usual.id); continue; }
     if (usual && !usualFree && ['ride', 'pickup'].includes(need)) {
       // The usual person is busy this time: offer the other adult if they're free, else it needs a decision.
-      const basis = [usual.id, ...facts.filter((f) => f.fact === 'adult-unavailable' && f.member === usual.member).map((f) => f.id)];
-      const free = adults(i).find((a) => a !== usual.member && !unavailable(i, a, day, ev.weekday));
+      const basis = [usual.id, ev.id];
+      const free = adults(i).find((a) => a !== usual.member && !unavailable(i, a));
       needs.push({ need, status: free ? 'suggest' : 'needs-owner', covered_by: '', suggested_owner: free ?? '', basis, lead_days: Math.min(2, day), confidence: 0.8 }); basis.forEach((b: string) => evidence.add(b)); continue;
     }
-    if (['ride', 'pickup'].includes(need) && ev.adults_needed && adults(i).every((a) => unavailable(i, a, day, ev.weekday))) {
-      const basis = facts.filter((f) => f.fact === 'adult-unavailable').map((f) => f.id);
+    if (['ride', 'pickup'].includes(need) && ev.adults_needed && adults(i).every((a) => unavailable(i, a))) {
+      const basis = [ev.id];
       needs.push({ need, status: 'needs-owner', covered_by: '', suggested_owner: '', basis, lead_days: Math.min(2, day), confidence: 0.85 }); basis.forEach((b: string) => evidence.add(b)); continue;
     }
     if (forgot) {

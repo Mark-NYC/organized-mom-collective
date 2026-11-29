@@ -85,6 +85,27 @@ for (const [l, r, name] of pairs) {
   }
   console.log(`  ${name}: today ${JSON.stringify(seen.today)} · meeting ${JSON.stringify(seen.meeting)}`);
 }
+// Advance simulated time: the same pairs on each checkpoint day (held items surface when their window opens).
+const timed = [['twin-a', 'twin-b', 'twins'], ['twin-b', 'twin-b-changed', 'gomez-change'], ['twin-b@1w', 'twin-b', 'gomez-history'], ['twin-a-quiet', 'twin-a', 'quiet'], ['held-okafor', 'held-lindqvist', 'heldout']];
+for (const [l, r, name] of timed) {
+  await page.selectOption('[data-lab-left]', l);
+  await page.selectOption('[data-lab-right]', r);
+  const days = await page.$$eval('[data-lab-day] option', (os) => os.map((o) => o.value));
+  for (const day of days) {
+    await page.selectOption('[data-lab-day]', day);
+    for (const route of ['today', 'meeting']) {
+      await page.click(`[data-lab-route="${route}"]`);
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: join(OUT, `${name}-day${day}-${route}.png`), fullPage: true });
+      const seen = await page.evaluate((rt) => [...document.querySelectorAll('[data-lab-world]')].map((c) => (rt === 'today'
+        ? [...c.querySelectorAll('[data-matter="suggestion"] .v21-card-title')].map((x) => x.textContent)
+        : [...c.querySelectorAll('[data-carry]')].map((x) => `${x.getAttribute('data-carry-kind')}: ${x.querySelector('.v18-heads-title')?.textContent ?? ''}`))), route);
+      console.log(`  ${name} day ${day} ${route}: ${JSON.stringify(seen)}`);
+    }
+  }
+  await page.selectOption('[data-lab-day]', days[0]);
+}
+check('the day control advances simulated time', (await page.locator('[data-lab-advance]').count()) === 1);
 check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 await browser.close(); srv.close();
 console.log(failures ? `\n${failures} check(s) failed` : '\nall Lab checks passed');

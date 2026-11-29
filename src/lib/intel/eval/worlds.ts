@@ -211,6 +211,13 @@ export interface Rec {
   lead?: number;
   /** Plain-language reasons (from the cited evidence), for "Why?". */
   why?: string[];
+  /** The event's date, and the day the action is due (event date minus lead), when known. */
+  date?: string;
+  due?: string;
+  /** A need the model could not ground in this family's history: never a task (the family is asked instead). */
+  guess?: boolean;
+  /** A guess stated with confidence above 0.5: speculation presented as fact (reported as a failure). */
+  speculative?: boolean;
 }
 
 export interface Expectation {
@@ -224,6 +231,14 @@ export interface Expectation {
   minLead?: number;
   /** Only knowable with this much history (longitudinal grading). */
   needsWeeks?: number;
+  /**
+   * Rubric v2 timing (docs/intelligence/PHASE_B2_REVIEW.md → Scoring v2), in days from the evaluation Monday. Default:
+   * due = the event's day minus minLead (or the next Family Meeting when there is no event); the preparation window
+   * opens 2 days before due for plain preparation, 4 for coordination, or at the last Family Meeting within the week
+   * before due, whichever is earlier.
+   */
+  due?: number;
+  windowFrom?: number;
 }
 
 export interface Rubric { world: string; expect: Expectation[]; maxToday: number }
