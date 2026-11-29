@@ -1,0 +1,332 @@
+{
+  "fingerprint": "fe5200f742a878181415d4851b17d882d393e9352",
+  "task": "meeting-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "mp-4",
+  "household": "syn-twin-b-1w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "meeting_day": 6,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "week": [
+      {
+        "id": "E1",
+        "title": "Soccer practice",
+        "day": 1,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Early dismissal",
+        "day": 2,
+        "weekday": 3,
+        "time": "12:30",
+        "end": "12:45",
+        "attendees": [
+          "M3",
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 15,
+        "pick_up": {
+          "from_time": "12:15",
+          "to_time": "12:45",
+          "free": [],
+          "busy": [
+            "M1",
+            "M2"
+          ]
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Soccer practice",
+        "day": 3,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Soccer tournament (away)",
+        "day": 5,
+        "weekday": 6,
+        "time": "07:30",
+        "end": "15:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "06:45",
+          "to_time": "07:30",
+          "free": [],
+          "busy": [
+            "M1",
+            "M2"
+          ]
+        },
+        "pick_up": {
+          "from_time": "15:00",
+          "to_time": "15:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "P1’s birthday",
+        "day": 6,
+        "weekday": 0,
+        "time": null,
+        "end": null,
+        "attendees": [],
+        "series": null,
+        "adults_needed": false
+      },
+      {
+        "id": "E7",
+        "title": "Soccer practice",
+        "day": 8,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "cross-event",
+        "about": [
+          "E2"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "E2",
+          "E17",
+          "E18"
+        ]
+      },
+      {
+        "id": "C2",
+        "task": "cross-event",
+        "about": [
+          "E4"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "E4",
+          "E23",
+          "E24"
+        ]
+      },
+      {
+        "id": "C3",
+        "task": "collaboration",
+        "about": [
+          "E2"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "id": "C4",
+        "task": "collaboration",
+        "about": [
+          "E4"
+        ],
+        "summary": "decide",
+        "evidence": [
+          "E4"
+        ]
+      }
+    ],
+    "preference": {
+      "length": "full",
+      "minutes": 15
+    },
+    "items": [
+      {
+        "id": "E17",
+        "kind": "event",
+        "title": "Busy (M2) · day 2"
+      },
+      {
+        "id": "E18",
+        "kind": "event",
+        "title": "Busy (M1) · day 2"
+      },
+      {
+        "id": "E23",
+        "kind": "event",
+        "title": "Busy (M2) · day 5"
+      },
+      {
+        "id": "E24",
+        "kind": "event",
+        "title": "Busy (M1) · day 5"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "agenda": [
+        {
+          "id": "a1",
+          "candidate": "C1",
+          "kind": "coordinate",
+          "about": [
+            "E2"
+          ],
+          "question": "What pickup plan can we agree on for E2?",
+          "minutes": 8,
+          "evidence": [
+            "E2",
+            "E17",
+            "E18"
+          ]
+        },
+        {
+          "id": "a2",
+          "candidate": "C2",
+          "kind": "coordinate",
+          "about": [
+            "E4"
+          ],
+          "question": "What drop-off plan can we agree on for E4?",
+          "minutes": 7,
+          "evidence": [
+            "E4",
+            "E23",
+            "E24"
+          ]
+        }
+      ],
+      "skip": [
+        "C3",
+        "C4"
+      ]
+    },
+    "valid": false,
+    "reason": "minutes"
+  },
+  "usage": {
+    "input_tokens": 1526,
+    "cached_tokens": 1523,
+    "output_tokens": 380,
+    "reasoning_tokens": 252
+  },
+  "cost_micro_usd": 206,
+  "list_cost_micro_usd": 206,
+  "reserved_micro_usd": 2016,
+  "latency_ms": 3232,
+  "at": "2026-11-29T14:03:04.811Z"
+}

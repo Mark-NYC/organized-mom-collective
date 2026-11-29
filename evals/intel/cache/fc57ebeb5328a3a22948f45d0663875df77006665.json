@@ -1,0 +1,210 @@
+{
+  "fingerprint": "fc57ebeb5328a3a22948f45d0663875df77006665",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "Science Olympiad regional",
+      "day": 6,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "16:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "16:00",
+        "to_time": "16:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:other",
+        "need": "pickup",
+        "by": "M2",
+        "on_time": 0,
+        "late": 1,
+        "missed": 0,
+        "last": -16
+      },
+      {
+        "id": "H2",
+        "about": "kind:other",
+        "need": "pickup",
+        "by": "M1",
+        "on_time": 2,
+        "late": 0,
+        "missed": 0,
+        "last": -51
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.72
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.72
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.72
+        },
+        {
+          "need": "lunch",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E5"
+          ],
+          "lead_days": 1,
+          "confidence": 0.57
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E5",
+        "F1",
+        "F2",
+        "F3",
+        "H1",
+        "H2"
+      ],
+      "phrase": "M3 has a new tournament at E5, and the family can sort out the remaining preparations together."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1220,
+    "cached_tokens": 0,
+    "output_tokens": 686,
+    "reasoning_tokens": 445
+  },
+  "cost_micro_usd": 496,
+  "list_cost_micro_usd": 465,
+  "reserved_micro_usd": 1703,
+  "latency_ms": 5359,
+  "at": "2026-11-29T14:00:11.165Z"
+}

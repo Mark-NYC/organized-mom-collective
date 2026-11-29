@@ -1,0 +1,136 @@
+{
+  "fingerprint": "f20ccd3f4ab4ae776500f742c89ba1bbf2a922655",
+  "task": "pattern-discovery",
+  "model": "gpt-6-luna",
+  "prompt_version": "pd-2",
+  "household": "syn-twin-a",
+  "scope": "household",
+  "input": {
+    "window_weeks": 24,
+    "rows": [
+      {
+        "id": "O1",
+        "what": "part-late",
+        "about": "A2",
+        "title": "Take out the trash done late",
+        "weeks": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "O2",
+        "what": "event",
+        "about": "S2",
+        "title": "Soccer practice",
+        "weeks": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "O3",
+        "what": "event",
+        "about": "",
+        "title": "Pizza night",
+        "weeks": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "hypotheses": [
+        {
+          "id": "h1",
+          "subject": "O3",
+          "relation": "precedes",
+          "object": "O1",
+          "claimed_weeks": 3,
+          "phrase": "O1 happened the week after O3 in three weeks."
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 553,
+    "cached_tokens": 0,
+    "output_tokens": 257,
+    "reasoning_tokens": 198
+  },
+  "cost_micro_usd": 198,
+  "list_cost_micro_usd": 184,
+  "reserved_micro_usd": 1350,
+  "latency_ms": 2315,
+  "at": "2026-11-29T13:58:12.644Z"
+}

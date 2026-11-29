@@ -1,0 +1,178 @@
+{
+  "fingerprint": "f4bfd14474aac9de868edf3756b9654bb17b2d39c",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-twin-b",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "requests": [
+      {
+        "id": "R1",
+        "from": "M1",
+        "to": "M2",
+        "about": "",
+        "status": "declined",
+        "day": -10,
+        "age_days": 11
+      }
+    ],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "carries-most",
+        "about": "household",
+        "need": "",
+        "member": "M1",
+        "strength": 0.8,
+        "times": 20,
+        "source": "observed"
+      }
+    ],
+    "events": [
+      {
+        "id": "E3",
+        "title": "Soccer practice",
+        "day": 2,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Soccer practice",
+        "day": 4,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Science Olympiad regional",
+        "day": 6,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "16:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1"
+          ],
+          "busy": [
+            "M2"
+          ]
+        },
+        "pick_up": {
+          "from_time": "16:00",
+          "to_time": "16:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1102,
+    "cached_tokens": 0,
+    "output_tokens": 12,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 144,
+  "list_cost_micro_usd": 117,
+  "reserved_micro_usd": 1634,
+  "latency_ms": 859,
+  "at": "2026-11-29T14:00:16.183Z"
+}

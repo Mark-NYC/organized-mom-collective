@@ -1,0 +1,252 @@
+{
+  "fingerprint": "f764cad1780ea6bba4e8cd922f229bedcedfb1a66",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E1",
+      "title": "Soccer tournament (away)",
+      "day": 1,
+      "weekday": 6,
+      "time": "07:30",
+      "end": "15:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "06:45",
+        "to_time": "07:30",
+        "free": [],
+        "busy": [
+          "M1",
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "15:00",
+        "to_time": "15:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.4,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M1",
+        "on_time": 5,
+        "late": 0,
+        "missed": 0,
+        "last": -13
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "by": "M3",
+        "on_time": 3,
+        "late": 0,
+        "missed": 2,
+        "last": -13
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E1",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "ride",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E1",
+            "F1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.96
+        },
+        {
+          "need": "pickup",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "M1",
+          "basis": [
+            "E1",
+            "F1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.83
+        },
+        {
+          "need": "gear",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F2",
+            "F3",
+            "H2",
+            "M3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.92
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F4",
+            "M3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.8
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F5",
+            "M3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.8
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E1",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "H1",
+        "H2",
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "phrase": "E1 is a first-time away tournament; M3 could prepare gear, a packed bag, and water, while M1 and M2 are unavailable for drop-off."
+    },
+    "valid": false,
+    "reason": "usual-without-habit"
+  },
+  "usage": {
+    "input_tokens": 1317,
+    "cached_tokens": 0,
+    "output_tokens": 714,
+    "reasoning_tokens": 390
+  },
+  "cost_micro_usd": 522,
+  "list_cost_micro_usd": 489,
+  "reserved_micro_usd": 1740,
+  "latency_ms": 5477,
+  "at": "2026-11-29T13:59:18.104Z"
+}

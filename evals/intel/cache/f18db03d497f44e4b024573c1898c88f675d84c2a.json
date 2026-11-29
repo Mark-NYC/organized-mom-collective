@@ -1,0 +1,291 @@
+{
+  "fingerprint": "f18db03d497f44e4b024573c1898c88f675d84c2a",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-a-changed",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "lunch",
+          "packed-bag",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "snack"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E1",
+      "title": "Soccer tournament (away)",
+      "day": 0,
+      "weekday": 6,
+      "time": "07:30",
+      "end": "15:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "06:45",
+        "to_time": "07:30",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "15:00",
+        "to_time": "15:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M2",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "done-early",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F5",
+        "fact": "done-early",
+        "about": "kind:sports-game",
+        "need": "lunch",
+        "member": "",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F6",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F7",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F8",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F9",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F10",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "snack",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M2",
+        "on_time": 5,
+        "late": 0,
+        "missed": 0,
+        "last": -14
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "by": "M3",
+        "on_time": 5,
+        "late": 0,
+        "missed": 0,
+        "last": -14
+      },
+      {
+        "id": "H3",
+        "about": "kind:sports-game",
+        "need": "lunch",
+        "by": "M3",
+        "on_time": 5,
+        "late": 0,
+        "missed": 0,
+        "last": -14
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E1",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "ride",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E1",
+            "F1",
+            "H1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.96
+        },
+        {
+          "need": "gear",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E1",
+            "F2",
+            "F3",
+            "H2"
+          ],
+          "lead_days": 0,
+          "confidence": 0.99
+        },
+        {
+          "need": "lunch",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E1",
+            "F4",
+            "F5",
+            "H3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.99
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E1",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "H1",
+        "H2",
+        "H3"
+      ],
+      "phrase": "M1 can coordinate the drop-off for E1, and M3 can prepare the usual gear and lunch."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1592,
+    "cached_tokens": 0,
+    "output_tokens": 690,
+    "reasoning_tokens": 467
+  },
+  "cost_micro_usd": 544,
+  "list_cost_micro_usd": 505,
+  "reserved_micro_usd": 1843,
+  "latency_ms": 5630,
+  "at": "2026-11-29T14:01:09.209Z"
+}

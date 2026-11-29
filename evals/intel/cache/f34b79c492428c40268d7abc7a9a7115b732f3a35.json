@@ -1,0 +1,308 @@
+{
+  "fingerprint": "f34b79c492428c40268d7abc7a9a7115b732f3a35",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-3",
+  "household": "syn-twin-b-6w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "P1’s birthday",
+        "day": 0,
+        "weekday": 0,
+        "time": null,
+        "end": null,
+        "attendees": [],
+        "series": null,
+        "adults_needed": false
+      },
+      {
+        "id": "E3",
+        "title": "Soccer practice",
+        "day": 2,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Soccer practice",
+        "day": 4,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Science Olympiad regional",
+        "day": 6,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "16:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1"
+          ],
+          "busy": [
+            "M2"
+          ]
+        },
+        "pick_up": {
+          "from_time": "16:00",
+          "to_time": "16:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A1",
+        "title": "Take out the trash",
+        "owner": "M2",
+        "covers": null,
+        "rhythm": "weekly",
+        "weekday": 4,
+        "day": 4,
+        "time": "20:00"
+      }
+    ],
+    "busy": [
+      {
+        "id": "E13",
+        "member": "M1",
+        "day": 1,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E14",
+        "member": "M2",
+        "day": 2,
+        "from_time": "08:00",
+        "to_time": "16:30"
+      },
+      {
+        "id": "E15",
+        "member": "M1",
+        "day": 2,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E16",
+        "member": "M2",
+        "day": 3,
+        "from_time": "08:00",
+        "to_time": "16:30"
+      },
+      {
+        "id": "E17",
+        "member": "M1",
+        "day": 3,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E18",
+        "member": "M2",
+        "day": 4,
+        "from_time": "08:00",
+        "to_time": "16:30"
+      },
+      {
+        "id": "E19",
+        "member": "M1",
+        "day": 4,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E20",
+        "member": "M2",
+        "day": 5,
+        "from_time": "08:00",
+        "to_time": "16:30"
+      },
+      {
+        "id": "E21",
+        "member": "M1",
+        "day": 5,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E22",
+        "member": "M2",
+        "day": 6,
+        "from_time": "07:00",
+        "to_time": "15:00"
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.67,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.67,
+        "times": 2,
+        "source": "observed"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "interactions": [
+        {
+          "id": "x1",
+          "type": "covered",
+          "involves": [
+            "E5",
+            "E22"
+          ],
+          "day": 6,
+          "severity": 0.2,
+          "suggestion": "nothing",
+          "evidence": [
+            "E5",
+            "E22"
+          ],
+          "phrase": "M1 is available for E5 drop-off, and M1 and M2 are available for pickup."
+        },
+        {
+          "id": "x2",
+          "type": "stacked-prep",
+          "involves": [
+            "E3",
+            "E4",
+            "F1",
+            "F2"
+          ],
+          "day": 4,
+          "severity": 0.35,
+          "suggestion": "prepare-earlier",
+          "evidence": [
+            "E3",
+            "E4",
+            "F1",
+            "F2"
+          ],
+          "phrase": "M3 has E4 after E3, so packing E4 gear earlier may help."
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1517,
+    "cached_tokens": 0,
+    "output_tokens": 166,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 273,
+  "list_cost_micro_usd": 235,
+  "reserved_micro_usd": 2003,
+  "latency_ms": 1830,
+  "at": "2026-11-29T14:06:47.242Z"
+}

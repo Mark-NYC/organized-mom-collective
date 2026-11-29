@@ -1,0 +1,57 @@
+{
+  "fingerprint": "fc195bd5746905c05ebe36ea4ae5de6c54a5ce564",
+  "task": "prioritize",
+  "model": "gpt-6-luna",
+  "prompt_version": "pr-4",
+  "household": "syn-twin-b",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "viewer": "M1",
+    "assistance": "standard",
+    "budget": {
+      "today": 3,
+      "meeting": 5
+    },
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "collaboration",
+        "about": [],
+        "summary": "balance",
+        "urgency": 0.9,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 1,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "decisions": [
+        {
+          "id": "C1",
+          "surface": "meeting",
+          "rank": 1,
+          "reason": "for-meeting"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 416,
+    "cached_tokens": 0,
+    "output_tokens": 33,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 69,
+  "list_cost_micro_usd": 59,
+  "reserved_micro_usd": 427,
+  "latency_ms": 1019,
+  "at": "2026-11-29T14:00:38.140Z"
+}

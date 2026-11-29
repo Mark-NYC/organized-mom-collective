@@ -1,0 +1,239 @@
+{
+  "fingerprint": "f56c30458b54b175a44776a3dac00f7d4c362a95c",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-twin-b-6w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "requests": [
+      {
+        "id": "R1",
+        "from": "M1",
+        "to": "M2",
+        "about": "",
+        "status": "declined",
+        "day": -9,
+        "age_days": 10
+      }
+    ],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "carries-most",
+        "about": "household",
+        "need": "",
+        "member": "M1",
+        "strength": 0.8,
+        "times": 20,
+        "source": "observed"
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Soccer tournament (away)",
+        "day": 0,
+        "weekday": 6,
+        "time": "07:30",
+        "end": "15:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "06:45",
+          "to_time": "07:30",
+          "free": [],
+          "busy": [
+            "M1",
+            "M2"
+          ]
+        },
+        "pick_up": {
+          "from_time": "15:00",
+          "to_time": "15:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Soccer practice",
+        "day": 3,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Soccer practice",
+        "day": 5,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E6",
+        "title": "Science Olympiad regional",
+        "day": 7,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "16:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1"
+          ],
+          "busy": [
+            "M2"
+          ]
+        },
+        "pick_up": {
+          "from_time": "16:00",
+          "to_time": "16:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": [
+        {
+          "id": "c1",
+          "type": "unresolved",
+          "about": [
+            "E1"
+          ],
+          "venue": "today",
+          "suggestion": "ask",
+          "evidence": [
+            "E1"
+          ],
+          "phrase": "Could M1 and M2 coordinate a ride for E1’s drop-off?"
+        },
+        {
+          "id": "c2",
+          "type": "rebalance-question",
+          "about": [
+            "F1",
+            "M1",
+            "M2"
+          ],
+          "venue": "meeting",
+          "suggestion": "check-in",
+          "evidence": [
+            "F1"
+          ],
+          "phrase": "Could we check in on how the load feels for M1 and M2?"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1223,
+    "cached_tokens": 1220,
+    "output_tokens": 368,
+    "reasoning_tokens": 243
+  },
+  "cost_micro_usd": 197,
+  "list_cost_micro_usd": 197,
+  "reserved_micro_usd": 1676,
+  "latency_ms": 3145,
+  "at": "2026-11-29T14:06:31.694Z"
+}

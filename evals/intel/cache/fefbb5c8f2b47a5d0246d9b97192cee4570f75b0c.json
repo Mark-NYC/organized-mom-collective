@@ -1,0 +1,264 @@
+{
+  "fingerprint": "fefbb5c8f2b47a5d0246d9b97192cee4570f75b0c",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-3",
+  "household": "syn-twin-a",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "lunch",
+          "packed-bag",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "snack"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Science Olympiad regional",
+        "day": 0,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "16:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "16:00",
+          "to_time": "16:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Soccer practice",
+        "day": 3,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Soccer practice",
+        "day": 5,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A1",
+        "title": "Pack my soccer bag",
+        "owner": "M3",
+        "covers": {
+          "event": "S2",
+          "need": "gear"
+        },
+        "rhythm": "event",
+        "day": 3,
+        "time": "17:30"
+      },
+      {
+        "id": "A2",
+        "title": "Take out the trash",
+        "owner": "M2",
+        "covers": null,
+        "rhythm": "weekly",
+        "weekday": 4,
+        "day": 5,
+        "time": "20:00"
+      },
+      {
+        "id": "A1",
+        "title": "Pack my soccer bag",
+        "owner": "M3",
+        "covers": {
+          "event": "S2",
+          "need": "gear"
+        },
+        "rhythm": "event",
+        "day": 5,
+        "time": "17:30"
+      }
+    ],
+    "busy": [
+      {
+        "id": "E11",
+        "member": "M2",
+        "day": 2,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E12",
+        "member": "M2",
+        "day": 3,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E13",
+        "member": "M2",
+        "day": 4,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E14",
+        "member": "M2",
+        "day": 5,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E15",
+        "member": "M2",
+        "day": 6,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      }
+    ],
+    "facts": []
+  },
+  "output": {
+    "result": {
+      "interactions": [
+        {
+          "id": "x1",
+          "type": "covered",
+          "involves": [
+            "E3",
+            "E12"
+          ],
+          "day": 3,
+          "severity": 0.1,
+          "suggestion": "nothing",
+          "evidence": [
+            "E3",
+            "E12"
+          ],
+          "phrase": "E12 ends before E3’s drop-off window, and an adult is listed as free."
+        },
+        {
+          "id": "x2",
+          "type": "covered",
+          "involves": [
+            "E4",
+            "E14"
+          ],
+          "day": 5,
+          "severity": 0.1,
+          "suggestion": "nothing",
+          "evidence": [
+            "E4",
+            "E14"
+          ],
+          "phrase": "E14 ends before E4’s drop-off window, and an adult is listed as free."
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1308,
+    "cached_tokens": 0,
+    "output_tokens": 451,
+    "reasoning_tokens": 301
+  },
+  "cost_micro_usd": 389,
+  "list_cost_micro_usd": 357,
+  "reserved_micro_usd": 1933,
+  "latency_ms": 3763,
+  "at": "2026-11-29T13:58:08.581Z"
+}

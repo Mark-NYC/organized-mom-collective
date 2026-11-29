@@ -1,0 +1,248 @@
+{
+  "fingerprint": "fd23d08c0b51b4299bf1e73e6d96d765bf053d22c",
+  "task": "proactive-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "pp-3",
+  "household": "syn-twin-b-6w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E8",
+      "title": "Science Olympiad regional",
+      "day": 10,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "16:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "16:00",
+        "to_time": "16:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "analogies": [
+      {
+        "id": "H1",
+        "title": "Field trip to the science museum",
+        "kind": "field-trip",
+        "times": 1,
+        "needs_done": [
+          {
+            "need": "lunch",
+            "by": "M1",
+            "on_time": 1,
+            "late": 0,
+            "missed": 0
+          }
+        ],
+        "lead_days": 1,
+        "last": -42
+      },
+      {
+        "id": "H2",
+        "title": "Soccer game (away)",
+        "kind": "sports-game",
+        "times": 3,
+        "needs_done": [
+          {
+            "need": "ride",
+            "by": "M1",
+            "on_time": 3,
+            "late": 0,
+            "missed": 0
+          },
+          {
+            "need": "gear",
+            "by": "M3",
+            "on_time": 1,
+            "late": 0,
+            "missed": 2
+          }
+        ],
+        "lead_days": 0,
+        "last": -11
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.67,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.67,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F6",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F7",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Unload the dishwasher",
+        "owner": "M3",
+        "covers": null,
+        "rhythm": "routine"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E8",
+      "needs": [
+        {
+          "need": "lunch",
+          "why": "analogous-event",
+          "basis": [
+            "H1",
+            "E8"
+          ],
+          "suggested_owner": "M1",
+          "lead_days": 1,
+          "confidence": 0.72
+        },
+        {
+          "need": "gear",
+          "why": "analogous-event",
+          "basis": [
+            "H2",
+            "F2",
+            "F5"
+          ],
+          "suggested_owner": "M3",
+          "lead_days": 2,
+          "confidence": 0.68
+        }
+      ],
+      "ask_family": true,
+      "evidence": [
+        "E8",
+        "H1",
+        "H2",
+        "F2",
+        "F5"
+      ],
+      "phrase": "What does E8 involve, and should M3 prepare any specific gear for it?"
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1408,
+    "cached_tokens": 0,
+    "output_tokens": 381,
+    "reasoning_tokens": 237
+  },
+  "cost_micro_usd": 367,
+  "list_cost_micro_usd": 332,
+  "reserved_micro_usd": 1740,
+  "latency_ms": 3290,
+  "at": "2026-11-29T14:05:33.573Z"
+}

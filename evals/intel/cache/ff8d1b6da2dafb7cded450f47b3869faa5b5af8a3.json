@@ -1,0 +1,157 @@
+{
+  "fingerprint": "ff8d1b6da2dafb7cded450f47b3869faa5b5af8a3",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b-changed",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "P1’s birthday",
+      "day": 1,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:birthday-party",
+        "need": "gift",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "done-early",
+        "about": "kind:birthday-party",
+        "need": "gift",
+        "member": "",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "usually-owner",
+        "about": "kind:birthday-party",
+        "need": "gift",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "done-early",
+        "about": "kind:birthday-party",
+        "need": "gift",
+        "member": "",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:birthday-party",
+        "need": "gift",
+        "by": "M1",
+        "on_time": 3,
+        "late": 0,
+        "missed": 0,
+        "last": -369
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "birthday-party",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [
+        {
+          "need": "gift",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E2",
+            "F1",
+            "F2",
+            "F3",
+            "F4",
+            "H1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.98
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E2",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "H1"
+      ],
+      "phrase": "M1 usually handles the gift for E2."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1151,
+    "cached_tokens": 1148,
+    "output_tokens": 332,
+    "reasoning_tokens": 205
+  },
+  "cost_micro_usd": 178,
+  "list_cost_micro_usd": 178,
+  "reserved_micro_usd": 1688,
+  "latency_ms": 3190,
+  "at": "2026-11-29T14:02:02.615Z"
+}

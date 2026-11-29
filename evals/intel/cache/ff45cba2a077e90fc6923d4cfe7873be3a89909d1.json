@@ -1,0 +1,198 @@
+{
+  "fingerprint": "ff45cba2a077e90fc6923d4cfe7873be3a89909d1",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b-1w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "Science Olympiad regional",
+      "day": 6,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "16:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "16:00",
+        "to_time": "16:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.65
+        },
+        {
+          "need": "packed-bag",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.65
+        },
+        {
+          "need": "water",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.65
+        },
+        {
+          "need": "lunch",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E5"
+          ],
+          "lead_days": 1,
+          "confidence": 0.55
+        },
+        {
+          "need": "ride",
+          "status": "not-needed",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E5"
+          ],
+          "lead_days": 0,
+          "confidence": 0.95
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E5",
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "phrase": "M3 can prepare gear, a packed bag, and water for E5; M1 is free for drop-off."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1129,
+    "cached_tokens": 0,
+    "output_tokens": 714,
+    "reasoning_tokens": 441
+  },
+  "cost_micro_usd": 499,
+  "list_cost_micro_usd": 470,
+  "reserved_micro_usd": 1675,
+  "latency_ms": 5611,
+  "at": "2026-11-29T14:04:29.019Z"
+}

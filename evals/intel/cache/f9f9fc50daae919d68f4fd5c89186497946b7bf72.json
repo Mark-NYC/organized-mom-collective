@@ -1,0 +1,223 @@
+{
+  "fingerprint": "f9f9fc50daae919d68f4fd5c89186497946b7bf72",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E6",
+      "title": "Science Olympiad regional",
+      "day": 7,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "16:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "16:00",
+        "to_time": "16:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:other",
+        "need": "pickup",
+        "by": "M2",
+        "on_time": 0,
+        "late": 1,
+        "missed": 0,
+        "last": -15
+      },
+      {
+        "id": "H2",
+        "about": "kind:other",
+        "need": "pickup",
+        "by": "M1",
+        "on_time": 2,
+        "late": 0,
+        "missed": 0,
+        "last": -50
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E6",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "pickup",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "M1",
+          "basis": [
+            "H1",
+            "H2",
+            "E6"
+          ],
+          "lead_days": 0,
+          "confidence": 0.76
+        },
+        {
+          "need": "lunch",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E6"
+          ],
+          "lead_days": 1,
+          "confidence": 0.58
+        },
+        {
+          "need": "gear",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E6",
+            "F1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.81
+        },
+        {
+          "need": "packed-bag",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E6",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.81
+        },
+        {
+          "need": "water",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E6",
+            "F3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.78
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E6",
+        "F1",
+        "F2",
+        "F3",
+        "H1",
+        "H2"
+      ],
+      "phrase": "M3 has a new tournament ahead, and M1 can handle pickup as usual."
+    },
+    "valid": false,
+    "reason": "usual-without-habit"
+  },
+  "usage": {
+    "input_tokens": 1220,
+    "cached_tokens": 0,
+    "output_tokens": 678,
+    "reasoning_tokens": 398
+  },
+  "cost_micro_usd": 492,
+  "list_cost_micro_usd": 461,
+  "reserved_micro_usd": 1703,
+  "latency_ms": 4945,
+  "at": "2026-11-29T13:59:50.288Z"
+}
