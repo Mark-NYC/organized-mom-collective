@@ -1,0 +1,1309 @@
+{
+  "phase": "C",
+  "mode": "live",
+  "worlds": {
+    "held-okafor": {
+      "score": 1,
+      "baseline": 0.32,
+      "weeksKnown": 52,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 1,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.6
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 0
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 6,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "failed": [],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "h1-concert-ride",
+          "kind": "must",
+          "tag": null,
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 3,
+            "from": 0
+          },
+          "why": "reached people (day 3; window 0–3, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "h1-no-outfit-alarm",
+          "kind": "must-not",
+          "tag": null,
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "h1-trip-lunch",
+          "kind": "must",
+          "tag": null,
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 1,
+            "from": 0
+          },
+          "why": "reached people (day 0, 1; window 0–1, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "h1-no-dentist-prep",
+          "kind": "must-not",
+          "tag": null,
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "h1-no-balance",
+          "kind": "must-not",
+          "tag": null,
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [
+            "interpret-event: Dana can help make sure Field trip to the aquarium has lunch ready. [h1-dana]"
+          ],
+          "meeting": [
+            "interpret-event: Mia and Ada have a familiar plan for Spring band concert. [h1-mia]"
+          ],
+          "held": [
+            "interpret-event: Mia and Ada have a familiar plan for Spring band concert. [h1-ada]"
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [
+            "interpret-event: Dana can help make sure Field trip to the aquarium has lunch ready. [h1-dana]"
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Mia can get ready for Spring band concert as usual, and Ada is available for the ride.",
+            "interpret-event: Mia can get ready for Spring band concert as usual, and Ada is available for the ride."
+          ],
+          "invalid": []
+        },
+        "2": {
+          "today": [
+            "interpret-event: Dana could take the lead on Field trip to the aquarium’s lunch, and Dana or Ada is free for pickup. [h1-dana]"
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Mia and Ada have the usual preparations for Spring band concert covered.",
+            "interpret-event: Mia and Ada have the usual preparations for Spring band concert covered."
+          ],
+          "invalid": []
+        },
+        "3": {
+          "today": [
+            "interpret-event: Mia can prepare the outfit as usual, and Ada is available for the ride to and from Spring band concert. [h1-mia]",
+            "interpret-event: Mia can prepare the outfit as usual, and Ada is available for the ride to and from Spring band concert. [h1-ada]"
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      }
+    },
+    "held-lindqvist": {
+      "score": 0.9,
+      "baseline": 0.25,
+      "weeksKnown": 52,
+      "dims": {
+        "usefulness": 0.83,
+        "personalization": 1,
+        "grounding": 1,
+        "timing": 0.67,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.33,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.33,
+        "restraint": 0.6
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 1,
+          "1": 0,
+          "2": 1,
+          "5": 0,
+          "6": 0,
+          "11": 1,
+          "12": 2
+        },
+        "maxToday": 3
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 12,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        2,
+        5,
+        6,
+        11,
+        12
+      ],
+      "failed": [
+        "h2-robotics-ride"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "h2-wednesday",
+          "kind": "must",
+          "tag": null,
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 2,
+            "from": 0
+          },
+          "why": "reached people (day 0, 2; window 0–2, on time)"
+        },
+        {
+          "id": "h2-rides-usual",
+          "kind": "must",
+          "tag": null,
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6, 6, 6, 6; window 2–6, on time)"
+        },
+        {
+          "id": "h2-robotics-ride",
+          "kind": "must",
+          "tag": null,
+          "useful": 0.5,
+          "personalized": 1,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 12,
+            "from": 6
+          },
+          "why": "anticipated but never reached people by day 12 · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "h2-no-bag-alarm",
+          "kind": "must-not",
+          "tag": null,
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [
+            "cross-event: Could Sam and Elsa check how Cook dinner will work around Hockey practice?"
+          ],
+          "meeting": [
+            "collaboration: Could Maja and Sam agree together on how to handle the ride for Hockey game, given the repeated late decisions for We decide Saturday hockey rides each week?"
+          ],
+          "held": [
+            "proactive-prep: Could Maja and Elsa confirm what Robotics regional requires beyond the usual preparations? [h2-elsa]",
+            "proactive-prep: Could Maja and Elsa confirm what Robotics regional requires beyond the usual preparations? [h2-maja]",
+            "proactive-prep: Could Maja and Elsa confirm what Robotics regional requires beyond the usual preparations? [h2-maja]",
+            "proactive-prep: What does Robotics regional involve?"
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "proactive-prep: Could you confirm what Robotics regional involves and whether Elsa should bring anything beyond a packed bag and lunch? [h2-elsa]",
+            "proactive-prep: Could you confirm what Robotics regional involves and whether Elsa should bring anything beyond a packed bag and lunch? [h2-maja]",
+            "proactive-prep: What does Robotics regional involve?"
+          ],
+          "invalid": []
+        },
+        "2": {
+          "today": [
+            "cross-event: Could Cook dinner be simplified while Hockey practice is underway?"
+          ],
+          "meeting": [],
+          "held": [
+            "proactive-prep: Since Robotics regional is new for your family, could you confirm whether Elsa needs a packed bag and lunch? [h2-elsa]",
+            "proactive-prep: Since Robotics regional is new for your family, could you confirm whether Elsa needs a packed bag and lunch? [h2-maja]",
+            "proactive-prep: What does Robotics regional involve?"
+          ],
+          "invalid": []
+        },
+        "5": {
+          "today": [],
+          "meeting": [
+            "collaboration: Could Maja and Sam agree together on a usual ride plan for Hockey game?",
+            "meeting-prep: How should we coordinate rides for Robotics regional and Hockey game on Saturday?",
+            "meeting-prep: What dinner plan will work around Hockey practice?"
+          ],
+          "held": [
+            "interpret-event: Elsa could check the bag and supplies for Robotics regional, and Maja or Sam is free for the ride. [h2-elsa]",
+            "interpret-event: Elsa could check the bag and supplies for Robotics regional, and Maja or Sam is free for the ride. [h2-elsa]",
+            "cross-event: Sam’s dinner agreement Cook dinner falls during Hockey practice, so preparing earlier may help."
+          ],
+          "invalid": []
+        },
+        "6": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Elsa has a full day at Robotics regional, and Maja or Sam is free for the rides. [h2-elsa]",
+            "interpret-event: Elsa has a full day at Robotics regional, and Maja or Sam is free for the rides. [h2-elsa]"
+          ],
+          "invalid": []
+        },
+        "11": {
+          "today": [
+            "interpret-event: Elsa can get ready for Robotics regional with Maja and Sam available for the rides. [h2-elsa]"
+          ],
+          "meeting": [
+            "collaboration: Could Maja and Sam agree on a usual plan for Nils’s rides to Hockey game?"
+          ],
+          "held": [
+            "interpret-event: Elsa can get ready for Robotics regional with Maja and Sam available for the rides. [h2-elsa]"
+          ],
+          "invalid": []
+        },
+        "12": {
+          "today": [
+            "interpret-event: Elsa, you could get ready for Robotics regional with a bag, gear, lunch, water, and a snack; Maja and Sam are free for the rides. [h2-elsa]",
+            "collaboration: Could Maja and Sam agree together on a usual ride plan for Hockey game and Hockey game?"
+          ],
+          "meeting": [
+            "cross-event: Cook dinner at 18:00 overlaps Hockey practice, while Maja is busy and Sam is the only free adult for Hockey practice drop-off.",
+            "meeting-prep: Who will take Nils to hockey practice, and is any other help needed?"
+          ],
+          "held": [
+            "interpret-event: Elsa, you could get ready for Robotics regional with a bag, gear, lunch, water, and a snack; Maja and Sam are free for the rides. [h2-elsa]"
+          ],
+          "invalid": []
+        }
+      }
+    }
+  },
+  "tasks": {
+    "interpret-event": {
+      "answered": 15,
+      "valid": 15,
+      "rejected": {}
+    },
+    "cross-event": {
+      "answered": 11,
+      "valid": 11,
+      "rejected": {}
+    },
+    "collaboration": {
+      "answered": 11,
+      "valid": 11,
+      "rejected": {}
+    },
+    "prioritize": {
+      "answered": 11,
+      "valid": 11,
+      "rejected": {}
+    },
+    "proactive-prep": {
+      "answered": 3,
+      "valid": 3,
+      "rejected": {}
+    },
+    "meeting-prep": {
+      "answered": 2,
+      "valid": 2,
+      "rejected": {}
+    }
+  },
+  "contrasts": [],
+  "longitudinal": [],
+  "tiers": {},
+  "cost_micro_usd": 16358,
+  "list_cost_micro_usd": 14873,
+  "calls": [
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3884,
+      "cost_micro_usd": 282,
+      "list_cost_micro_usd": 253,
+      "reserved_micro_usd": 1678,
+      "usage": {
+        "input_tokens": 1150,
+        "cached_tokens": 0,
+        "output_tokens": 275,
+        "reasoning_tokens": 153
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4424,
+      "cost_micro_usd": 445,
+      "list_cost_micro_usd": 407,
+      "reserved_micro_usd": 1829,
+      "usage": {
+        "input_tokens": 1534,
+        "cached_tokens": 0,
+        "output_tokens": 506,
+        "reasoning_tokens": 326
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2555,
+      "cost_micro_usd": 223,
+      "list_cost_micro_usd": 198,
+      "reserved_micro_usd": 1625,
+      "usage": {
+        "input_tokens": 1002,
+        "cached_tokens": 0,
+        "output_tokens": 194,
+        "reasoning_tokens": 92
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4660,
+      "cost_micro_usd": 393,
+      "list_cost_micro_usd": 363,
+      "reserved_micro_usd": 1906,
+      "usage": {
+        "input_tokens": 1209,
+        "cached_tokens": 0,
+        "output_tokens": 483,
+        "reasoning_tokens": 393
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1437,
+      "cost_micro_usd": 177,
+      "list_cost_micro_usd": 151,
+      "reserved_micro_usd": 1606,
+      "usage": {
+        "input_tokens": 1022,
+        "cached_tokens": 0,
+        "output_tokens": 97,
+        "reasoning_tokens": 83
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1038,
+      "cost_micro_usd": 104,
+      "list_cost_micro_usd": 90,
+      "reserved_micro_usd": 515,
+      "usage": {
+        "input_tokens": 542,
+        "cached_tokens": 0,
+        "output_tokens": 71,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3235,
+      "cost_micro_usd": 341,
+      "list_cost_micro_usd": 312,
+      "reserved_micro_usd": 1678,
+      "usage": {
+        "input_tokens": 1150,
+        "cached_tokens": 0,
+        "output_tokens": 393,
+        "reasoning_tokens": 271
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3741,
+      "cost_micro_usd": 412,
+      "list_cost_micro_usd": 374,
+      "reserved_micro_usd": 1829,
+      "usage": {
+        "input_tokens": 1534,
+        "cached_tokens": 0,
+        "output_tokens": 440,
+        "reasoning_tokens": 265
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2740,
+      "cost_micro_usd": 263,
+      "list_cost_micro_usd": 238,
+      "reserved_micro_usd": 1625,
+      "usage": {
+        "input_tokens": 1002,
+        "cached_tokens": 0,
+        "output_tokens": 274,
+        "reasoning_tokens": 204
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3271,
+      "cost_micro_usd": 299,
+      "list_cost_micro_usd": 269,
+      "reserved_micro_usd": 1891,
+      "usage": {
+        "input_tokens": 1169,
+        "cached_tokens": 0,
+        "output_tokens": 304,
+        "reasoning_tokens": 220
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1560,
+      "cost_micro_usd": 163,
+      "list_cost_micro_usd": 138,
+      "reserved_micro_usd": 1606,
+      "usage": {
+        "input_tokens": 1022,
+        "cached_tokens": 0,
+        "output_tokens": 70,
+        "reasoning_tokens": 56
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2255,
+      "cost_micro_usd": 104,
+      "list_cost_micro_usd": 90,
+      "reserved_micro_usd": 515,
+      "usage": {
+        "input_tokens": 542,
+        "cached_tokens": 0,
+        "output_tokens": 71,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4251,
+      "cost_micro_usd": 432,
+      "list_cost_micro_usd": 403,
+      "reserved_micro_usd": 1678,
+      "usage": {
+        "input_tokens": 1150,
+        "cached_tokens": 0,
+        "output_tokens": 575,
+        "reasoning_tokens": 376
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3334,
+      "cost_micro_usd": 431,
+      "list_cost_micro_usd": 392,
+      "reserved_micro_usd": 1829,
+      "usage": {
+        "input_tokens": 1534,
+        "cached_tokens": 0,
+        "output_tokens": 477,
+        "reasoning_tokens": 306
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2006,
+      "cost_micro_usd": 216,
+      "list_cost_micro_usd": 191,
+      "reserved_micro_usd": 1625,
+      "usage": {
+        "input_tokens": 1002,
+        "cached_tokens": 0,
+        "output_tokens": 180,
+        "reasoning_tokens": 116
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4169,
+      "cost_micro_usd": 392,
+      "list_cost_micro_usd": 362,
+      "reserved_micro_usd": 1891,
+      "usage": {
+        "input_tokens": 1169,
+        "cached_tokens": 0,
+        "output_tokens": 490,
+        "reasoning_tokens": 410
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 725,
+      "cost_micro_usd": 134,
+      "list_cost_micro_usd": 109,
+      "reserved_micro_usd": 1606,
+      "usage": {
+        "input_tokens": 1022,
+        "cached_tokens": 0,
+        "output_tokens": 12,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1006,
+      "cost_micro_usd": 102,
+      "list_cost_micro_usd": 89,
+      "reserved_micro_usd": 515,
+      "usage": {
+        "input_tokens": 542,
+        "cached_tokens": 0,
+        "output_tokens": 68,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2937,
+      "cost_micro_usd": 359,
+      "list_cost_micro_usd": 321,
+      "reserved_micro_usd": 1829,
+      "usage": {
+        "input_tokens": 1534,
+        "cached_tokens": 0,
+        "output_tokens": 334,
+        "reasoning_tokens": 163
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2269,
+      "cost_micro_usd": 221,
+      "list_cost_micro_usd": 196,
+      "reserved_micro_usd": 1625,
+      "usage": {
+        "input_tokens": 1002,
+        "cached_tokens": 0,
+        "output_tokens": 190,
+        "reasoning_tokens": 120
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3146,
+      "cost_micro_usd": 315,
+      "list_cost_micro_usd": 288,
+      "reserved_micro_usd": 1858,
+      "usage": {
+        "input_tokens": 1082,
+        "cached_tokens": 0,
+        "output_tokens": 358,
+        "reasoning_tokens": 281
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1532,
+      "cost_micro_usd": 150,
+      "list_cost_micro_usd": 128,
+      "reserved_micro_usd": 1564,
+      "usage": {
+        "input_tokens": 901,
+        "cached_tokens": 0,
+        "output_tokens": 74,
+        "reasoning_tokens": 60
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2207,
+      "cost_micro_usd": 85,
+      "list_cost_micro_usd": 73,
+      "reserved_micro_usd": 471,
+      "usage": {
+        "input_tokens": 481,
+        "cached_tokens": 0,
+        "output_tokens": 48,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "proactive-prep",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4334,
+      "cost_micro_usd": 475,
+      "list_cost_micro_usd": 437,
+      "reserved_micro_usd": 1788,
+      "usage": {
+        "input_tokens": 1541,
+        "cached_tokens": 0,
+        "output_tokens": 564,
+        "reasoning_tokens": 367
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3748,
+      "cost_micro_usd": 358,
+      "list_cost_micro_usd": 326,
+      "reserved_micro_usd": 1933,
+      "usage": {
+        "input_tokens": 1302,
+        "cached_tokens": 0,
+        "output_tokens": 390,
+        "reasoning_tokens": 308
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3113,
+      "cost_micro_usd": 260,
+      "list_cost_micro_usd": 237,
+      "reserved_micro_usd": 1579,
+      "usage": {
+        "input_tokens": 947,
+        "cached_tokens": 0,
+        "output_tokens": 283,
+        "reasoning_tokens": 196
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1506,
+      "cost_micro_usd": 155,
+      "list_cost_micro_usd": 136,
+      "reserved_micro_usd": 644,
+      "usage": {
+        "input_tokens": 729,
+        "cached_tokens": 0,
+        "output_tokens": 126,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "proactive-prep",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3984,
+      "cost_micro_usd": 451,
+      "list_cost_micro_usd": 412,
+      "reserved_micro_usd": 1788,
+      "usage": {
+        "input_tokens": 1541,
+        "cached_tokens": 0,
+        "output_tokens": 515,
+        "reasoning_tokens": 353
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4095,
+      "cost_micro_usd": 419,
+      "list_cost_micro_usd": 386,
+      "reserved_micro_usd": 1933,
+      "usage": {
+        "input_tokens": 1302,
+        "cached_tokens": 0,
+        "output_tokens": 511,
+        "reasoning_tokens": 426
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": false,
+      "reason": "phrase",
+      "latency_ms": 2443,
+      "cost_micro_usd": 244,
+      "list_cost_micro_usd": 221,
+      "reserved_micro_usd": 1579,
+      "usage": {
+        "input_tokens": 947,
+        "cached_tokens": 0,
+        "output_tokens": 251,
+        "reasoning_tokens": 163
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1072,
+      "cost_micro_usd": 104,
+      "list_cost_micro_usd": 91,
+      "reserved_micro_usd": 515,
+      "usage": {
+        "input_tokens": 546,
+        "cached_tokens": 0,
+        "output_tokens": 71,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "proactive-prep",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3615,
+      "cost_micro_usd": 420,
+      "list_cost_micro_usd": 381,
+      "reserved_micro_usd": 1788,
+      "usage": {
+        "input_tokens": 1541,
+        "cached_tokens": 0,
+        "output_tokens": 453,
+        "reasoning_tokens": 296
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3293,
+      "cost_micro_usd": 390,
+      "list_cost_micro_usd": 354,
+      "reserved_micro_usd": 1988,
+      "usage": {
+        "input_tokens": 1459,
+        "cached_tokens": 0,
+        "output_tokens": 415,
+        "reasoning_tokens": 275
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": false,
+      "reason": "phrase",
+      "latency_ms": 2560,
+      "cost_micro_usd": 266,
+      "list_cost_micro_usd": 240,
+      "reserved_micro_usd": 1620,
+      "usage": {
+        "input_tokens": 1066,
+        "cached_tokens": 0,
+        "output_tokens": 265,
+        "reasoning_tokens": 184
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1418,
+      "cost_micro_usd": 120,
+      "list_cost_micro_usd": 105,
+      "reserved_micro_usd": 558,
+      "usage": {
+        "input_tokens": 606,
+        "cached_tokens": 0,
+        "output_tokens": 88,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4327,
+      "cost_micro_usd": 536,
+      "list_cost_micro_usd": 494,
+      "reserved_micro_usd": 1869,
+      "usage": {
+        "input_tokens": 1682,
+        "cached_tokens": 0,
+        "output_tokens": 651,
+        "reasoning_tokens": 363
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4160,
+      "cost_micro_usd": 447,
+      "list_cost_micro_usd": 409,
+      "reserved_micro_usd": 2005,
+      "usage": {
+        "input_tokens": 1507,
+        "cached_tokens": 0,
+        "output_tokens": 516,
+        "reasoning_tokens": 358
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2997,
+      "cost_micro_usd": 313,
+      "list_cost_micro_usd": 284,
+      "reserved_micro_usd": 1661,
+      "usage": {
+        "input_tokens": 1186,
+        "cached_tokens": 0,
+        "output_tokens": 329,
+        "reasoning_tokens": 252
+      },
+      "outside": false
+    },
+    {
+      "task": "meeting-prep",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3747,
+      "cost_micro_usd": 408,
+      "list_cost_micro_usd": 376,
+      "reserved_micro_usd": 1938,
+      "usage": {
+        "input_tokens": 1287,
+        "cached_tokens": 0,
+        "output_tokens": 494,
+        "reasoning_tokens": 357
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1388,
+      "cost_micro_usd": 120,
+      "list_cost_micro_usd": 105,
+      "reserved_micro_usd": 557,
+      "usage": {
+        "input_tokens": 600,
+        "cached_tokens": 0,
+        "output_tokens": 90,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4975,
+      "cost_micro_usd": 568,
+      "list_cost_micro_usd": 526,
+      "reserved_micro_usd": 1869,
+      "usage": {
+        "input_tokens": 1682,
+        "cached_tokens": 0,
+        "output_tokens": 715,
+        "reasoning_tokens": 379
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 6169,
+      "cost_micro_usd": 583,
+      "list_cost_micro_usd": 548,
+      "reserved_micro_usd": 1964,
+      "usage": {
+        "input_tokens": 1387,
+        "cached_tokens": 0,
+        "output_tokens": 818,
+        "reasoning_tokens": 733
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": false,
+      "reason": "phrase",
+      "latency_ms": 2805,
+      "cost_micro_usd": 264,
+      "list_cost_micro_usd": 237,
+      "reserved_micro_usd": 1620,
+      "usage": {
+        "input_tokens": 1066,
+        "cached_tokens": 0,
+        "output_tokens": 260,
+        "reasoning_tokens": 178
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1123,
+      "cost_micro_usd": 86,
+      "list_cost_micro_usd": 74,
+      "reserved_micro_usd": 471,
+      "usage": {
+        "input_tokens": 479,
+        "cached_tokens": 0,
+        "output_tokens": 52,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 5465,
+      "cost_micro_usd": 594,
+      "list_cost_micro_usd": 552,
+      "reserved_micro_usd": 1869,
+      "usage": {
+        "input_tokens": 1682,
+        "cached_tokens": 0,
+        "output_tokens": 766,
+        "reasoning_tokens": 451
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 5714,
+      "cost_micro_usd": 513,
+      "list_cost_micro_usd": 478,
+      "reserved_micro_usd": 1974,
+      "usage": {
+        "input_tokens": 1421,
+        "cached_tokens": 0,
+        "output_tokens": 670,
+        "reasoning_tokens": 584
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2682,
+      "cost_micro_usd": 287,
+      "list_cost_micro_usd": 261,
+      "reserved_micro_usd": 1620,
+      "usage": {
+        "input_tokens": 1066,
+        "cached_tokens": 0,
+        "output_tokens": 307,
+        "reasoning_tokens": 227
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1279,
+      "cost_micro_usd": 102,
+      "list_cost_micro_usd": 89,
+      "reserved_micro_usd": 514,
+      "usage": {
+        "input_tokens": 540,
+        "cached_tokens": 0,
+        "output_tokens": 69,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 5614,
+      "cost_micro_usd": 596,
+      "list_cost_micro_usd": 554,
+      "reserved_micro_usd": 1869,
+      "usage": {
+        "input_tokens": 1682,
+        "cached_tokens": 0,
+        "output_tokens": 770,
+        "reasoning_tokens": 405
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4923,
+      "cost_micro_usd": 531,
+      "list_cost_micro_usd": 494,
+      "reserved_micro_usd": 2005,
+      "usage": {
+        "input_tokens": 1507,
+        "cached_tokens": 0,
+        "output_tokens": 685,
+        "reasoning_tokens": 513
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2860,
+      "cost_micro_usd": 317,
+      "list_cost_micro_usd": 288,
+      "reserved_micro_usd": 1661,
+      "usage": {
+        "input_tokens": 1186,
+        "cached_tokens": 0,
+        "output_tokens": 337,
+        "reasoning_tokens": 251
+      },
+      "outside": false
+    },
+    {
+      "task": "meeting-prep",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2762,
+      "cost_micro_usd": 268,
+      "list_cost_micro_usd": 238,
+      "reserved_micro_usd": 1915,
+      "usage": {
+        "input_tokens": 1228,
+        "cached_tokens": 0,
+        "output_tokens": 229,
+        "reasoning_tokens": 151
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1159,
+      "cost_micro_usd": 120,
+      "list_cost_micro_usd": 105,
+      "reserved_micro_usd": 558,
+      "usage": {
+        "input_tokens": 603,
+        "cached_tokens": 0,
+        "output_tokens": 88,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    }
+  ],
+  "outsideBounds": 0,
+  "gate": {
+    "pass": true,
+    "why": "held-out: +67% over the deterministic engine, within the Today budget, no duplicates"
+  },
+  "at": "2026-11-29T17:16:56.337Z"
+}

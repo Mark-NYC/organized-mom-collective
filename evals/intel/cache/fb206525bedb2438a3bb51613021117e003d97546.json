@@ -1,0 +1,314 @@
+{
+  "fingerprint": "fb206525bedb2438a3bb51613021117e003d97546",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-3",
+  "household": "syn-held-lindqvist",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "packed-bag",
+          "gear",
+          "lunch",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Hockey game",
+        "day": 0,
+        "weekday": 6,
+        "time": "09:00",
+        "end": "11:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "08:15",
+          "to_time": "09:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "11:00",
+          "to_time": "11:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Hockey practice",
+        "day": 4,
+        "weekday": 3,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S3",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Robotics regional",
+        "day": 7,
+        "weekday": 6,
+        "time": "07:45",
+        "end": "17:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:00",
+          "to_time": "07:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "17:00",
+          "to_time": "17:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Hockey game",
+        "day": 7,
+        "weekday": 6,
+        "time": "09:00",
+        "end": "11:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "08:15",
+          "to_time": "09:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "11:00",
+          "to_time": "11:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A1",
+        "title": "Cook dinner",
+        "owner": "M2",
+        "covers": null,
+        "rhythm": "weekly",
+        "weekday": 3,
+        "day": 4,
+        "time": "18:00"
+      }
+    ],
+    "busy": [
+      {
+        "id": "E12",
+        "member": "M1",
+        "day": 2,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E13",
+        "member": "M1",
+        "day": 3,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E14",
+        "member": "M1",
+        "day": 4,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E15",
+        "member": "M1",
+        "day": 5,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E16",
+        "member": "M1",
+        "day": 6,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "often-late",
+        "about": "S3",
+        "need": "ride",
+        "member": "",
+        "strength": 0.33,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "often-late",
+        "about": "S1",
+        "need": "ride",
+        "member": "",
+        "strength": 0.43,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "often-late",
+        "about": "kind:sports-practice",
+        "need": "ride",
+        "member": "",
+        "strength": 0.33,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "often-late",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "",
+        "strength": 0.38,
+        "times": 3,
+        "source": "observed"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "interactions": [
+        {
+          "id": "x1",
+          "type": "agreement-at-risk",
+          "involves": [
+            "A1",
+            "E3"
+          ],
+          "day": 4,
+          "severity": 0.55,
+          "suggestion": "prepare-earlier",
+          "evidence": [
+            "A1",
+            "E3"
+          ],
+          "phrase": "M2’s dinner agreement A1 falls during E3, so preparing earlier may help."
+        },
+        {
+          "id": "x2",
+          "type": "covered",
+          "involves": [
+            "E4",
+            "E5"
+          ],
+          "day": 7,
+          "severity": 0.2,
+          "suggestion": "nothing",
+          "evidence": [
+            "E4",
+            "E5"
+          ],
+          "phrase": "E4 and E5 overlap, but M1 and M2 are both free for their drop-offs and pick-ups."
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1507,
+    "cached_tokens": 0,
+    "output_tokens": 516,
+    "reasoning_tokens": 358
+  },
+  "cost_micro_usd": 447,
+  "list_cost_micro_usd": 409,
+  "reserved_micro_usd": 2005,
+  "latency_ms": 4160,
+  "at": "2026-11-29T17:15:57.254Z"
+}

@@ -1,0 +1,159 @@
+{
+  "fingerprint": "f72ff683debb833241f6b127295ee2aae85d31471",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-held-okafor",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "outfit",
+          "lunch",
+          "packed-bag",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "requests": [],
+    "decisions": [],
+    "facts": [],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Field trip to the aquarium",
+        "day": 1,
+        "weekday": 3,
+        "time": "08:30",
+        "end": "14:30",
+        "attendees": [
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:45",
+          "to_time": "08:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "14:30",
+          "to_time": "15:15",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Spring band concert",
+        "day": 2,
+        "weekday": 4,
+        "time": "18:30",
+        "end": "20:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "18:10",
+          "to_time": "18:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "20:00",
+          "to_time": "20:20",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        }
+      },
+      {
+        "id": "E3",
+        "title": "M4 dentist",
+        "day": 3,
+        "weekday": 5,
+        "time": "15:30",
+        "end": "16:15",
+        "attendees": [
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "15:10",
+          "to_time": "15:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "16:15",
+          "to_time": "16:35",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1022,
+    "cached_tokens": 0,
+    "output_tokens": 70,
+    "reasoning_tokens": 56
+  },
+  "cost_micro_usd": 163,
+  "list_cost_micro_usd": 138,
+  "reserved_micro_usd": 1606,
+  "latency_ms": 1560,
+  "at": "2026-11-29T17:14:38.305Z"
+}

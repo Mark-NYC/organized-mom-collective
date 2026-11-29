@@ -1,0 +1,105 @@
+{
+  "fingerprint": "f46b018006adc199ee762cd79f9bdd4c6b451cdf0",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-held-okafor",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "outfit",
+          "lunch",
+          "packed-bag",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "M4 dentist",
+      "day": 1,
+      "weekday": 5,
+      "time": "15:30",
+      "end": "16:15",
+      "attendees": [
+        "M4"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 20,
+      "drop_off": {
+        "from_time": "15:10",
+        "to_time": "15:30",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "16:15",
+        "to_time": "16:35",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "appointment",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "appointment",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [],
+      "nothing_needed": true,
+      "evidence": [
+        "E2"
+      ],
+      "phrase": "E2 is ready, with M1 and M2 free for the appointment windows."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1002,
+    "cached_tokens": 0,
+    "output_tokens": 190,
+    "reasoning_tokens": 120
+  },
+  "cost_micro_usd": 221,
+  "list_cost_micro_usd": 196,
+  "reserved_micro_usd": 1625,
+  "latency_ms": 2269,
+  "at": "2026-11-29T17:15:03.155Z"
+}

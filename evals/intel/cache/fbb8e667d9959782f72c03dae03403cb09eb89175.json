@@ -1,0 +1,264 @@
+{
+  "fingerprint": "fbb8e667d9959782f72c03dae03403cb09eb89175",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-held-okafor",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "outfit",
+          "lunch",
+          "packed-bag",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "Spring band concert",
+      "day": 2,
+      "weekday": 4,
+      "time": "18:30",
+      "end": "20:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 20,
+      "drop_off": {
+        "from_time": "18:10",
+        "to_time": "18:30",
+        "free": [
+          "M2"
+        ],
+        "busy": [
+          "M1"
+        ]
+      },
+      "pick_up": {
+        "from_time": "20:00",
+        "to_time": "20:20",
+        "free": [
+          "M2"
+        ],
+        "busy": [
+          "M1"
+        ]
+      },
+      "kind_hint": "performance",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:performance",
+        "need": "outfit",
+        "member": "M3",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "done-early",
+        "about": "kind:performance",
+        "need": "outfit",
+        "member": "",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "usually-owner",
+        "about": "kind:performance",
+        "need": "ride",
+        "member": "M2",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "usually-owner",
+        "about": "kind:performance",
+        "need": "outfit",
+        "member": "M3",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F5",
+        "fact": "done-early",
+        "about": "kind:performance",
+        "need": "outfit",
+        "member": "",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F6",
+        "fact": "usually-owner",
+        "about": "kind:performance",
+        "need": "ride",
+        "member": "M2",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F7",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "outfit",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F8",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F9",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F10",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "snack",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:performance",
+        "need": "outfit",
+        "by": "M3",
+        "on_time": 3,
+        "late": 0,
+        "missed": 0,
+        "last": -26
+      },
+      {
+        "id": "H2",
+        "about": "kind:performance",
+        "need": "ride",
+        "by": "M2",
+        "on_time": 3,
+        "late": 0,
+        "missed": 0,
+        "last": -26
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "performance",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [
+        {
+          "need": "outfit",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E2",
+            "F1",
+            "F2",
+            "F7",
+            "H1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.98
+        },
+        {
+          "need": "ride",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E2",
+            "F3",
+            "H2"
+          ],
+          "lead_days": 0,
+          "confidence": 0.98
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E2",
+        "F1",
+        "F2",
+        "F3",
+        "F7",
+        "H1",
+        "H2"
+      ],
+      "phrase": "M3 can get ready for E2 as usual, and M2 is available for the ride."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1534,
+    "cached_tokens": 0,
+    "output_tokens": 440,
+    "reasoning_tokens": 265
+  },
+  "cost_micro_usd": 412,
+  "list_cost_micro_usd": 374,
+  "reserved_micro_usd": 1829,
+  "latency_ms": 3741,
+  "at": "2026-11-29T17:14:30.055Z"
+}

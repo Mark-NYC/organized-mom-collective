@@ -1,0 +1,127 @@
+{
+  "fingerprint": "fe3de6de0fe7f772a741f11316250ccdf64b62395",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-held-okafor",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "outfit",
+          "lunch",
+          "packed-bag",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "requests": [],
+    "decisions": [],
+    "facts": [],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Spring band concert",
+        "day": 0,
+        "weekday": 4,
+        "time": "18:30",
+        "end": "20:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "18:10",
+          "to_time": "18:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "20:00",
+          "to_time": "20:20",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        }
+      },
+      {
+        "id": "E2",
+        "title": "M4 dentist",
+        "day": 1,
+        "weekday": 5,
+        "time": "15:30",
+        "end": "16:15",
+        "attendees": [
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "15:10",
+          "to_time": "15:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "16:15",
+          "to_time": "16:35",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 901,
+    "cached_tokens": 0,
+    "output_tokens": 74,
+    "reasoning_tokens": 60
+  },
+  "cost_micro_usd": 150,
+  "list_cost_micro_usd": 128,
+  "reserved_micro_usd": 1564,
+  "latency_ms": 1532,
+  "at": "2026-11-29T17:15:08.234Z"
+}

@@ -1,0 +1,245 @@
+{
+  "fingerprint": "f80c81fdaa55a666d7f1ff28f524e37e426c0f3d7",
+  "task": "meeting-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "mp-4",
+  "household": "syn-held-lindqvist",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "meeting_day": 1,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "packed-bag",
+          "gear",
+          "lunch",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear"
+        ]
+      }
+    ],
+    "week": [
+      {
+        "id": "E1",
+        "title": "Robotics regional",
+        "day": 0,
+        "weekday": 6,
+        "time": "07:45",
+        "end": "17:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:00",
+          "to_time": "07:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "17:00",
+          "to_time": "17:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Hockey game",
+        "day": 0,
+        "weekday": 6,
+        "time": "09:00",
+        "end": "11:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "08:15",
+          "to_time": "09:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "11:00",
+          "to_time": "11:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Hockey practice",
+        "day": 4,
+        "weekday": 3,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S3",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Hockey game",
+        "day": 7,
+        "weekday": 6,
+        "time": "09:00",
+        "end": "11:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "08:15",
+          "to_time": "09:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "11:00",
+          "to_time": "11:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "cross-event",
+        "about": [
+          "S3"
+        ],
+        "summary": "coordinate",
+        "evidence": [
+          "A1",
+          "E4",
+          "E14"
+        ]
+      }
+    ],
+    "preference": {
+      "length": "full",
+      "minutes": 15
+    },
+    "items": [
+      {
+        "id": "S3",
+        "kind": "series",
+        "title": "Hockey practice"
+      },
+      {
+        "id": "A1",
+        "kind": "agreement",
+        "title": "Cook dinner"
+      },
+      {
+        "id": "E14",
+        "kind": "event",
+        "title": "Busy (M1) · day 4"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "agenda": [
+        {
+          "id": "a1",
+          "candidate": "C1",
+          "kind": "coordinate",
+          "about": [
+            "S3",
+            "E14"
+          ],
+          "question": "Who will take M4 to hockey practice, and is any other help needed?",
+          "minutes": 3,
+          "evidence": [
+            "A1",
+            "E4",
+            "E14"
+          ]
+        }
+      ],
+      "skip": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1228,
+    "cached_tokens": 0,
+    "output_tokens": 229,
+    "reasoning_tokens": 151
+  },
+  "cost_micro_usd": 268,
+  "list_cost_micro_usd": 238,
+  "reserved_micro_usd": 1915,
+  "latency_ms": 2762,
+  "at": "2026-11-29T17:16:54.972Z"
+}

@@ -1,0 +1,88 @@
+{
+  "at": "2026-11-29T17:14:05.799Z",
+  "cheap": "gpt-6-luna",
+  "strong": "gpt-6.1-terra",
+  "cases": [
+    {
+      "id": "olympiad-ride-prep",
+      "why": "Sam usually drives to away games (in the pack): the Olympiad ride, with Sam, was omitted",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/lunch/a-ava",
+          "check-in//-"
+        ]
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    },
+    {
+      "id": "olympiad-ride-interpret",
+      "why": "Same, the evening before",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/gear/a-ava",
+          "prepare/lunch/a-ava",
+          "prepare/packed-bag/a-ava",
+          "prepare/water/a-ava",
+          "prepare/snack/a-ava"
+        ]
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    },
+    {
+      "id": "routine-usual-owner",
+      "why": "\"Usual\" ride without naming who (the fact names Luis)",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "heads-up/ride/-",
+          "prepare/water/b-sofia"
+        ]
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    },
+    {
+      "id": "olympiad-lunch-owner",
+      "why": "Maria packs the lunches: the Olympiad lunch had no owner",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": []
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    },
+    {
+      "id": "gift-thin-history",
+      "why": "With one week of history: a generic gift suggestion (ungrounded) and an \"RSVP\" for a birthday reminder",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "decide/rsvp/-",
+          "decide/gift/-"
+        ]
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    }
+  ],
+  "cost_micro_usd": 0
+}

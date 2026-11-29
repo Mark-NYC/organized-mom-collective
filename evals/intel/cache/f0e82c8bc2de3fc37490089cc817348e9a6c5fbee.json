@@ -1,0 +1,157 @@
+{
+  "fingerprint": "f0e82c8bc2de3fc37490089cc817348e9a6c5fbee",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-held-lindqvist",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "packed-bag",
+          "gear",
+          "lunch",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear"
+        ]
+      }
+    ],
+    "requests": [],
+    "decisions": [
+      {
+        "id": "D1",
+        "kind": "each-time",
+        "about": "S2",
+        "need": "ride",
+        "late_count": 3,
+        "times": 7,
+        "last_owner": "M2"
+      }
+    ],
+    "facts": [],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Hockey practice",
+        "day": 1,
+        "weekday": 3,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Hockey game",
+        "day": 4,
+        "weekday": 6,
+        "time": "09:00",
+        "end": "11:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "08:15",
+          "to_time": "09:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "11:00",
+          "to_time": "11:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": [
+        {
+          "id": "c1",
+          "type": "shared-decision",
+          "about": [
+            "D1",
+            "E2"
+          ],
+          "venue": "meeting",
+          "suggestion": "decide-together",
+          "evidence": [
+            "D1",
+            "E2",
+            "M1",
+            "M2"
+          ],
+          "phrase": "Could M1 and M2 agree together on who handles the ride for E2 and future S2 games?"
+        }
+      ]
+    },
+    "valid": false,
+    "reason": "phrase"
+  },
+  "usage": {
+    "input_tokens": 947,
+    "cached_tokens": 0,
+    "output_tokens": 251,
+    "reasoning_tokens": 163
+  },
+  "cost_micro_usd": 244,
+  "list_cost_micro_usd": 221,
+  "reserved_micro_usd": 1579,
+  "latency_ms": 2443,
+  "at": "2026-11-29T17:15:35.383Z"
+}

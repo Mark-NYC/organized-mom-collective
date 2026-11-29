@@ -1,0 +1,155 @@
+{
+  "fingerprint": "fe5fe760ad4f8cc84ca473dd066d97039def78cc5",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-held-okafor",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "outfit",
+          "lunch",
+          "packed-bag",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E1",
+      "title": "Field trip to the aquarium",
+      "day": 1,
+      "weekday": 3,
+      "time": "08:30",
+      "end": "14:30",
+      "attendees": [
+        "M4"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:45",
+        "to_time": "08:30",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "14:30",
+        "to_time": "15:15",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "field-trip",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "forgot-before",
+        "about": "kind:field-trip",
+        "need": "lunch",
+        "member": "M1",
+        "strength": 0.33,
+        "times": 1,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:field-trip",
+        "need": "lunch",
+        "member": "M1",
+        "strength": 0.33,
+        "times": 1,
+        "source": "observed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:field-trip",
+        "need": "lunch",
+        "by": "M1",
+        "on_time": 2,
+        "late": 0,
+        "missed": 1,
+        "last": -31
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E1",
+      "reading": {
+        "kind": "field-trip",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "lunch",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M1",
+          "basis": [
+            "E1",
+            "F1",
+            "F2",
+            "H1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.83
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E1",
+        "F1",
+        "F2",
+        "H1"
+      ],
+      "phrase": "M1 can help make sure E1 has lunch ready."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1150,
+    "cached_tokens": 0,
+    "output_tokens": 393,
+    "reasoning_tokens": 271
+  },
+  "cost_micro_usd": 341,
+  "list_cost_micro_usd": 312,
+  "reserved_micro_usd": 1678,
+  "latency_ms": 3235,
+  "at": "2026-11-29T17:14:26.106Z"
+}

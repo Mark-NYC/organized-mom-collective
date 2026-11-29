@@ -1,0 +1,230 @@
+{
+  "fingerprint": "fd1d65a5e0936b2f84b381071f5d1e3a0fb9ef950",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-3",
+  "household": "syn-held-okafor",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "outfit",
+          "lunch",
+          "packed-bag",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Field trip to the aquarium",
+        "day": 2,
+        "weekday": 3,
+        "time": "08:30",
+        "end": "14:30",
+        "attendees": [
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:45",
+          "to_time": "08:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "14:30",
+          "to_time": "15:15",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Spring band concert",
+        "day": 3,
+        "weekday": 4,
+        "time": "18:30",
+        "end": "20:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "18:10",
+          "to_time": "18:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "20:00",
+          "to_time": "20:20",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        }
+      },
+      {
+        "id": "E3",
+        "title": "M4 dentist",
+        "day": 4,
+        "weekday": 5,
+        "time": "15:30",
+        "end": "16:15",
+        "attendees": [
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "15:10",
+          "to_time": "15:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "16:15",
+          "to_time": "16:35",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Take out the trash",
+        "owner": "M1",
+        "covers": null,
+        "rhythm": "weekly",
+        "weekday": 1,
+        "day": 0,
+        "time": "20:00"
+      },
+      {
+        "id": "A2",
+        "title": "Take out the trash",
+        "owner": "M1",
+        "covers": null,
+        "rhythm": "weekly",
+        "weekday": 1,
+        "day": 7,
+        "time": "20:00"
+      }
+    ],
+    "busy": [
+      {
+        "id": "E7",
+        "member": "M1",
+        "day": 3,
+        "from_time": "12:00",
+        "to_time": "21:00"
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "forgot-before",
+        "about": "kind:field-trip",
+        "need": "lunch",
+        "member": "M1",
+        "strength": 0.33,
+        "times": 1,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:field-trip",
+        "need": "lunch",
+        "member": "M1",
+        "strength": 0.33,
+        "times": 1,
+        "source": "observed"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "interactions": [
+        {
+          "id": "x1",
+          "type": "covered",
+          "involves": [
+            "E2",
+            "E7",
+            "M1",
+            "M2"
+          ],
+          "day": 3,
+          "severity": 0.1,
+          "suggestion": "nothing",
+          "evidence": [
+            "E2",
+            "E7",
+            "M1",
+            "M2"
+          ],
+          "phrase": "M2 is free to cover E2 while M1 is busy."
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1209,
+    "cached_tokens": 0,
+    "output_tokens": 483,
+    "reasoning_tokens": 393
+  },
+  "cost_micro_usd": 393,
+  "list_cost_micro_usd": 363,
+  "reserved_micro_usd": 1906,
+  "latency_ms": 4660,
+  "at": "2026-11-29T17:14:19.740Z"
+}

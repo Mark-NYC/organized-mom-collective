@@ -1,0 +1,219 @@
+{
+  "fingerprint": "f191113db94eeb4e2e61831ebbeb5c9988ed3fabc",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-held-lindqvist",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "packed-bag",
+          "gear",
+          "lunch",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear"
+        ]
+      }
+    ],
+    "requests": [],
+    "decisions": [
+      {
+        "id": "D1",
+        "kind": "each-time",
+        "about": "S1",
+        "need": "ride",
+        "late_count": 3,
+        "times": 7,
+        "last_owner": "M2"
+      }
+    ],
+    "facts": [],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Hockey game",
+        "day": 0,
+        "weekday": 6,
+        "time": "09:00",
+        "end": "11:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "08:15",
+          "to_time": "09:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "11:00",
+          "to_time": "11:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Hockey practice",
+        "day": 4,
+        "weekday": 3,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S3",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Robotics regional",
+        "day": 7,
+        "weekday": 6,
+        "time": "07:45",
+        "end": "17:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:00",
+          "to_time": "07:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "17:00",
+          "to_time": "17:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Hockey game",
+        "day": 7,
+        "weekday": 6,
+        "time": "09:00",
+        "end": "11:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "08:15",
+          "to_time": "09:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "11:00",
+          "to_time": "11:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": [
+        {
+          "id": "c1",
+          "type": "shared-decision",
+          "about": [
+            "D1",
+            "E5"
+          ],
+          "venue": "meeting",
+          "suggestion": "decide-together",
+          "evidence": [
+            "D1",
+            "E5"
+          ],
+          "phrase": "Could M1 and M2 agree together on a usual ride plan for E5?"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1186,
+    "cached_tokens": 0,
+    "output_tokens": 329,
+    "reasoning_tokens": 252
+  },
+  "cost_micro_usd": 313,
+  "list_cost_micro_usd": 284,
+  "reserved_micro_usd": 1661,
+  "latency_ms": 2997,
+  "at": "2026-11-29T17:16:00.476Z"
+}

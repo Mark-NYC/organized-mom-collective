@@ -1,0 +1,241 @@
+{
+  "fingerprint": "ffae6621041a696ce87347c3968554e82b23c039f",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-3",
+  "household": "syn-held-lindqvist",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "packed-bag",
+          "gear",
+          "lunch",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Hockey practice",
+        "day": 2,
+        "weekday": 3,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Hockey game",
+        "day": 5,
+        "weekday": 6,
+        "time": "09:00",
+        "end": "11:00",
+        "attendees": [
+          "M4"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "08:15",
+          "to_time": "09:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "11:00",
+          "to_time": "11:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "agreements": [
+      {
+        "id": "A1",
+        "title": "Cook dinner",
+        "owner": "M2",
+        "covers": null,
+        "rhythm": "weekly",
+        "weekday": 3,
+        "day": 2,
+        "time": "18:00"
+      }
+    ],
+    "busy": [
+      {
+        "id": "E11",
+        "member": "M1",
+        "day": 0,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E12",
+        "member": "M1",
+        "day": 1,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E13",
+        "member": "M1",
+        "day": 2,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E14",
+        "member": "M1",
+        "day": 3,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E15",
+        "member": "M1",
+        "day": 4,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      },
+      {
+        "id": "E16",
+        "member": "M1",
+        "day": 7,
+        "from_time": "08:30",
+        "to_time": "17:30"
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "often-late",
+        "about": "S1",
+        "need": "ride",
+        "member": "",
+        "strength": 0.33,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "often-late",
+        "about": "S2",
+        "need": "ride",
+        "member": "",
+        "strength": 0.43,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "often-late",
+        "about": "kind:sports-practice",
+        "need": "ride",
+        "member": "",
+        "strength": 0.33,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "often-late",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "",
+        "strength": 0.38,
+        "times": 3,
+        "source": "observed"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "interactions": [
+        {
+          "id": "x1",
+          "type": "agreement-at-risk",
+          "involves": [
+            "A1",
+            "E1"
+          ],
+          "day": 2,
+          "severity": 0.55,
+          "suggestion": "ask",
+          "evidence": [
+            "A1",
+            "E1"
+          ],
+          "phrase": "Could M2 and M3 check how A1 will work around E1?"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1302,
+    "cached_tokens": 0,
+    "output_tokens": 390,
+    "reasoning_tokens": 308
+  },
+  "cost_micro_usd": 358,
+  "list_cost_micro_usd": 326,
+  "reserved_micro_usd": 1933,
+  "latency_ms": 3748,
+  "at": "2026-11-29T17:15:19.193Z"
+}

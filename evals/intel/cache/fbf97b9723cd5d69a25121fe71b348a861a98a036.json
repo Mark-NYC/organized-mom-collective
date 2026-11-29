@@ -1,0 +1,296 @@
+{
+  "fingerprint": "fbf97b9723cd5d69a25121fe71b348a861a98a036",
+  "task": "proactive-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "pp-3",
+  "household": "syn-held-lindqvist",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "packed-bag",
+          "gear",
+          "lunch",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "Robotics regional",
+      "day": 12,
+      "weekday": 6,
+      "time": "07:45",
+      "end": "17:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:00",
+        "to_time": "07:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "17:00",
+        "to_time": "17:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "analogies": [
+      {
+        "id": "H1",
+        "title": "Hockey game",
+        "kind": "sports-game",
+        "times": 7,
+        "needs_done": [
+          {
+            "need": "ride",
+            "by": "M2",
+            "on_time": 4,
+            "late": 3,
+            "missed": 0
+          }
+        ],
+        "lead_days": 0,
+        "last": -2
+      },
+      {
+        "id": "H2",
+        "title": "Hockey tournament (away)",
+        "kind": "sports-game",
+        "times": 3,
+        "needs_done": [
+          {
+            "need": "packed-bag",
+            "by": "M3",
+            "on_time": 3,
+            "late": 0,
+            "missed": 0
+          },
+          {
+            "need": "ride",
+            "by": "M1",
+            "on_time": 3,
+            "late": 0,
+            "missed": 0
+          },
+          {
+            "need": "lunch",
+            "by": "M1",
+            "on_time": 3,
+            "late": 0,
+            "missed": 0
+          }
+        ],
+        "lead_days": 1,
+        "last": -24
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "lunch",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F5",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "lunch",
+        "member": "M1",
+        "strength": 1,
+        "times": 3,
+        "source": "observed"
+      },
+      {
+        "id": "F6",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F7",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F8",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F9",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F10",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "snack",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "agreements": []
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "needs": [
+        {
+          "need": "packed-bag",
+          "why": "analogous-event",
+          "basis": [
+            "E5",
+            "H2",
+            "F1",
+            "F6"
+          ],
+          "suggested_owner": "M3",
+          "lead_days": 1,
+          "confidence": 0.9
+        },
+        {
+          "need": "lunch",
+          "why": "analogous-event",
+          "basis": [
+            "E5",
+            "H2",
+            "F3"
+          ],
+          "suggested_owner": "M1",
+          "lead_days": 1,
+          "confidence": 0.85
+        },
+        {
+          "need": "ride",
+          "why": "analogous-event",
+          "basis": [
+            "E5",
+            "H2",
+            "F2"
+          ],
+          "suggested_owner": "M1",
+          "lead_days": 1,
+          "confidence": 0.8
+        }
+      ],
+      "ask_family": true,
+      "evidence": [
+        "E5",
+        "H1",
+        "H2",
+        "F1",
+        "F2",
+        "F3",
+        "F6"
+      ],
+      "phrase": "Could M1 and M3 confirm what E5 requires beyond the usual preparations?"
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1541,
+    "cached_tokens": 0,
+    "output_tokens": 564,
+    "reasoning_tokens": 367
+  },
+  "cost_micro_usd": 475,
+  "list_cost_micro_usd": 437,
+  "reserved_micro_usd": 1788,
+  "latency_ms": 4334,
+  "at": "2026-11-29T17:15:15.218Z"
+}
