@@ -39,13 +39,26 @@ export interface FeedProductCopy {
 /**
  * Products that may appear in the feed, by shop slug. A slug not listed here is never exported.
  *
- * Only the physical calendar for now. Before adding:
+ * Only opted-in physical calendars for now. Before adding:
  *   - calendar-52-week: first sell it on the website (CALENDAR_OPTIONS.websiteProduct in src/config.ts),
  *     or /calendar won't let anyone buy it. tests/pinterest-feed.test.ts enforces this.
  *   - the downloads (weekly-reset-system, take-back-control, …): Pinterest catalogs are built for
  *     physical retail goods; confirm digital products are allowed for your merchant account first.
  */
 export const FEED_PRODUCTS: Record<string, FeedProductCopy> = {
+  'family-schedule-calendar-2027': {
+    path: '/family-schedule-calendar-2027',
+    title: '2027 Family Wall Calendar, Large Monthly Family Schedule Planner, 11 × 16.5 Inches, Five Color-Coded Rows & Weekly To-Do Lists',
+    description: 'See the whole family’s schedule at a glance. This printed January–December 2027 calendar includes a cover and twelve monthly pages, five color-coded planning rows, a Monday–Sunday layout and a to-do checklist beside each week. Printed on cardstock, with top wire binding and a hanging loop. Ideal for a kitchen or family command center.',
+    images: [
+      '/images/pinterest/catalog/family-schedule-2027-cover.jpg',
+      '/images/pinterest/catalog/family-schedule-2027-photo-2.jpg',
+      '/images/pinterest/catalog/family-schedule-2027-photo-3.jpg',
+    ],
+    size: '11 × 16.5 inches',
+    productType: 'Calendars & Planners > Family Wall Calendars',
+    googleProductCategory: 'Office Supplies > Filing & Organization > Calendars, Organizers & Planners',
+  },
   'calendar-26-week': {
     path: '/calendar',
     title: '2027 Family Wall Calendar & Weekly Planner, January–June (26 Weeks), 11 × 17 Family Organizer with Meal Plan, Grocery List & Cleaning Schedule',

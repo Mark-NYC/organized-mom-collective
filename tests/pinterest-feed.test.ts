@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CALENDAR_OPTIONS } from '../src/config';
 import { routes } from '../src/routes';
+import { SCHEDULER_SLUG } from '../src/data/scheduler';
 import {
   FEED_COLUMNS,
   FEED_ORIGIN,
@@ -88,6 +89,16 @@ describe('pinterest feed rows', () => {
     expect(row.shipping).toBe('US::USPS Ground Advantage:8.95 USD');
   });
 
+  it('exports the monthly calendar separately with live price and availability', () => {
+    const c = catalog();
+    c.products.push({ slug: SCHEDULER_SLUG, kind: 'physical', price_cents: 3099, currency: 'usd', available: true });
+    const rows = feedRows(c);
+    expect(rows.map(r => r.id)).toEqual(['calendar-26-week', SCHEDULER_SLUG]);
+    expect(rows[1]).toMatchObject({ price: '30.99 USD', availability: 'in stock', link: FEED_ORIGIN + routes.scheduler, item_group_id: '' });
+    c.products[c.products.length - 1].available = false;
+    expect(feedRows(c)[1].availability).toBe('out of stock');
+  });
+
   it('formats prices as Pinterest requires', () => {
     expect(feedPrice(3400, 'usd')).toBe('34.00 USD');
     expect(feedPrice(5, 'usd')).toBe('0.05 USD');
@@ -116,6 +127,7 @@ describe('pinterest feed copy and assets', () => {
     for (const [slug, copy] of Object.entries(FEED_PRODUCTS)) {
       expect(pages.has(copy.path)).toBe(true);
       // A calendar is only buyable on /calendar when an option there is wired to its shop product.
+      if (copy.path === routes.scheduler) expect(slug).toBe(SCHEDULER_SLUG);
       if (copy.path === routes.calendar) expect(CALENDAR_OPTIONS.some((o) => o.websiteProduct === slug)).toBe(true);
     }
   });
