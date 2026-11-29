@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-29T17:31:54.514Z",
+  "at": "2026-11-29T17:33:32.781Z",
   "cheap": "gpt-6-luna",
   "strong": "gpt-6.1-terra",
   "cases": [
@@ -15,9 +15,18 @@
           "check-in//-"
         ]
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/gear/a-ava",
+          "prepare/lunch/a-ava",
+          "check-in//-"
+        ]
+      },
+      "strong_cost_micro_usd": 2960,
+      "strong_latency_ms": 3672
     },
     {
       "id": "olympiad-ride-interpret",
@@ -34,9 +43,18 @@
           "prepare/snack/a-ava"
         ]
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/lunch/a-ava",
+          "prepare/gear/a-ava",
+          "prepare/early-start/-"
+        ]
+      },
+      "strong_cost_micro_usd": 3358,
+      "strong_latency_ms": 4349
     },
     {
       "id": "routine-usual-owner",
@@ -50,9 +68,18 @@
           "prepare/water/b-sofia"
         ]
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "heads-up/ride/-",
+          "prepare/water/-",
+          "prepare/early-start/-"
+        ]
+      },
+      "strong_cost_micro_usd": 3483,
+      "strong_latency_ms": 5162
     },
     {
       "id": "olympiad-lunch-owner",
@@ -63,9 +90,17 @@
         "pass": false,
         "recs": []
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/lunch/-",
+          "prepare/water/-"
+        ]
+      },
+      "strong_cost_micro_usd": 3412,
+      "strong_latency_ms": 5353
     },
     {
       "id": "unseen-03-unfamiliar-ride",
@@ -82,9 +117,18 @@
           "prepare/snack/u3-k0"
         ]
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/lunch/u3-k0",
+          "prepare/water/u3-k0",
+          "prepare/packed-bag/u3-k0"
+        ]
+      },
+      "strong_cost_micro_usd": 2864,
+      "strong_latency_ms": 4440
     },
     {
       "id": "unseen-10-unfamiliar-ride",
@@ -99,9 +143,17 @@
           "prepare/water/u10-k0"
         ]
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/packed-bag/-",
+          "prepare/water/-"
+        ]
+      },
+      "strong_cost_micro_usd": 2697,
+      "strong_latency_ms": 4047
     },
     {
       "id": "unseen-02-kit-missed",
@@ -115,9 +167,18 @@
           "heads-up/gear/-"
         ]
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "decide/ride/-",
+          "decide/pickup/-",
+          "heads-up/gear/-"
+        ]
+      },
+      "strong_cost_micro_usd": 3263,
+      "strong_latency_ms": 4296
     },
     {
       "id": "unseen-03-declined",
@@ -128,9 +189,14 @@
         "pass": false,
         "recs": []
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": []
+      },
+      "strong_cost_micro_usd": 1572,
+      "strong_latency_ms": 1823
     },
     {
       "id": "gift-thin-history",
@@ -144,10 +210,15 @@
           "decide/gift/-"
         ]
       },
-      "strong": null,
-      "strong_cost_micro_usd": 0,
-      "strong_latency_ms": null
+      "strong": {
+        "valid": true,
+        "dropped": [],
+        "pass": true,
+        "recs": []
+      },
+      "strong_cost_micro_usd": 1584,
+      "strong_latency_ms": 1915
     }
   ],
-  "cost_micro_usd": 0
+  "cost_micro_usd": 25193
 }

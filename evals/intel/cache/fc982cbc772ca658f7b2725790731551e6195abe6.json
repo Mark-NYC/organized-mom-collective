@@ -1,0 +1,177 @@
+{
+  "fingerprint": "fc982cbc772ca658f7b2725790731551e6195abe6",
+  "task": "interpret-event",
+  "model": "gpt-6.1-terra",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-03",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E3",
+      "title": "Debate invitational",
+      "day": 2,
+      "weekday": 0,
+      "time": "08:00",
+      "end": "15:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "snack",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E3",
+      "reading": {
+        "kind": "other",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "lunch",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E3",
+            "F4"
+          ],
+          "lead_days": 1,
+          "confidence": 0.8
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E3",
+            "F3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.8
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E3",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.7
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E3",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "phrase": "M3 could get a bag, lunch, and water ready for E3."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1159,
+    "cached_tokens": 0,
+    "output_tokens": 283,
+    "reasoning_tokens": 87
+  },
+  "cost_micro_usd": 2864,
+  "list_cost_micro_usd": 2574,
+  "latency_ms": 4440,
+  "at": "2026-11-29T17:33:19.802Z"
+}

@@ -1,0 +1,82 @@
+{
+  "fingerprint": "fea09057bc4bc3c546b548221efa60390314c7d2b",
+  "task": "interpret-event",
+  "model": "gpt-6.1-terra",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b-1w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "P1’s birthday",
+      "day": 2,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "birthday-reminder",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [],
+      "nothing_needed": true,
+      "evidence": [
+        "E2"
+      ],
+      "phrase": "Nothing needs coordinating for E2."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 927,
+    "cached_tokens": 0,
+    "output_tokens": 85,
+    "reasoning_tokens": 23
+  },
+  "cost_micro_usd": 1584,
+  "list_cost_micro_usd": 1352,
+  "latency_ms": 1915,
+  "at": "2026-11-29T17:33:32.781Z"
+}

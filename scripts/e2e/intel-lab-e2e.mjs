@@ -38,7 +38,8 @@ const sql = async (q) => (await (await fetch(`${API}/__test/sql`, { method: 'POS
 let failures = 0;
 const check = (name, ok, detail = '') => { if (!ok) failures++; console.log(`  ${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`); };
 
-await sql(`insert into auth.users (id, email, email_confirmed_at) values (gen_random_uuid(), 'lab-owner@e2e.test', now()), (gen_random_uuid(), 'lab-helper@e2e.test', now()) on conflict do nothing;
+// Idempotent: the test backend may be reused between runs (each user exactly once).
+await sql(`insert into auth.users (id, email, email_confirmed_at) select gen_random_uuid(), e, now() from unnest(array['lab-owner@e2e.test', 'lab-helper@e2e.test']) as e where not exists (select 1 from auth.users u where u.email = e);
 insert into public.admin_users (user_id, role) select id, 'owner' from auth.users where email = 'lab-owner@e2e.test' on conflict do nothing;
 insert into public.admin_users (user_id, role) select id, 'helper' from auth.users where email = 'lab-helper@e2e.test' on conflict do nothing;`);
 
