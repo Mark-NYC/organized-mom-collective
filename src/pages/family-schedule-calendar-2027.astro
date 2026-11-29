@@ -33,6 +33,86 @@ const faq = [
   { title: 'How many months are included?', body: 'Twelve monthly planning pages, January through December 2027, plus a cover.' },
   { title: 'How does it hang?', body: 'The top wire binding includes a hanger designed for wall display.' },
 ];
+const monthlyReviews = [
+  {
+    "name": "Susan",
+    "date": "May 2, 2025",
+    "edition": 2025,
+    "quote": "I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family. This is the only calendar I have been able to find that has the family names on rows (horizontally) and dates on columns (vertically), which is the best way I've found to organize all our activities for planning. I will be coming back and back to this calendar!"
+  },
+  {
+    "name": "Karen",
+    "date": "Jan 15, 2024",
+    "edition": 2024,
+    "quote": "Ordered second year in a row."
+  },
+  {
+    "name": "Lauren",
+    "date": "Dec 19, 2023",
+    "edition": 2024,
+    "quote": "I love this layout! Excellent family organization calendar."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "May 27, 2024",
+    "edition": 2024,
+    "quote": "This is my second year buying this product. They would make great gifts for families. Highly recommend"
+  },
+  {
+    "name": "Michele",
+    "date": "Dec 27, 2023",
+    "edition": 2024,
+    "quote": "Exactly as described. My daughter loved it for her busy family of 5!"
+  },
+  {
+    "name": "Bridget",
+    "date": "May 2, 2024",
+    "edition": 2024,
+    "quote": "Love this calendar and plan to buy another one for next year! :)"
+  },
+  {
+    "name": "Andrea",
+    "date": "Jan 10, 2026",
+    "edition": 2026,
+    "quote": "Looks as described. Light enough to hang from my fridge magnet clip."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Apr 30, 2024",
+    "edition": 2024,
+    "quote": "Great product that solves a common problem"
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Sep 24, 2025",
+    "edition": 2025,
+    "quote": "Great! Loved it! Thank you!"
+  },
+  {
+    "name": "Noémie",
+    "date": "Jul 20, 2024",
+    "edition": 2025,
+    "quote": "The calendar was not yet available for 2025 but I needed it because I’m buying all the calendars since 2y, so happy to have had it within a few days!!!"
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Feb 28, 2026",
+    "edition": 2026,
+    "quote": "This is what I was looking for design-wise. I wish it had matte pages instead of slightly glossy for writing purposes, but this is a clean, minimalist, sturdy calendar."
+  },
+  {
+    "name": "Jennifer",
+    "date": "Mar 15, 2024",
+    "edition": 2024,
+    "quote": "The calendar is high-quality and as expected. It will hopefully keep our family organized! My only disappointment is that the days on the calendar go Monday to Sunday. I'm used to calendars that are Sunday to Saturday, so visually, this will take some getting used to. I also wish major/bank holidays were listed so I didn't have to add them manually, but these are not big issues, more personal preferences that I didn't think to look into before making the purchase. I'm happy with the size and quality overall and would recommend to anyone, especially someone who doesn't care about the small things I mentioned."
+  },
+  {
+    "name": "Ami",
+    "date": "Jan 25, 2024",
+    "edition": 2024,
+    "quote": "Absolutely LOVE this calendar. Only issue I have is it was mailed in a cardboard/paper style mailer...and it’s been raining here the past few days. It was left on my wet porch and water got thru the mailer. I’m hoping the calendar drys out without any damage."
+  }
+];
 ---
 <PublicLayout
   title="2027 Monthly Family Wall Calendar | Large Family Schedule Planner"
@@ -94,13 +174,17 @@ const faq = [
         <section class="purchase-column" aria-labelledby="product-title">
           <p class="label text-warm-soft">ORGANIZED MOM COLLECTIVE · 2027 EDITION</p>
           <h1 id="product-title" class="mt-3 font-serif text-[2rem] leading-tight text-warm-ink sm:text-[2.5rem]">2027 Monthly Family Wall Calendar</h1>
-          <p class="mt-2 text-base text-warm-soft">A large monthly schedule for busy families</p>
+          <p class="mt-2 text-base text-warm-soft">Everyone's schedule. One shared place.</p>
+          <a href="#customer-reviews" class="mt-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warm-ink underline-offset-4 hover:underline">
+            <span class="review-stars" aria-label="5 stars">★★★★★</span>
+            <span>Read reviews from past calendar editions</span>
+          </a>
           <p class="mt-5 font-serif text-[2rem] text-warm-ink">$30.99</p>
           <p class="mt-1 text-sm text-warm-soft">Printed calendar · <strong class="text-sage-deep">Free US shipping</strong></p>
 
           <div class="mt-6 bg-white py-5">
-            <p class="font-semibold text-warm-ink">Everyone's plans, in one place.</p>
-            <p class="mt-2 text-sm leading-6 text-warm-soft">Give each person or activity a row. See school events, appointments, practices, and the week's to-dos without keeping it all in your head.</p>
+            <p class="font-semibold text-warm-ink">Stop being the only one who remembers everything.</p>
+            <p class="mt-2 text-sm leading-6 text-warm-soft">Give everyone their own row. See school events, appointments, practices, and weekly to-dos in one place the whole family can see.</p>
             <a href={scheduler.buyUrl ?? routes.shop} aria-disabled={!scheduler.buyUrl} data-cta="scheduler-buy" class="mt-5 flex min-h-14 w-full items-center justify-center rounded-md bg-warm-ink px-5 text-center font-semibold text-white transition-opacity hover:opacity-90">
               {scheduler.buyUrl ? 'Add to Cart · $30.99' : 'Checkout opening soon'}
             </a>
@@ -143,6 +227,26 @@ const faq = [
             </div>
           </div>
         </div>
+      </section>
+      <section id="customer-reviews" class="review-wall mt-16 scroll-mt-8 border-t border-warm-rule pt-12" aria-labelledby="reviews-title">
+        <header class="mx-auto mb-9 max-w-2xl text-center">
+          <p class="label text-warm-soft">CUSTOMER REVIEWS FROM ETSY</p>
+          <h2 id="reviews-title" class="mt-3 font-serif text-[2rem] leading-tight text-warm-ink sm:text-[2.5rem]">Families come back year after year.</h2>
+          <p class="mt-3 text-sm leading-6 text-warm-soft">Selected reviews of our 2024, 2025 and 2026 monthly Family Wall Calendar editions, shared by Etsy purchasers.</p>
+        </header>
+        <div class="review-columns">
+          {monthlyReviews.map((review) => (
+            <article class="review-card">
+              <p class="review-stars" aria-label="5 out of 5 stars">★★★★★</p>
+              <blockquote class="mt-3 text-[0.95rem] leading-7 text-warm-ink">{review.quote}</blockquote>
+              <div class="mt-5 border-t border-warm-rule pt-3">
+                <p class="text-sm font-semibold text-warm-ink">{review.name} <span class="ml-1 text-xs font-normal text-warm-soft">· Etsy purchaser</span></p>
+                <p class="mt-1 text-xs text-warm-soft">{review.date} · {review.edition} edition</p>
+              </div>
+            </article>
+          ))}
+        </div>
+        <p class="mt-7 text-center text-sm text-warm-soft"><a class="underline underline-offset-4" href="https://www.etsy.com/listing/4585109839/family-wall-calendar-2027-large-family" target="_blank" rel="noopener noreferrer">Visit our Etsy listing</a></p>
       </section>
       <section class="mt-16 rounded-xl bg-sage-wash px-6 py-10 text-center sm:px-12">
         <h2 class="font-serif text-[2rem] text-warm-ink">Make the family plan visible.</h2>
@@ -188,6 +292,11 @@ const faq = [
     dialog?.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
   </script>
   <style>
+    .review-stars{color:#936b36;letter-spacing:.12em;font-size:1rem;line-height:1.4}
+    .review-columns{columns:3;column-gap:18px}
+    .review-card{display:inline-block;width:100%;break-inside:avoid;margin:0 0 18px;padding:24px;border:1px solid #e8e1d9;border-radius:12px;background:#fcfaf7;vertical-align:top}
+    @media(max-width:900px){.review-columns{columns:2}}
+    @media(max-width:600px){.review-columns{columns:1}.review-card{padding:20px}}
     .product-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:clamp(2rem,5vw,5rem);align-items:start}
     .gallery-layout{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start}
     .thumbnail-strip{display:flex;flex-direction:column;gap:9px;max-height:690px;overflow-y:auto;scrollbar-width:thin}
