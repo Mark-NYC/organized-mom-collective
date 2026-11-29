@@ -206,9 +206,9 @@ const faq = [
     .product-video{width:100%;aspect-ratio:4/5;background:#191919;object-fit:contain}
     .gallery-arrow{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;font-size:26px;color:#545454;background:#FBF7F1}
     .purchase-column{position:sticky;top:24px;min-width:0}
-    .calendar-lightbox{max-width:min(94vw,1100px);max-height:94vh;border:0;border-radius:10px;padding:44px 12px 12px;background:#fff}
+    .calendar-lightbox{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;box-sizing:border-box;max-width:min(94vw,1100px);max-height:94vh;max-height:94dvh;overflow:auto;border:0;border-radius:10px;padding:44px 12px 12px;background:#fff}
     .calendar-lightbox::backdrop{background:rgba(20,20,20,.8)}
-    .calendar-lightbox img{max-height:calc(94vh - 70px);width:auto;max-width:100%;object-fit:contain;margin:auto}
+    .calendar-lightbox img{display:block;max-height:calc(94vh - 70px);max-height:calc(94dvh - 70px);width:auto;height:auto;max-width:100%;object-fit:contain;margin:auto}
     .lightbox-close{position:absolute;right:12px;top:7px}
     .lightbox-close button{padding:6px 10px;font-size:19px}
     @media(max-width:900px){.product-grid{grid-template-columns:1fr;gap:2rem}.purchase-column{position:static}.gallery-stage{min-height:280px}}
