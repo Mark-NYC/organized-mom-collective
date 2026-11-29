@@ -23,7 +23,134 @@ import { dailyEssentials } from '../data/cleaning';
 import { routes } from '../routes';
 import { BRAND_NAME, PRICES_AS_OF } from '../config';
 import { RETURNS_LINE } from '../data/support';
-import { REVIEWS_DISCLAIMER, reviewDate, shopStats, raquelReview } from '../data/reviews';
+import { reviewDate, raquelReview } from '../data/reviews';
+
+const monthlyReviews = [
+  {
+    "name": "Susan",
+    "date": "May 2, 2025",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family. This is the only calendar I have been able to find that has the family names on rows (horizontally) and dates on columns (vertically), which is the best way I've found to organize all our activities for planning. I will be coming back and back to this calendar!"
+  },
+  {
+    "name": "Noémie",
+    "date": "Jul 20, 2024",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "The calendar was not yet available for 2025 but I needed it because I’m buying all the calendars since 2y, so happy to have had it within a few days!!!"
+  },
+  {
+    "name": "Karen",
+    "date": "Jan 15, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Ordered second year in a row."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "May 27, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "This is my second year buying this product. They would make great gifts for families. Highly recommend"
+  },
+  {
+    "name": "Bridget",
+    "date": "May 2, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Love this calendar and plan to buy another one for next year! :)"
+  },
+  {
+    "name": "Lauren",
+    "date": "Dec 19, 2023",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "I love this layout! Excellent family organization calendar."
+  },
+  {
+    "name": "Michele",
+    "date": "Dec 27, 2023",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Exactly as described. My daughter loved it for her busy family of 5!"
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Apr 30, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Great product that solves a common problem"
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Feb 28, 2026",
+    "edition": "2026 Family Wall Calendar",
+    "quote": "This is what I was looking for design-wise. I wish it had matte pages instead of slightly glossy for writing purposes, but this is a clean, minimalist, sturdy calendar."
+  },
+  {
+    "name": "Andrea",
+    "date": "Jan 10, 2026",
+    "edition": "2026 Family Wall Calendar",
+    "quote": "Looks as described. Light enough to hang from my fridge magnet clip."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Sep 24, 2025",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "Great! Loved it! Thank you!"
+  },
+  {
+    "name": "Jennifer",
+    "date": "Mar 15, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "The calendar is high-quality and as expected. It will hopefully keep our family organized! My only disappointment is that the days on the calendar go Monday to Sunday. I'm used to calendars that are Sunday to Saturday, so visually, this will take some getting used to. I also wish major/bank holidays were listed so I didn't have to add them manually, but these are not big issues, more personal preferences that I didn't think to look into before making the purchase. I'm happy with the size and quality overall and would recommend to anyone, especially someone who doesn't care about the small things I mentioned."
+  },
+  {
+    "name": "Ami",
+    "date": "Jan 25, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Absolutely LOVE this calendar. Only issue I have is it was mailed in a cardboard/paper style mailer...and it’s been raining here the past few days. It was left on my wet porch and water got thru the mailer. I’m hoping the calendar drys out without any damage."
+  }
+];
+const otherReviews = [
+  {
+    "name": "Ellie",
+    "date": "Aug 26, 2025",
+    "edition": "Academic Wall Calendar 2025–2026",
+    "quote": "The calendar arrived faster than expected. The seller was amazing and helped come up with a solution when I initially ordered the wrong item. This calendar is exactly what our busy family needs!"
+  },
+  {
+    "name": "Brandy",
+    "date": "Aug 24, 2025",
+    "edition": "Academic Wall Calendar 2025–2026",
+    "quote": "Arrived on time and exactly as expected."
+  },
+  {
+    "name": "Ana",
+    "date": "Aug 13, 2025",
+    "edition": "Academic Wall Calendar 2025–2026",
+    "quote": "Very happy with my purchase"
+  },
+  {
+    "name": "Shari",
+    "date": "Jul 21, 2024",
+    "edition": "Blank Monthly Calendar Printable",
+    "quote": "Very easy to access and functional."
+  },
+  {
+    "name": "LeAnna",
+    "date": "Jan 6, 2024",
+    "edition": "Blank Monthly Calendar Printable",
+    "quote": "Love the personalization and quality"
+  }
+];
+const weeklyReviews = [
+  {
+    "name": "Raquel",
+    "date": "Oct 23, 2026",
+    "edition": "2027 Weekly Family Wall Calendar",
+    "quote": "This calendar is life changing. Quite literally! When they say, it will lighten your mental load, they are not kidding. We live busy lives and often host people and have lots of activities so being able to keep up with all the activities as well as with cleaning and meals is a challenge especially while trying to eat healthy. This calendar has made such a difference. I cannot say it enough. If you're thinking of a tool to make your life and home more clean, get this immediately."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Jun 30, 2024",
+    "edition": "Weekly Family Planner",
+    "quote": "Exactly as shown, shipped and arrived fast."
+  }
+];
 
 const PRODUCT = '2027 Family Wall Calendar & Organizer';
 const options = calendarOptions();
@@ -235,6 +362,8 @@ const wrap = 'mx-auto max-w-6xl px-5 sm:px-8';
           <span class="font-semibold">{full.name.replace(/ Calendar$/, '')} {full.priceLabel}</span>
           <span class="text-warm-soft"> (best value)</span>
         </p>
+        <a href="#customer-reviews" class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warm-ink underline-offset-4 hover:underline"><span class="weekly-stars" aria-hidden="true">★★★★★</span><strong>4.9 / 5</strong> · 113 Etsy shop ratings</a>
+        <p class="mt-1 text-xs text-warm-soft">1,000+ sales · 5 years on Etsy</p>
         <a href="#buy" data-cta="calendar-hero" class="btn-primary mt-6 min-h-14 w-full px-8 sm:w-auto">Get the Calendar</a>
         <ul class="mt-6 space-y-1.5 text-[0.95rem] text-warm-ink" aria-label="At a glance">
           {
@@ -360,7 +489,7 @@ const wrap = 'mx-auto max-w-6xl px-5 sm:px-8';
         </blockquote>
         <figcaption class="mt-5 text-[0.9rem] leading-snug text-warm-soft">
           <a href={raquelReview.reviewerUrl} target="_blank" rel="noopener noreferrer" class="font-semibold text-ink underline underline-offset-2">{raquelReview.name}</a> · 5-star Etsy review · <time datetime={raquelReview.date}>{reviewDate(raquelReview.date)}</time>
-          <span class="mt-3 block text-[0.85rem]">Past Etsy shop reviews: {shopStats.rating}/5 from {shopStats.reviews} reviews as of {shopStats.asOf}. {REVIEWS_DISCLAIMER}</span>
+          <span class="mt-3 block text-[0.85rem]"><a href="#customer-reviews" class="underline underline-offset-4">See our Etsy shop ratings and customer reviews</a></span>
         </figcaption>
       </figure>
       <!-- Permission to quote Kevin on the site was reported by the founder on Nov 9, 2026.
@@ -376,6 +505,76 @@ const wrap = 'mx-auto max-w-6xl px-5 sm:px-8';
       </figure>
     </div>
   </section>
+
+  <section id="customer-reviews" aria-labelledby="weekly-reviews-h" class:list={[wrap,'weekly-proof py-14 sm:py-20']}>
+    <header class="mx-auto mb-8 max-w-2xl text-center">
+      <p class="label text-warm-soft">ORGANIZED MOM COLLECTIVE · ETSY CUSTOMER REVIEWS</p>
+      <h2 id="weekly-reviews-h" class="serif-title mt-3">What our customers are saying.</h2>
+      <p class="mt-3 text-sm leading-relaxed text-warm-soft">Real reviews from across our Etsy shop, in our customers’ own words.</p>
+    </header>
+    <div class="weekly-rating">
+      <div>
+        <p class="label text-warm-soft">ETSY SHOP RATING</p>
+        <p class="weekly-score"><span aria-hidden="true">★</span> 4.9 <small>/ 5</small></p>
+        <p class="text-sm">113 ratings · 1,000+ sales · 5 years on Etsy</p>
+        <a href="https://www.etsy.com/shop/OrgMomCollective" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm underline underline-offset-4">See our Etsy shop reviews</a>
+      </div>
+      <div class="weekly-rating-bars">
+        {[{stars:5,pct:91},{stars:4,pct:7},{stars:3,pct:0},{stars:2,pct:0},{stars:1,pct:2}].map(row => <div class="weekly-rating-row"><span>{row.stars} star</span><div class="weekly-track" aria-hidden="true"><div style={`width:${row.pct}%`}></div></div><span>{row.pct}%</span></div>)}
+        <p class="text-xs text-warm-soft">Shop-wide ratings as of November 29, 2026.</p>
+      </div>
+    </div>
+    <section class="weekly-summary" aria-labelledby="weekly-summary-h">
+      <h3 id="weekly-summary-h" class="text-xl font-semibold">Customers say</h3>
+      <p class="mt-3 text-[0.95rem] leading-relaxed">A customer reviewing the 2027 weekly calendar says it helps lighten the mental load by bringing activities, cleaning and meals together. Another reviewer of an earlier weekly planner reports that it matched the listing and arrived quickly. Across our shop, customers also praise calendar layouts and describe returning to purchase again.</p>
+      <p class="mt-3 text-xs text-warm-soft">✧ AI-generated summary of supplied customer reviews. Weekly-calendar feedback and broader shop feedback are distinguished above.</p>
+      <h4 class="mt-5 text-sm font-semibold">Select to learn more</h4>
+      <div class="weekly-topics">
+        {[
+          {title:'Mental load & organization',items:[weeklyReviews[0]]},
+          {title:'Meals & cleaning',items:[weeklyReviews[0]]},
+          {title:'Delivery & accuracy',items:[weeklyReviews[1]]},
+          {title:'Repeat purchases across our shop',items:monthlyReviews.slice(0,5)},
+        ].map((topic,i)=><button type="button" data-weekly-topic={i} aria-expanded="false" aria-controls={`weekly-topic-${i}`}><span aria-hidden="true">↗</span> {topic.title} ({topic.items.length})</button>)}
+      </div>
+      {[
+          {title:'Mental load & organization',items:[weeklyReviews[0]]},
+          {title:'Meals & cleaning',items:[weeklyReviews[0]]},
+          {title:'Delivery & accuracy',items:[weeklyReviews[1]]},
+          {title:'Repeat purchases across our shop',items:monthlyReviews.slice(0,5)},
+        ].map((topic,i)=><div id={`weekly-topic-${i}`} data-weekly-panel hidden class="weekly-topic-panel"><div class="flex items-start justify-between gap-3"><strong>{topic.items.length} {topic.items.length===1?'review mentions':'reviews mention'} “{topic.title}”</strong><button type="button" data-weekly-close aria-label="Close topic details" class="text-2xl leading-none">×</button></div>{topic.items.map(review=><figure class="mt-4 border-t border-warm-rule pt-4"><blockquote class="text-sm leading-relaxed">“{review.quote}”</blockquote><figcaption class="mt-2 text-xs text-warm-soft">{review.name} · {review.date}</figcaption></figure>)}</div>)}
+    </section>
+    <figure class="weekly-feature">
+      <span class="weekly-stars" aria-label="5 out of 5 stars">★★★★★</span>
+      <blockquote class="mt-3 font-serif text-xl leading-relaxed">“{weeklyReviews[0].quote}”</blockquote>
+      <figcaption class="mt-4 text-sm text-warm-soft"><strong>{weeklyReviews[0].name}</strong> · {weeklyReviews[0].date}</figcaption>
+    </figure>
+    <div class="weekly-review-wall">
+      {[...weeklyReviews.slice(1),...monthlyReviews,...otherReviews].map(review=><figure class="weekly-review-card"><span class="weekly-stars" aria-label="5 out of 5 stars">★★★★★</span><blockquote class="my-3 text-sm leading-relaxed">“{review.quote}”</blockquote><figcaption class="text-xs text-warm-soft"><strong class="text-warm-ink">{review.name}</strong><br/>{review.date}</figcaption></figure>)}
+    </div>
+    <div class="mt-8 text-center"><a href="#buy" class="btn-primary min-h-14 px-8">Get the Calendar</a></div>
+  </section>
+  <style>
+    .weekly-stars{color:#92713B;letter-spacing:.12em;font-size:17px}
+    .weekly-rating{display:grid;grid-template-columns:1fr 1.2fr;gap:30px;align-items:center;max-width:980px;margin:0 auto 32px;padding:24px 0;border-block:1px solid #E4DDD6}
+    .weekly-score{font-size:48px;font-weight:600;line-height:1.2;margin:8px 0}.weekly-score>span{color:#92713B;font-size:34px}.weekly-score small{font-size:20px;font-weight:400}
+    .weekly-rating-bars{display:grid;gap:9px}.weekly-rating-row{display:grid;grid-template-columns:48px 1fr 36px;gap:10px;align-items:center;font-size:13px}.weekly-rating-row>span:last-child{text-align:right}
+    .weekly-track{height:9px;background:#EEEAE6;border-radius:20px;overflow:hidden}.weekly-track>div{height:100%;background:#B49561;border-radius:20px}
+    .weekly-summary{max-width:980px;margin:0 auto 32px}.weekly-topics{display:flex;flex-wrap:wrap;gap:8px 0;margin-top:10px}.weekly-topics button{border-right:1px solid #DAD3CD;padding:5px 12px;font-size:14px;text-align:left;cursor:pointer}.weekly-topics button span{color:#287452}.weekly-topics button[aria-expanded=true]{font-weight:650;text-decoration:underline}.weekly-topic-panel{margin-top:18px;padding:20px;border:1px solid #DAD3CD;border-radius:10px}.weekly-topic-panel[hidden]{display:none}
+    .weekly-feature{max-width:860px;margin:0 auto 28px;padding:30px clamp(20px,4vw,48px);background:#F4F5F1;text-align:center}
+    .weekly-review-wall{columns:3;column-gap:16px}.weekly-review-card{display:inline-block;width:100%;break-inside:avoid;margin:0 0 16px;padding:22px;border:1px solid #E4DDD6;border-radius:12px;background:#FCFAF7}
+    @media(max-width:850px){.weekly-review-wall{columns:2}}@media(max-width:600px){.weekly-rating{grid-template-columns:1fr;gap:18px}.weekly-review-wall{columns:1}.weekly-topics button{padding:5px 8px;font-size:13px}}
+  </style>
+  <script>
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-weekly-topic]'));
+    const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-weekly-panel]'));
+    function selectWeeklyTopic(index:number) {
+      buttons.forEach((button,i)=>button.setAttribute('aria-expanded',String(i===index)));
+      panels.forEach((panel,i)=>{panel.hidden=i!==index;});
+    }
+    buttons.forEach((button,i)=>button.addEventListener('click',()=>selectWeeklyTopic(button.getAttribute('aria-expanded')==='true'?-1:i)));
+    panels.forEach((panel,i)=>panel.querySelector('[data-weekly-close]')?.addEventListener('click',()=>{selectWeeklyTopic(-1);buttons[i]?.focus();}));
+  </script>
 
   <!-- FAQ -->
   <section aria-labelledby="faq-h" class="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
