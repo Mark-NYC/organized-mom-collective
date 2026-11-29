@@ -1,10 +1,11 @@
 # Personalized responsibility resources: audit and blueprint
 
-**Status:** Audit and proposal, 2026-11-29. **Nothing in this document is built.** No production data, migration,
-deployment, billing, entitlement, monthly page, printable, generator or saved member work was changed to write it.
-Everything below was read from the repository on branch `claude/elegant-thompson-hksiay` (from `main` at `8cfc953`)
-and from the four reference pages rendered locally with the Rivera sample family (`?sample=rivera`, dev build,
-1440px, plus a headless Chromium print to US Letter).
+**Status:** Audit (§0–8, 2026-11-29) and **reference prototype built** (§9–13, round 2, same day). The owner approved
+D1–D5 with qualifications and deferred D6 (§9). The prototype is an unlinked, sample-only page
+(`/app/club/lab/ready-for-tomorrow`). No production data, migration, deployment, billing, entitlement, monthly page,
+printable, generator or saved member work was changed. Sections 0–8 were read from the repository on branch
+`claude/elegant-thompson-hksiay` (from `main` at `8cfc953`) and from the reference pages rendered locally with the
+Rivera sample family. **Where §0–8 and §9–13 disagree, §9–13 is current.**
 
 **Governing documents (unchanged, and this proposal is subordinate to them):**
 [RESPONSIBILITY_DEVELOPMENT_FRAMEWORK.md](RESPONSIBILITY_DEVELOPMENT_FRAMEWORK.md) (MAWL × habit × context × family
@@ -561,6 +562,260 @@ custom steps of 80 characters (size steps tighten, never clip, one page per shee
 you approved"; copy mode leaves the saved plan untouched; restore prepared plan after edits; print from proof, phone
 and desktop in Safari and Chrome with sheet count = page count; axe WCAG 2.1 AA; 44px targets; no edit affordance in
 print; free family sees the Club gate; nothing creates an agreement without "We agreed".
+
+---
+
+## 9. Owner decisions, round 2 (2026-11-29)
+
+- **D1–D5 approved**, with these qualifications: responsibility transfer is a **core promise of Organized Family**,
+  not an add-on Club feature. The app's two core promises are (1) help couples identify what matters, what needs
+  discussion and what needs their attention, and (2) help parents progressively transfer age-appropriate
+  responsibilities to their children through timely, personalized resources.
+- **D3 (skill guides):** approved as proposed: the Club prints its own illustrated steps; never the physical cards'
+  text or card layouts.
+- **D4 (coaching names):** MAWL stays internal; families read **Show it · Do it together · Let them lead · Hand it over**
+  (`FOCUS_LABEL`, `src/lib/responsibility-resources/types.ts`). The engine's existing in-app phrasing
+  (`language.ts`, "I'll show them how"…) is kept as the explanatory line under each name.
+- **D6 (instance persistence migration): deferred** until the first interactive prototype is reviewed and approved.
+- Coaching copy must be written for each skill, never the skill library's generated text (enforced by the validator).
+- Personalization must change content, steps, pictures, cues and complexity, not just names, and never invent details.
+
+## 10. Production status of the development records (read-only, 2026-11-29)
+
+Inspected through the Supabase connection with catalog queries and row counts only (no row contents read, nothing
+written):
+
+| Item | Production |
+| --- | --- |
+| Migration `20261207000000 family_development_records` | **Applied** (listed in production's migration history) |
+| Tables `household_development`, `household_development_events` | Present |
+| Functions | `household_development`, `household_development_decide`, `household_development_ensure_agreement`, `household_development_json` |
+| Rows | 2 records and 2 events, in 1 household |
+| Migration `20261204 agreement_follow_through` | **Not applied** (no `progress` / `checked_on` / `barrier` columns on `club_responsibilities`) |
+| Also not in production's history | `20261130`, `20261202`, `20261203`, `20261205`/`06` under those names, `20261210 app_events` |
+
+So the repository docs that say 20261207 is "not applied" (`FAMILY_DEVELOPMENT_ENGINE.md`, `RESOURCE_ALIGNMENT.md`,
+`APP_STORE_LAUNCH.md`) are **out of date**: the MAWL layer's storage is live. The follow-through `ProgressStatus`
+vocabulary is not, which supports keeping follow-through on the development record only (§5e).
+
+## 11. Design tokens (explicit; source: `src/styles/responsibility-print.css`)
+
+Taken from the shipped March, September and October sheets and the shared Club marks, not invented. Every
+responsibility-resource format uses these and nothing from the host page.
+
+### 11a. Typography: the printable owns its faces
+
+**Resolution of Figtree vs Montserrat.** Neither the app's Figtree (`src/styles/v17.css`) nor the site's
+`'Montserrat Variable'` (`global.css`) is a printable face. Measured in the app today (Chromium, `CSS.getPlatformFontsForNode`):
+October's sheet names `Georgia` and `Montserrat` but renders in **system fallbacks** (Liberation Serif/Sans on
+Linux; Georgia and Arial on Apple devices, because the plain `Montserrat` family is never loaded), and January's
+renders in **Figtree** because it inherits the app's `--font-sans`. **Intended printable typography: Georgia's design in
+the display role and Montserrat for text, from bundled files** — the same decision the worksheet PDFs
+(`docs/club/WORKSHEET_PDF.md`) and the September cards (`'JHC Gelasio'`, `'JHC Montserrat'`) already made.
+
+| Token | Face (file) | Weights | Use |
+| --- | --- | --- | --- |
+| `--rr-serif` → `'OMC Print Serif'` | Gelasio, SIL OFL, Georgia's metric-compatible open stand-in (`/fonts/worksheet/gelasio-400.ttf`, `-400-italic`, `-600-italic`) | 400, 400 italic, 600 italic | Titles, cue, finish title, numbers, motto, quotes |
+| `--rr-sans` → `'OMC Print Sans'` | Montserrat, SIL OFL (`/fonts/worksheet/montserrat-400/500/600.ttf`) | 400, 500, 600 | Steps, body, labels |
+
+Georgia itself can't be embedded (Microsoft license) and Georgia Pro is a licensed Monotype face; if a web license
+is bought, it can replace Gelasio in this one token.
+
+| Role | Size (px on the 816 × 1056 sheet) | Face / weight |
+| --- | --- | --- |
+| Kicker, small caps labels | 10–11, tracking .14–.16em, uppercase | Sans 600 |
+| Sheet title | 44 (density 4: 36) | Serif 400 |
+| Subtitle | 17 italic | Serif 400 |
+| Cue ("After dinner") | 32 (26) | Serif 400 |
+| Section heading ("What do I do?") | 26 (21) | Serif 400 |
+| Step text | 19 → 17.5 → 16 → 15 → 13.5 by density; younger children +1 | Sans 500 |
+| Step number | 18 italic | Serif 400 |
+| Finish title / text | 22 / 15 | Serif 400 / Sans 500 |
+| Guide title / section heads | 34 / 19 | Serif 400 |
+| Guide body | 11.2–13, never below 10.4 | Sans 400 |
+| Meeting part titles / body / questions | 22 / 14 / 16 italic | Serif / Sans / Serif |
+| Footer motto / caps | 20 italic / 9 | Serif / Sans 600 |
+
+### 11b. Color
+
+| Token | HEX | Source | Use |
+| --- | --- | --- | --- |
+| `--rr-paper` | `#FFFFFF` | all sheets | Paper |
+| `--rr-ink` | `#3F3B39` | `month-tints.ts` INK, `club-marks.css` | Body text, illustrations (prepared icons are recolored to this ink) |
+| `--rr-ink-soft` | `#5B5550` | club-marks done line | Secondary text |
+| `--rr-title` | `#4B6855` | October cue | Titles, cue, finish title |
+| `--rr-accent` | `#5F7767` | October | Kickers, rules that carry meaning, the "here" rung |
+| `--rr-label` | `#617D67` | October cue label | Small caps on washes (≥ 4.5:1 on `--rr-wash`) |
+| `--rr-wash` | `#DFEAE3` | October cue box | "When do I start?" panel, top rule |
+| `--rr-wash-soft` | `#EDF3EC` | October chips | Finish chips |
+| `--rr-panel` | `#F7F7F2` | October back | Coaching and meeting panels |
+| `--rr-rule` / `--rr-rule-warm` | `#DEE5DD` / `#E7DDD4` | October / March | Hairlines |
+| `--rr-tint-1/2/3` | `#FAF5EB` / `#F1E6DE` / `#EDF2EC` | October job cards | Step rows, in turn |
+| `--rr-cue-bg` | `#F3EEE7` | club-marks WHEN | Cue chip |
+| Coaching "this week" | `#E2EDE5` | October "Fewer reminders" | Per-child focus box |
+
+**Color guard.** The app's V21 stylesheet sets every text element to `#000 !important` (`src/styles/v21.css` line 13).
+Measured: October's title is `#506255` on `/club/october-preview` and **black inside `/app/club/october`**, on screen
+and in print; March's names lose their member inks the same way. Responsibility sheets write each color as `--rr-c`
+and apply it in a cascade layer (`@layer rr-print-guard`), whose `!important` outranks unlayered `!important`, so the
+sheet looks the same in the app, on the public site and on paper (QA check "sheet title keeps its sage in the app").
+
+### 11c. Family member colors
+
+From `src/data/club/family-colors.ts` (`MARKER_COLORS`, saved per member in `household.preferences.colors`, children
+first in family order), with `ink` from `personalize/colors.ts` (`inkOf`, readable at 10px ≥ 4.5:1):
+Blue `#2B6CB0` · Green `#2F855A` · Purple `#6B46C1` · Pink `#C53F7E` · Orange `#D9661F` · Teal `#18808B` · Red
+`#C53030` · Brown `#8B5A2B`; neutral `#9A918B` / ink `#4D4544`. On a sheet: the child's dot and name (`.rr-for`), the
+"If tomorrow is different" rule, the guide's per-child box and ladder tags (`ownerTag` markup). Color is never alone:
+the name is always printed. Rivera sample: Sofia blue, Mateo green, Elena purple, Ana pink, Luis orange.
+
+### 11d. Illustrations and icon style
+
+Existing approved hand-drawn pencil-line art only, prepared for print by `scripts/prepare-responsibility-icons.py`
+into `public/images/club/responsibility-icons/` (alpha haze removed as August does; the two JPG originals have their
+white background turned into transparency; trimmed; ≤ 480px):
+
+| Prepared file | Source | Used for |
+| --- | --- | --- |
+| `plan-the-week.png` | `assets/icons/ofc/routines/plan-the-week.png` | Check tomorrow |
+| `doing-homework.png` | `public/images/club/icon-library/doing-homework.png` | Homework / folder |
+| `water-bottle.png` | icon-library | Water bottle |
+| `lunch-box.png` | icon-library | Lunchbox (off by default) |
+| `sneakers.png` | icon-library | Activity gear (sports, lessons, clubs from the family page) |
+| `shoes-and-coat-away.jpg` → `.png` | `assets/icons/ofc/routines/shoes-and-coat-away.jpg` | By the door |
+| `backpack.png` | icon-library | Door card |
+| `putting-on-shoes`, `book-stack`, `evening-reset` | icon-library | Prepared, not yet used |
+
+Style: monochrome pencil line, ~2–3px stroke at 300px width, no fill, small motion ticks; shown on the step tints at
+44–84px (×1.45 for younger children). The WHEN clock is the approved monochrome SVG glyph
+(`assets/icons/ofc/updatedicons/svg/clock.svg`, filled `#545454`) used by every Club cue. **No new illustration was
+drawn.** A future resource that needs art the collection lacks must commission it in this style, not substitute the
+flat SVG glyph set (`updatedicons/svg`), which is a different family.
+
+### 11e. Page, margins and spacing
+
+US Letter portrait, `816 × 1056px` = 8.5 × 11in at 96px/in; `@page{size:letter portrait;margin:0}`. Inner padding
+44 / 56 / 32px (≈ 0.46 / 0.58 / 0.33in, inside every printer's unprintable edge). Vertical rhythm `--rr-gap` 18px.
+**Density steps** (data-density 0–4) tighten gap, icon size and type before anything can clip; `fitSheet()` measures
+the sheet with its real fonts and picks the first step that fits; if none fits, the sheet is outlined, the editor
+names it and **Approve is disabled**. Rounded panels 9–12px; hairline rules 1px. Printing hides everything but the
+sheets and pads the document for WebKit exactly as `ClubPrintStyles.astro` does.
+
+### 11f. Shared layout components (formats)
+
+| Component | File | Structure (every sheet) |
+| --- | --- | --- |
+| `childSheet` (VisualRoutine) | `src/lib/responsibility-resources/render.ts` | Top rule + kicker + child's name in color · title + subtitle · **When do I start?** panel (cue + support line by focus) · **What do I do?** numbered picture steps (rows for 9+, 2–3 across for younger) · **How do I know I'm finished?** box + chips · optional "If tomorrow is different" · optional cut-out door card · motto + footer caps |
+| `guideSheet` (CoachingGuide, October's back) | same | Title + for whom · why · **This week** per child · **Four steps to handing it over** ladder with each child tagged where they are · Say this / Try not to · Set it up once / When it isn't working · When to hand it over / At your next Family Meeting |
+| `meetingSheet` | same | Four parts with minutes: Our Focus · Let's Talk · Everyone's Part (everyone named, in color) · Let's Practice · "nothing is decided until your family says so" |
+| `fitSheet` | same | Density stepping (above) |
+
+## 12. What was built (reference implementation)
+
+| Layer | File | Notes |
+| --- | --- | --- |
+| Definition type | `src/lib/responsibility-resources/types.ts` | `ResponsibilityResource`, `FOCUS_LABEL`, `Transfer`, steps by band, focus copy, guide, meeting, eligibility |
+| The resource | `src/data/responsibility-resources/ready-for-tomorrow.ts` | Skills `school-bag` → `school-day-prep`; all copy written for this job |
+| Registry + validator | `src/data/responsibility-resources/index.ts` | `resourceById`, `resourcesForSkill`, `resourceProblems()`: unknown skills/tokens, icons on disk, lengths, step counts, finish lines, **no Mom/Dad/parents, rewards, points, guessed pronouns or skill-library template sentences** |
+| Preparer | `src/lib/responsibility-resources/prepare.ts` | Pure. `familyContext` (ages, stages, colors, activities, wishes, school), records, edits → per-child sheet; `prepareGuide`, `prepareMeeting`, `fingerprint` |
+| Recommendations | `src/lib/responsibility-resources/recommend.ts` | `resourceForStep(engineStep, child, ctx, records)`: only alongside the engine's step |
+| Follow-through | `src/lib/responsibility-resources/follow-up.ts` | Five states read from the development record; sheet advice (keep / smaller / different night / retire) |
+| Formats | `src/lib/responsibility-resources/render.ts`, `src/styles/responsibility-print.css` | §11f |
+| Prototype controller + page | `src/lib/responsibility-resources/lab.ts`, `src/pages/app/club/lab/ready-for-tomorrow.astro` | Sample-only, tab-only |
+| Tests | `tests/responsibility-resources.test.ts` (23) | AGENTS.md cases: minimal intake, age variation, prolonged Watch, rejection, family override; never invent; restore; fingerprint; settled snapshot; engine integration |
+| Browser QA | `scripts/e2e/responsibility-lab-qa.mjs` | Views at 390/768/1440, fit, fonts, colors in the app, no edit marks in print, PDF page = sheet count; `--capture` refreshes the comparison images |
+| Print art | `scripts/prepare-responsibility-icons.py` → `public/images/club/responsibility-icons/` | §11d |
+| Comparison captures | `public/images/club/lab/compare-*.webp` | Existing March, September, October sheets (Rivera, read-only) |
+
+**How personalization goes beyond the name (Rivera, Dec 2026).** Sofia (10, school, soccer Tue & Thu, family wished
+she'd pack her bag) gets the 9–12 wording, five picture rows including "Find out what tomorrow needs" and "Soccer
+tomorrow? Pack my soccer things too · Night before: Mon & Wed", the Let-them-lead support line and an "If tomorrow is
+different" line. Mateo (7, school, no activities) gets three large picture cards three across, "Three little jobs.
+Then I'm ready.", the Do-it-together line, a simpler finish line and a cut-out door card. Elena (4, not in school) is
+not offered a sheet and gets an optional part in the meeting. Lunch is off for everyone because the profile doesn't
+say who takes lunch. With no profile answers, no activity step appears; a homeschooling family isn't offered it.
+
+**Delivery-agnostic.** Nothing in the definition, preparer or formats knows about months, deadlines or mailing.
+`ResourceState` is the same for a future monthly kit, a meeting recommendation, the on-demand library and a one-time
+copy; the page decides only whether a deadline applies (the prototype shows "no editing deadline (on demand, not
+mailed)"). The sheets carry the Club print markers (`data-plan-sheet`, `data-plan-sheet-end`, `data-meeting-sheet`),
+so they can sit in `ClubPlanShell` unchanged once the shell gets a resource context (§13, decision R2).
+
+**Agreement boundary.** Approve checks the print fingerprint only. The only way to a record is an explicit
+"Add to our plan" / "We agreed" (in the prototype: a sample record in the tab, shaped exactly like a
+`household_development` row). The page's "Where is Sofia with this?" choice changes the sheet only and is labeled so.
+
+### 12a. The prototype, step by step (`/app/club/lab/ready-for-tomorrow`)
+
+1. **In the Family Meeting** — the real engine on the Rivera sample: Sofia's step (`school-bag`, "You said you'd like
+   Sofia to take on packing their school bag") with Ready for Tomorrow attached and a live thumbnail; Mateo's step
+   (`evening-rhythm`) honestly shows "No ready-made resource for this one yet"; Elena has no step.
+2. **The resource** — rail: approval status ("no editing deadline"), who it's for (Elena disabled with the reason),
+   where each child is (four approved names + "Not sure yet"), when they start (cue chips + own words), steps
+   (on/off, reword, reorder, add, Make it smaller), finish line, different-night line, door card, "How this sheet was
+   prepared"; Undo; Restore prepared plan; Approve / Download and print / Make a one-time copy. Preview: each child's
+   sheet and the guide at full size; tapping a dotted phrase on the sheet opens its editor. Phones: compact preview card
+   → full-screen proof, action bar above the app tab bar.
+3. **Ten-minute meeting** — the companion sheet and the explicit "We agreed" step per child.
+4. **A week later** — the engine's real check-in question by stage; answers update the sample record; the state chip
+   (Agreed to practice → Practicing / Needs more support → Independently owned), sheet advice, "Print a smaller sheet",
+   "Hand it over to Sofia" (explicit) and "Step back a little". After hand-over the resource is no longer offered.
+5. **Side by side** — March, September, October front and back captured from their pages, next to Sofia's sheet,
+   Mateo's sheet and the guide; and a Sofia-vs-Mateo table of every difference.
+
+### 12b. Verification
+
+- `npx vitest run tests/responsibility-resources.test.ts`: **23/23**. Full suite: 1759 passed, 1 failed
+  (`tests/pinterest-feed.test.ts` "ships every image as a JPEG": Pinterest product-feed images, unrelated, not touched).
+- `npx astro check`: 0 errors.
+- `node scripts/e2e/responsibility-lab-qa.mjs`: **all checks pass** — 15 view checks (5 views × 390/768/1440, no
+  horizontal overflow, no script errors), colors in the V21 app, and for one child, two children and six full-length
+  custom steps: every sheet fits (densities d1–d4), bundled faces, no edit marks in print, and a Chromium Letter PDF
+  with **exactly one page per sheet** (2, 3 and 1-page sets).
+- Clicked through: open from recommendation → add Mateo → choose stages → edit cue from the sheet → approve → change →
+  "Changed since you approved" → Undo → approved again → one-time copy → done → We agreed → check-in "Sometimes" →
+  Needs more support → hand over → owned → no longer offered.
+- **Safari/WebKit not tested**: WebKit isn't installed in this environment (the QA script runs it automatically where it
+  is). The print CSS uses the same WebKit padding as `ClubPrintStyles`, which `tests/club-plan-print.test.ts` models but
+  which has not been confirmed on an iPhone either. Needs a real Safari check before approval.
+- Not tested: VoiceOver; real iPhone print dialog; the iOS app bundle.
+
+## 13. Blockers and decisions before going further
+
+**Bugs found in existing, live code (not changed here):**
+
+1. **The engine suggests a foundation skill after its successor was handed over.** With `school-day-prep` launched for
+   Sofia, `buildDevelopmentPlan` suggests `school-bag` again (its candidate filter checks only the same skill id, not
+   `PROGRESSIONS` successors). Production has development records, so this can reach a family. The resource layer now
+   refuses to offer a resource for any skill the family launched, paused or dismissed, but the engine's own suggestion
+   still appears. Fix belongs in `engine.ts` (skip a skill whose successor the child launched) with a test — needs your
+   go-ahead because it changes the live meeting.
+2. **V21 recolors every Club printable inside the app** (§11b), on screen and in print. Fix options: scope the V21
+   rule away from `[data-plan-sheet]`, or adopt the color guard in each month's stylesheet. Touches existing monthly
+   pages → needs your decision.
+3. **Existing printables render in fallback fonts in the app** (§11a). Same decision: move them to the bundled print
+   faces, or leave them until each month is revisited.
+4. **Docs out of date** on 20261207 being unapplied (§10).
+
+**Architecture decisions needed:**
+
+- **R1. Where the resource lives in the product.** Given the two core promises, recommend: the resource is surfaced
+  from the weekly Family Meeting's Everyone's Part (where the engine's step already is) and from the child's row in
+  Family, and opened in the Club plan shell; the on-demand library is secondary. Club-only for preparation (entitlement
+  unchanged).
+- **R2. Add `context="resource"` to `ClubPlanShell`** (no kit, no deadline, no monthly meeting switch, tab-only until
+  D6), so the real page reuses the shared gate, proof, print rules and account bridge. This edits shared
+  infrastructure the twelve months use, additively (the default stays `'month'`); it's the next step if you approve.
+- **R3. D6 (persistence)** after you review the prototype: additive `club_resource_instances` vs generalizing
+  `club_resource_versions`.
+- **R4. Engine fix (bug 1)** and whether the engine should prefer `school-day-prep` over `school-bag` for older
+  children (today it maps the growth item to `school-bag` at any age; the resource adapts the wording either way).
+- **R5. Fonts and colors for existing months** (bugs 2–3): fix centrally, per month, or leave.
+
+**Open content questions for your review:** the child-facing wording and the parent guide's coaching copy
+(`ready-for-tomorrow.ts`); "Tonight's me helps tomorrow's me." as the motto; whether the door card should be offered to
+9–12-year-olds too; and the public Family Responsibility System guide's Notice · Start · Finish · Check cycle, which
+expresses the same transfers and could become the shared footer language across resources.
 
 ---
 

@@ -1,0 +1,209 @@
+/*
+ * Responsibility resources: the printable design tokens and sheet styles (docs/product/RESPONSIBILITY_RESOURCES_BLUEPRINT.md
+ * → Design tokens). One source for every responsibility-resource format (VisualRoutine, CoachingGuide, MeetingSheet, and
+ * later HabitCard, SkillGuide, OwnershipChart), whichever page hosts them.
+ *
+ * Typography is OWNED BY THE PRINTABLE, never inherited: the host page's --font-sans is Figtree inside the app
+ * (src/styles/v17.css) and Montserrat elsewhere (src/styles/global.css), and Georgia is missing on Android, ChromeOS and
+ * Linux. These faces are the bundled SIL OFL files the worksheet PDFs and the September cards already ship
+ * (public/fonts/worksheet/, built by scripts/build-worksheet-fonts.mjs): Gelasio is Georgia's metric-compatible open
+ * stand-in, so a sheet lays out and prints the same on every device.
+ *
+ * Sizes are px on a fixed 816 x 1056 sheet (8.5 x 11in at 96 px/in). The page scales the whole sheet on screen; print
+ * removes the scale. Nothing here depends on the viewport.
+ */
+@font-face{font-family:'OMC Print Serif';src:url('/fonts/worksheet/gelasio-400.ttf') format('truetype');font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:'OMC Print Serif';src:url('/fonts/worksheet/gelasio-400-italic.ttf') format('truetype');font-weight:400;font-style:italic;font-display:block}
+@font-face{font-family:'OMC Print Serif';src:url('/fonts/worksheet/gelasio-600-italic.ttf') format('truetype');font-weight:600;font-style:italic;font-display:block}
+@font-face{font-family:'OMC Print Sans';src:url('/fonts/worksheet/montserrat-400.ttf') format('truetype');font-weight:400;font-display:block}
+@font-face{font-family:'OMC Print Sans';src:url('/fonts/worksheet/montserrat-500.ttf') format('truetype');font-weight:500;font-display:block}
+@font-face{font-family:'OMC Print Sans';src:url('/fonts/worksheet/montserrat-600.ttf') format('truetype');font-weight:600;font-display:block}
+
+.rr-sheet{
+  /* ---- type ---- */
+  --rr-serif:'OMC Print Serif',Gelasio,Georgia,serif;
+  --rr-sans:'OMC Print Sans',Montserrat,Arial,sans-serif;
+  /* ---- --rr-c: the Club's sage family (October), March's warm rules, the shared marks' cue wash ---- */
+  --rr-paper:#FFFFFF;
+  --rr-ink:#3F3B39;          /* body text, icons (month-tints INK, club-marks) */
+  --rr-ink-soft:#5B5550;     /* secondary text (club-marks done line) */
+  --rr-title:#4B6855;        /* display headings (October cue, headings) */
+  --rr-accent:#5F7767;       /* labels, numbers, rules that carry meaning (October) */
+  --rr-label:#617D67;        /* small caps labels on washes, >= 4.5:1 on --rr-wash */
+  --rr-wash:#DFEAE3;         /* the "when" panel (October cue box) */
+  --rr-wash-soft:#EDF3EC;    /* chips, quiet panels */
+  --rr-panel:#F7F7F2;        /* coaching panels (October back) */
+  --rr-rule:#DEE5DD;         /* hairlines (October) */
+  --rr-rule-warm:#E7DDD4;    /* row separators (March) */
+  --rr-tint-1:#FAF5EB;       /* step tints, in order (October jobs) */
+  --rr-tint-2:#F1E6DE;
+  --rr-tint-3:#EDF2EC;
+  --rr-cue-bg:#F3EEE7;       /* the WHEN mark (club-marks) */
+  --rr-member:#9A918B;       /* the child's marker color, set per sheet from family-colors.ts */
+  --rr-member-ink:#4D4544;
+  /* ---- the sheet ---- */
+  --rr-pad-top:44px; --rr-pad-x:56px; --rr-pad-bottom:32px;   /* 0.46in / 0.58in / 0.33in: inside every printer's unprintable edge */
+  --rr-gap:18px;             /* vertical rhythm between sections (density steps shrink it) */
+  --rr-step-icon:84px;       /* illustration box per step */
+  --rr-step-text:19px;
+
+  position:relative;box-sizing:border-box;width:816px;height:1056px;overflow:hidden;
+  display:flex;flex-direction:column;gap:var(--rr-gap);
+  padding:var(--rr-pad-top) var(--rr-pad-x) var(--rr-pad-bottom);
+  background:var(--rr-paper);--rr-c:var(--rr-ink);
+  font:400 13px/1.5 var(--rr-sans);text-align:left;letter-spacing:0;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+.rr-sheet *,.rr-sheet *::before,.rr-sheet *::after{box-sizing:border-box}
+.rr-sheet h1,.rr-sheet h2,.rr-sheet h3,.rr-sheet p,.rr-sheet ol,.rr-sheet ul{margin:0;padding:0}
+.rr-sheet ol,.rr-sheet ul{list-style:none}
+/* The shared marks inside a responsibility sheet use the sheet's own faces. */
+.rr-sheet .hc-cue,.rr-sheet .hc-cue-label,.rr-sheet .mc-owner,.rr-sheet .hc-done-label{font-family:var(--rr-sans)}
+.rr-sheet .hc-done{font-family:var(--rr-serif)}
+
+/* Density steps: a sheet that holds more tightens before anything could clip (March's approach). */
+.rr-sheet[data-density="1"]{--rr-gap:14px;--rr-step-icon:74px;--rr-step-text:17.5px}
+.rr-sheet[data-density="2"]{--rr-gap:11px;--rr-step-icon:64px;--rr-step-text:16px;--rr-pad-top:38px}
+.rr-sheet[data-density="3"]{--rr-gap:8px;--rr-step-icon:56px;--rr-step-text:15px;--rr-pad-top:32px;--rr-pad-bottom:26px}
+/* The last step, only for the longest plans (six steps at full length): smaller title and panels, still >= 13px text. */
+.rr-sheet[data-density="4"]{--rr-gap:6px;--rr-step-icon:44px;--rr-step-text:13.5px;--rr-pad-top:28px;--rr-pad-bottom:22px}
+.rr-sheet[data-density="4"] .rr-title{font-size:36px}
+.rr-sheet[data-density="4"] .rr-sub{margin-top:4px!important;font-size:15px}
+.rr-sheet[data-density="4"] .rr-when{padding:12px 20px}
+.rr-sheet[data-density="4"] .rr-cue{font-size:26px;margin-top:4px!important}
+.rr-sheet[data-density="4"] .rr-steps-head{font-size:21px}
+.rr-sheet[data-density="4"] .rr-steps{gap:5px}
+.rr-sheet[data-density="4"] .rr-step{padding:3px 14px 3px 10px;min-height:calc(var(--rr-step-icon) + 6px)}
+.rr-sheet[data-density="4"] .rr-done{padding:10px 18px}
+.rr-sheet[data-density="4"] .rr-done-title{font-size:18px}
+.rr-sheet[data-density="4"] .rr-done-text{font-size:13.5px}
+.rr-sheet[data-density="4"] .rr-chips{margin-top:6px!important}
+.rr-sheet[data-density="4"] .rr-motto{font-size:17px}
+
+/* ---- header (every format) ---- */
+.rr-top{display:flex;justify-content:space-between;align-items:center;border-top:7px solid var(--rr-wash);padding-top:12px}
+.rr-kicker{font:600 10px/1.2 var(--rr-sans);letter-spacing:.16em;text-transform:uppercase;--rr-c:var(--rr-accent)}
+.rr-for{display:inline-flex;align-items:center;gap:7px;font:600 11px/1 var(--rr-sans);letter-spacing:.12em;text-transform:uppercase;--rr-c:var(--rr-member-ink)}
+.rr-for::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--rr-member);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.rr-head{text-align:center}
+.rr-title{font:400 44px/1.08 var(--rr-serif);--rr-c:var(--rr-title);letter-spacing:-.01em}
+.rr-sub{margin-top:8px!important;font:italic 400 17px/1.35 var(--rr-serif);--rr-c:var(--rr-ink-soft)}
+
+/* ---- the cue: when do I start? ---- */
+.rr-when{background:var(--rr-wash);border-radius:12px;padding:20px 24px;text-align:center}
+.rr-label{display:block;font:600 11px/1.2 var(--rr-sans);letter-spacing:.14em;text-transform:uppercase;--rr-c:var(--rr-label)}
+.rr-cue{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px!important;font:400 32px/1.15 var(--rr-serif);--rr-c:var(--rr-title)}
+.rr-cue img{width:30px;height:30px;object-fit:contain;opacity:.85}
+.rr-support{margin-top:8px!important;font:500 13.5px/1.4 var(--rr-sans);--rr-c:#566A5C}
+
+/* ---- the steps: what do I do? ---- */
+.rr-steps-head{text-align:center;font:400 26px/1.2 var(--rr-serif);--rr-c:#57594D}
+.rr-steps{display:flex;flex-direction:column;gap:8px}
+.rr-step{display:grid;grid-template-columns:34px var(--rr-step-icon) 1fr;align-items:center;gap:16px;min-height:calc(var(--rr-step-icon) + 12px);padding:6px 18px 6px 14px;border-radius:12px;background:var(--rr-tint-1)}
+.rr-step:nth-child(3n+2){background:var(--rr-tint-2)}
+.rr-step:nth-child(3n){background:var(--rr-tint-3)}
+.rr-step-n{font:italic 400 18px/1 var(--rr-serif);--rr-c:#8C937D;text-align:center}
+.rr-step-icon{width:var(--rr-step-icon);height:var(--rr-step-icon);display:flex;align-items:center;justify-content:center;flex:none}
+.rr-step-icon img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.rr-step-text{font:500 var(--rr-step-text)/1.3 var(--rr-sans);--rr-c:var(--rr-ink)}
+.rr-step-when{display:block;margin-top:3px;font:600 11px/1.3 var(--rr-sans);letter-spacing:.08em;text-transform:uppercase;--rr-c:var(--rr-label)}
+/* Younger children: bigger pictures, two across (October's job cards). */
+.rr-sheet[data-band="early"] .rr-steps{display:grid;grid-template-columns:repeat(var(--rr-cols,2),1fr);gap:12px}
+.rr-sheet[data-band="early"] .rr-step{grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center;text-align:center;gap:6px;padding:14px 14px 16px;min-height:0}
+.rr-sheet[data-band="early"] .rr-step-icon{width:calc(var(--rr-step-icon) * 1.45);height:calc(var(--rr-step-icon) * 1.45)}
+.rr-sheet[data-band="early"] .rr-step-text{font-size:calc(var(--rr-step-text) + 1px)}
+
+/* ---- the finish: how do I know I'm finished? ---- */
+.rr-done{border:1px solid #D6DFD7;border-radius:12px;padding:16px 22px;text-align:center}
+.rr-done-title{font:400 22px/1.2 var(--rr-serif);--rr-c:var(--rr-title)}
+.rr-done-text{margin-top:6px!important;font:500 15px/1.45 var(--rr-sans);--rr-c:var(--rr-ink)}
+.rr-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:10px!important}
+.rr-chips li{background:var(--rr-wash-soft);padding:6px 11px;border-radius:20px;font:600 11px/1.2 var(--rr-sans);--rr-c:#506B54}
+
+/* ---- if tomorrow is different (Let them lead / Hand it over) ---- */
+.rr-different{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;padding:12px 18px;border-left:3px solid var(--rr-member);background:#FBFAF7}
+.rr-different .rr-label{--rr-c:var(--rr-member-ink)}
+.rr-different p{font:400 13.5px/1.45 var(--rr-sans);--rr-c:var(--rr-ink)}
+
+/* ---- footer ---- */
+.rr-foot{margin-top:auto!important;text-align:center;border-top:1px solid var(--rr-rule);padding-top:12px}
+.rr-motto{font:italic 400 20px/1.3 var(--rr-serif);--rr-c:#65806C}
+.rr-foot-caps{margin-top:6px!important;font:600 9px/1.2 var(--rr-sans);letter-spacing:.12em;text-transform:uppercase;--rr-c:#8E9A90}
+
+/* ---- the cut-out door card (September's habit-card language) ---- */
+.rr-cut{position:relative;border-top:1.5px dashed #BCBAB0;padding-top:12px}
+.rr-cut::before{content:"✂";position:absolute;top:-11px;left:-4px;font-size:15px;--rr-c:#8E8C85;background:#fff;padding-right:4px}
+.rr-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:62%;margin:0 auto;padding:10px 16px;border:1px dotted #BCBAB0;background:#F4F7F5}
+.rr-card img{width:52px;height:52px;object-fit:contain}
+.rr-card .rr-label{font-size:9px}
+.rr-card strong{display:block;font:400 17px/1.2 var(--rr-serif);--rr-c:var(--rr-ink)}
+
+/* ================= the parent coaching guide ================= */
+.rr-sheet[data-format="coaching"]{--rr-gap:13px;font-size:12.5px}
+.rr-guide-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-top:7px solid var(--rr-wash);padding-top:12px}
+.rr-guide-title{font:400 34px/1.1 var(--rr-serif);--rr-c:var(--rr-title)}
+.rr-why{font:400 13px/1.55 var(--rr-sans);--rr-c:var(--rr-ink)}
+.rr-h{font:400 19px/1.2 var(--rr-serif);--rr-c:var(--rr-title);margin-bottom:6px!important}
+.rr-ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rr-rung{position:relative;background:var(--rr-panel);border-radius:9px;padding:12px 12px 13px;border-top:3px solid transparent}
+.rr-rung-n{font:italic 400 15px/1 var(--rr-serif);--rr-c:#91A692}
+.rr-rung h3{font:400 17px/1.2 var(--rr-serif);--rr-c:#52685A;margin:4px 0 5px!important}
+.rr-rung p{font:400 11.2px/1.5 var(--rr-sans);--rr-c:#4F574F}
+.rr-rung-who{display:flex;flex-wrap:wrap;gap:4px 8px;min-height:15px;margin-bottom:4px!important}
+.rr-rung[data-here]{background:#EAF1EC;border-top-color:var(--rr-accent)}
+.rr-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rr-panel{background:var(--rr-panel);border-radius:9px;padding:13px 15px}
+.rr-panel p,.rr-panel li{font:400 11.8px/1.5 var(--rr-sans);--rr-c:#4F574F}
+.rr-panel li{position:relative;padding-left:12px}
+.rr-panel li+li{margin-top:4px}
+.rr-panel li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:#A7B8AA}
+.rr-say li{font:italic 400 13px/1.45 var(--rr-serif);--rr-c:var(--rr-ink)}
+.rr-this-week{display:grid;gap:8px}
+.rr-child-week{display:grid;grid-template-columns:176px 1fr;gap:12px;align-items:start;padding:11px 14px;border-radius:9px;background:#E2EDE5}
+.rr-child-week strong{display:block;font:400 16px/1.25 var(--rr-serif);--rr-c:#3F5446}
+.rr-child-week p{font:400 11.8px/1.5 var(--rr-sans);--rr-c:#3F4A42}
+.rr-next{padding:12px 16px;border:1px solid #D6DFD7;border-radius:9px}
+.rr-next p,.rr-next li{font:italic 400 12.5px/1.45 var(--rr-serif);--rr-c:var(--rr-ink)}
+.rr-next-list{display:grid;gap:3px;margin-top:4px!important}
+.rr-next .rr-label{margin-bottom:4px}
+
+/* ================= the ten-minute Family Meeting sheet ================= */
+.rr-sheet[data-format="coaching"][data-density="1"]{--rr-gap:10px}
+.rr-sheet[data-format="coaching"][data-density="2"]{--rr-gap:8px}
+.rr-sheet[data-format="coaching"][data-density="2"] :is(.rr-rung p,.rr-panel p,.rr-panel li,.rr-child-week p){font-size:10.8px;line-height:1.45}
+.rr-sheet[data-format="coaching"][data-density="3"]{--rr-gap:7px}
+.rr-sheet[data-format="coaching"][data-density="3"] :is(.rr-rung p,.rr-panel p,.rr-panel li,.rr-child-week p,.rr-why){font-size:10.4px;line-height:1.42}
+.rr-sheet[data-format="coaching"][data-density="3"] :is(.rr-panel,.rr-rung,.rr-child-week){padding-top:9px;padding-bottom:9px}
+.rr-sheet[data-format="meeting"]{--rr-gap:18px}
+.rr-parts{display:grid;gap:14px}
+.rr-part{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:20px 22px;border-radius:10px;background:var(--rr-panel)}
+.rr-part:nth-child(1){background:var(--rr-wash)}
+.rr-part-n{font:italic 400 15px/1 var(--rr-serif);--rr-c:#8C937D}
+.rr-part-title{display:block;font:400 22px/1.2 var(--rr-serif);--rr-c:var(--rr-title);margin-top:3px}
+.rr-part-min{display:block;margin-top:4px;font:600 10px/1 var(--rr-sans);letter-spacing:.12em;text-transform:uppercase;--rr-c:var(--rr-label)}
+.rr-part p,.rr-part li{font:400 14px/1.55 var(--rr-sans);--rr-c:var(--rr-ink)}
+.rr-part ul{display:grid;gap:7px;margin-top:8px!important}
+.rr-part li{position:relative;padding-left:12px}
+.rr-part li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--dot,#A7B8AA)}
+.rr-part .rr-q{font:italic 400 16px/1.45 var(--rr-serif)}
+.rr-sheet .rr-agree{padding:12px 16px;border:1px dashed #BCC8BE;border-radius:9px;font:400 12px/1.5 var(--rr-sans);--rr-c:var(--rr-ink-soft)}
+
+/* ================= screen-only editing affordances (never printed) ================= */
+.rr-editable{cursor:pointer;border-radius:3px;text-decoration:underline dotted #9CAF9A 1.5px;text-underline-offset:4px}
+.rr-editable:hover,.rr-editable:focus-visible{background:#F2F7F2;outline:2px solid #9CAF9A;outline-offset:2px}
+.rr-flag{outline:2px dashed #C2703D;outline-offset:2px}
+@media print{
+  .rr-editable{text-decoration:none!important;background:none!important;outline:none!important;cursor:auto}
+  .rr-flag{outline:none!important}
+}
+
+/* ================= color guard =================
+   Every color above is written as --rr-c and applied here, in a cascade layer. A host page may force text colors with
+   !important (the app's V21 sets every p, span, h1… to #000 !important, src/styles/v21.css), which would recolor a
+   printable on screen and in print. Important declarations in a layer outrank unlayered important ones, so the sheet
+   keeps its own colors wherever it is shown. Only color is guarded; layout never depends on the host. */
+.rr-sheet .mc-owner{--rr-c:var(--mc-ink,#4D4544)}
+.rr-sheet :is(.hc-cue,.hc-cue-label){--rr-c:#3F3B39}
+@layer rr-print-guard{
+  .rr-sheet,.rr-sheet *{color:var(--rr-c,#3F3B39)!important}
+}

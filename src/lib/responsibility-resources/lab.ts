@@ -1,0 +1,684 @@
+/**
+ * The interactive reference prototype for responsibility resources (/app/club/lab/ready-for-tomorrow), with the
+ * Rivera sample family. Experimental: nothing is saved beyond this browser tab, nothing reaches the database, and the
+ * "decisions" made here are sample records that exist only in this tab.
+ *
+ * Everything the prototype shows comes from the shared layers it is the reference for:
+ *   - the recommendation:    family-development/engine.ts (real) → ./recommend.ts (resourceForStep)
+ *   - the plan and sheets:   ./prepare.ts (prepareResource, guide, meeting) → ./render.ts (formats)
+ *   - follow-through:        engine check-ins on development records (real shape) → ./follow-up.ts
+ * The page itself only wires controls to `update()`.
+ */
+import { el } from '../club/plan/dom';
+import { sampleStore } from '../club/store';
+import type { Household } from '../club/profile';
+import type { FamilyProfile } from '../club/family-profile';
+import type { MawlStage } from '../family-development/framework';
+import { MAWL_LABEL } from '../family-development/language';
+import { buildDevelopmentPlan, type CheckInStep, type DevelopmentStep } from '../family-development/engine';
+import type { CheckValue, DevelopmentRecord } from '../family-development/records';
+import { skillById } from '../family-development/skills';
+import { readyForTomorrow } from '../../data/responsibility-resources/ready-for-tomorrow';
+import { FOCUS_LABEL } from './types';
+import { LIMITS, MAX_STEPS, fingerprint, freshState, isResourceState, prepareGuide, prepareMeeting, prepareResource, printedSteps, type PreparedChild, type PreparedResource, type ResourceState } from './prepare';
+import { resourceForStep } from './recommend';
+import { FOLLOW_LABEL, followState, sheetAdvice } from './follow-up';
+import { childSheet, fitSheet, guideSheet, meetingSheet } from './render';
+
+const R = readyForTomorrow;
+const KEY = 'omc:lab:ready-for-tomorrow:v1';
+const TODAY = '2026-12-01';
+const WEEK_LATER = '2026-12-08';
+const MONTH = TODAY.slice(0, 7);
+const STAGES: MawlStage[] = ['model', 'assist', 'watch', 'launch'];
+
+type View = 'meeting' | 'resource' | 'guide' | 'follow' | 'compare';
+interface Lab {
+  view: View;
+  plan: ResourceState;
+  approved: string | null;
+  /** Sample decisions made in this tab (the shape of household_development rows). */
+  records: DevelopmentRecord[];
+  child: string;
+  sheet: number;
+  /** The scenario the follow-up starts from when nothing was agreed in this tab. */
+  followDay: string;
+}
+
+const tab = {
+  get: () => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? 'null'); } catch { return null; } },
+  set: (v: unknown) => { try { sessionStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: fine */ } },
+};
+
+export async function mountLab(root: HTMLElement) {
+  const store = sampleStore('rivera');
+  if (!store) return;
+  const household = (await store.household()) as Household;
+  const profile = (await store.profile()) as FamilyProfile | null;
+  await Promise.all(['400 16px "OMC Print Serif"', 'italic 400 16px "OMC Print Serif"', '400 16px "OMC Print Sans"', '500 16px "OMC Print Sans"', '600 16px "OMC Print Sans"'].map((f) => document.fonts.load(f).catch(() => null)));
+
+  const kids = household.members.filter((m) => m.kind === 'child');
+  const first = kids.find((k) => k.firstName === 'Sofia')?.id ?? kids[0]?.id ?? '';
+  const saved = tab.get() as Lab | null;
+  let lab: Lab = saved && isResourceState(saved.plan) ? saved : {
+    view: (new URLSearchParams(location.search).get('view') as View) || 'meeting',
+    plan: freshState(R, [first]), approved: null, records: [], child: first, sheet: 0, followDay: WEEK_LATER,
+  };
+  let undo: ResourceState[] = [];
+  let copy: ResourceState | null = null;
+
+  const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const working = () => copy ?? lab.plan;
+  const prepared = (s: ResourceState = working(), records = lab.records) => prepareResource({ resource: R, household, profile, month: MONTH, records, state: s });
+  const save = () => tab.set(lab);
+  const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+  function update(change: (s: ResourceState) => void, opts: { rail?: boolean; coalesce?: string } = {}) {
+    const target = working();
+    if (!copy && (!opts.coalesce || opts.coalesce !== lastCoalesce)) undo.push(clone(lab.plan));
+    lastCoalesce = opts.coalesce ?? '';
+    if (undo.length > 50) undo.shift();
+    change(target);
+    save();
+    draw({ rail: opts.rail ?? true });
+  }
+  let lastCoalesce = '';
+
+  // ---------------------------------------------------------------- shell: tabs
+
+  const views: [View, string][] = [['meeting', '1 · In the Family Meeting'], ['resource', '2 · The resource'], ['guide', '3 · Ten-minute meeting'], ['follow', '4 · A week later'], ['compare', '5 · Side by side']];
+  const nav = q('[data-lab-nav]');
+  nav.replaceChildren(...views.map(([v, label]) => {
+    const b = el('button', { type: 'button', role: 'tab', 'data-view': v }, label);
+    b.addEventListener('click', () => { lab.view = v; save(); draw(); window.scrollTo({ top: 0 }); });
+    return b;
+  }));
+
+  // ---------------------------------------------------------------- scaled sheets on screen
+
+  function framed(sheet: HTMLElement, width: number, onEdit?: (key: string, memberId?: string) => void) {
+    const scale = Math.min(1, width / 816);
+    const frame = el('div', { class: 'lab-frame' }, sheet);
+    frame.style.width = `${816 * scale}px`;
+    frame.style.height = `${1056 * scale}px`;
+    sheet.style.transform = `scale(${scale})`;
+    sheet.style.transformOrigin = 'top left';
+    if (onEdit) {
+      const go = (e: Event) => {
+        const t = (e.target as HTMLElement).closest<HTMLElement>('[data-edit]');
+        if (!t) return;
+        if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        onEdit(t.dataset.edit!, sheet.dataset.member);
+      };
+      sheet.addEventListener('click', go);
+      sheet.addEventListener('keydown', go);
+    }
+    return frame;
+  }
+
+  function fitAll(scope: HTMLElement) {
+    const flagged: string[] = [];
+    for (const s of scope.querySelectorAll<HTMLElement>('.rr-sheet')) {
+      const t = s.style.transform;
+      s.style.transform = 'none';
+      if (!fitSheet(s)) flagged.push(s.getAttribute('aria-label') ?? 'a sheet');
+      s.style.transform = t;
+    }
+    return flagged;
+  }
+
+  const sheetsOf = (p: PreparedResource, editable: boolean) => [
+    ...p.children.map((c) => ({ label: `${c.name}’s sheet`, node: childSheet(p, c, { editable }) })),
+    { label: 'Grown-ups’ guide', node: guideSheet(p, prepareGuide(p)) },
+  ];
+
+  // ---------------------------------------------------------------- 1. the recommendation in the Family Meeting
+
+  function drawMeetingView() {
+    const box = q('[data-lab-view="meeting"]');
+    const ctx = prepared().ctx;
+    const plan = buildDevelopmentPlan({ household, profile, records: lab.records, today: TODAY });
+    const rows = plan.people.filter((p) => household.members.find((m) => m.id === p.memberId)?.kind === 'child').map((person) => {
+      const step = person.step;
+      const offer = resourceForStep(step, person.memberId, ctx, lab.records);
+      const head = el('div', { class: 'lab-person' }, dot(ctx.colors[person.memberId]?.hex), el('strong', {}, person.firstName + (person.age !== null ? `, ${person.age}` : '')));
+      if (!step) return el('li', { class: 'lab-step' }, head, el('p', { class: 'lab-soft' }, 'Nothing new this week.'));
+      if (step.kind !== 'suggest') return el('li', { class: 'lab-step' }, head, el('p', {}, `Check in: ${step.record.title}`));
+      const body = el('div', { class: 'lab-step-body' },
+        el('p', { class: 'lab-skill' }, step.skill.title),
+        el('ul', { class: 'lab-why' }, ...step.why.map((w) => el('li', {}, w))),
+        el('p', { class: 'lab-meta' }, el('span', { class: 'lab-k' }, 'When '), step.cueOptions.join(' · ')),
+        el('p', { class: 'lab-meta' }, el('span', { class: 'lab-k' }, 'Done when '), step.finishLine));
+      const agreed = lab.records.some((r) => r.memberId === person.memberId && r.skillId === step.skill.id);
+      const actions = el('div', { class: 'lab-actions' });
+      if (agreed) actions.append(el('p', { class: 'lab-ok', role: 'status' }, 'Added to your plan (sample, this tab only).'));
+      else {
+        const add = el('button', { type: 'button', class: 'lab-btn lab-btn-primary' }, `Add to our plan: ${person.firstName}`);
+        add.addEventListener('click', () => agree(person.memberId, step.skill.id, step.skill.title, step.cueOptions[0] ?? null, lab.plan.focus[person.memberId] ?? 'model'));
+        const notNow = el('button', { type: 'button', class: 'lab-btn' }, 'Not now');
+        notNow.addEventListener('click', () => toast('“Not now” would set it aside without a stage. Nothing is saved in this prototype.'));
+        actions.append(add, notNow);
+      }
+      const li = el('li', { class: 'lab-step' }, head, body);
+      if (offer) {
+        const p = prepared(previewState(person.memberId, offer.open === 'smaller'));
+        const c = p.children[0];
+        const thumb = c ? framed(childSheet(p, c), 150) : el('span');
+        const open = el('button', { type: 'button', class: 'lab-btn lab-btn-primary' }, `Open ${offer.resource.title}`);
+        open.addEventListener('click', () => openResourceFor(person.memberId));
+        li.append(el('div', { class: 'lab-offer' }, thumb, el('div', {},
+          el('p', { class: 'lab-eyebrow' }, `Ready-made for ${person.firstName}`),
+          el('p', { class: 'lab-offer-title' }, offer.resource.title),
+          el('p', { class: 'lab-soft' }, offer.why.at(-1)!),
+          open,
+          el('p', { class: 'lab-fine' }, 'Opening or printing it doesn’t add anything to your plan.'))));
+      } else {
+        li.append(el('p', { class: 'lab-fine' }, 'No ready-made resource for this one yet. The engine chose it; the library doesn’t cover it, so nothing is offered.'));
+      }
+      li.append(actions);
+      return li;
+    });
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, 'Weekly Family Meeting · Everyone’s Part'),
+      el('h2', { class: 'lab-h2' }, 'One next step each'),
+      el('p', { class: 'lab-lede' }, 'This is the real recommendation engine running on the Rivera sample (December 1, 2026). The resource rides along with the engine’s step. It isn’t a separate suggestion, and it never appears for a child the engine didn’t choose it for.'),
+      el('ol', { class: 'lab-steps' }, ...rows),
+    );
+    for (const s of box.querySelectorAll<HTMLElement>('.rr-sheet')) { s.style.transform = 'none'; fitSheet(s); s.style.transform = `scale(${150 / 816})`; }
+  }
+
+  function previewState(memberId: string, smaller: boolean): ResourceState {
+    const s = freshState(R, [memberId]);
+    if (smaller) s.edits[memberId] = { smaller: true };
+    return s;
+  }
+
+  function openResourceFor(memberId: string) {
+    if (!lab.plan.memberIds.includes(memberId)) update((s) => { s.memberIds.push(memberId); });
+    lab.child = memberId;
+    lab.sheet = lab.plan.memberIds.indexOf(memberId);
+    lab.view = 'resource';
+    save();
+    draw();
+    window.scrollTo({ top: 0 });
+  }
+
+  /** The explicit "We agreed": a sample development record in this tab, as household_development_decide would save. */
+  function agree(memberId: string, skillId: string, title: string, cue: string | null, stage: MawlStage) {
+    const skill = skillById(skillId);
+    lab.records = lab.records.filter((r) => !(r.memberId === memberId && R.skills.includes(r.skillId)));
+    lab.records.push({
+      id: `sample-${memberId}-${skillId}`, memberId, skillId, title, stage, status: stage === 'launch' ? 'launched' : 'active',
+      ...(cue ? { cue } : {}), finishLine: skill?.finishLine, variationsPracticed: 0, category: 'school-prep', agreementLive: true,
+      libraryVersion: 1, revision: 1, createdAt: TODAY,
+      history: [{ decision: 'start', fromStage: null, toStage: stage, fromStatus: null, toStatus: stage === 'launch' ? 'launched' : 'active', variationPracticed: false, decidedAt: TODAY }],
+    });
+    save();
+    draw();
+    toast(`Added to your plan: ${title} (${FOCUS_LABEL[stage]}). Sample record, this tab only.`);
+  }
+
+  // ---------------------------------------------------------------- 2. the resource page
+
+  function drawResourceView() {
+    const p = prepared();
+    const box = q('[data-lab-view="resource"]');
+    if (!p.children.some((c) => c.memberId === lab.child)) lab.child = p.children[0]?.memberId ?? '';
+    const sheets = sheetsOf(p, true);
+    lab.sheet = Math.min(lab.sheet, sheets.length - 1);
+    const fp = fingerprint(p);
+    const status = copy ? 'copy' : !lab.approved ? 'none' : lab.approved === fp ? 'approved' : 'changed';
+
+    // --- the preview: one sheet at a time, full width of its column
+    const picker = el('div', { class: 'lab-seg', role: 'tablist', 'aria-label': 'Sheets' }, ...sheets.map((s, i) => {
+      const b = el('button', { type: 'button', role: 'tab', 'aria-selected': String(i === lab.sheet) }, s.label);
+      b.addEventListener('click', () => { lab.sheet = i; const m = p.children[i]?.memberId; if (m) lab.child = m; save(); draw(); });
+      return b;
+    }));
+    const col = q('[data-lab-preview]');
+    const width = Math.min(col.clientWidth || Math.min(window.innerWidth - 32, 600), 640);
+    const current = sheets[lab.sheet].node;
+    const preview = el('div', { class: 'lab-preview' }, framed(current, width, (key, memberId) => focusEditor(key, memberId)));
+    const close = el('button', { type: 'button', class: 'lab-btn lab-proof-close', 'data-lab-proof-close': '' }, 'Done');
+    close.addEventListener('click', () => { delete q('[data-lab-view="resource"]').dataset.proof; });
+    col.replaceChildren(close, picker, preview, el('p', { class: 'lab-fine' }, 'Dotted words are yours to change: tap one to edit it. Editing marks never print.'));
+    fitAll(col);
+    const flagged = measureAll(p);
+    lastFlagged = flagged;
+
+    // --- the rail
+    if (!railDrawn || railFor !== `${lab.child}:${p.children.length}:${status}`) drawRail(p, status, flagged);
+    else refreshRail(p, status, flagged);
+    box.dataset.mode = copy ? 'copy' : 'plan';
+  }
+
+  let lastFlagged: string[] = [];
+  /** Fit every printed sheet off screen: the plan can be approved only when all of them fit one page. */
+  function measureAll(p: PreparedResource) {
+    const box = el('div', { class: 'lab-measure', 'aria-hidden': 'true' }, ...sheetsOf(p, false).map((s) => s.node));
+    box.style.cssText = 'position:absolute;left:-12000px;top:0;width:816px';
+    document.body.append(box);
+    const flagged = [...box.querySelectorAll<HTMLElement>('.rr-sheet')].filter((n) => !fitSheet(n)).map((n) => n.getAttribute('aria-label') ?? 'a sheet');
+    box.replaceWith();
+    return flagged;
+  }
+
+  let railDrawn = false;
+  let railFor = '';
+
+  function drawRail(p: PreparedResource, status: string, flagged: string[]) {
+    const rail = q('[data-lab-rail]');
+    const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.key;
+    const c = p.children.find((x) => x.memberId === lab.child);
+    const sections: HTMLElement[] = [];
+
+    sections.push(el('section', { class: 'lab-block' },
+      el('p', { class: 'lab-eyebrow' }, 'Family Meeting Club · Ready-made'),
+      el('h1', { class: 'lab-title' }, 'Ready for ', el('em', {}, 'Tomorrow')),
+      el('p', { class: 'lab-soft' }, `Prepared for ${p.children.map((x) => x.name).join(' and ') || 'nobody yet'} · Rivera sample family`),
+      el('div', { class: 'lab-status', 'data-status': status }, el('strong', { 'data-k': 'status' }), el('span', {}, 'Yours to keep · no editing deadline (on demand, not mailed)')),
+      compactPreview(p)));
+
+    // Who
+    const who = el('div', { class: 'lab-chips' }, ...p.ctx.children.map((k) => {
+      const on = working().memberIds.includes(k.id);
+      const off = p.notOffered.find((n) => n.memberId === k.id);
+      const b = el('button', { type: 'button', class: 'lab-chip', 'aria-pressed': String(on), disabled: Boolean(off), 'data-key': `who:${k.id}` }, dot(p.ctx.colors[k.id]?.hex), `${k.name}${k.age !== null ? `, ${k.age}` : ''}`);
+      b.addEventListener('click', () => update((s) => { s.memberIds = on ? s.memberIds.filter((x) => x !== k.id) : [...s.memberIds, k.id]; }));
+      return b;
+    }));
+    sections.push(el('section', { class: 'lab-block' }, el('h2', { class: 'lab-h3' }, 'Who it’s for'), who,
+      ...p.notOffered.map((n) => el('p', { class: 'lab-fine' }, `${n.name}: ${n.reason}`))));
+
+    if (c) {
+      // child switcher
+      if (p.children.length > 1) sections.push(el('div', { class: 'lab-seg', role: 'tablist', 'aria-label': 'Child' }, ...p.children.map((x) => {
+        const b = el('button', { type: 'button', role: 'tab', 'aria-selected': String(x.memberId === c.memberId) }, dot(x.color.hex), x.name);
+        b.addEventListener('click', () => { lab.child = x.memberId; lab.sheet = p.children.indexOf(x); save(); draw(); });
+        return b;
+      })));
+      sections.push(focusBlock(c), cueBlock(c), stepsBlock(c), finishBlock(c));
+      sections.push(el('details', { class: 'lab-block lab-notes' }, el('summary', {}, `How ${c.name}’s sheet was prepared`), el('ul', {}, ...c.notes.map((n) => el('li', {}, n)))));
+    } else {
+      sections.push(el('p', { class: 'lab-soft' }, 'Choose who it’s for to prepare a sheet.'));
+    }
+
+    const undoBtn = el('button', { type: 'button', class: 'lab-link', disabled: !undo.length || Boolean(copy), 'data-key': 'undo' }, 'Undo');
+    undoBtn.addEventListener('click', () => { const prev = undo.pop(); if (prev) { lab.plan = prev; save(); draw(); } });
+    const restore = el('button', { type: 'button', class: 'lab-link', disabled: Boolean(copy), 'data-key': 'restore' }, 'Restore prepared plan');
+    restore.addEventListener('click', () => {
+      if (!confirm('Put back the prepared plan? Your changes to the wording and steps go away (Undo brings them back).')) return;
+      update((s) => { s.edits = {}; s.focus = {}; });
+    });
+    sections.push(el('div', { class: 'lab-row' }, undoBtn, restore));
+    if (flagged.length) sections.push(el('p', { class: 'lab-warn', role: 'alert' }, `Too long to fit one page: ${flagged.join(', ')}. Shorten the outlined words.`));
+
+    rail.replaceChildren(...sections);
+    railDrawn = true;
+    railFor = `${lab.child}:${p.children.length}:${status}`;
+    refreshRail(p, status, flagged);
+    if (focusKey) rail.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+    drawBar(p, status);
+  }
+
+  /** Phones: a small copy of the sheets and "View full size" (the Club plan screen's preview card). */
+  function compactPreview(p: PreparedResource) {
+    const sheets = sheetsOf(p, false);
+    const thumbs = el('div', { class: 'lab-thumbs', 'data-k': 'thumbs' }, ...sheets.map((s) => framed(s.node, 64)));
+    const open = el('button', { type: 'button', class: 'lab-compact' }, thumbs, el('span', {}, el('strong', {}, 'Your printable'), el('span', {}, `${sheets.length} ${sheets.length === 1 ? 'page' : 'pages'}, US Letter · View full size ›`)));
+    open.addEventListener('click', () => { q('[data-lab-view="resource"]').dataset.proof = 'open'; q<HTMLElement>('[data-lab-proof-close]').focus(); });
+    requestAnimationFrame(() => { for (const n of thumbs.querySelectorAll<HTMLElement>('.rr-sheet')) { n.style.transform = 'none'; fitSheet(n); n.style.transform = `scale(${64 / 816})`; } });
+    return open;
+  }
+
+  function refreshRail(p: PreparedResource, status: string, flagged: string[]) {
+    const thumbs = q('[data-lab-rail]').querySelector<HTMLElement>('[data-k="thumbs"]');
+    if (thumbs) {
+      thumbs.replaceChildren(...sheetsOf(p, false).map((s) => framed(s.node, 64)));
+      for (const n of thumbs.querySelectorAll<HTMLElement>('.rr-sheet')) { n.style.transform = 'none'; fitSheet(n); n.style.transform = `scale(${64 / 816})`; }
+    }
+    const s = q<HTMLElement>('[data-lab-rail] [data-k="status"]');
+    if (s) s.textContent = { none: 'Not approved yet', approved: '✓ Approved for printing', changed: 'Changed since you approved', copy: 'One-time copy: changes aren’t kept' }[status] ?? '';
+    q('[data-lab-rail]').querySelector('.lab-warn')?.toggleAttribute('hidden', !flagged.length);
+    drawBar(p, status);
+  }
+
+  function focusBlock(c: PreparedChild) {
+    const locked = c.focusSource === 'family-record';
+    const opts: [MawlStage | null, string, string][] = [[null, 'Not sure yet', 'The guide shows all four steps.'], ...STAGES.map((st) => [st, FOCUS_LABEL[st], MAWL_LABEL[st]] as [MawlStage, string, string])];
+    const group = el('div', { class: 'lab-options', role: 'radiogroup', 'aria-label': `Where ${c.name} is with this` }, ...opts.map(([st, label, hint]) => {
+      const b = el('button', { type: 'button', role: 'radio', class: 'lab-option', 'aria-checked': String(c.focus === st), disabled: locked, 'data-key': `focus:${st}` }, el('strong', {}, label), el('span', {}, hint));
+      b.addEventListener('click', () => update((s) => { s.focus[c.memberId] = st; }));
+      return b;
+    }));
+    return el('section', { class: 'lab-block', 'data-editor': 'focus' },
+      el('h2', { class: 'lab-h3' }, `Where is ${c.name} with this?`),
+      el('p', { class: 'lab-fine' }, locked ? `Your family chose “${FOCUS_LABEL[c.focus!]}” in the Family Meeting. Change it there.` : 'Changes the line under the cue and the grown-ups’ guide. It isn’t saved as a decision and doesn’t add anything to your plan.'),
+      group);
+  }
+
+  function cueBlock(c: PreparedChild) {
+    const input = el('input', { type: 'text', class: 'lab-input', value: c.cue, maxLength: LIMITS.cue, 'data-key': 'cue', 'aria-label': `When ${c.name} starts` });
+    input.addEventListener('input', () => update((s) => { (s.edits[c.memberId] ??= {}).cue = input.value; }, { rail: false, coalesce: `cue:${c.memberId}` }));
+    const chips = el('div', { class: 'lab-chips' }, ...c.cueOptions.map((o) => {
+      const b = el('button', { type: 'button', class: 'lab-chip', 'aria-pressed': String(o === c.cue), 'data-key': `cue:${o}` }, o);
+      b.addEventListener('click', () => update((s) => { (s.edits[c.memberId] ??= {}).cue = o; }));
+      return b;
+    }));
+    return el('section', { class: 'lab-block', 'data-editor': 'cue' }, el('h2', { class: 'lab-h3' }, 'When do they start?'),
+      el('p', { class: 'lab-fine' }, 'A moment that already happens every school night works best.'), chips, input);
+  }
+
+  function stepsBlock(c: PreparedChild) {
+    const list = el('ol', { class: 'lab-steplist' }, ...c.steps.map((s, i) => {
+      const on = el('input', { type: 'checkbox', checked: s.on, 'data-key': `on:${s.id}`, 'aria-label': `Print step: ${s.text}` });
+      on.addEventListener('change', () => update((st) => { const e = (st.edits[c.memberId] ??= {}); (e.steps ??= {})[s.id] = { ...e.steps[s.id], on: on.checked }; if (on.checked) e.smaller = false; }));
+      const text = el('textarea', { class: 'lab-input', rows: 2, maxLength: LIMITS.step, disabled: !s.on, 'data-key': `text:${s.id}`, 'aria-label': `Step ${i + 1} wording` });
+      text.value = s.text;
+      text.addEventListener('input', () => update((st) => { const e = (st.edits[c.memberId] ??= {}); (e.steps ??= {})[s.id] = { ...e.steps[s.id], text: text.value }; }, { rail: false, coalesce: `step:${c.memberId}:${s.id}` }));
+      const move = (d: number) => update((st) => {
+        const ids = c.steps.map((x) => x.id);
+        const j = i + d;
+        if (j < 0 || j >= ids.length) return;
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        (st.edits[c.memberId] ??= {}).order = ids;
+      });
+      const up = el('button', { type: 'button', class: 'lab-icon-btn', 'aria-label': 'Move up', disabled: i === 0, 'data-key': `up:${s.id}` }, '↑');
+      up.addEventListener('click', () => move(-1));
+      const down = el('button', { type: 'button', class: 'lab-icon-btn', 'aria-label': 'Move down', disabled: i === c.steps.length - 1, 'data-key': `down:${s.id}` }, '↓');
+      down.addEventListener('click', () => move(1));
+      const li = el('li', { class: 'lab-stepedit', 'data-step': s.id }, el('img', { src: s.icon, alt: '' }), on, el('div', {}, text, s.note || s.when ? el('p', { class: 'lab-fine' }, [s.when, s.note].filter(Boolean).join(' · ')) : ''), el('span', { class: 'lab-moves' }, up, down));
+      if (!s.on) li.classList.add('is-off');
+      return li;
+    }));
+    const add = el('button', { type: 'button', class: 'lab-link', disabled: printedSteps(c).length >= MAX_STEPS, 'data-key': 'add' }, '+ Add a step in your words');
+    add.addEventListener('click', () => update((st) => { const e = (st.edits[c.memberId] ??= {}); (e.custom ??= []).push({ id: `custom-${Date.now().toString(36)}`, text: 'Something else for tomorrow.' }); }));
+    const smaller = el('button', { type: 'button', class: 'lab-link', 'data-key': 'smaller' }, (lab.plan.edits[c.memberId]?.smaller ? 'Show all the prepared steps' : 'Make it smaller (just the essentials)'));
+    smaller.addEventListener('click', () => update((st) => { const e = (st.edits[c.memberId] ??= {}); e.smaller = !e.smaller; if (!e.smaller) delete e.steps; }));
+    const onCount = c.steps.filter((x) => x.on).length;
+    const tooMany = onCount > MAX_STEPS ? el('p', { class: 'lab-warn', role: 'alert' }, `${onCount} steps are on, and only the first ${MAX_STEPS} print. Turn one off or move the one you need higher.`) : '';
+    return el('section', { class: 'lab-block', 'data-editor': 'steps' }, el('h2', { class: 'lab-h3' }, 'What they do'),
+      el('p', { class: 'lab-fine' }, `${c.bandNote} Up to ${MAX_STEPS} steps print.`), tooMany, list, el('div', { class: 'lab-row' }, add, smaller));
+  }
+
+  function finishBlock(c: PreparedChild) {
+    const fin = el('textarea', { class: 'lab-input', rows: 2, maxLength: LIMITS.finished, 'data-key': 'finished', 'aria-label': 'What finished looks like' });
+    fin.value = c.finished;
+    fin.addEventListener('input', () => update((s) => { (s.edits[c.memberId] ??= {}).finished = fin.value; }, { rail: false, coalesce: `fin:${c.memberId}` }));
+    const blocks: (HTMLElement | string)[] = [el('h2', { class: 'lab-h3' }, 'How do they know it’s finished?'), fin];
+    if (c.focus === 'watch' || c.focus === 'launch' || c.different) {
+      const diff = el('textarea', { class: 'lab-input', rows: 2, maxLength: LIMITS.different, 'data-key': 'different', 'aria-label': 'If tomorrow is different' });
+      diff.value = c.different ?? '';
+      diff.addEventListener('input', () => update((s) => { (s.edits[c.memberId] ??= {}).different = diff.value; }, { rail: false, coalesce: `diff:${c.memberId}` }));
+      blocks.push(el('h2', { class: 'lab-h3' }, 'If tomorrow is different'), el('p', { class: 'lab-fine' }, 'For Let them lead: practicing on an unusual night. Clear it to leave it off.'), diff);
+    }
+    const card = el('input', { type: 'checkbox', checked: Boolean(c.doorCard), 'data-key': 'door' });
+    card.addEventListener('change', () => update((s) => { (s.edits[c.memberId] ??= {}).doorCard = card.checked; }));
+    blocks.push(el('label', { class: 'lab-check' }, card, ' Cut-out reminder card for the door'));
+    return el('section', { class: 'lab-block', 'data-editor': 'finished' }, ...blocks);
+  }
+
+  /** A click on the sheet opens the matching editor. */
+  function focusEditor(key: string, memberId?: string) {
+    delete q('[data-lab-view="resource"]').dataset.proof;
+    if (memberId && memberId !== lab.child) { lab.child = memberId; save(); draw(); }
+    const target = key.startsWith('step:') ? `[data-key="text:${CSS.escape(key.slice(5))}"]` : key === 'door' ? '[data-key="door"]' : `[data-key="${key}"]`;
+    const node = q('[data-lab-rail]').querySelector<HTMLElement>(target);
+    if (!node) return;
+    node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    node.focus({ preventScroll: true });
+    node.closest('.lab-block')?.classList.add('lab-pulse');
+    setTimeout(() => node.closest('.lab-block')?.classList.remove('lab-pulse'), 1200);
+  }
+
+  // --- the action bar: approve · print · one-time copy
+  function drawBar(p: PreparedResource, status: string) {
+    const bar = q('[data-lab-bar]');
+    const tooLong = lastFlagged.length > 0;
+    const fp = fingerprint(p);
+    const parts: HTMLElement[] = [];
+    if (copy) {
+      const printCopy = el('button', { type: 'button', class: 'lab-btn lab-btn-primary' }, 'Print this copy');
+      printCopy.addEventListener('click', () => printSheets(sheetsOf(p, false).map((s) => s.node)));
+      const done = el('button', { type: 'button', class: 'lab-btn' }, 'Done with the copy');
+      done.addEventListener('click', () => { copy = null; draw(); toast('The copy is gone. Your plan is exactly as it was.'); });
+      parts.push(printCopy, done);
+    } else {
+      const approve = el('button', { type: 'button', class: 'lab-btn lab-btn-primary', disabled: status === 'approved' || !p.children.length || tooLong, title: tooLong ? 'Shorten the outlined words so every sheet fits one page' : '' }, status === 'approved' ? '✓ Approved' : status === 'changed' ? 'Approve changes' : 'Approve');
+      approve.addEventListener('click', () => { lab.approved = fp; save(); draw(); toast('Approved for printing. That’s about the paper only: nothing is added to your family’s plan.'); });
+      const print = el('button', { type: 'button', class: 'lab-btn', disabled: !p.children.length }, 'Download and print');
+      print.addEventListener('click', () => printSheets(sheetsOf(p, false).map((s) => s.node)));
+      const cp = el('button', { type: 'button', class: 'lab-link', disabled: !p.children.length }, 'Make a one-time copy');
+      cp.addEventListener('click', () => { copy = clone(lab.plan); draw(); toast('One-time copy: change anything, print it, and your plan stays as it is.'); });
+      parts.push(approve, print, cp);
+    }
+    bar.replaceChildren(...parts);
+  }
+
+  // ---------------------------------------------------------------- 3. the ten-minute Family Meeting
+
+  function drawGuideView() {
+    const p = prepared();
+    const box = q('[data-lab-view="guide"]');
+    const m = prepareMeeting(p);
+    const sheet = meetingSheet(p, m);
+    const width = Math.min(box.clientWidth - 32 || 600, 640);
+    const print = el('button', { type: 'button', class: 'lab-btn' }, 'Print the meeting guide');
+    print.addEventListener('click', () => printSheets([meetingSheet(p, m)]));
+    const agreeRows = p.children.map((c) => {
+      const has = lab.records.find((r) => r.memberId === c.memberId && R.skills.includes(r.skillId));
+      const stage = el('select', { class: 'lab-input', 'aria-label': `Where ${c.name} starts` }, ...STAGES.map((st) => el('option', { value: st, selected: st === (c.focus ?? 'model') }, `${FOCUS_LABEL[st]} (${MAWL_LABEL[st]})`)));
+      const b = el('button', { type: 'button', class: 'lab-btn lab-btn-primary', disabled: Boolean(has) }, has ? `On your plan: ${FOCUS_LABEL[has.stage ?? 'model']}` : `We agreed: ${c.name} packs the bag`);
+      b.addEventListener('click', () => {
+        // The engine's skill for this resource (its foundation, as the engine suggests it); never chosen by age.
+        const skill = R.skills[0];
+        agree(c.memberId, skill, skillById(skill)!.title, c.cue, stage.value as MawlStage);
+      });
+      return el('li', { class: 'lab-agree' }, dot(c.color.hex), el('strong', {}, c.name), has ? '' : stage, b);
+    });
+    box.replaceChildren(
+      el('div', { class: 'lab-two' },
+        el('div', {},
+          el('p', { class: 'lab-eyebrow' }, 'Companion · ten minutes'),
+          el('h2', { class: 'lab-h2' }, 'The Family Meeting that goes with it'),
+          el('p', { class: 'lab-lede' }, 'The established four parts: Our Focus (2), Let’s Talk (3), Everyone’s Part (3), Let’s Practice (2). Prepared from the same plan, so everyone on a sheet has a part, and Elena gets an optional way in.'),
+          print,
+          el('h3', { class: 'lab-h3' }, 'Only an explicit choice creates an agreement'),
+          el('p', { class: 'lab-fine' }, 'Approving or printing the resource never does. In the app this is the existing “We agreed” step, which saves a development record and its agreement together. Here it creates a sample record in this tab.'),
+          el('ul', { class: 'lab-agrees' }, ...agreeRows)),
+        el('div', {}, framed(sheet, width))),
+    );
+    fitAll(box);
+  }
+
+  // ---------------------------------------------------------------- 4. a week later
+
+  function drawFollowView() {
+    const box = q('[data-lab-view="follow"]');
+    if (!lab.records.length) {
+      const sample = el('button', { type: 'button', class: 'lab-btn lab-btn-primary' }, 'Use a sample week: Sofia “Let them lead”, Mateo “Do it together”');
+      sample.addEventListener('click', () => {
+        agree(first, 'school-bag', 'Pack my backpack', 'After dinner', 'watch');
+        const mateo = kids.find((k) => k.firstName === 'Mateo');
+        if (mateo) agree(mateo.id, 'school-bag', 'Pack my backpack', 'After dinner', 'assist');
+      });
+      box.replaceChildren(el('p', { class: 'lab-eyebrow' }, 'A week later'), el('h2', { class: 'lab-h2' }, 'Nothing agreed yet'),
+        el('p', { class: 'lab-lede' }, 'Follow-up starts from a family decision. Agree to it in step 1 or 3, or use a sample week.'), sample);
+      return;
+    }
+    const plan = buildDevelopmentPlan({ household, profile, records: lab.records, today: lab.followDay });
+    const ctx = prepared().ctx;
+    const cards = lab.records.filter((r) => R.skills.includes(r.skillId)).map((r) => {
+      const person = plan.people.find((x) => x.memberId === r.memberId);
+      const name = person?.firstName ?? '';
+      const step: DevelopmentStep | null = person?.step ?? null;
+      const check = step?.kind === 'check-in' && step.record.id === r.id ? step as CheckInStep : null;
+      const state = followState(r);
+      const advice = sheetAdvice(r);
+      const card = el('li', { class: 'lab-follow' },
+        el('div', { class: 'lab-person' }, dot(ctx.colors[r.memberId]?.hex), el('strong', {}, name), el('span', { class: 'lab-state', 'data-state': state }, FOLLOW_LABEL[state])),
+        el('p', { class: 'lab-skill' }, `${r.title} · ${FOCUS_LABEL[r.stage ?? 'model']}`),
+        el('p', { class: 'lab-meta' }, el('span', { class: 'lab-k' }, 'When '), r.cue ?? '—'));
+      if (check) {
+        card.append(el('p', { class: 'lab-q' }, check.question.text),
+          el('div', { class: 'lab-row' }, ...check.question.answers.map((a) => {
+            const b = el('button', { type: 'button', class: 'lab-btn' }, a.label);
+            b.addEventListener('click', () => answer(r.id, check.question.signal, a.value));
+            return b;
+          })));
+        if (check.watchVariation) card.append(el('p', { class: 'lab-fine' }, `Try a different kind of night: ${check.watchVariation}`));
+        if (check.hint) card.append(el('p', { class: 'lab-fine' }, check.hint));
+      } else if (state !== 'owned') {
+        card.append(el('p', { class: 'lab-fine' }, 'Checked in. The next question comes at next week’s meeting, not before.'));
+      }
+      card.append(el('p', { class: 'lab-advice', 'data-kind': advice.kind }, advice.text));
+      const offer = resourceForStep(check ?? null, r.memberId, ctx, lab.records);
+      if (offer?.open === 'smaller' || advice.kind === 'smaller') {
+        const b = el('button', { type: 'button', class: 'lab-btn' }, `Print a smaller sheet for ${name}`);
+        b.addEventListener('click', () => { update((s) => { if (!s.memberIds.includes(r.memberId)) s.memberIds.push(r.memberId); (s.edits[r.memberId] ??= {}).smaller = true; }); openResourceFor(r.memberId); });
+        card.append(b);
+      }
+      if (r.stage === 'watch' && r.status === 'active') {
+        const hand = el('button', { type: 'button', class: 'lab-btn lab-btn-primary' }, `Hand it over to ${name}`);
+        hand.addEventListener('click', () => decide(r.id, 'launch'));
+        card.append(hand, el('p', { class: 'lab-fine' }, 'Doing it on their own is progress. Handing it over is a separate choice you make, when you’re ready.'));
+      }
+      if (r.status === 'active' && r.stage !== 'model') {
+        const back = el('button', { type: 'button', class: 'lab-link' }, 'Step back a little');
+        back.addEventListener('click', () => decide(r.id, STAGES[Math.max(0, STAGES.indexOf(r.stage!) - 1)]));
+        card.append(back);
+      }
+      const p = prepared({ ...freshState(R, [r.memberId]), edits: { [r.memberId]: advice.kind === 'smaller' ? { smaller: true } : {} } });
+      if (p.children[0]) card.append(el('div', { class: 'lab-follow-thumb' }, framed(childSheet(p, p.children[0]), 120), el('p', { class: 'lab-fine' }, advice.kind === 'retire' ? 'Their sheet now, without the grown-up line.' : 'The sheet as it would print now.')));
+      return card;
+    });
+    const later = el('button', { type: 'button', class: 'lab-link' }, 'Another week later →');
+    later.addEventListener('click', () => { const d = new Date(`${lab.followDay}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); lab.followDay = d.toISOString().slice(0, 10); save(); draw(); });
+    const reset = el('button', { type: 'button', class: 'lab-link' }, 'Start the sample over');
+    reset.addEventListener('click', () => { lab.records = []; lab.followDay = WEEK_LATER; save(); draw(); });
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, `Weekly Family Meeting · Let’s Talk · ${new Date(`${lab.followDay}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`),
+      el('h2', { class: 'lab-h2' }, 'How did it go?'),
+      el('p', { class: 'lab-lede' }, 'One question per child, at the weekly meeting. No daily tracking. The questions and the advice come from the real engine reading the family’s development records; the answers here are saved only in this tab.'),
+      el('ol', { class: 'lab-follows' }, ...cards),
+      el('div', { class: 'lab-row' }, later, reset),
+    );
+    for (const s of box.querySelectorAll<HTMLElement>('.rr-sheet')) { s.style.transform = 'none'; fitSheet(s); s.style.transform = `scale(${120 / 816})`; }
+  }
+
+  function answer(id: string, signal: DevelopmentRecord['lastSignal'], value: CheckValue) {
+    const r = lab.records.find((x) => x.id === id);
+    if (!r) return;
+    r.lastSignal = signal; r.lastValue = value; r.lastCheckInOn = lab.followDay; r.revision++;
+    r.history.push({ decision: 'check-in', fromStage: r.stage, toStage: r.stage, fromStatus: r.status, toStatus: r.status, signal, value, variationPracticed: false, decidedAt: lab.followDay });
+    save(); draw();
+  }
+
+  function decide(id: string, stage: MawlStage) {
+    const r = lab.records.find((x) => x.id === id);
+    if (!r) return;
+    const from = { stage: r.stage, status: r.status };
+    r.stage = stage; r.status = stage === 'launch' ? 'launched' : 'active'; r.revision++;
+    r.history.push({ decision: stage === 'launch' ? 'advance' : 'step-back', fromStage: from.stage, toStage: stage, fromStatus: from.status, toStatus: r.status, variationPracticed: false, decidedAt: lab.followDay });
+    save(); draw();
+    if (stage === 'launch') toast('It’s theirs now. Ready for Tomorrow won’t be suggested for them again.');
+  }
+
+  // ---------------------------------------------------------------- 5. side by side
+
+  function drawCompareView() {
+    const box = q('[data-lab-view="compare"]');
+    const both = prepared({ ...freshState(R, kids.filter((k) => ['Sofia', 'Mateo'].includes(k.firstName)).map((k) => k.id)), focus: Object.fromEntries(kids.map((k) => [k.id, k.firstName === 'Sofia' ? 'watch' : k.firstName === 'Mateo' ? 'assist' : null])) as Record<string, MawlStage | null> }, []);
+    const W = 260;
+    const existing = [
+      ['March · Our Family Rhythm', '/images/club/lab/compare-march.webp'],
+      ['September · Habit Cards', '/images/club/lab/compare-september.webp'],
+      ['October · Daily Reset (front)', '/images/club/lab/compare-october-front.webp'],
+      ['October · parent back', '/images/club/lab/compare-october-back.webp'],
+    ].map(([label, src]) => el('figure', { class: 'lab-fig' }, el('img', { src, alt: `${label}, Rivera sample`, width: W, height: Math.round(W * 1056 / 816), loading: 'lazy' }), el('figcaption', {}, label)));
+    const ours = [...both.children.map((c) => [`Ready for Tomorrow · ${c.name}, ${c.age}`, childSheet(both, c)] as const), ['Ready for Tomorrow · grown-ups’ guide', guideSheet(both, prepareGuide(both))] as const]
+      .map(([label, sheet]) => el('figure', { class: 'lab-fig' }, framed(sheet, W), el('figcaption', {}, label)));
+    const [s, m] = both.children;
+    const diff = s && m ? el('table', { class: 'lab-diff' },
+      el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, `${s.name}, ${s.age}`), el('th', {}, `${m.name}, ${m.age}`))),
+      el('tbody', {}, ...([
+        ['Wording', 'Ages 9–12: a few more steps', 'Ages 6–8: pictures first, two across'],
+        ['Steps', printedSteps(s).map((x) => x.chip).join(' · '), printedSteps(m).map((x) => x.chip).join(' · ')],
+        ['From the family page', printedSteps(s).filter((x) => x.when).map((x) => `${x.chip} (${x.when})`).join('') || '—', printedSteps(m).filter((x) => x.when).map((x) => x.chip).join('') || '—'],
+        ['Starting point (chosen)', FOCUS_LABEL[s.focus!], FOCUS_LABEL[m.focus!]],
+        ['Line under the cue', s.support ?? '—', m.support ?? '—'],
+        ['Finished when', s.finished, m.finished],
+        ['If tomorrow is different', s.different ?? '—', m.different ?? '—'],
+        ['Door card', s.doorCard ? 'Yes' : '—', m.doorCard ? 'Yes' : '—'],
+        ['Marker color', s.color.label, m.color.label],
+      ] as const).map(([k, a, b]) => el('tr', {}, el('th', {}, k), el('td', {}, a), el('td', {}, b))))) : el('span');
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, 'Design check'),
+      el('h2', { class: 'lab-h2' }, 'Alongside March, September and October'),
+      el('p', { class: 'lab-lede' }, 'The existing sheets are captured from their Club pages with the same Rivera sample (unchanged). Ready for Tomorrow uses the same sage family, serif titles, hand-drawn illustrations, cue panel, finish box and member colors.'),
+      el('div', { class: 'lab-grid' }, ...existing, ...ours),
+      el('h2', { class: 'lab-h2' }, 'Two children, two sheets'),
+      el('p', { class: 'lab-lede' }, 'What changes between Sofia and Mateo, all from known information or an explicit choice. Their names are the smallest difference.'),
+      diff,
+    );
+    for (const sh of box.querySelectorAll<HTMLElement>('.rr-sheet')) { sh.style.transform = 'none'; fitSheet(sh); sh.style.transform = `scale(${W / 816})`; }
+  }
+
+  // ---------------------------------------------------------------- printing: exactly one Letter page per sheet
+
+  function printSheets(nodes: HTMLElement[]) {
+    let host = document.getElementById('rr-print');
+    host?.remove();
+    host = el('div', { id: 'rr-print' }, ...nodes);
+    document.body.append(host);
+    for (const n of nodes) { n.style.transform = 'none'; fitSheet(n); }
+    nodes.at(-1)?.setAttribute('data-plan-sheet-end', '');
+    const imgs = [...host.querySelectorAll('img')].map((i) => (i.complete ? Promise.resolve() : new Promise((r) => { i.onload = i.onerror = () => r(null); })));
+    Promise.all(imgs).then(() => { document.documentElement.classList.add('rr-printing'); window.print(); });
+  }
+  window.addEventListener('afterprint', () => { document.documentElement.classList.remove('rr-printing'); document.getElementById('rr-print')?.remove(); });
+  // Expose for the print QA script (scripts/e2e/responsibility-print-qa.mjs).
+  (window as unknown as { __rrPrintSet: (which: string) => number }).__rrPrintSet = (which: string) => {
+    const p = prepared();
+    const nodes = which === 'meeting' ? [meetingSheet(p, prepareMeeting(p))] : sheetsOf(p, false).map((s) => s.node);
+    const host = el('div', { id: 'rr-print' }, ...nodes);
+    document.getElementById('rr-print')?.remove();
+    document.body.append(host);
+    for (const n of nodes) { n.style.transform = 'none'; fitSheet(n); }
+    nodes.at(-1)?.setAttribute('data-plan-sheet-end', '');
+    document.documentElement.classList.add('rr-printing');
+    return nodes.length;
+  };
+
+  // ---------------------------------------------------------------- small things
+
+  function dot(hex?: string) {
+    const d = el('span', { class: 'lab-dot', 'aria-hidden': 'true' });
+    if (hex) d.style.background = hex;
+    return d;
+  }
+  let toastTimer = 0;
+  function toast(text: string) {
+    const t = q('[data-lab-toast]');
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { t.hidden = true; }, 4200);
+  }
+
+  function draw(opts: { rail?: boolean } = {}) {
+    for (const b of nav.querySelectorAll<HTMLButtonElement>('[data-view]')) b.setAttribute('aria-selected', String(b.dataset.view === lab.view));
+    for (const v of root.querySelectorAll<HTMLElement>('[data-lab-view]')) v.hidden = v.dataset.labView !== lab.view;
+    root.dataset.view = lab.view;
+    if (lab.view === 'meeting') drawMeetingView();
+    if (lab.view === 'resource') { if (opts.rail !== false) railDrawn = false; drawResourceView(); }
+    if (lab.view === 'guide') drawGuideView();
+    if (lab.view === 'follow') drawFollowView();
+    if (lab.view === 'compare') drawCompareView();
+    root.dataset.ready = '';
+  }
+  let resizeTimer = 0;
+  new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => draw({ rail: false }), 120); }).observe(q('[data-lab-preview]'));
+  draw();
+}

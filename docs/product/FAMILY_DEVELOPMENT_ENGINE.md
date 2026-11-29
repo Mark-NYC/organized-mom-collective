@@ -1,5 +1,9 @@
 # Family development engine: skills library × development records × weekly meeting
 
+> **Production check 2026-11-29 (read-only):** migration `20261207000000 family_development_records` **is applied** in
+> production (tables, four functions, 2 records in 1 household); `20261204` follow-through is not. The status line
+> below predates that. Details: [RESPONSIBILITY_RESOURCES_BLUEPRINT.md §10](RESPONSIBILITY_RESOURCES_BLUEPRINT.md).
+
 **Status 2026-11-20 (revised after the owner review of PR 515): built on a branch, NOT live.** The code, tests and migration exist; the migration
 (`20261207000000_family_development_records.sql`) is **not applied** to production. Until it is, the weekly Family
 Meeting behaves exactly as before for every family (the read fails and the layer renders nothing).
