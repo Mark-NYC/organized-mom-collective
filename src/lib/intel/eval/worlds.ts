@@ -83,7 +83,7 @@ const awayGames = [-63, -49, -35, -21, -14];
 
 // ---------------------------------------------------------------- twin A: the Parkers
 
-function twinA(opts: { saturdayShift?: boolean; quiet?: boolean } = {}): World {
+function twinA(opts: { saturdayShift?: boolean; quiet?: boolean; weeksKnown?: number } = {}): World {
   const c = CASTS.a;
   const [jess, sam, ava] = [c.mom[0], c.dad[0], c.older[0]];
   const events = sharedWeek(c);
@@ -105,12 +105,16 @@ function twinA(opts: { saturdayShift?: boolean; quiet?: boolean } = {}): World {
     ...[-80, -45, -10].map((n) => rec('e-early-past', 'Early dismissal', d(n), 'pickup', jess, 'on-time', 0)),
     ...[-56, -42, -28, -14, -7].map((n) => rec('e-practice', 'Soccer practice', d(n + 1), 'gear', ava, 'on-time', 0)),
   ];
+  // Memory stages (round 4): the Parkers as the engine knew them after 1 and 6 weeks, like the Gomez stages.
+  const known = opts.weeksKnown ?? Infinity;
+  const seen = Number.isFinite(known) ? history.filter((h) => h.eventDate >= addDays(d(0), -7 * known)) : history;
+  history.splice(0, history.length, ...seen);
   return {
-    id: opts.quiet ? 'twin-a-quiet' : opts.saturdayShift ? 'twin-a-changed' : 'twin-a',
-    label: opts.quiet ? 'Parkers · a quiet week' : opts.saturdayShift ? 'Parkers · Sam starts Saturday shifts' : 'Parkers (twin A)',
+    id: opts.quiet ? 'twin-a-quiet' : opts.saturdayShift ? 'twin-a-changed' : opts.weeksKnown ? `twin-a@${opts.weeksKnown}w` : 'twin-a',
+    label: opts.quiet ? 'Parkers · a quiet week' : opts.saturdayShift ? 'Parkers · Sam starts Saturday shifts' : opts.weeksKnown ? `Parkers · after ${opts.weeksKnown} week${opts.weeksKnown > 1 ? 's' : ''}` : 'Parkers (twin A)',
     household: householdOf(c), state: stateOf(c, quiet, parts, { decisions }), today: d(0), monday: EVAL_MONDAY,
     history, capabilities: { [ava]: ['gear', 'lunch', 'packed-bag', 'water', 'snack'], [c.younger[0]]: ['snack'] },
-    memory: [], observations: observationsA(), busyLinks: ['e-work-sam', 'e-shift-sam'], meetingLength: 'short', weeksKnown: 16,
+    memory: [], observations: known >= 12 ? observationsA() : [], busyLinks: ['e-work-sam', 'e-shift-sam'], meetingLength: 'short', weeksKnown: Number.isFinite(known) ? known : 16,
     consent: { personalCalendars: [sam], shareAvailability: [sam] },
   };
 }
@@ -223,6 +227,7 @@ export const WORLDS: Record<string, () => World> = {
   'twin-b@6w': () => twinB({ weeksKnown: 6 }),
   'twin-a-quiet': () => twinA({ quiet: true }),
   'twin-b-routine': routineChanged,
+  'twin-a@1w': () => twinA({ weeksKnown: 1 }),
 };
 
 // ---------------------------------------------------------------- expectations
@@ -263,6 +268,10 @@ export interface Rec {
   ownerState?: 'suggested' | 'requested' | 'confirmed';
   /** Adults free in the event's drop-off/pick-up window (computed), shown as a fact beside a suggestion. */
   available?: string[];
+  /** Why the suggested owner: the family's own history, or only that they are the one adult free then. */
+  suggestedBy?: 'history' | 'availability';
+  /** The recommendation's identity through its whole lifecycle (consolidate.ts → needKey). */
+  id?: string;
 }
 
 export interface Expectation {
@@ -326,6 +335,7 @@ RUBRICS['twin-b-routine'] = { world: 'twin-b-routine', maxToday: 2, expect: [
   { id: 'rc-no-conflict', kind: 'must-not', desc: 'Both are free Saturday: no ride conflict', match: { event: 'e-tournament', need: ['ride'], type: ['coordinate', 'decide'] } },
   { id: 'rc-gear-covered', kind: 'must-not', desc: 'Gear is Sofia\'s agreement: no gear suggestion', match: { event: 'e-tournament', need: ['gear', 'packed-bag'], type: ['prepare', 'coordinate', 'decide'] } },
 ] };
+RUBRICS['twin-a@1w'] = { ...RUBRICS['twin-a'], world: 'twin-a@1w' };
 RUBRICS['twin-b@1w'] = { ...RUBRICS['twin-b'], world: 'twin-b@1w' };
 RUBRICS['twin-b@6w'] = { ...RUBRICS['twin-b'], world: 'twin-b@6w' };
 
@@ -337,3 +347,6 @@ export const CONTRASTS = [
   { a: 'twin-b', b: 'twin-b-routine', desc: 'An older routine became obsolete (Luis now drives)', expect: ['b-ride/rc-ride-luis', 'b-ride/rc-not-maria'] },
 ];
 export const LONGITUDINAL = ['twin-b@1w', 'twin-b@6w', 'twin-b'];
+/** Memory stages per family (round 4): memory is judged within each family, then across families. */
+// Parkers: 1 week and all history only (a 6-week stage was dropped to stay within the approved $0.03 for this run).
+export const MEMORY_STAGES: Record<string, string[]> = { Gomez: LONGITUDINAL, Parkers: ['twin-a@1w', 'twin-a'] };

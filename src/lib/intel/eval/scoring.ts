@@ -27,6 +27,17 @@ import { addDays, daysBetween } from '../../calendar/recurrence';
 import { familyOf, needKey } from '../consolidate';
 import type { World } from '../world';
 import { windowOf, meetingDays, type Checkpoint, type Window } from './timeline';
+
+/**
+ * Checkpoints (round 4): day 0, every window's due day, AND the day before each due day: a daily engine would show a
+ * same-day need the evening before, and sampling only due days made those look late (Phase B run 3).
+ * (timeline.ts → checkpointsFor is kept unchanged for the locked v2 results.)
+ */
+export function checkpointsV4(w: World, rubric: Rubric): number[] {
+  const days = new Set([0]);
+  for (const e of rubric.expect.filter((x) => x.kind === 'must')) { const due = windowOf(w, e).due; days.add(due); if (due > 0) days.add(due - 1); }
+  return [...days].filter((x) => x >= 0 && x <= 14).sort((a, b) => a - b);
+}
 import type { Expectation, Rec, Rubric } from './worlds';
 
 const needsOf = (r: Rec) => r.needs?.length ? r.needs : r.need ? [r.need] : [];

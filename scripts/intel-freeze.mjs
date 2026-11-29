@@ -13,7 +13,7 @@
  * scripts/intel-eval.mjs refuses --live when the check fails.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createJiti } from 'jiti';
 
 const jiti = createJiti(import.meta.url);
@@ -34,7 +34,7 @@ export async function freezeHashes() {
     prompts, households,
     context: { 'tasks.ts (shared rules)': file('supabase/functions/_shared/intel/tasks.ts'), 'provider.ts (prices, bounds)': file('supabase/functions/_shared/intel/provider.ts'),
       'world.ts': file('src/lib/intel/world.ts'), 'context.ts': file('src/lib/intel/context.ts'), 'engine.ts': file('src/lib/intel/engine.ts') },
-    scoring: { rubrics: sha(RUBRICS), contrasts: sha(CONTRASTS), longitudinal: sha(LONGITUDINAL), heldoutRubrics: sha(HELDOUT_RUBRICS), 'grade.ts': file('src/lib/intel/eval/grade.ts'), 'timeline.ts (rubric v2)': file('src/lib/intel/eval/timeline.ts'), 'scoring.ts (scoring v3)': file('src/lib/intel/eval/scoring.ts'), 'consolidate.ts': file('src/lib/intel/consolidate.ts'), gates: sha(gates) },
+    scoring: { rubrics: sha(RUBRICS), contrasts: sha(CONTRASTS), longitudinal: sha(LONGITUDINAL), heldoutRubrics: sha(HELDOUT_RUBRICS), 'grade.ts': file('src/lib/intel/eval/grade.ts'), 'timeline.ts (rubric v2)': file('src/lib/intel/eval/timeline.ts'), 'scoring.ts (scoring v3)': file('src/lib/intel/eval/scoring.ts'), 'consolidate.ts': file('src/lib/intel/consolidate.ts'), 'unseen.ts (generator)': file('src/lib/intel/eval/unseen.ts'), 'unseen seed (sealed)': existsSync('evals/intel/unseen/SEED') ? file('evals/intel/unseen/SEED') : 'none', gates: sha(gates) },
   };
 }
 

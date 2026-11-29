@@ -75,10 +75,14 @@ export function recsFromAi(w: World, task: string, output: Record<string, unknow
         // A suggested owner must be someone who can do it: an adult busy in that window is not a suggestion.
         let owner = member(n.suggested_owner);
         if (owner && busy.includes(owner)) owner = null;
+        // Exactly one adult free and nobody named: availability is enough to SUGGEST them as a possible solution
+        // (owner decision 2026-11-29), never enough for a habit or a confirmed responsibility.
+        let basisKind: Rec['suggestedBy'] = owner ? 'history' : undefined;
+        if (!owner && free && free.length === 1 && n.status !== 'usual') { owner = free[0]; basisKind = 'availability'; }
         // "Needs an owner" is a real gap only when nobody is free; when someone is, it's an open job they could take.
         // "usual": the family's own habit covers it. A quiet acknowledgment, never a task (and not on Today's budget).
         const type: Rec['type'] = n.status === 'usual' ? 'heads-up' : n.status === 'needs-owner' && (!free || !free.length) ? 'decide' : 'prepare';
-        out.push({ source: 'ai', task, type, events: [eventOf(ev)!].filter(Boolean), need: String(n.need), owner, ownerState: owner ? 'suggested' : undefined, ...(free ? { available: free } : {}),
+        out.push({ source: 'ai', task, type, events: [eventOf(ev)!].filter(Boolean), need: String(n.need), owner, ownerState: owner ? 'suggested' : undefined, ...(basisKind ? { suggestedBy: basisKind } : {}), ...(free ? { available: free } : {}),
           venue: venueFor(w, due ?? null), text: text(output.phrase), evidence: basis.concat((output.evidence as string[]) ?? []), lead, date, due });
       }
       if (task === 'proactive-prep' && output.ask_family === true) {

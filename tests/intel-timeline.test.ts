@@ -2,6 +2,7 @@
  * Rubric v2 (src/lib/intel/eval/timeline.ts): anticipation, timing and delivery over simulated time, the Today gate,
  * and the deterministic meeting budget. No model: hand-made Recs on the real evaluation households.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { atDay, checkpointsFor, gradeTimeline, windowOf } from '../src/lib/intel/eval/timeline';
 import { RUBRICS, WORLDS, type Rec } from '../src/lib/intel/eval/worlds';
@@ -118,7 +119,21 @@ describe('scoring v3: six dimensions, duplicates are failures', () => {
 });
 
 describe('availability is never agreement', () => {
-  it('a free adult is listed as available, not as the owner; a busy one is never suggested', async () => {
+  it('a changed routine is recognized from recency, frequency and contradictions, without a fixed count', async () => {
+    const { currentOwner, facts } = await import('../src/lib/intel/world');
+    const w = WORLDS['twin-b-routine']();
+    expect(facts(w).find((f) => f.fact === 'usually-owner' && f.need === 'ride' && f.about === 'e-games')).toMatchObject({ member: 'b-luis' });
+    // One recent exception does not overturn a long habit (and is not asserted as a new one).
+    const rec = (by: string, n: number) => ({ event: 'x', title: 'X', eventDate: `2026-0${n}-01`, doneDate: null, need: 'ride', by, outcome: 'on-time' as const });
+    const oneOff = currentOwner([rec('a', 1), rec('a', 2), rec('a', 3), rec('a', 4), rec('a', 5), rec('b', 6)])!;
+    expect(oneOff.member).toBe('b'); expect(oneOff.run).toBe(1); expect(oneOff.share).toBeLessThan(0.65);
+    // Two recent occurrences after three older ones: noticed (changed), not yet established (weight below 0.65).
+    const two = currentOwner([rec('a', 1), rec('a', 2), rec('a', 3), rec('b', 4), rec('b', 5)])!;
+    expect(two.changed).toBe(true); expect(two.share).toBeGreaterThan(0.5); expect(two.share).toBeLessThan(0.65);
+    // Three in a row after three older: established.
+    expect(currentOwner([rec('a', 1), rec('a', 2), rec('a', 3), rec('b', 4), rec('b', 5), rec('b', 6)])!.share).toBeGreaterThan(0.65);
+  });
+  it('the one free adult may be SUGGESTED (availability is a possible solution, not a habit or a yes); a busy one never is', async () => {
     const { recsFromAi } = await import('../src/lib/intel/eval/grade');
     const { TokenSpace, interpretPack } = await import('../src/lib/intel/context');
     const w = WORLDS['twin-b-changed'](), ts = new TokenSpace(w);
@@ -126,11 +141,36 @@ describe('availability is never agreement', () => {
     const ev = (p.input as { event: { id: string } }).event.id;
     const out = (owner: string) => ({ event: ev, reading: { kind: 'sports-game', is_exception: false, unusual_for_household: false }, needs: [{ need: 'ride', status: 'needs-owner', covered_by: '', suggested_owner: owner, basis: [ev], lead_days: 1, confidence: 0.8 }], nothing_needed: false, evidence: [ev], phrase: '' });
     const none = recsFromAi(w, 'interpret-event', out(''), p)[0];
-    expect(none).toMatchObject({ type: 'prepare', owner: null, available: ['b-luis'] });
-    expect(none.ownerState).toBeUndefined();
+    expect(none).toMatchObject({ type: 'prepare', owner: 'b-luis', ownerState: 'suggested', suggestedBy: 'availability', available: ['b-luis'] });
     const busy = recsFromAi(w, 'interpret-event', out(ts.member('b-maria')), p)[0];
-    expect(busy.owner).toBeNull(); // Maria volunteers then: not a suggestion
+    expect(busy).toMatchObject({ owner: 'b-luis', suggestedBy: 'availability' }); // Maria volunteers then: never her
     const luis = recsFromAi(w, 'interpret-event', out(ts.member('b-luis')), p)[0];
-    expect(luis).toMatchObject({ owner: 'b-luis', ownerState: 'suggested' });
+    expect(luis).toMatchObject({ owner: 'b-luis', ownerState: 'suggested', suggestedBy: 'history' });
+    // The card asks; it never says "Luis will".
+    const { engineView } = await import('../src/lib/intel/view');
+    const title = engineView(w, { world: w.id, runs: [], recs: [none], rules: [], hypotheses: [], today: [{ ...none, venue: 'today' }], meeting: [], held: [], shown: {} }, 'replay').today[0].title;
+    expect(title).toMatch(/^Could Luis handle a ride for Soccer tournament \(away\)\? Luis is free then\.$/);
+  });
+});
+
+describe('the unseen set: independent ground truth, sealed', () => {
+  it('is deterministic per seed, tags every expectation, and records ambiguity instead of guessing (dev seed only)', async () => {
+    const { generateUnseen } = await import('../src/lib/intel/eval/unseen');
+    const a = generateUnseen('dev'), b = generateUnseen('dev');
+    expect(a.map((u) => JSON.stringify(u.rubric))).toEqual(b.map((u) => JSON.stringify(u.rubric)));
+    expect(a).toHaveLength(10);
+    for (const u of a) {
+      for (const e of u.rubric.expect) { expect(e.tag).toBeTruthy(); if (e.match.event) expect(u.world().state.extraEvents.some((x) => x.id === e.match.event), `${u.id} ${e.id}`).toBe(true); }
+      expect(u.noMemory().history).toEqual([]);
+      expect(u.noMemory().state.extraEvents).toEqual(u.world().state.extraEvents);
+    }
+  });
+  it('never calls the deterministic engine to write expectations', () => {
+    const src = readFileSync('src/lib/intel/eval/unseen.ts', 'utf8');
+    expect(src).not.toMatch(/recsFromRules|buildTodayV21|needsWork|from '\.\.\/world'.*facts|runEngine|standIn/);
+  });
+  it('the seed is sealed: present, recorded in the freeze manifest by hash', () => {
+    const m = JSON.parse(readFileSync('docs/intelligence/EVAL_FREEZE.json', 'utf8'));
+    expect(m.hashes.scoring['unseen seed (sealed)']).toMatch(/^[0-9a-f]{64}$/);
   });
 });

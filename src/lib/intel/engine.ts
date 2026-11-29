@@ -13,7 +13,7 @@
  * an invalid or missing answer simply contributes nothing: the deterministic V21 engine keeps working underneath.
  * Pure apart from `answer`; deterministic given the same answers.
  */
-import { TASKS, type TaskName } from '../../../supabase/functions/_shared/intel/tasks';
+import { TASKS, repairOutput, type TaskName } from '../../../supabase/functions/_shared/intel/tasks';
 import { TokenSpace, collabPack, crossPack, interpretPack, meetingPack, patternPack, prepPack, prioritizePack, upcomingEvents, type Candidate, type Pack } from './context';
 import { addDays, daysBetween } from './cadence';
 import { consolidate, needKey } from './consolidate';
@@ -25,7 +25,7 @@ import type { World } from './world';
 
 export type Answer = (task: TaskName, input: Record<string, unknown>, household: string) => Promise<{ output: unknown; source: 'live' | 'cache' | 'replay' | 'standin' } | null>;
 
-export interface TaskRun { task: TaskName; label: string; pack: Pack; output: unknown; source: string | null; valid: boolean; reason: string | null; recs: Rec[] }
+export interface TaskRun { task: TaskName; label: string; pack: Pack; output: unknown; source: string | null; valid: boolean; reason: string | null; recs: Rec[]; dropped?: string[] }
 export interface Hypothesis { subject: string; object: string; relation: string; phrase: string; supported: boolean; why: string }
 export interface EngineResult { world: string; runs: TaskRun[]; recs: Rec[]; rules: Rec[]; hypotheses: Hypothesis[]; today: Rec[]; meeting: Rec[]; held: Rec[]; shown: Record<string, string> }
 
@@ -44,9 +44,12 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
   const household = `syn-${w.id.replace(/[^a-z0-9-]/g, '-')}`;
   const ask = async (task: TaskName, label: string, pack: Pack) => {
     const a = await answer(task, pack.input as Record<string, unknown>, household);
-    const reason = a ? TASKS[task].validOutput(a.output, pack.input) : 'no-answer';
-    const run: TaskRun = { task, label, pack, output: a?.output ?? null, source: a?.source ?? null, valid: !reason, reason, recs: [] };
-    if (!reason) run.recs = recsFromAi(w, task, a!.output as Record<string, unknown>, pack);
+    // Each recommendation is validated on its own: an invalid one is dropped (and recorded), the rest are kept.
+    const fixed = a ? repairOutput(task, a.output, pack.input) : null;
+    const reason = !a ? 'no-answer' : fixed ? null : TASKS[task].validOutput(a.output, pack.input);
+    const run: TaskRun = { task, label, pack, output: fixed?.output ?? a?.output ?? null, source: a?.source ?? null, valid: !reason, reason, recs: [],
+      dropped: (fixed?.dropped ?? []).map((d) => d.reason) };
+    if (fixed) run.recs = recsFromAi(w, task, fixed.output as Record<string, unknown>, pack);
     runs.push(run);
     return run;
   };
@@ -98,7 +101,10 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
   // 2026-11-29). Code holds anything placed on Today earlier than that; it surfaces again when its window opens.
   const timely = (r: Rec) => until(r) <= 1 || ((r.type === 'coordinate' || r.type === 'decide') && !!r.date && daysBetween(w.today, r.date) <= 2);
   // Already shown on Today: not again unless it is due today (no repeating the same thing day after day).
-  const repeat = (r: Rec) => !!opts.shown?.[needKey(r)] && opts.shown[needKey(r)] < w.today && until(r) > 0;
+  // One identity per recommendation for its whole lifecycle (needKey): what was already shown (Today, tomorrow, or on
+  // an upcoming meeting's agenda) is not shown again on Today unless it is due today.
+  const prev = (r: Rec) => opts.shown?.[needKey(r)];
+  const repeat = (r: Rec) => { const p = prev(r); return !!p && p.slice(0, 10) < w.today && until(r) > 0; };
   let today = recs.filter((r) => r.venue === 'today' && timely(r) && !repeat(r)), meeting = recs.filter((r) => r.venue === 'meeting'), held: Rec[] = recs.filter((r) => r.venue === 'today' && (!timely(r) || repeat(r)));
   recs = recs.filter((r) => !held.includes(r));
   // 6. prioritization and restraint over everything that would reach someone this week
@@ -111,7 +117,7 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
     const pr = await ask('prioritize', 'What to surface', prioritizePack(ts, viewer, cands));
     if (pr.valid) {
       const surf = new Map((pr.output as { decisions: { id: string; surface: string }[] }).decisions.map((d) => [d.id, d.surface]));
-      const placed = pool.map((r, k) => { const s = surf.get(`C${k + 1}`) ?? 'hold'; return { r, s: s === 'today' && (!timely(r) || repeat(r)) ? 'hold' : s }; });
+      const placed = pool.map((r, k) => { const s = surf.get(`C${k + 1}`) ?? 'hold'; return { r, s: (s === 'today' && (!timely(r) || repeat(r))) || (s === 'tomorrow' && repeat(r)) ? 'hold' : s }; });
       today = placed.filter((x) => x.s === 'today').map((x) => ({ ...x.r, venue: 'today' as const }));
       held = placed.filter((x) => x.s === 'hold' || x.s === 'drop').map((x) => x.r);
       const tomorrow = placed.filter((x) => x.s === 'tomorrow').map((x) => ({ ...x.r, venue: 'week' as const }));
@@ -119,13 +125,18 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
       recs = [...today, ...tomorrow, ...meeting];
     }
   }
-  // Today and the Family Meeting never carry the same need: what is on Today now leaves the agenda.
-  const onToday = new Set(today.map(needKey)), todayEvents = new Set(today.flatMap((r) => r.events));
-  const dropFromMeeting = (r: Rec) => onToday.has(needKey(r)) || (r.task === 'meeting-prep' && r.events.length > 0 && r.events.every((e) => todayEvents.has(e)));
+  // Today and the Family Meeting never carry the same need: what is on Today now leaves the agenda (an agenda question
+  // about an event that is on Today, with no need named, is the same thing).
+  // Today and "tomorrow" are the same daily surface: nothing on it is also on the agenda.
+  const daily = recs.filter((r) => r.venue === 'today' || r.venue === 'week');
+  const onToday = new Set(daily.map(needKey)), todayEvents = new Set(daily.flatMap((r) => r.events));
+  const dropFromMeeting = (r: Rec) => onToday.has(needKey(r)) || (!r.need && r.events.length > 0 && r.events.some((e) => todayEvents.has(e)));
   held = [...held, ...meeting.filter(dropFromMeeting)];
   meeting = meeting.filter((r) => !dropFromMeeting(r));
   recs = recs.filter((r) => r.venue !== 'meeting' || !dropFromMeeting(r));
   const shown = { ...(opts.shown ?? {}) };
-  for (const r of today) shown[needKey(r)] ??= w.today;
+  for (const r of recs) shown[needKey(r)] ??= `${w.today}:${r.venue}`;
+  recs = recs.map((r) => ({ ...r, id: needKey(r) }));
+  today = today.map((r) => ({ ...r, id: needKey(r) })); meeting = meeting.map((r) => ({ ...r, id: needKey(r) }));
   return { world: w.id, runs, recs, rules, hypotheses, today, meeting, held, shown };
 }

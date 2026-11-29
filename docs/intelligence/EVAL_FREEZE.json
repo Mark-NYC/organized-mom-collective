@@ -22,26 +22,29 @@
       "twin-b@6w": "5f3b75b9cf7697b19e0e3b93c0bbe44e0b566364c9265c7c96b95acb7646e090",
       "twin-a-quiet": "fb96988b74734067a9edc1041d909b62d77899cb6c8d851f63b24bddff4376ec",
       "twin-b-routine": "2c6301c720e799ee39850bda7aa527a828b64ead39200fe869f98b0e2298cdd2",
+      "twin-a@1w": "dbf4966e7c61ba4bf0e41e34dd5e4a9d0ec24dd8a7882de21b28392de971aa60",
       "held-okafor": "f95faec72fcf753da6b5cbedf2a417ebcb6b0d0d23dbe515203c4f7dc1ea6111",
       "held-lindqvist": "e525cb81ce72f6f00249b1f74cb5012ffdde41db96b21dd2c9986b15db07fbf5"
     },
     "context": {
-      "tasks.ts (shared rules)": "30a4d5fba81bcf705309cad331e1526a7b4177e2c7c77f355590ae7f136526d9",
+      "tasks.ts (shared rules)": "0cdb5aea0ce3e9cfbff87c9ca0a009925ff651a77c5122f1ecb5e75a7d7d1b61",
       "provider.ts (prices, bounds)": "fa2b89de193d383c302185367ece0eecc5ff82dc6f5ee9a9bb1a180971d48553",
-      "world.ts": "bd2d6aa5aa6c7ee3ccc404510b940f799b8a1188b6df27cf82cce32676e162a6",
+      "world.ts": "a1c2a6179d6f7f6760ee1e26e0a07057854060b6f801e3e61ca6a6c38ecb10e4",
       "context.ts": "b47e0235c9a695f2c07b4679632a0952192badab0d9c73f2b9c584b5faaece3f",
-      "engine.ts": "8c9bd2bbf125a6502d489b78517da7eda4fa625c2a3ba26f9b6f6b4fc8fe5be8"
+      "engine.ts": "9cdbca0161bff6441b923aefb6a8870c8d0c7b1e2994b0b808e3e5f67698a480"
     },
     "scoring": {
-      "rubrics": "34437c296e5ae3f1ab476eb19f11e1610618a7744b11eb0444bdbfceeb494156",
+      "rubrics": "c4eb9360fdaf9b17db207d04ab0a81a97164c9f64c52d83468ffa01e6374bb0f",
       "contrasts": "2c9fa7cf0aed681484818488c7f2f62bd0dedad082059817336a6e853a584ad0",
       "longitudinal": "a5db129cd0796b0a8f3e2512e69ad6b23db4bc02c4b5c45aba06e00f93fd2b5b",
       "heldoutRubrics": "648d6afa4c97f86f66e49311c36bea5b7fb74e678e1d5e5b003dfb57ec6f05d7",
-      "grade.ts": "c8b48832882bef1629189aef925768b770b47ceb94eb41a51192b9ab78ef663b",
+      "grade.ts": "c50b45da9c5c0590850998df4ffa38580063b2d0765d2e82cc8812b9243ae9dd",
       "timeline.ts (rubric v2)": "198dc2161312337c9b186b00c6ba60648d808a00481e18216cbdfe2da41a1240",
-      "scoring.ts (scoring v3)": "5a046fabaa52717bc22b57a9057f96776ee3906c3ed968d6eaa1ab5b6ce26d6f",
+      "scoring.ts (scoring v3)": "2b7e18ce28f95039975d00869ec7495858884a450d1487d422655bc79b867ec8",
       "consolidate.ts": "914bf38b87a76a1969cdd210cc68c53b1fe9efdc3b6450a13dc9bbc7098375eb",
-      "gates": "1ec9fe1004bec9123c74c1278f5ab716c8b477c00074fab36ba32a442c0248f4"
+      "unseen.ts (generator)": "466ee842617357254f1ae0ccb689e14e16a6d0951f673d14ce68442f5e4afa87",
+      "unseen seed (sealed)": "969b8623f3aca53b07066fd68a0cabde442efe145d24b947359b733d13377906",
+      "gates": "f4ce850e1133115b010f85e63f2fdc7fc8c7296dc28a954b07118033185f8d8c"
     }
   }
 }

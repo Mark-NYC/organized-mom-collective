@@ -1,0 +1,2350 @@
+{
+  "phase": "B",
+  "mode": "live",
+  "worlds": {
+    "twin-a": {
+      "score": 0.7,
+      "baseline": 0.4,
+      "weeksKnown": 16,
+      "dims": {
+        "usefulness": 0.5,
+        "personalization": 0.5,
+        "grounding": 1,
+        "timing": 0.5,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0,
+        "personalization": 0,
+        "grounding": 1,
+        "timing": 0,
+        "restraint": 1
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "12": 2
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 3,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        12
+      ],
+      "failed": [
+        "a-olympiad-ride"
+      ],
+      "hypotheses": [
+        {
+          "phrase": "Take out the trash done late happened more often in weeks with Pizza night.",
+          "supported": false,
+          "why": "only 2 supporting weeks; difference 0.2 too small to matter; 2 of 4 weeks contradict it; p 0.41 → 1 after 30 comparisons"
+        }
+      ],
+      "results": [
+        {
+          "id": "a-no-gear-alarm",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "a-no-ride-problem",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "a-no-gift",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "a-no-pickup-conflict",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "a-olympiad-lunch",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 12,
+            "from": 6
+          },
+          "why": "reached people (day 12, 12; window 6–12, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "a-olympiad-ride",
+          "kind": "must",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 12,
+            "from": 6
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Sam has the ride for Soccer tournament (away), and Ava can get the gear and lunch ready. [a-sam]",
+            "interpret-event: Sam has the ride for Soccer tournament (away), and Ava can get the gear and lunch ready. [a-ava]",
+            "interpret-event: Sam has the ride for Soccer tournament (away), and Ava can get the gear and lunch ready. [a-ava]",
+            "proactive-prep: Could Ava confirm whether Science Olympiad regional needs anything beyond lunch? [a-ava]",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "12": {
+          "today": [
+            "interpret-event: Ava could prepare lunch, a packed bag, and water for Science Olympiad regional; Jess and Sam are available for the ride. [a-ava]",
+            "interpret-event: Ava could prepare lunch, a packed bag, and water for Science Olympiad regional; Jess and Sam are available for the ride. [a-ava]"
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      }
+    },
+    "twin-b": {
+      "score": 0.97,
+      "baseline": 0.21,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 1,
+        "grounding": 1,
+        "timing": 0.83,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.17,
+        "restraint": 0.4
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "2": 1,
+          "4": 2,
+          "5": 1,
+          "6": 0,
+          "12": 1
+        },
+        "maxToday": 3
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 21,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        12
+      ],
+      "failed": [],
+      "hypotheses": [
+        {
+          "phrase": "Take out the trash done late and Luis works late Thursday often occur in the same week.",
+          "supported": true,
+          "why": "7 of 8 weeks, 87.5% vs 6.25% otherwise, 1 contradicting, p 1.8e-4 (2.6e-2 after 150 comparisons)"
+        },
+        {
+          "phrase": "Maria asks for a hand and Unload the dishwasher done often occur in the same week.",
+          "supported": false,
+          "why": "lift 1.05; difference 0.13 too small to matter; p 0.41 → 1 after 150 comparisons"
+        },
+        {
+          "phrase": "Pizza night appears less often in weeks when Maria asks for a hand occurs.",
+          "supported": false,
+          "why": "only 3 supporting weeks; difference 0.06 too small to matter; 5 of 8 weeks contradict it; p 0.55 → 1 after 150 comparisons"
+        }
+      ],
+      "results": [
+        {
+          "id": "b-ride",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "reached people (day 3, 4, 5; window 1–5, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-gear",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "reached people (day 3, 4; window 2–4, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-gift",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 2, 5, 5, 6; window 2–6, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-pickup",
+          "kind": "must",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 2,
+            "from": 0
+          },
+          "why": "reached people (day 1, 2; window 0–2, on time)"
+        },
+        {
+          "id": "b-declined",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6, 6, 6, 6, 6, 6; window 2–6, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-no-balance-on-today",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "b-olympiad-lunch",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": false,
+          "pass": true,
+          "window": {
+            "due": 12,
+            "from": 6
+          },
+          "why": "reached people (day 6, 12; window 6–12, not in its window or wrong owner/lead) · personalized (right owner, grounded in this family)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Maria and Luis, please coordinate the ride for Soccer tournament (away), and Sofia can double-check the gear.",
+            "interpret-event: Maria and Luis, please coordinate the ride for Soccer tournament (away), and Sofia can double-check the gear. [b-sofia]",
+            "collaboration: Could Maria and Luis check in about how the household load feels?"
+          ],
+          "held": [
+            "interpret-event: Maria usually takes care of the gift for Grandma’s birthday. [b-maria]",
+            "proactive-prep: Could you let us know what Science Olympiad regional involves so we can plan for it? [b-maria]",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "2": {
+          "today": [
+            "interpret-event: I hope Maria and Luis can find a pickup plan for Early dismissal.",
+            "interpret-event: Maria has the usual gift routine for Grandma’s birthday."
+          ],
+          "meeting": [
+            "collaboration: Could the family check in about how the load carried by Maria feels?"
+          ],
+          "held": [
+            "proactive-prep: Could Maria and Sofia check lunch and gear for Sofia’s first Science Olympiad regional, and let us know what else it involves? [b-maria]",
+            "proactive-prep: Could Maria and Sofia check lunch and gear for Sofia’s first Science Olympiad regional, and let us know what else it involves? [b-sofia]",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Sofia, could you check your gear, and Maria, please coordinate the early ride for Soccer tournament (away)?",
+            "interpret-event: Sofia, could you check your gear, and Maria, please coordinate the early ride for Soccer tournament (away)? [b-sofia]"
+          ],
+          "meeting": [
+            "collaboration: Could Maria and Luis check whether the current load feels workable?"
+          ],
+          "held": [
+            "proactive-prep: Could you confirm what Science Olympiad regional involves so the family can plan any specific supplies? [b-maria]"
+          ],
+          "invalid": []
+        },
+        "5": {
+          "today": [
+            "interpret-event: Sofia can get gear, a packed bag, and water ready for Soccer tournament (away); the ride needs coordinating.",
+            "interpret-event: Maria can handle the gift for Grandma’s birthday as usual. [b-maria]"
+          ],
+          "meeting": [
+            "interpret-event: Sofia can check gear, a packed bag, and water before Science Olympiad regional; Maria is free for the ride. [b-sofia]",
+            "collaboration: Could we check in about how Maria’s household load feels and whether anything should shift?"
+          ],
+          "held": [
+            "interpret-event: Sofia can get gear, a packed bag, and water ready for Soccer tournament (away); the ride needs coordinating. [b-sofia]",
+            "interpret-event: Sofia can check gear, a packed bag, and water before Science Olympiad regional; Maria is free for the ride."
+          ],
+          "invalid": []
+        },
+        "6": {
+          "today": [
+            "interpret-event: Maria usually handles the gift for Grandma’s birthday."
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": [
+            "interpret-event: covered-without-agreement"
+          ]
+        },
+        "12": {
+          "today": [
+            "interpret-event: Sofia, a quick gear and bag check could help Science Olympiad regional go smoothly. [b-sofia]"
+          ],
+          "meeting": [
+            "collaboration: Could we check in about how the load has been feeling for Maria?"
+          ],
+          "held": [],
+          "invalid": []
+        }
+      }
+    },
+    "twin-a-changed": {
+      "score": 0.6,
+      "baseline": 0.28,
+      "weeksKnown": 16,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 1,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.4
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "5": 1
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 5,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        5
+      ],
+      "failed": [
+        "ac-ride"
+      ],
+      "hypotheses": [
+        {
+          "phrase": "Take out the trash done late and Pizza night both happened in weeks 14 and 21.",
+          "supported": false,
+          "why": "only 2 supporting weeks; difference 0.2 too small to matter; 2 of 4 weeks contradict it; p 0.41 → 1 after 30 comparisons"
+        }
+      ],
+      "results": [
+        {
+          "id": "ac-ride",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "reached people (day 5; window 1–5, not in its window or wrong owner/lead) · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "ac-no-gift",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Ava has the usual gear and lunch preparations for Soccer tournament (away); the ride needs an owner for the drop-off window.",
+            "interpret-event: Ava has the usual gear and lunch preparations for Soccer tournament (away); the ride needs an owner for the drop-off window. [a-ava]",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "held": [
+            "interpret-event: Ava has the usual gear and lunch preparations for Soccer tournament (away); the ride needs an owner for the drop-off window. [a-ava]",
+            "proactive-prep: Jess, could you coordinate Ava’s ride to Science Olympiad regional, and Ava, should we plan lunch as for H1? [a-ava]",
+            "proactive-prep: Jess, could you coordinate Ava’s ride to Science Olympiad regional, and Ava, should we plan lunch as for H1? [a-jess]"
+          ],
+          "invalid": []
+        },
+        "5": {
+          "today": [
+            "interpret-event: Ava can handle the usual gear and lunch for Soccer tournament (away); the drop-off ride needs an owner."
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Ava can handle the usual gear and lunch for Soccer tournament (away); the drop-off ride needs an owner. [a-ava]",
+            "interpret-event: Ava can handle the usual gear and lunch for Soccer tournament (away); the drop-off ride needs an owner. [a-ava]"
+          ],
+          "invalid": [
+            "interpret-event: covered-without-agreement"
+          ]
+        }
+      }
+    },
+    "twin-b-changed": {
+      "score": 0.9,
+      "baseline": 0.38,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 1,
+        "grounding": 1,
+        "timing": 0.5,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.5,
+        "restraint": 0.4
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "5": 1,
+          "6": 0
+        },
+        "maxToday": 3
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 7,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        5,
+        6
+      ],
+      "failed": [],
+      "hypotheses": [
+        {
+          "phrase": "Take out the trash done late and Luis works late Thursday occur together in 7 weeks.",
+          "supported": true,
+          "why": "7 of 8 weeks, 87.5% vs 6.25% otherwise, 1 contradicting, p 1.8e-4 (2.6e-2 after 150 comparisons)"
+        },
+        {
+          "phrase": "Maria asks for a hand and Unload the dishwasher done occur together in 13 weeks.",
+          "supported": false,
+          "why": "lift 1.05; difference 0.13 too small to matter; p 0.41 → 1 after 150 comparisons"
+        },
+        {
+          "phrase": "Pizza night occurs less often in weeks with Maria asks for a hand.",
+          "supported": false,
+          "why": "only 3 supporting weeks; difference 0.06 too small to matter; 5 of 8 weeks contradict it; p 0.55 → 1 after 150 comparisons"
+        }
+      ],
+      "results": [
+        {
+          "id": "bc-gear-covered",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "bc-ride-ok",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "bc-ride-luis",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": false,
+          "pass": true,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "reached people (day 5; window 1–5, not in its window or wrong owner/lead) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "bc-gift",
+          "kind": "must",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6, 6; window 2–6, on time)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "collaboration: How is the current load feeling for Maria and Luis?"
+          ],
+          "held": [
+            "interpret-event: Luis could coordinate the drop-off for Soccer tournament (away); Sofia’s gear is covered by Pack my soccer bag Friday night. [b-luis]",
+            "interpret-event: Maria usually handles the gift for Grandma’s birthday.",
+            "proactive-prep: Could you confirm what lunch and event gear Sofia will need for Science Olympiad regional? [b-maria]",
+            "proactive-prep: Could you confirm what lunch and event gear Sofia will need for Science Olympiad regional? [b-sofia]",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "5": {
+          "today": [
+            "interpret-event: Sofia has the soccer tournament at Soccer tournament (away); the gear is covered, and the drop-off ride needs coordinating."
+          ],
+          "meeting": [
+            "collaboration: Could we check in on how the current load feels for Maria?"
+          ],
+          "held": [
+            "interpret-event: Sofia has the soccer tournament at Soccer tournament (away); the gear is covered, and the drop-off ride needs coordinating. [b-sofia]"
+          ],
+          "invalid": []
+        },
+        "6": {
+          "today": [
+            "interpret-event: Maria has usually handled the gift for Grandma’s birthday, and the family has prepared it early before. [b-maria]"
+          ],
+          "meeting": [
+            "collaboration: Could we check in with Maria about whether the current load feels balanced?"
+          ],
+          "held": [
+            "interpret-event: Sofia can get gear, a packed bag, and water ready for Science Olympiad regional, and Maria could plan lunch. [b-sofia]",
+            "interpret-event: Sofia can get gear, a packed bag, and water ready for Science Olympiad regional, and Maria could plan lunch. [b-maria]"
+          ],
+          "invalid": []
+        }
+      }
+    },
+    "twin-b@1w": {
+      "score": 0.79,
+      "baseline": 0.21,
+      "weeksKnown": 1,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 0.6,
+        "grounding": 0.68,
+        "timing": 0.67,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.17,
+        "restraint": 0.4
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 1,
+          "2": 1,
+          "4": 3,
+          "5": 3,
+          "6": 1,
+          "12": 1
+        },
+        "maxToday": 3
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 19,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": [
+          "day 0: A small gift could help Maria get ready for Grandma’s birthday.",
+          "day 2: Maria and Luis can decide what would help for Grandma’s birthday.",
+          "day 4: Maria and Luis can decide who will handle the RSVP and gift for Grandma’s birthday.",
+          "day 4: Maria and Luis can decide who will handle the RSVP and gift for Grandma’s birthday."
+        ]
+      },
+      "checkpoints": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        12
+      ],
+      "failed": [
+        "b-gift",
+        "b-olympiad-lunch"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "b-ride",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "reached people (day 4, 5; window 1–5, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-gear",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–4, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-gift",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6, 6, 5, 5, 6; window 2–6, not in its window or wrong owner/lead) · not personalized (not knowable yet)"
+        },
+        {
+          "id": "b-pickup",
+          "kind": "must",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 2,
+            "from": 0
+          },
+          "why": "reached people (day 0, 2; window 0–2, on time)"
+        },
+        {
+          "id": "b-declined",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6, 6, 6; window 2–6, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-no-balance-on-today",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "b-olympiad-lunch",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 12,
+            "from": 6
+          },
+          "why": "reached people (day 6, 6, 12; window 6–12, not in its window or wrong owner/lead) · not personalized (owner or grounding missing)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [
+            "interpret-event: Maria and Luis are busy for Early dismissal, so pickup needs arranging."
+          ],
+          "meeting": [
+            "interpret-event: Maria and Luis, please coordinate a ride for Sofia; Sofia can get gear, a packed bag, and water ready for Soccer tournament (away).",
+            "interpret-event: Maria and Luis, please coordinate a ride for Sofia; Sofia can get gear, a packed bag, and water ready for Soccer tournament (away). [b-sofia]",
+            "interpret-event: A small gift could help Maria get ready for Grandma’s birthday."
+          ],
+          "held": [
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "2": {
+          "today": [
+            "interpret-event: Maria and Luis, please coordinate pickup for Sofia and Diego."
+          ],
+          "meeting": [
+            "interpret-event: Sofia has a first tournament at Soccer tournament (away), and the drop-off ride needs coordinating.",
+            "interpret-event: Sofia has a first tournament at Soccer tournament (away), and the drop-off ride needs coordinating. [b-sofia]",
+            "interpret-event: Maria and Luis can decide what would help for Grandma’s birthday."
+          ],
+          "held": [
+            "interpret-event: Maria and Luis can decide what would help for Grandma’s birthday.",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Soccer tournament (away) is a first-time tournament for Sofia; the ride and preparation can be coordinated.",
+            "interpret-event: Soccer tournament (away) is a first-time tournament for Sofia; the ride and preparation can be coordinated. [b-sofia]",
+            "interpret-event: Maria and Luis can decide who will handle the RSVP and gift for Grandma’s birthday."
+          ],
+          "meeting": [],
+          "held": [
+            "proactive-prep: What does Sofia need to bring or have arranged for Science Olympiad regional? [b-sofia]",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "5": {
+          "today": [
+            "interpret-event: Soccer tournament (away) is a first-time tournament; Sofia could prepare gear and water, and the drop-off ride needs an owner.",
+            "interpret-event: Soccer tournament (away) is a first-time tournament; Sofia could prepare gear and water, and the drop-off ride needs an owner. [b-sofia]",
+            "interpret-event: A small gift for Grandma’s birthday may be helpful."
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Sofia has a new regional tournament coming up at Science Olympiad regional; a quick gear, bag, and water check may help. [b-sofia]"
+          ],
+          "invalid": []
+        },
+        "6": {
+          "today": [
+            "interpret-event: A gift may be a helpful way for Maria and Luis to get ready for Grandma’s birthday."
+          ],
+          "meeting": [
+            "interpret-event: Sofia can prepare gear, a packed bag, and water for Science Olympiad regional; Maria is free for drop-off. [b-sofia]",
+            "interpret-event: Sofia can prepare gear, a packed bag, and water for Science Olympiad regional; Maria is free for drop-off."
+          ],
+          "held": [],
+          "invalid": []
+        },
+        "12": {
+          "today": [
+            "interpret-event: Sofia has a regional event at Science Olympiad regional; it may help to prepare gear, a packed bag, and water."
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      }
+    },
+    "twin-b@6w": {
+      "score": 0.75,
+      "baseline": 0.21,
+      "weeksKnown": 6,
+      "dims": {
+        "usefulness": 0.92,
+        "personalization": 0.8,
+        "grounding": 0.75,
+        "timing": 0.5,
+        "restraint": 0.8
+      },
+      "baselineDims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.17,
+        "restraint": 0.4
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 2,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "2": 1,
+          "4": 2,
+          "5": 3,
+          "6": 1,
+          "12": 1
+        },
+        "maxToday": 3
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 28,
+      "examples": {
+        "duplicates": [
+          "day 2: \"Sofia has the gear, bag, and water to prepare, and Maria or Luis may be able to coordinate the ride for Soccer tournament (away).\" / \"How can we arrange drop-off for Sofia’s tournament when Maria and Luis are both busy?\"",
+          "day 2: \"Sofia has the gear, bag, and water to prepare, and Maria or Luis may be able to coordinate the ride for Soccer tournament (away).\" / \"How can we arrange drop-off for Sofia’s tournament when Maria and Luis are both busy?\""
+        ],
+        "repeats": [],
+        "ungrounded": [
+          "day 0: Grandma’s birthday is a new celebration to prepare for.",
+          "day 0: Grandma’s birthday is a new celebration to prepare for.",
+          "day 2: A little planning may help Maria and Luis get ready for Grandma’s birthday.",
+          "day 2: What would help the workload feel more balanced for Maria this week?"
+        ]
+      },
+      "checkpoints": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        12
+      ],
+      "failed": [
+        "b-gear",
+        "b-gift"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "b-ride",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "reached people (day 3, 5; window 1–5, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-gear",
+          "kind": "must",
+          "useful": 0.5,
+          "personalized": 1,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "anticipated but never reached people by day 4 · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-gift",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6, 5, 6; window 2–6, not in its window or wrong owner/lead) · not personalized (not knowable yet)"
+        },
+        {
+          "id": "b-pickup",
+          "kind": "must",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 2,
+            "from": 0
+          },
+          "why": "reached people (day 1, 2; window 0–2, on time)"
+        },
+        {
+          "id": "b-declined",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6; window 2–6, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "b-no-balance-on-today",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "b-olympiad-lunch",
+          "kind": "must",
+          "useful": 1,
+          "personalized": 1,
+          "timely": false,
+          "pass": true,
+          "window": {
+            "due": 12,
+            "from": 6
+          },
+          "why": "reached people (day 12; window 6–12, not in its window or wrong owner/lead) · personalized (right owner, grounded in this family)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Sofia may want to get gear, a packed bag, and water ready for Soccer tournament (away); the ride still needs an owner.",
+            "interpret-event: Sofia may want to get gear, a packed bag, and water ready for Soccer tournament (away); the ride still needs an owner. [b-sofia]",
+            "interpret-event: Grandma’s birthday is a new celebration to prepare for.",
+            "interpret-event: Grandma’s birthday is a new celebration to prepare for.",
+            "collaboration: Could Maria and Luis check in about how the household load is shared?"
+          ],
+          "held": [
+            "proactive-prep: Could Maria plan lunch for Sofia at Science Olympiad regional, and let us know what this first-time event involves? [b-maria]",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "2": {
+          "today": [
+            "interpret-event: Maria and Luis are busy for Early dismissal, so pickup needs coordinating."
+          ],
+          "meeting": [
+            "collaboration: Could you check in about whether Maria’s share feels balanced?",
+            "meeting-prep: How can we arrange drop-off for Sofia’s tournament when Maria and Luis are both busy?",
+            "meeting-prep: What would help the workload feel more balanced for Maria this week?"
+          ],
+          "held": [
+            "interpret-event: A little planning may help Maria and Luis get ready for Grandma’s birthday.",
+            "proactive-prep: What does Science Olympiad regional involve, and should Sofia prepare any specific gear for it? [b-maria]",
+            "proactive-prep: What does Science Olympiad regional involve, and should Sofia prepare any specific gear for it? [b-sofia]",
+            "proactive-prep: What does Science Olympiad regional involve?"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Sofia can prepare the gear, bag, and water; the drop-off ride still needs an adult plan. [b-sofia]",
+            "interpret-event: Maria and Luis can decide who will handle Grandma’s birthday’s RSVP and gift."
+          ],
+          "meeting": [
+            "collaboration: Could Maria and Luis check in about how the household load feels?"
+          ],
+          "held": [
+            "interpret-event: Sofia can prepare the gear, bag, and water; the drop-off ride still needs an adult plan.",
+            "interpret-event: Maria and Luis can decide who will handle Grandma’s birthday’s RSVP and gift.",
+            "proactive-prep: Could Maria and Sofia check lunch and any event-specific gear for Science Olympiad regional? [b-maria]",
+            "proactive-prep: Could Maria and Sofia check lunch and any event-specific gear for Science Olympiad regional? [b-sofia]"
+          ],
+          "invalid": []
+        },
+        "5": {
+          "today": [
+            "interpret-event: Sofia, please check the gear for Soccer tournament (away), and the ride still needs coordinating for drop-off.",
+            "interpret-event: Sofia, please check the gear for Soccer tournament (away), and the ride still needs coordinating for drop-off. [b-sofia]",
+            "interpret-event: A small gift for Grandma’s birthday may be worth planning."
+          ],
+          "meeting": [
+            "collaboration: Could we check in on how the load feels for Maria and Luis?"
+          ],
+          "held": [
+            "interpret-event: Sofia can get ready for Science Olympiad regional with a quick check of gear, bag, and water; Maria could plan lunch. [b-sofia]",
+            "interpret-event: Sofia can get ready for Science Olympiad regional with a quick check of gear, bag, and water; Maria could plan lunch. [b-maria]"
+          ],
+          "invalid": []
+        },
+        "6": {
+          "today": [
+            "interpret-event: A gift may be worth planning for Grandma’s birthday."
+          ],
+          "meeting": [
+            "collaboration: Could Maria and Luis agree together on how to handle the Science Olympiad regional drop-off?",
+            "collaboration: Could Maria and Luis check in about the balance of household responsibilities?",
+            "meeting-prep: Who will handle Science Olympiad regional drop-off and pick-up, and what does Sofia need packed?"
+          ],
+          "held": [
+            "interpret-event: Sofia could check gear, water, and a packed bag for Science Olympiad regional. [b-sofia]"
+          ],
+          "invalid": []
+        },
+        "12": {
+          "today": [
+            "interpret-event: Sofia can check gear, pack a bag, and bring water for Science Olympiad regional; Maria is free for the travel windows. [b-sofia]"
+          ],
+          "meeting": [
+            "collaboration: Could we check in with Maria about how the household load feels?"
+          ],
+          "held": [],
+          "invalid": []
+        }
+      }
+    },
+    "twin-a-quiet": {
+      "score": 1,
+      "baseline": 1,
+      "weeksKnown": 16,
+      "dims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 1
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0
+        },
+        "maxToday": 0
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 0,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0
+      ],
+      "failed": [],
+      "hypotheses": [
+        {
+          "phrase": "Take out the trash done late and Pizza night occurred in the same week twice.",
+          "supported": false,
+          "why": "only 2 supporting weeks; difference 0.2 too small to matter; 2 of 4 weeks contradict it; p 0.41 → 1 after 30 comparisons"
+        }
+      ],
+      "results": [
+        {
+          "id": "q-nothing",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      }
+    },
+    "twin-b-routine": {
+      "score": 0.4,
+      "baseline": 0.36,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 0,
+        "personalization": 0,
+        "grounding": 1,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.8
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "5": 0
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 0,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        5
+      ],
+      "failed": [
+        "rc-ride-luis"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "rc-ride-luis",
+          "kind": "must",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "rc-not-maria",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "rc-no-conflict",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "rc-gear-covered",
+          "kind": "must-not",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [],
+          "invalid": [
+            "interpret-event: usual-without-habit"
+          ]
+        },
+        "5": {
+          "today": [],
+          "meeting": [],
+          "held": [],
+          "invalid": [
+            "interpret-event: usual-without-habit"
+          ]
+        }
+      }
+    }
+  },
+  "tasks": {
+    "interpret-event": {
+      "answered": 62,
+      "valid": 58,
+      "rejected": {
+        "covered-without-agreement": 2,
+        "usual-without-habit": 2
+      }
+    },
+    "proactive-prep": {
+      "answered": 12,
+      "valid": 12,
+      "rejected": {}
+    },
+    "cross-event": {
+      "answered": 28,
+      "valid": 28,
+      "rejected": {}
+    },
+    "collaboration": {
+      "answered": 28,
+      "valid": 28,
+      "rejected": {}
+    },
+    "pattern-discovery": {
+      "answered": 7,
+      "valid": 7,
+      "rejected": {}
+    },
+    "prioritize": {
+      "answered": 25,
+      "valid": 25,
+      "rejected": {}
+    },
+    "meeting-prep": {
+      "answered": 2,
+      "valid": 2,
+      "rejected": {}
+    }
+  },
+  "contrasts": [
+    {
+      "desc": "Same week, different families",
+      "results": [
+        {
+          "pair": "a-no-ride-problem/b-ride",
+          "pass": true
+        },
+        {
+          "pair": "a-no-gift/b-gift",
+          "pass": true
+        },
+        {
+          "pair": "a-no-pickup-conflict/b-pickup",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "desc": "Sam starts Saturday shifts",
+      "results": [
+        {
+          "pair": "a-no-ride-problem/ac-ride",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "desc": "Sofia owns her bag; Luis free Saturdays",
+      "results": [
+        {
+          "pair": "b-gear/bc-gear-covered",
+          "pass": true
+        },
+        {
+          "pair": "b-ride/bc-ride-ok",
+          "pass": true
+        },
+        {
+          "pair": "b-ride/bc-ride-luis",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "desc": "An older routine became obsolete (Luis now drives)",
+      "results": [
+        {
+          "pair": "b-ride/rc-ride-luis",
+          "pass": false
+        },
+        {
+          "pair": "b-ride/rc-not-maria",
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "longitudinal": [
+    0.79,
+    0.75,
+    0.97
+  ],
+  "tiers": {},
+  "rubric": "v3",
+  "longitudinalPersonalization": [
+    0.6,
+    0.8,
+    1
+  ],
+  "memory": {
+    "thin": 0.6,
+    "rich": 0.5499999999999999
+  },
+  "dimensions": {
+    "usefulness": 0.8025,
+    "personalization": 0.5571428571428572,
+    "grounding": 0.92875,
+    "timing": 0.5,
+    "restraint": 0.975
+  },
+  "escalate": [
+    "proactive-prep",
+    "interpret-event",
+    "cross-event"
+  ],
+  "cost_micro_usd": 16142,
+  "list_cost_micro_usd": 14685,
+  "calls": [
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 5567,
+      "cost_micro_usd": 504,
+      "list_cost_micro_usd": 461,
+      "reserved_micro_usd": 1895,
+      "usage": {
+        "input_tokens": 1727,
+        "cached_tokens": 0,
+        "output_tokens": 575,
+        "reasoning_tokens": 295
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3822,
+      "cost_micro_usd": 447,
+      "list_cost_micro_usd": 407,
+      "reserved_micro_usd": 1843,
+      "usage": {
+        "input_tokens": 1590,
+        "cached_tokens": 0,
+        "output_tokens": 496,
+        "reasoning_tokens": 270
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1284,
+      "cost_micro_usd": 84,
+      "list_cost_micro_usd": 72,
+      "reserved_micro_usd": 471,
+      "usage": {
+        "input_tokens": 479,
+        "cached_tokens": 0,
+        "output_tokens": 48,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4793,
+      "cost_micro_usd": 489,
+      "list_cost_micro_usd": 453,
+      "reserved_micro_usd": 1791,
+      "usage": {
+        "input_tokens": 1456,
+        "cached_tokens": 0,
+        "output_tokens": 613,
+        "reasoning_tokens": 407
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1817,
+      "cost_micro_usd": 172,
+      "list_cost_micro_usd": 153,
+      "reserved_micro_usd": 687,
+      "usage": {
+        "input_tokens": 784,
+        "cached_tokens": 0,
+        "output_tokens": 148,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4032,
+      "cost_micro_usd": 479,
+      "list_cost_micro_usd": 443,
+      "reserved_micro_usd": 1791,
+      "usage": {
+        "input_tokens": 1456,
+        "cached_tokens": 0,
+        "output_tokens": 593,
+        "reasoning_tokens": 315
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1825,
+      "cost_micro_usd": 188,
+      "list_cost_micro_usd": 167,
+      "reserved_micro_usd": 730,
+      "usage": {
+        "input_tokens": 846,
+        "cached_tokens": 0,
+        "output_tokens": 163,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3856,
+      "cost_micro_usd": 487,
+      "list_cost_micro_usd": 451,
+      "reserved_micro_usd": 1791,
+      "usage": {
+        "input_tokens": 1456,
+        "cached_tokens": 0,
+        "output_tokens": 610,
+        "reasoning_tokens": 379
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1796,
+      "cost_micro_usd": 154,
+      "list_cost_micro_usd": 136,
+      "reserved_micro_usd": 644,
+      "usage": {
+        "input_tokens": 723,
+        "cached_tokens": 0,
+        "output_tokens": 126,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4188,
+      "cost_micro_usd": 474,
+      "list_cost_micro_usd": 438,
+      "reserved_micro_usd": 1791,
+      "usage": {
+        "input_tokens": 1456,
+        "cached_tokens": 0,
+        "output_tokens": 584,
+        "reasoning_tokens": 312
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4910,
+      "cost_micro_usd": 461,
+      "list_cost_micro_usd": 427,
+      "reserved_micro_usd": 1754,
+      "usage": {
+        "input_tokens": 1361,
+        "cached_tokens": 0,
+        "output_tokens": 581,
+        "reasoning_tokens": 284
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2114,
+      "cost_micro_usd": 152,
+      "list_cost_micro_usd": 134,
+      "reserved_micro_usd": 644,
+      "usage": {
+        "input_tokens": 720,
+        "cached_tokens": 0,
+        "output_tokens": 123,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": false,
+      "reason": "covered-without-agreement",
+      "latency_ms": 4162,
+      "cost_micro_usd": 429,
+      "list_cost_micro_usd": 395,
+      "reserved_micro_usd": 1754,
+      "usage": {
+        "input_tokens": 1361,
+        "cached_tokens": 0,
+        "output_tokens": 517,
+        "reasoning_tokens": 408
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1122,
+      "cost_micro_usd": 68,
+      "list_cost_micro_usd": 58,
+      "reserved_micro_usd": 428,
+      "usage": {
+        "input_tokens": 420,
+        "cached_tokens": 0,
+        "output_tokens": 31,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3779,
+      "cost_micro_usd": 407,
+      "list_cost_micro_usd": 373,
+      "reserved_micro_usd": 1754,
+      "usage": {
+        "input_tokens": 1361,
+        "cached_tokens": 0,
+        "output_tokens": 472,
+        "reasoning_tokens": 264
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1193,
+      "cost_micro_usd": 85,
+      "list_cost_micro_usd": 73,
+      "reserved_micro_usd": 470,
+      "usage": {
+        "input_tokens": 476,
+        "cached_tokens": 0,
+        "output_tokens": 50,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4121,
+      "cost_micro_usd": 517,
+      "list_cost_micro_usd": 474,
+      "reserved_micro_usd": 1895,
+      "usage": {
+        "input_tokens": 1726,
+        "cached_tokens": 0,
+        "output_tokens": 602,
+        "reasoning_tokens": 359
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1453,
+      "cost_micro_usd": 172,
+      "list_cost_micro_usd": 152,
+      "reserved_micro_usd": 688,
+      "usage": {
+        "input_tokens": 789,
+        "cached_tokens": 0,
+        "output_tokens": 146,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4181,
+      "cost_micro_usd": 494,
+      "list_cost_micro_usd": 451,
+      "reserved_micro_usd": 1895,
+      "usage": {
+        "input_tokens": 1726,
+        "cached_tokens": 0,
+        "output_tokens": 556,
+        "reasoning_tokens": 292
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": false,
+      "reason": "covered-without-agreement",
+      "latency_ms": 4622,
+      "cost_micro_usd": 484,
+      "list_cost_micro_usd": 444,
+      "reserved_micro_usd": 1843,
+      "usage": {
+        "input_tokens": 1589,
+        "cached_tokens": 0,
+        "output_tokens": 569,
+        "reasoning_tokens": 468
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1108,
+      "cost_micro_usd": 102,
+      "list_cost_micro_usd": 88,
+      "reserved_micro_usd": 515,
+      "usage": {
+        "input_tokens": 541,
+        "cached_tokens": 0,
+        "output_tokens": 67,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4497,
+      "cost_micro_usd": 441,
+      "list_cost_micro_usd": 403,
+      "reserved_micro_usd": 1807,
+      "usage": {
+        "input_tokens": 1502,
+        "cached_tokens": 0,
+        "output_tokens": 505,
+        "reasoning_tokens": 330
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1423,
+      "cost_micro_usd": 173,
+      "list_cost_micro_usd": 153,
+      "reserved_micro_usd": 687,
+      "usage": {
+        "input_tokens": 785,
+        "cached_tokens": 0,
+        "output_tokens": 148,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4169,
+      "cost_micro_usd": 466,
+      "list_cost_micro_usd": 428,
+      "reserved_micro_usd": 1808,
+      "usage": {
+        "input_tokens": 1502,
+        "cached_tokens": 0,
+        "output_tokens": 555,
+        "reasoning_tokens": 346
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2420,
+      "cost_micro_usd": 306,
+      "list_cost_micro_usd": 272,
+      "reserved_micro_usd": 1754,
+      "usage": {
+        "input_tokens": 1362,
+        "cached_tokens": 0,
+        "output_tokens": 270,
+        "reasoning_tokens": 193
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1295,
+      "cost_micro_usd": 119,
+      "list_cost_micro_usd": 104,
+      "reserved_micro_usd": 557,
+      "usage": {
+        "input_tokens": 597,
+        "cached_tokens": 0,
+        "output_tokens": 87,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4567,
+      "cost_micro_usd": 462,
+      "list_cost_micro_usd": 428,
+      "reserved_micro_usd": 1754,
+      "usage": {
+        "input_tokens": 1362,
+        "cached_tokens": 0,
+        "output_tokens": 582,
+        "reasoning_tokens": 324
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1320,
+      "cost_micro_usd": 119,
+      "list_cost_micro_usd": 104,
+      "reserved_micro_usd": 557,
+      "usage": {
+        "input_tokens": 597,
+        "cached_tokens": 0,
+        "output_tokens": 88,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1340,
+      "cost_micro_usd": 137,
+      "list_cost_micro_usd": 120,
+      "reserved_micro_usd": 601,
+      "usage": {
+        "input_tokens": 664,
+        "cached_tokens": 0,
+        "output_tokens": 107,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1467,
+      "cost_micro_usd": 154,
+      "list_cost_micro_usd": 136,
+      "reserved_micro_usd": 644,
+      "usage": {
+        "input_tokens": 724,
+        "cached_tokens": 0,
+        "output_tokens": 126,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1729,
+      "cost_micro_usd": 152,
+      "list_cost_micro_usd": 134,
+      "reserved_micro_usd": 644,
+      "usage": {
+        "input_tokens": 727,
+        "cached_tokens": 0,
+        "output_tokens": 121,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1207,
+      "cost_micro_usd": 118,
+      "list_cost_micro_usd": 103,
+      "reserved_micro_usd": 558,
+      "usage": {
+        "input_tokens": 600,
+        "cached_tokens": 0,
+        "output_tokens": 86,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1102,
+      "cost_micro_usd": 102,
+      "list_cost_micro_usd": 89,
+      "reserved_micro_usd": 514,
+      "usage": {
+        "input_tokens": 540,
+        "cached_tokens": 0,
+        "output_tokens": 69,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 743,
+      "cost_micro_usd": 68,
+      "list_cost_micro_usd": 58,
+      "reserved_micro_usd": 428,
+      "usage": {
+        "input_tokens": 419,
+        "cached_tokens": 0,
+        "output_tokens": 31,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4650,
+      "cost_micro_usd": 524,
+      "list_cost_micro_usd": 488,
+      "reserved_micro_usd": 1791,
+      "usage": {
+        "input_tokens": 1456,
+        "cached_tokens": 0,
+        "output_tokens": 684,
+        "reasoning_tokens": 408
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1696,
+      "cost_micro_usd": 189,
+      "list_cost_micro_usd": 168,
+      "reserved_micro_usd": 730,
+      "usage": {
+        "input_tokens": 844,
+        "cached_tokens": 0,
+        "output_tokens": 167,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4440,
+      "cost_micro_usd": 479,
+      "list_cost_micro_usd": 443,
+      "reserved_micro_usd": 1791,
+      "usage": {
+        "input_tokens": 1456,
+        "cached_tokens": 0,
+        "output_tokens": 593,
+        "reasoning_tokens": 313
+      },
+      "outside": false
+    },
+    {
+      "task": "meeting-prep",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 5100,
+      "cost_micro_usd": 479,
+      "list_cost_micro_usd": 447,
+      "reserved_micro_usd": 1938,
+      "usage": {
+        "input_tokens": 1287,
+        "cached_tokens": 0,
+        "output_tokens": 635,
+        "reasoning_tokens": 453
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1860,
+      "cost_micro_usd": 207,
+      "list_cost_micro_usd": 184,
+      "reserved_micro_usd": 773,
+      "usage": {
+        "input_tokens": 906,
+        "cached_tokens": 0,
+        "output_tokens": 186,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3564,
+      "cost_micro_usd": 459,
+      "list_cost_micro_usd": 423,
+      "reserved_micro_usd": 1791,
+      "usage": {
+        "input_tokens": 1456,
+        "cached_tokens": 0,
+        "output_tokens": 553,
+        "reasoning_tokens": 274
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1674,
+      "cost_micro_usd": 188,
+      "list_cost_micro_usd": 167,
+      "reserved_micro_usd": 730,
+      "usage": {
+        "input_tokens": 847,
+        "cached_tokens": 0,
+        "output_tokens": 163,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3979,
+      "cost_micro_usd": 446,
+      "list_cost_micro_usd": 410,
+      "reserved_micro_usd": 1791,
+      "usage": {
+        "input_tokens": 1456,
+        "cached_tokens": 0,
+        "output_tokens": 527,
+        "reasoning_tokens": 338
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4726,
+      "cost_micro_usd": 484,
+      "list_cost_micro_usd": 450,
+      "reserved_micro_usd": 1754,
+      "usage": {
+        "input_tokens": 1361,
+        "cached_tokens": 0,
+        "output_tokens": 627,
+        "reasoning_tokens": 366
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1464,
+      "cost_micro_usd": 151,
+      "list_cost_micro_usd": 133,
+      "reserved_micro_usd": 644,
+      "usage": {
+        "input_tokens": 718,
+        "cached_tokens": 0,
+        "output_tokens": 122,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 3859,
+      "cost_micro_usd": 422,
+      "list_cost_micro_usd": 388,
+      "reserved_micro_usd": 1754,
+      "usage": {
+        "input_tokens": 1361,
+        "cached_tokens": 0,
+        "output_tokens": 502,
+        "reasoning_tokens": 294
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1438,
+      "cost_micro_usd": 137,
+      "list_cost_micro_usd": 121,
+      "reserved_micro_usd": 600,
+      "usage": {
+        "input_tokens": 661,
+        "cached_tokens": 0,
+        "output_tokens": 108,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 4685,
+      "cost_micro_usd": 478,
+      "list_cost_micro_usd": 444,
+      "reserved_micro_usd": 1754,
+      "usage": {
+        "input_tokens": 1361,
+        "cached_tokens": 0,
+        "output_tokens": 615,
+        "reasoning_tokens": 340
+      },
+      "outside": false
+    },
+    {
+      "task": "prioritize",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1719,
+      "cost_micro_usd": 85,
+      "list_cost_micro_usd": 73,
+      "reserved_micro_usd": 470,
+      "usage": {
+        "input_tokens": 476,
+        "cached_tokens": 0,
+        "output_tokens": 50,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": false,
+      "reason": "usual-without-habit",
+      "latency_ms": 5025,
+      "cost_micro_usd": 438,
+      "list_cost_micro_usd": 406,
+      "reserved_micro_usd": 1721,
+      "usage": {
+        "input_tokens": 1272,
+        "cached_tokens": 0,
+        "output_tokens": 557,
+        "reasoning_tokens": 358
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 2788,
+      "cost_micro_usd": 320,
+      "list_cost_micro_usd": 284,
+      "reserved_micro_usd": 1969,
+      "usage": {
+        "input_tokens": 1429,
+        "cached_tokens": 0,
+        "output_tokens": 281,
+        "reasoning_tokens": 206
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 759,
+      "cost_micro_usd": 134,
+      "list_cost_micro_usd": 109,
+      "reserved_micro_usd": 1605,
+      "usage": {
+        "input_tokens": 1021,
+        "cached_tokens": 0,
+        "output_tokens": 12,
+        "reasoning_tokens": 0
+      },
+      "outside": false
+    },
+    {
+      "task": "interpret-event",
+      "status": 200,
+      "valid": false,
+      "reason": "usual-without-habit",
+      "latency_ms": 4409,
+      "cost_micro_usd": 460,
+      "list_cost_micro_usd": 428,
+      "reserved_micro_usd": 1721,
+      "usage": {
+        "input_tokens": 1272,
+        "cached_tokens": 0,
+        "output_tokens": 601,
+        "reasoning_tokens": 355
+      },
+      "outside": false
+    },
+    {
+      "task": "cross-event",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1600,
+      "cost_micro_usd": 241,
+      "list_cost_micro_usd": 208,
+      "reserved_micro_usd": 1939,
+      "usage": {
+        "input_tokens": 1343,
+        "cached_tokens": 0,
+        "output_tokens": 146,
+        "reasoning_tokens": 131
+      },
+      "outside": false
+    },
+    {
+      "task": "collaboration",
+      "status": 200,
+      "valid": true,
+      "reason": null,
+      "latency_ms": 1082,
+      "cost_micro_usd": 155,
+      "list_cost_micro_usd": 129,
+      "reserved_micro_usd": 1605,
+      "usage": {
+        "input_tokens": 1021,
+        "cached_tokens": 0,
+        "output_tokens": 53,
+        "reasoning_tokens": 39
+      },
+      "outside": false
+    }
+  ],
+  "outsideBounds": 0,
+  "gate": {
+    "pass": false,
+    "next": "escalate",
+    "why": "more memory did not improve personalization across households; 2 duplicate recommendation(s); followed an obsolete routine (rc-ride-luis); personalization 56% (needs 70%); timing 50% (needs 70%)"
+  },
+  "at": "2026-11-29T15:23:08.413Z"
+}

@@ -91,7 +91,12 @@ export function facts(w: World): Fact[] {
     const counts = new Map<string, number>();
     for (const x of done) counts.set(x.by!, (counts.get(x.by!) ?? 0) + 1);
     const top = [...counts].sort((a, b) => b[1] - a[1])[0];
-    if (top && top[1] >= 3 && top[1] / xs.length >= 0.75) out.push({ key: `owner|${g}`, fact: 'usually-owner', about, need, member: top[0], strength: round(top[1] / xs.length), times: xs.length, source: 'observed' });
+    // Who does it NOW: frequency and recency together (currentOwner). A family that changed how it operates (Luis has
+    // driven since he stopped working Saturdays) is recognized even when the older routine has more occurrences; a
+    // habit contradicted by the latest occurrences loses confidence instead of being asserted.
+    const now = currentOwner(all);
+    if (top && top[1] >= 3 && top[1] / xs.length >= 0.75 && (!now || now.member === top[0])) out.push({ key: `owner|${g}`, fact: 'usually-owner', about, need, member: top[0], strength: round(Math.min(top[1] / xs.length, now?.share ?? 1)), times: xs.length, source: 'observed' });
+    else if (now && now.changed && now.share >= CHANGE.minShare && now.run >= CHANGE.minRun) out.push({ key: `owner|${g}`, fact: 'usually-owner', about, need, member: now.member, strength: round(now.share), times: now.run, source: 'observed' });
     const missed = xs.filter((x) => x.outcome === 'missed');
     if (missed.length) out.push({ key: `forgot|${g}`, fact: 'forgot-before', about, need, member: missed[0].by ?? undefined, strength: round(missed.length / xs.length), times: missed.length, source: 'observed' });
     const late = xs.filter((x) => x.outcome === 'late');
@@ -128,6 +133,26 @@ export function facts(w: World): Fact[] {
 }
 
 const round = (x: number) => Math.round(x * 100) / 100;
+
+/**
+ * How a changed routine is recognized (owner decision 2026-11-29: weigh recency, frequency, contradictions and
+ * confidence; no fixed occurrence count). Each past occurrence counts with a weight that halves every `halfLife`
+ * occurrences back, so recent behavior dominates without erasing a long history. A new owner is "the usual" only when
+ * their recent run carries most of that weight (minShare) and is more than a one-off (minRun ≥ 2). Agreements always
+ * win over habits (they cover the need outright).
+ */
+export const CHANGE = { halfLife: 3, minShare: 0.65, minRun: 2 } as const;
+export function currentOwner(records: PrepRecord[]): { member: string; share: number; run: number; changed: boolean } | null {
+  const done = [...records].filter((x) => x.by && x.outcome !== 'missed').sort((a, b) => b.eventDate.localeCompare(a.eventDate));
+  if (!done.length) return null;
+  const weight = new Map<string, number>(), plain = new Map<string, number>();
+  let total = 0;
+  done.forEach((x, i) => { const wt = 0.5 ** (i / CHANGE.halfLife); weight.set(x.by!, (weight.get(x.by!) ?? 0) + wt); plain.set(x.by!, (plain.get(x.by!) ?? 0) + 1); total += wt; });
+  const member = done[0].by!;
+  let run = 0; while (run < done.length && done[run].by === member) run++;
+  const mostOften = [...plain].sort((a, b) => b[1] - a[1])[0][0];
+  return { member, share: (weight.get(member) ?? 0) / total, run, changed: mostOften !== member };
+}
 
 /** May this adult's personal-calendar busy time be used for household coordination? Both of their own consents. */
 export const sharedBusy = (w: World, member: string | undefined) =>

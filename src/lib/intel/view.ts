@@ -27,7 +27,8 @@ function titleOf(w: World, r: Rec): string {
   if (r.type === 'decide' && need && ev) return `${need} for ${ev.title} needs a plan`;
   if (r.type === 'prepare' && need && ev) {
     if (owner && r.ownerState === 'requested') return `${need} for ${ev.title}: ${owner} was asked`;
-    if (owner) return `${owner} could handle ${need.toLowerCase()} for ${ev.title} (not asked yet)`;
+    // A suggestion is a question, never an assignment: "Could Jess handle the ride?"; "Jess will…" needs her yes.
+    if (owner) return `Could ${owner} handle ${need.toLowerCase()} for ${ev.title}?${r.suggestedBy === 'availability' ? ` ${owner} is free then.` : ''}`;
     const free = (r.available ?? []).map(name).filter((x): x is string => !!x);
     return free.length ? `${need} for ${ev.title}: ${list(free)} ${free.length > 1 ? 'are' : 'is'} free then` : `${need} for ${ev.title}`;
   }

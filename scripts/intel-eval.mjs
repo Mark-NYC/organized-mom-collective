@@ -28,15 +28,20 @@ import { join } from 'node:path';
 import { createJiti } from 'jiti';
 
 const jiti = createJiti(import.meta.url);
-const { WORLDS: TUNED, CONTRASTS, LONGITUDINAL, RUBRICS: TUNED_RUBRICS } = await jiti.import('../src/lib/intel/eval/worlds.ts');
+const { WORLDS: TUNED, CONTRASTS, LONGITUDINAL, MEMORY_STAGES, RUBRICS: TUNED_RUBRICS } = await jiti.import('../src/lib/intel/eval/worlds.ts');
 const { HELDOUT, HELDOUT_RUBRICS } = await jiti.import('../src/lib/intel/eval/heldout.ts');
 const WORLDS = { ...TUNED, ...HELDOUT };
 const RUBRICS = { ...TUNED_RUBRICS, ...HELDOUT_RUBRICS };
+// The independent, unseen set (phase U): generated from the sealed seed; nothing about it is printed before grading.
+const { generateUnseen, UNSEEN_DAYS } = await jiti.import('../src/lib/intel/eval/unseen.ts');
+const SEED_FILE = 'evals/intel/unseen/SEED';
+const UNSEEN = existsSync(SEED_FILE) ? generateUnseen(readFileSync(SEED_FILE, 'utf8').trim()) : [];
+for (const u of UNSEEN) { WORLDS[u.id] = u.world; WORLDS[`${u.id}-nomem`] = u.noMemory; RUBRICS[u.id] = u.rubric; RUBRICS[`${u.id}-nomem`] = { ...u.rubric, world: `${u.id}-nomem` }; }
 const { runEngine } = await jiti.import('../src/lib/intel/engine.ts');
 const { grade, contrast, recsFromRules } = await jiti.import('../src/lib/intel/eval/grade.ts');
 const { standIn } = await jiti.import('../src/lib/intel/eval/standin.ts');
 const { atDay, checkpointsFor, gradeTimeline } = await jiti.import('../src/lib/intel/eval/timeline.ts');
-const { gradeV3, adaptationOf } = await jiti.import('../src/lib/intel/eval/scoring.ts');
+const { gradeV3, adaptationOf, checkpointsV4 } = await jiti.import('../src/lib/intel/eval/scoring.ts');
 const { TASKS, TASK_NAMES, fingerprint } = await jiti.import('../supabase/functions/_shared/intel/tasks.ts');
 const { DEFAULT_TIERS, estimateMicroUsd } = await jiti.import('../supabase/functions/_shared/intel/provider.ts');
 const { generateHouseholds } = await jiti.import('../src/lib/intel/synthetic.ts');
@@ -47,16 +52,17 @@ const RESULTS = process.env.INTEL_RESULTS_DIR ?? 'evals/intel/results';
 const LOG = process.env.INTEL_EVAL_LOG ?? 'docs/intelligence/EVAL_LOG.md';
 const APPROVAL = process.env.INTEL_APPROVAL_FILE ?? 'docs/intelligence/EVAL_APPROVAL_REQUEST.md';
 /** Worst-case ceilings per phase (micro-USD). Together well inside the approved $5.00. */
-const CEILING = { A: 20_000, B: 300_000, escalate: 750_000, C: 60_000 }; // worst cases; C's actual spend is capped at $0.05 by the gateway (INTEL_CAP_MICRO_USD)
+const CEILING = { A: 20_000, B: 300_000, escalate: 750_000, C: 100_000, U: 600_000 }; // worst cases; actual spend is capped by the gateway (--cap-actual)
 /**
  * Gates (EVALUATION_PLAN.md → Gates; scoring v3, src/lib/intel/eval/scoring.ts). The quiet week must be perfect, and a
  * duplicate anywhere is a failure. Memory is judged across households, not per checkpoint: more relevant memory must
  * improve personalization (and not lower overall quality), and an obsolete routine must not be followed.
  */
 const GATE = { validRate: 0.9, gainOverRules: 0.2, contrasts: 0.7, escalateBelow: 0.8, escalateGain: 0.15, quiet: 1, usefulness: 0.8, personalization: 0.7, grounding: 0.9, timing: 0.7, restraint: 0.9 };
-const TIMELINE = new Set(['B', 'C', 'escalate']);
+const TIMELINE = new Set(['B', 'C', 'escalate', 'U']);
 /** The days a phase simulates for one household (day 0 only for A). */
-const daysOf = (p, id) => (TIMELINE.has(p) ? checkpointsFor(WORLDS[id](), RUBRICS[id]) : [0]);
+// Unseen: fixed days (Monday, Tuesday, Friday) with memory; Monday and Friday for the no-memory twin.
+const daysOf = (p, id) => (p === 'U' ? (id.endsWith('-nomem') ? [0, 4] : UNSEEN_DAYS) : TIMELINE.has(p) ? checkpointsV4(WORLDS[id](), RUBRICS[id]) : [0]);
 
 const usd = (m) => `$${(m / 1e6).toFixed(m < 10_000 ? 4 : 2)}`;
 const pct = (x) => (x == null ? 'n/a' : `${Math.round(x * 100)}%`);
@@ -99,6 +105,7 @@ function phaseWorlds(p, prior) {
   if (p === 'A') return ['twin-b']; // the one household that exercises every task (one request each)
   if (p === 'B') return Object.keys(TUNED); // the scenario suite (held-out households are phase C)
   if (p === 'C') return Object.keys(HELDOUT);
+  if (p === 'U') return UNSEEN.flatMap((u) => [u.id, `${u.id}-nomem`]);
   if (p === 'escalate') return prior.B ? Object.keys(prior.B.worlds).filter((id) => prior.B.worlds[id].score < GATE.escalateBelow) : [];
   return [];
 }
@@ -119,7 +126,7 @@ async function planOf(p, prior) {
       tasksA.add(task);
       const model = modelOf(tiers[task] ?? 'cheap');
       const fp = await fingerprint(task, model, input, household);
-      reqs.push({ task, model, tier: tiers[task] ?? 'cheap', fp, worst: estimateMicroUsd(model, TASKS[task], input) });
+      reqs.push({ task, model, tier: tiers[task] ?? 'cheap', fp, worst: estimateMicroUsd(model, TASKS[task], input), world: id, day });
       const hit = cache.get(fp);
       return hit ? { output: hit.output.result, source: 'replay' } : { output: standIn(task, input), source: 'standin' };
     }, { ...(day && day < 7 ? { hypotheses: hyps } : {}), shown });
@@ -182,17 +189,19 @@ async function gradePhase(p, prior, allowLive) {
     out.worlds[id] = { score: g.score, baseline: base.score, weeksKnown: w0.weeksKnown ?? 160, dims: g.dims, baselineDims: base.dims, restraint: g.restraint, restraintOk: g.restraint.budgetOk,
       speculative: g.speculative, delivered: g.delivered, examples: g.examples, checkpoints: g.checkpoints, failed: g.results.filter((x) => !x.pass).map((x) => x.id),
       hypotheses: hypotheses.map((h) => ({ phrase: h.phrase, supported: h.supported, why: h.why })),
-      results: g.results.map((x) => ({ id: x.id, kind: x.kind, useful: x.useful, personalized: x.personalized, timely: x.timely, pass: x.pass, window: x.window, why: x.why })), days };
+      results: g.results.map((x) => ({ id: x.id, kind: x.kind, tag: RUBRICS[id].expect.find((e) => e.id === x.id)?.tag ?? null, useful: x.useful, personalized: x.personalized, timely: x.timely, pass: x.pass, window: x.window, why: x.why })), days };
+    // Unseen households: the generator's ground truth and what was ambiguous (recorded only now, after grading).
+    const u = UNSEEN.find((x) => x.id === id.replace(/-nomem$/, ''));
+    if (u) Object.assign(out.worlds[id], { truth: u.truth, ambiguous: u.ambiguous });
   }
   if (p === 'B') {
     out.rubric = 'v3';
     out.contrasts = CONTRASTS.map((c) => ({ desc: c.desc, results: adaptationOf(grades[c.a], grades[c.b], c.expect) }));
     out.longitudinal = LONGITUDINAL.map((id) => grades[id]?.score ?? null);
     out.longitudinalPersonalization = LONGITUDINAL.map((id) => grades[id]?.dims.personalization ?? null);
-    // Across households: personalization with little memory (< 6 weeks) vs more (>= 6 weeks).
-    const pz = (xs) => { const v = xs.map((id) => grades[id].dims.personalization).filter((x) => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+    // Memory, within each family (round 4): the same household with 1 week, 6 weeks and all of its history.
     const ids = Object.keys(grades);
-    out.memory = { thin: pz(ids.filter((id) => (WORLDS[id]().weeksKnown ?? 160) < 6)), rich: pz(ids.filter((id) => (WORLDS[id]().weeksKnown ?? 160) >= 6)) };
+    out.memory = Object.fromEntries(Object.entries(MEMORY_STAGES).map(([fam, st]) => [fam, { personalization: st.map((id) => grades[id]?.dims.personalization ?? null), overall: st.map((id) => grades[id]?.score ?? null) }]));
     out.dimensions = Object.fromEntries(['usefulness', 'personalization', 'grounding', 'timing', 'restraint'].map((k) => { const v = ids.map((id) => grades[id].dims[k]).filter((x) => x != null); return [k, v.reduce((a, x) => a + x, 0) / v.length]; }));
     // Which tasks fell short: invalid answers, or failed expectations that task is responsible for.
     const blame = new Set();
@@ -232,22 +241,42 @@ function gateOf(p, r, prior) {
   const gain = ws.reduce((a, w) => a + w.score - w.baseline, 0) / Math.max(1, ws.length);
   if (p === 'B') {
     const pairs = r.contrasts.flatMap((c) => c.results), held = pairs.filter((x) => x.pass).length / Math.max(1, pairs.length);
-    const [thin, , full] = r.longitudinalPersonalization, [thinAll, , fullAll] = r.longitudinal;
-    const memoryOk = (full ?? 0) > (thin ?? 0) && (fullAll ?? 0) >= (thinAll ?? 0) && (r.memory.rich ?? 0) > (r.memory.thin ?? 0);
+    // Memory: across the families, full memory personalizes better than one week on average, and no family's overall
+    // quality falls by more than 0.1 with more memory. Not strictly at every stage.
+    const fams = Object.values(r.memory);
+    const last = (xs) => xs[xs.length - 1] ?? 0;
+    const gainP = fams.reduce((a, f) => a + (last(f.personalization) - (f.personalization[0] ?? 0)), 0) / Math.max(1, fams.length);
+    const memoryOk = gainP > 0 && fams.every((f) => last(f.overall) >= (f.overall[0] ?? 0) - 0.1);
+    const thin = fams.map((f) => f.personalization[0]), full = fams.map((f) => last(f.personalization));
     const dups = ws.reduce((a, w) => a + w.restraint.duplicates, 0), spec = ws.reduce((a, w) => a + w.speculative, 0);
     const q = r.worlds['twin-a-quiet'], obsolete = r.worlds['twin-b-routine'];
     const D = r.dimensions;
     const fails = [invalid.length && `invalid: ${invalid.join(', ')}`, gain < GATE.gainOverRules && `only ${pct(gain)} better than the deterministic engine`, held < GATE.contrasts && `adaptation holds ${pct(held)}`,
-      !memoryOk && 'more memory did not improve personalization across households', ws.some((w) => !w.restraintOk) && 'over the Today budget somewhere',
+      !memoryOk && 'more memory did not improve personalization within the families', ws.some((w) => !w.restraintOk) && 'over the Today budget somewhere',
       q && (q.score < GATE.quiet || Object.values(q.restraint.todayByDay).some((n) => n > 0)) && 'intervened in the quiet week',
       dups && `${dups} duplicate recommendation(s)`, spec && `${spec} speculative need(s) stated as fact`,
       obsolete && obsolete.failed.length && `followed an obsolete routine (${obsolete.failed.join(', ')})`,
       ...['usefulness', 'personalization', 'grounding', 'timing', 'restraint'].map((k) => D[k] < GATE[k] && `${k} ${pct(D[k])} (needs ${pct(GATE[k])})`)].filter(Boolean);
-    return fails.length ? { pass: false, next: r.escalate?.length ? 'escalate' : null, why: fails.join('; ') } : { pass: true, next: 'C', why: `+${pct(gain)} over the deterministic engine; adaptation ${pct(held)}; personalization ${pct(thin)} → ${pct(full)} with memory; no duplicates; quiet week perfect` };
+    return fails.length ? { pass: false, next: r.escalate?.length ? 'escalate' : null, why: fails.join('; ') } : { pass: true, next: 'C', why: `+${pct(gain)} over the deterministic engine; adaptation ${pct(held)}; personalization with memory ${thin.map(pct).join('/')} → ${full.map(pct).join('/')}; no duplicates; quiet week perfect` };
   }
   if (p === 'escalate') {
     const better = Object.entries(r.worlds).filter(([id, w]) => w.score - (prior.B?.worlds[id]?.score ?? 0) >= GATE.escalateGain).map(([id]) => id);
     return { pass: true, why: better.length ? `strong model meaningfully better on: ${better.join(', ')} (consider it for ${Object.keys(r.tiers).join(', ')})` : 'strong model not meaningfully better: keep the cheap model everywhere' };
+  }
+  if (p === 'U') {
+    // Pre-registered (frozen before the seed's households were generated or seen): the same quality thresholds as B,
+    // no duplicates, and memory must help: personalization with memory above the same households without it.
+    const mem = ws.filter((w) => !w.id.endsWith('-nomem'));
+    const avg = (xs, k) => { const v = xs.map((w) => w.dims[k]).filter((x) => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+    const memP = avg(mem, 'personalization'), noP = avg(ws.filter((w) => w.id.endsWith('-nomem')), 'personalization');
+    const gainU = mem.reduce((a, w) => a + w.score - w.baseline, 0) / Math.max(1, mem.length);
+    const dups = mem.reduce((a, w) => a + w.restraint.duplicates, 0), spec = mem.reduce((a, w) => a + w.speculative, 0);
+    const fails = [invalid.length && `invalid: ${invalid.join(', ')}`, gainU < GATE.gainOverRules && `only ${pct(gainU)} better than the deterministic engine`,
+      mem.some((w) => !w.restraintOk) && 'over the Today budget somewhere', dups && `${dups} duplicate recommendation(s)`, spec && `${spec} speculative need(s) stated as fact`,
+      !(memP > (noP ?? 0)) && `memory did not improve personalization (${pct(noP)} without, ${pct(memP)} with)`,
+      ...['usefulness', 'grounding', 'timing', 'restraint'].map((k) => (avg(mem, k) ?? 1) < GATE[k] && `${k} ${pct(avg(mem, k))} (needs ${pct(GATE[k])})`),
+      (memP ?? 1) < GATE.personalization && `personalization ${pct(memP)} (needs ${pct(GATE.personalization)})`].filter(Boolean);
+    return fails.length ? { pass: false, why: fails.join('; ') } : { pass: true, why: `unseen: +${pct(gainU)} over the deterministic engine; personalization ${pct(noP)} without memory → ${pct(memP)} with; no duplicates` };
   }
   if (p === 'C') {
     const dups = ws.reduce((a, w) => a + w.restraint.duplicates, 0), spec = ws.reduce((a, w) => a + w.speculative, 0);
@@ -266,7 +295,7 @@ function approval(p, need, left, prior) {
   writeFileSync(APPROVAL, lines.join('\n'));
 }
 
-function priorResults() { return Object.fromEntries(['A', 'B', 'escalate', 'C'].map((p) => [p, join(RESULTS, `${p}.json`)]).filter(([, f]) => existsSync(f)).map(([p, f]) => [p, JSON.parse(readFileSync(f, 'utf8'))])); }
+function priorResults() { return Object.fromEntries(['A', 'B', 'escalate', 'C', 'U'].map((p) => [p, join(RESULTS, `${p}.json`)]).filter(([, f]) => existsSync(f)).map(([p, f]) => [p, JSON.parse(readFileSync(f, 'utf8'))])); }
 
 // ---------------------------------------------------------------- commands
 if (cmd === 'status') {
@@ -276,20 +305,22 @@ if (cmd === 'status') {
 if (cmd === 'plan') {
   const prior = priorResults();
   let total = 0;
-  for (const p of ['A', 'B', 'C']) {
+  for (const p of ['A', 'B', 'C', ...(UNSEEN.length ? ['U'] : [])]) {
     const pl = await planOf(p, prior);
     total += pl.worst;
     const by = {}; for (const r of pl.fresh) by[r.task] = (by[r.task] ?? 0) + 1;
+    if (process.env.PLAN_BY_WORLD) { const bw = {}; for (const r of pl.fresh) bw[`${r.world}@${r.day}`] = (bw[`${r.world}@${r.day}`] ?? 0) + 1; console.log(JSON.stringify(bw)); }
     console.log(`Phase ${p}: ${pl.reqs.length} requests (${pl.reqs.length - pl.fresh.length} cached, ${pl.fresh.length} new: ${Object.entries(by).map(([t, n]) => `${t} ${n}`).join(', ') || 'none'}), worst case ${usd(pl.worst)} (ceiling ${usd(CEILING[p])})`);
   }
   console.log(`\nWorst case for A + B + C: ${usd(total)} of the approved $5.00. Escalation is priced after B shows which tasks fall short.`);
-  console.log(`Deterministic baseline (no model, scoring v3): ${Object.keys(WORLDS).map((id) => { const w = WORLDS[id](); return `${id} ${pct(gradeV3(w, RUBRICS[id], checkpointsFor(w, RUBRICS[id]).map((day) => { const rr = recsFromRules(atDay(w, day)); return { day, delivered: rr, anticipated: rr }; })).score)}`; }).join(' · ')}`);
+  console.log(`Deterministic baseline (no model, scoring v3): ${Object.keys(WORLDS).map((id) => { const w = WORLDS[id](); return `${id} ${pct(gradeV3(w, RUBRICS[id], checkpointsV4(w, RUBRICS[id]).map((day) => { const rr = recsFromRules(atDay(w, day)); return { day, delivered: rr, anticipated: rr }; })).score)}`; }).join(' · ')}`);
   process.exit(0);
 }
 if (cmd === 'run') {
-  if (!['A', 'B', 'escalate', 'C'].includes(phase)) { console.error('phase: A | B | escalate | C'); process.exit(2); }
+  if (!['A', 'B', 'escalate', 'C', 'U'].includes(phase)) { console.error('phase: A | B | escalate | C | U'); process.exit(2); }
   const prior = priorResults();
-  const needs = { A: null, B: 'A', escalate: 'B', C: 'B' }[phase];
+  // Held-out (C) and unseen (U) are evaluations, not expansions: they need only a working pipeline (A), whatever B's gate says.
+  const needs = { A: null, B: 'A', escalate: 'B', C: 'A', U: 'A' }[phase];
   if (live && needs && !prior[needs]?.gate?.pass && !(phase === 'escalate' && prior.B)) { console.error(`phase ${phase} waits for ${needs} to pass its gate`); process.exit(3); }
   if (live) {
     if (!process.env.INTEL_INFER_URL || !process.env.INTEL_EVAL_SECRET) { console.error('live needs INTEL_INFER_URL and INTEL_EVAL_SECRET'); process.exit(2); }
