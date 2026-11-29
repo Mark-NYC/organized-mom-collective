@@ -224,7 +224,7 @@ const faq = [
           <p class="mt-2 text-base text-warm-soft">Everyone's schedule. One shared place.</p>
           <a href="#customer-reviews" class="mt-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warm-ink underline-offset-4 hover:underline">
             <span class="review-stars" aria-label="5 stars">★★★★★</span>
-            <span>Read customer reviews</span>
+            <span>Read reviews from our Etsy shop</span>
           </a>
           <p class="mt-5 font-serif text-[2rem] text-warm-ink">$30.99</p>
           <p class="mt-1 text-sm text-warm-soft">Printed calendar · <strong class="text-sage-deep">Free US shipping</strong></p>
@@ -236,7 +236,7 @@ const faq = [
               {scheduler.buyUrl ? 'Add to Cart · $30.99' : 'Checkout opening soon'}
             </a>
             <p class="mt-3 text-center text-xs text-warm-soft">Secure checkout with Stripe. Free US shipping.</p>
-            <figure class="purchase-review"><span class="review-stars" aria-label="Five out of five stars">★★★★★</span><blockquote>“I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family.”</blockquote><figcaption>Susan · Etsy review · 2025 Family Wall Calendar</figcaption><a href="#customer-reviews">Read more customer reviews</a></figure>
+            <figure class="purchase-review"><span class="review-stars" aria-label="Five out of five stars">★★★★★</span><blockquote>“I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family.”</blockquote><figcaption>Susan · Etsy review</figcaption><a href="#customer-reviews">Read more customer reviews</a></figure>
           </div>
 
           <div class="mt-9 pt-3">
@@ -279,36 +279,21 @@ const faq = [
       
       <section id="customer-reviews" class="review-wall" aria-labelledby="review-heading">
         <header class="review-intro">
-          <p class="label text-warm-soft">REAL WORDS FROM ETSY CUSTOMERS</p>
-          <h2 id="review-heading">The calendar families come back for.<br/> Year after year.</h2>
-          <p>Reviews from Etsy customers of our earlier monthly calendars and other Organized Mom Collective planners, in their own words.</p>
+          <p class="label text-warm-soft">ORGANIZED MOM COLLECTIVE · ETSY CUSTOMER REVIEWS</p>
+          <h2 id="review-heading">What our customers are saying.</h2>
+          <p>Real reviews from across our Etsy shop, in our customers' own words.</p>
         </header>
         <figure class="review-feature">
           <span class="review-stars" aria-label="Five out of five stars">★★★★★</span>
           <blockquote>“{monthlyReviews[0].quote}”</blockquote>
-          <figcaption><strong>{monthlyReviews[0].name}</strong> · {monthlyReviews[0].edition} · {monthlyReviews[0].date}</figcaption>
+          <figcaption><strong>{monthlyReviews[0].name}</strong> · {monthlyReviews[0].date}</figcaption>
         </figure>
         <div class="review-masonry">
-          {monthlyReviews.slice(1).map(review => <figure class="review-card">
+          {[...weeklyReviews, ...monthlyReviews.slice(1), ...otherReviews].map(review => <figure class="review-card">
             <span class="review-stars" aria-label="Five out of five stars">★★★★★</span>
             <blockquote>“{review.quote}”</blockquote>
-            <figcaption><strong>{review.name}</strong><span>{review.edition} · {review.date}</span></figcaption>
+            <figcaption><strong>{review.name}</strong><span>{review.date}</span></figcaption>
           </figure>)}
-        </div>
-        <div class="weekly-review-section">
-          <h3>From families using our weekly calendar, too.</h3>
-          <p>These reviews are for our separate weekly planner, not the monthly calendar on this page.</p>
-          <div class="weekly-review-grid">
-            {weeklyReviews.map(review => <figure class="review-card"><span class="review-stars" aria-label="Five out of five stars">★★★★★</span><blockquote>“{review.quote}”</blockquote><figcaption><strong>{review.name}</strong><span>{review.edition} · {review.date}</span></figcaption></figure>)}
-          </div>
-          <a href={routes.calendar}>Explore the weekly Family Wall Calendar</a>
-        </div>
-        <div class="weekly-review-section">
-          <h3>More reviews from our Etsy shop.</h3>
-          <p>From customers who purchased our academic calendars and digital printables, rather than this monthly calendar.</p>
-          <div class="review-masonry">
-            {otherReviews.map(review => <figure class="review-card"><span class="review-stars" aria-label="Five out of five stars">★★★★★</span><blockquote>“{review.quote}”</blockquote><figcaption><strong>{review.name}</strong><span>{review.edition} · {review.date}</span></figcaption></figure>)}
-          </div>
         </div>
       </section>
       <section class="mt-16 rounded-xl bg-sage-wash px-6 py-10 text-center sm:px-12">
