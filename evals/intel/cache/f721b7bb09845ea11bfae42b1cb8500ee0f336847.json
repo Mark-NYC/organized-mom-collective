@@ -1,0 +1,80 @@
+{
+  "fingerprint": "f721b7bb09845ea11bfae42b1cb8500ee0f336847",
+  "task": "prioritize",
+  "model": "gpt-6-luna",
+  "prompt_version": "pr-4",
+  "household": "syn-twin-b-routine",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "viewer": "M1",
+    "assistance": "standard",
+    "budget": {
+      "today": 3,
+      "meeting": 5
+    },
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "interpret-event",
+        "about": [
+          "E1"
+        ],
+        "summary": "heads-up",
+        "urgency": 0.9,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 1,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      },
+      {
+        "id": "C2",
+        "task": "interpret-event",
+        "about": [
+          "E1"
+        ],
+        "summary": "prepare",
+        "urgency": 0.9,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 1,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "decisions": [
+        {
+          "id": "C1",
+          "surface": "tomorrow",
+          "rank": 1,
+          "reason": "urgent"
+        },
+        {
+          "id": "C2",
+          "surface": "tomorrow",
+          "rank": 2,
+          "reason": "urgent"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 480,
+    "cached_tokens": 0,
+    "output_tokens": 50,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 85,
+  "list_cost_micro_usd": 73,
+  "reserved_micro_usd": 471,
+  "latency_ms": 1131,
+  "at": "2026-11-29T15:52:23.543Z"
+}

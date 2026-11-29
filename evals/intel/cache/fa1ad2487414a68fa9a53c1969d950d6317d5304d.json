@@ -1,0 +1,160 @@
+{
+  "fingerprint": "fa1ad2487414a68fa9a53c1969d950d6317d5304d",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-twin-a",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "lunch",
+          "packed-bag",
+          "water",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "snack"
+        ]
+      }
+    ],
+    "requests": [],
+    "decisions": [],
+    "facts": [],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Science Olympiad regional",
+        "day": 1,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "16:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "16:00",
+          "to_time": "16:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Soccer practice",
+        "day": 4,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Soccer practice",
+        "day": 6,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1028,
+    "cached_tokens": 0,
+    "output_tokens": 51,
+    "reasoning_tokens": 37
+  },
+  "cost_micro_usd": 154,
+  "list_cost_micro_usd": 129,
+  "reserved_micro_usd": 1608,
+  "latency_ms": 1255,
+  "at": "2026-11-29T15:48:34.690Z"
+}

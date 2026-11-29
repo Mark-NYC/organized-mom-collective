@@ -1,0 +1,194 @@
+{
+  "fingerprint": "fbb22572692c91598d833463aeaa73cbf9b4103f2",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-twin-b-changed",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "requests": [
+      {
+        "id": "R1",
+        "from": "M1",
+        "to": "M2",
+        "about": "",
+        "status": "declined",
+        "day": -8,
+        "age_days": 9
+      }
+    ],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "carries-most",
+        "about": "household",
+        "need": "",
+        "member": "M1",
+        "strength": 0.8,
+        "times": 20,
+        "source": "observed"
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Soccer tournament (away)",
+        "day": 1,
+        "weekday": 6,
+        "time": "07:30",
+        "end": "15:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "06:45",
+          "to_time": "07:30",
+          "free": [
+            "M2"
+          ],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "15:00",
+          "to_time": "15:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Soccer practice",
+        "day": 4,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Soccer practice",
+        "day": 6,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": [
+        {
+          "id": "c1",
+          "type": "rebalance-question",
+          "about": [
+            "F1",
+            "M1",
+            "M2"
+          ],
+          "venue": "meeting",
+          "suggestion": "check-in",
+          "evidence": [
+            "F1"
+          ],
+          "phrase": "Could M1 and M2 check whether the household load feels balanced?"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1104,
+    "cached_tokens": 0,
+    "output_tokens": 245,
+    "reasoning_tokens": 173
+  },
+  "cost_micro_usd": 261,
+  "list_cost_micro_usd": 233,
+  "reserved_micro_usd": 1634,
+  "latency_ms": 2359,
+  "at": "2026-11-29T15:50:13.376Z"
+}

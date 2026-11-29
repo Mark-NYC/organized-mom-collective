@@ -79,6 +79,10 @@ page.on('console', (m) => { if (/Content Security Policy|Refused to connect/i.te
 await signIn(page, 'lab-owner@e2e.test');
 await page.waitForSelector('[data-lab]', { timeout: 30000 }).catch(() => {});
 check('the owner: the Lab opens', (await page.locator('[data-lab]').count()) === 1);
+// Once the owner is confirmed, the session is revoked and cleared: the Lab holds no production credential.
+await page.waitForTimeout(1500);
+const kept = await page.evaluate(() => [localStorage.getItem('omc:v1:admin'), sessionStorage.getItem('omc:v1:admin')].filter(Boolean).length);
+check('after the owner check the Lab holds no session (revoked and cleared)', kept === 0 && api.some((x) => /\/auth\/v1\/logout/.test(x)), [...new Set(api)].join(', '));
 await page.selectOption('[data-lab-source]', 'replay');
 const pairs = [['twin-a', 'twin-b', 'twins'], ['twin-b', 'twin-b-changed', 'gomez-change'], ['twin-a', 'twin-a-changed', 'parkers-change'], ['twin-b@1w', 'twin-b', 'gomez-history'], ['twin-a-quiet', 'twin-a', 'quiet']];
 for (const [l, r, name] of pairs) {

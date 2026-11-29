@@ -1,0 +1,152 @@
+{
+  "fingerprint": "fff37de850d3fd55d7153acb6280f17fe6ea1e2ae",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b-6w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "Early dismissal",
+      "day": 1,
+      "weekday": 3,
+      "time": "12:30",
+      "end": "12:45",
+      "attendees": [
+        "M3",
+        "M4"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 15,
+      "pick_up": {
+        "from_time": "12:15",
+        "to_time": "12:45",
+        "free": [],
+        "busy": [
+          "M1",
+          "M2"
+        ]
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:other",
+        "need": "pickup",
+        "by": "M2",
+        "on_time": 0,
+        "late": 1,
+        "missed": 0,
+        "last": -11
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "school-event",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "pickup",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E2",
+            "H1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.99
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E2",
+        "H1"
+      ],
+      "phrase": "Please coordinate pickup for M3 and M4 at E2."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1146,
+    "cached_tokens": 0,
+    "output_tokens": 312,
+    "reasoning_tokens": 205
+  },
+  "cost_micro_usd": 300,
+  "list_cost_micro_usd": 271,
+  "reserved_micro_usd": 1678,
+  "latency_ms": 2709,
+  "at": "2026-11-29T15:51:10.664Z"
+}
