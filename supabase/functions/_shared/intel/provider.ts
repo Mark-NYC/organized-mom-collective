@@ -12,36 +12,63 @@ import type { TaskSpec } from './tasks.ts';
 
 export type Tier = 'cheap' | 'strong';
 
-/** USD per million tokens. From OpenAI's pricing page, read 2026-11-28 (STAGE_A_AUDIT.md §8). Update with the page. */
-export interface Price { input: number; cachedInput: number; output: number }
+/**
+ * USD per million tokens, Standard tier, short context (≤272K input). Verified 2026-11-29 on OpenAI's pricing page
+ * (developers.openai.com/api/docs/pricing) and the gpt-6-luna model page: cached input is 10% of input, cache writes
+ * 1.25×. Update with the page; an unpriced model is never called.
+ */
+export interface Price { input: number; cachedInput: number; cacheWrite: number; output: number }
 export const PRICES: Record<string, Price> = {
-  'gpt-6-luna': { input: 0.10, cachedInput: 0.01, output: 0.50 },
-  'gpt-6.1-terra': { input: 1.00, cachedInput: 0.05, output: 5.00 },
+  'gpt-6-luna': { input: 0.10, cachedInput: 0.01, cacheWrite: 0.125, output: 0.50 },
+  'gpt-6.1-terra': { input: 1.00, cachedInput: 0.05, cacheWrite: 1.25, output: 5.00 },
 };
 export const DEFAULT_TIERS: Record<Tier, string> = { cheap: 'gpt-6-luna', strong: 'gpt-6.1-terra' };
+/** Fixed allowance for the provider's own wrapping of instructions, input and schema (roles, separators, format text). */
+export const WRAPPER_TOKENS = 1000;
+/** Requests whose provable input ceiling exceeds this are refused before anything is reserved or sent. */
+export const MAX_INPUT_TOKENS = 12_000;
 
 export interface Usage { input_tokens: number; cached_tokens: number; output_tokens: number; reasoning_tokens: number }
 
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+
 /**
- * The most a call can cost, for the reservation. It must be an UPPER bound, or concurrent calls could settle above the
- * cap: input at one token per 2 characters (real text runs about 4) plus 500 tokens of overhead for the system prompt,
- * schema and message wrapping, all at the uncached price; output at its hard ceiling (max_output_tokens, which
- * includes reasoning). Micro-USD, rounded up, at least 1. A call that settles above it is flagged (over-estimate).
+ * Provable token ceilings for a request, NOT estimates: every token is at least one byte, so the UTF-8 bytes of what is
+ * sent (instructions, input, schema) plus a fixed wrapper allowance bound the input tokens; max_output_tokens (which
+ * includes reasoning) is enforced by the provider. Checked against the provider's reported usage after every call.
+ */
+export function tokenBounds(task: TaskSpec, input: unknown): { input: number; output: number } {
+  return { input: bytes(task.system) + bytes(JSON.stringify(input)) + bytes(JSON.stringify(task.schema)) + WRAPPER_TOKENS, output: task.maxOutputTokens(input) };
+}
+
+/**
+ * The most a call can cost, for the reservation: the input ceiling at the cache-WRITE rate (the highest input rate),
+ * the output ceiling (reasoning included) at the output rate. Micro-USD, rounded up, at least 1. Null for an unpriced
+ * model or an input over MAX_INPUT_TOKENS (refused).
  */
 export function estimateMicroUsd(model: string, task: TaskSpec, input: unknown): number | null {
   const p = PRICES[model];
   if (!p) return null;
-  const chars = task.system.length + JSON.stringify(task.schema).length + JSON.stringify(input).length;
-  const inTokens = Math.ceil(chars / 2) + 500;
-  return Math.max(1, Math.ceil(inTokens * p.input + task.maxOutputTokens(input) * p.output));
+  const b = tokenBounds(task, input);
+  if (b.input > MAX_INPUT_TOKENS) return null;
+  return Math.max(1, Math.ceil(b.input * Math.max(p.input, p.cacheWrite) + b.output * p.output));
 }
 
-/** What a finished call actually cost (micro-USD), from the provider's usage report. */
+/**
+ * What a finished call cost (micro-USD), settled conservatively: uncached input at the cache-write rate (usage doesn't
+ * say which tokens were written to the cache), cached input at the cached rate, output (reasoning included) at the
+ * output rate. The provider's bill is at most this.
+ */
 export function costMicroUsd(model: string, u: Usage): number {
   const p = PRICES[model];
   if (!p) throw new Error('unpriced_model');
   const fresh = Math.max(0, u.input_tokens - u.cached_tokens);
-  return Math.ceil(fresh * p.input + u.cached_tokens * p.cachedInput + u.output_tokens * p.output);
+  return Math.ceil(fresh * Math.max(p.input, p.cacheWrite) + u.cached_tokens * p.cachedInput + u.output_tokens * p.output);
+}
+/** The same usage at list price (uncached input at the input rate), for reporting beside the conservative figure. */
+export function listCostMicroUsd(model: string, u: Usage): number {
+  const p = PRICES[model];
+  return Math.ceil(Math.max(0, u.input_tokens - u.cached_tokens) * p.input + u.cached_tokens * p.cachedInput + u.output_tokens * p.output);
 }
 
 export interface ProviderCall { model: string; task: TaskSpec; input: unknown; timeoutMs?: number }
@@ -63,6 +90,7 @@ export function openAiProvider(apiKey: string, fetchFn: typeof fetch = fetch, ba
         instructions: task.system,
         input: JSON.stringify(input),
         max_output_tokens: task.maxOutputTokens(input),
+        reasoning: { effort: task.reasoning },
         text: { format: { type: 'json_schema', name: task.name.replace(/-/g, '_'), schema: task.schema, strict: true } },
       };
       let res: Response;

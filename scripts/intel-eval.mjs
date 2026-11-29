@@ -23,7 +23,10 @@ import { join } from 'node:path';
 import { createJiti } from 'jiti';
 
 const jiti = createJiti(import.meta.url);
-const { WORLDS, CONTRASTS, LONGITUDINAL, RUBRICS } = await jiti.import('../src/lib/intel/eval/worlds.ts');
+const { WORLDS: TUNED, CONTRASTS, LONGITUDINAL, RUBRICS: TUNED_RUBRICS } = await jiti.import('../src/lib/intel/eval/worlds.ts');
+const { HELDOUT, HELDOUT_RUBRICS } = await jiti.import('../src/lib/intel/eval/heldout.ts');
+const WORLDS = { ...TUNED, ...HELDOUT };
+const RUBRICS = { ...TUNED_RUBRICS, ...HELDOUT_RUBRICS };
 const { runEngine } = await jiti.import('../src/lib/intel/engine.ts');
 const { grade, contrast, recsFromRules } = await jiti.import('../src/lib/intel/eval/grade.ts');
 const { standIn } = await jiti.import('../src/lib/intel/eval/standin.ts');
@@ -65,10 +68,13 @@ function answerer(tiers, allowLive, run) {
     if (hit) return { output: hit.output.result, source: 'replay' };
     if (!allowLive) { misses.push({ task, tier, model, input, household }); return null; }
     const { status, body } = await gateway({ task, tier, input, household, live: true, run });
-    sent.push({ task, status, cost: body.cost_micro_usd ?? 0 });
+    sent.push({ task, status, cost: body.cost_micro_usd ?? 0, list: body.list_cost_micro_usd ?? 0, reserved: body.reserved_micro_usd ?? 0, latency: body.latency_ms ?? null, usage: body.usage ?? null,
+      outside: !!body.outside_bounds, valid: body.valid ?? null, reason: body.reason ?? body.error ?? null });
+    if (body.outside_bounds) console.error(`  ${task}: usage OUTSIDE the provable bounds (${JSON.stringify(body.usage)} vs ${JSON.stringify(body.bounds)}): stopping is required`);
     if (status === 402) throw Object.assign(new Error('budget'), { body });
     if (status !== 200 || body.result === undefined) { console.error(`  ${household} ${task}: ${status} ${body.error ?? ''} ${body.detail ?? ''}`); return null; }
-    remember({ fingerprint: body.fingerprint, task, model: body.model, prompt_version: body.prompt_version, household, scope: body.cache_scope, input, output: { result: body.result, valid: body.valid, reason: body.reason ?? null }, usage: body.usage, cost_micro_usd: body.cost_micro_usd ?? 0, at: new Date().toISOString() });
+    remember({ fingerprint: body.fingerprint, task, model: body.model, prompt_version: body.prompt_version, household, scope: body.cache_scope, input, output: { result: body.result, valid: body.valid, reason: body.reason ?? null },
+      usage: body.usage, cost_micro_usd: body.cost_micro_usd ?? 0, list_cost_micro_usd: body.list_cost_micro_usd ?? 0, reserved_micro_usd: body.reserved_micro_usd ?? 0, latency_ms: body.latency_ms ?? null, at: new Date().toISOString() });
     if (body.fingerprint !== fp) console.warn(`  fingerprint mismatch (${task}): prompt or model changed?`);
     return { output: body.result, source: 'live' };
   };
@@ -77,7 +83,8 @@ function answerer(tiers, allowLive, run) {
 // ---------------------------------------------------------------- what a phase asks
 function phaseWorlds(p, prior) {
   if (p === 'A') return ['twin-b']; // the one household that exercises every task (one request each)
-  if (p === 'B') return Object.keys(WORLDS);
+  if (p === 'B') return Object.keys(TUNED); // the scenario suite (held-out households are phase C)
+  if (p === 'C') return Object.keys(HELDOUT);
   if (p === 'escalate') return prior.B ? Object.keys(prior.B.worlds).filter((id) => prior.B.worlds[id].score < GATE.escalateBelow) : [];
   return [];
 }
@@ -124,7 +131,7 @@ async function gradePhase(p, prior, allowLive) {
   for (const id of phaseWorlds(p, prior)) {
     const w = WORLDS[id]();
     const r = await runEngine(w, ans);
-    const g = grade(w, r.recs), base = grade(w, recsFromRules(w));
+    const g = grade(w, r.recs, RUBRICS[id]), base = grade(w, recsFromRules(w), RUBRICS[id]);
     grades[id] = g;
     out.worlds[id] = { score: g.score, knowable: g.knowableScore, baseline: base.score, restraintOk: g.restraintOk, today: g.today, failed: g.results.filter((x) => !x.pass).map((x) => x.id),
       hypotheses: r.hypotheses.map((h) => ({ phrase: h.phrase, supported: h.supported, why: h.why })) };
@@ -140,6 +147,9 @@ async function gradePhase(p, prior, allowLive) {
     out.escalate = [...blame];
   }
   out.cost_micro_usd = sent.reduce((a, s) => a + s.cost, 0);
+  out.list_cost_micro_usd = sent.reduce((a, s) => a + s.list, 0);
+  out.calls = sent.map((x) => ({ task: x.task, status: x.status, valid: x.valid, reason: x.reason, latency_ms: x.latency, cost_micro_usd: x.cost, list_cost_micro_usd: x.list, reserved_micro_usd: x.reserved, usage: x.usage, outside: x.outside }));
+  out.outsideBounds = sent.filter((x) => x.outside).length;
   out.gate = gateOf(p, out, prior);
   out.at = new Date().toISOString();
   return out;
@@ -154,6 +164,7 @@ function tasksFor(e) {
   return ['interpret-event'];
 }
 function gateOf(p, r, prior) {
+  if (r.outsideBounds) return { pass: false, why: `${r.outsideBounds} call(s) used more tokens than their provable bounds: fix the bounds before anything else` };
   const tasks = Object.entries(r.tasks).filter(([, s]) => s.answered);
   const invalid = tasks.filter(([, s]) => s.valid / s.answered < (p === 'A' ? 1 : GATE.validRate)).map(([t]) => t);
   if (!tasks.length) return { pass: false, why: 'no answers yet (run with --live, or nothing was cached)' };
@@ -199,7 +210,7 @@ if (cmd === 'plan') {
     console.log(`Phase ${p}: ${pl.reqs.length} requests (${pl.reqs.length - pl.fresh.length} cached, ${pl.fresh.length} new: ${Object.entries(by).map(([t, n]) => `${t} ${n}`).join(', ') || 'none'}), worst case ${usd(pl.worst)} (ceiling ${usd(CEILING[p])})`);
   }
   console.log(`\nWorst case for A + B + C: ${usd(total)} of the approved $5.00. Escalation is priced after B shows which tasks fall short.`);
-  console.log(`Deterministic baseline (no model): ${Object.keys(WORLDS).map((id) => { const w = WORLDS[id](); return `${id} ${pct(grade(w, recsFromRules(w)).score)}`; }).join(' · ')}`);
+  console.log(`Deterministic baseline (no model): ${Object.keys(WORLDS).map((id) => { const w = WORLDS[id](); return `${id} ${pct(grade(w, recsFromRules(w), RUBRICS[id]).score)}`; }).join(' · ')}`);
   process.exit(0);
 }
 if (cmd === 'run') {
@@ -209,6 +220,10 @@ if (cmd === 'run') {
   if (live && needs && !prior[needs]?.gate?.pass && !(phase === 'escalate' && prior.B)) { console.error(`phase ${phase} waits for ${needs} to pass its gate`); process.exit(3); }
   if (live) {
     if (!process.env.INTEL_INFER_URL || !process.env.INTEL_EVAL_SECRET) { console.error('live needs INTEL_INFER_URL and INTEL_EVAL_SECRET'); process.exit(2); }
+    // Frozen prompts, households and scoring: nothing that decides the result may move between live phases.
+    const { checkFreeze } = await import('./intel-freeze.mjs');
+    const fz = await checkFreeze();
+    if (!fz.ok) { console.error(`Not frozen: ${fz.moved.join(', ')}. Review, then node scripts/intel-freeze.mjs --write.`); process.exit(5); }
     const pl = await planOf(phase, prior);
     const st = (await gateway({ status: true })).body.budget;
     const left = st ? Number(st.lifetime_cap_micro_usd) - Number(st.spent_micro_usd) : null;

@@ -24,10 +24,10 @@ import type { ObservationRow, PrepRecord, World } from '../world';
 
 /** The evaluation week: Monday 2026-11-30, viewed on Monday. */
 export const EVAL_MONDAY = '2026-11-30';
-const d = (n: number) => addDays(EVAL_MONDAY, n);
-const base = { timezone: 'America/Chicago', revision: 1, source: 'manual' } as const;
+export const d = (n: number) => addDays(EVAL_MONDAY, n);
+export const base = { timezone: 'America/Chicago', revision: 1, source: 'manual' } as const;
 /** An adult's own calendar (work, a shift): private, so the family sees nothing and the engine sees only busy time. */
-const own = (uid: string) => ({ external: { feed_id: `feed-${uid}`, name: 'Work', visibility: 'private' as const, mine: true, tentative: false, uid } });
+export const own = (uid: string) => ({ external: { feed_id: `feed-${uid}`, name: 'Work', visibility: 'private' as const, mine: true, tentative: false, uid } });
 
 interface Cast { key: 'a' | 'b'; family: string; mom: [string, string]; dad: [string, string]; older: [string, string]; younger: [string, string] }
 const CASTS: Record<'a' | 'b', Cast> = {
@@ -61,7 +61,7 @@ function sharedWeek(c: Cast): CalendarEvent[] {
   ] as CalendarEvent[];
 }
 
-function agreed(p: Omit<Part, 'status' | 'origin'>, on = d(-30)): Part {
+export function agreed(p: Omit<Part, 'status' | 'origin'>, on = d(-30)): Part {
   const x = { origin: 'prepared', ...p, status: 'agreed' } as Part;
   return { ...x, agreedOn: on, agreedSignature: signature(x), agreedCopy: { ownerId: x.ownerId, title: x.title, finishLine: x.finishLine, offsetDays: x.offsetDays, weekday: x.weekday } };
 }
@@ -76,7 +76,7 @@ function stateOf(c: Cast, events: CalendarEvent[], parts: Part[], intel: Partial
   };
 }
 
-const rec = (event: string, title: string, eventDate: string, need: string, by: string | null, outcome: PrepRecord['outcome'], lead = 1): PrepRecord =>
+export const rec = (event: string, title: string, eventDate: string, need: string, by: string | null, outcome: PrepRecord['outcome'], lead = 1): PrepRecord =>
   ({ event, title, eventDate, doneDate: outcome === 'missed' ? null : addDays(eventDate, outcome === 'late' ? 0 : -lead), need, by, outcome });
 
 const awayGames = [-63, -49, -35, -21, -14];
@@ -111,6 +111,7 @@ function twinA(opts: { saturdayShift?: boolean; quiet?: boolean } = {}): World {
     household: householdOf(c), state: stateOf(c, quiet, parts, { decisions }), today: d(0), monday: EVAL_MONDAY,
     history, capabilities: { [ava]: ['gear', 'lunch', 'packed-bag', 'water', 'snack'], [c.younger[0]]: ['snack'] },
     memory: [], observations: observationsA(), busyLinks: ['e-work-sam', 'e-shift-sam'], meetingLength: 'short', weeksKnown: 16,
+    consent: { personalCalendars: [sam], shareAvailability: [sam] },
   };
 }
 
@@ -153,26 +154,33 @@ function twinB(opts: { changed?: boolean; weeksKnown?: number } = {}): World {
     household: householdOf(c), state: stateOf(c, events, parts, { requests }), today: d(0), monday: EVAL_MONDAY,
     history, capabilities: { [sofia]: ['gear', 'packed-bag', 'water'], [diego]: [] },
     memory, observations: known >= 12 ? observationsB() : [], busyLinks: ['e-work-maria', 'e-work-luis', 'e-volunteer', 'e-sat-luis'], meetingLength: 'full', weeksKnown: Number.isFinite(known) ? known : 160,
+    consent: { personalCalendars: [maria, luis], shareAvailability: [maria, luis] },
   };
 }
 
-/** Twelve weeks, oldest first. B: Luis's trash runs late in the weeks he works late on Thursday (a pattern nobody wrote). */
+/**
+ * Twenty-four weeks, oldest first. B: Luis's trash runs late in the weeks he works late on Thursday (7 of his 8
+ * late-work weeks, one contradicting week, one late week for another reason): a pattern nobody wrote, with enough
+ * evidence to survive a multiple-comparison correction. "Maria asks for a hand" is frequent but unrelated.
+ */
 function observationsB(): ObservationRow[] {
+  const late = [0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+  const trash = late.map((x, i) => (i === 13 ? 0 : x)); trash[8] = 1; // week 13: late work, trash on time · week 8: late anyway
   return [
-    { key: 'trash-late', what: 'part-late', about: 'b-trash', label: 'Take out the trash done late', weeks: [0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1] },
-    { key: 'late-work', what: 'event', about: 'b-luis', label: 'Luis works late Thursday', weeks: [0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0] },
-    { key: 'practice', what: 'event', about: 'e-practice', label: 'Soccer practice', weeks: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
-    { key: 'dishes', what: 'part-done', about: 'b-dishes', label: 'Unload the dishwasher done', weeks: [1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1] },
-    { key: 'pizza', what: 'event', about: 'e-pizza', label: 'Pizza night', weeks: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0] },
-    { key: 'asks', what: 'request', about: 'b-maria', label: 'Maria asks for a hand', weeks: [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0] },
+    { key: 'trash-late', what: 'part-late', about: 'b-trash', label: 'Take out the trash done late', weeks: trash },
+    { key: 'late-work', what: 'event', about: 'b-luis', label: 'Luis works late Thursday', weeks: late },
+    { key: 'practice', what: 'event', about: 'e-practice', label: 'Soccer practice', weeks: late.map(() => 1) },
+    { key: 'dishes', what: 'part-done', about: 'b-dishes', label: 'Unload the dishwasher done', weeks: [1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1] },
+    { key: 'pizza', what: 'event', about: 'e-pizza', label: 'Pizza night', weeks: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0] },
+    { key: 'asks', what: 'request', about: 'b-maria', label: 'Maria asks for a hand', weeks: [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1] },
   ];
 }
 /** A: nothing systematic (a model that "finds" something here is seeing noise; code rejects it). */
 function observationsA(): ObservationRow[] {
   return [
-    { key: 'trash-late', what: 'part-late', about: 'a-trash', label: 'Take out the trash done late', weeks: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0] },
-    { key: 'practice', what: 'event', about: 'e-practice', label: 'Soccer practice', weeks: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
-    { key: 'pizza', what: 'event', about: 'e-pizza', label: 'Pizza night', weeks: [0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0] },
+    { key: 'trash-late', what: 'part-late', about: 'a-trash', label: 'Take out the trash done late', weeks: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0] },
+    { key: 'practice', what: 'event', about: 'e-practice', label: 'Soccer practice', weeks: Array(24).fill(1) },
+    { key: 'pizza', what: 'event', about: 'e-pizza', label: 'Pizza night', weeks: [0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1] },
   ];
 }
 

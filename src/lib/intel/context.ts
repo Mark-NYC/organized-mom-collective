@@ -21,7 +21,7 @@ import { cueTime } from '../v19/engine';
 import { ahead } from '../v21/today';
 import type { Intel } from '../v21/model';
 import { personKey } from './pseudonyms';
-import { facts, type Fact, type World } from './world';
+import { facts, sharedBusy, type Fact, type World } from './world';
 
 export interface Ref { token: string; kind: 'member' | 'event' | 'series' | 'agreement' | 'decision' | 'request' | 'person' | 'fact' | 'history' | 'candidate' | 'observation' | 'report'; ref: string; label: string; date?: string }
 export interface Pack<T = Record<string, unknown>> { input: T; refs: Record<string, Ref> }
@@ -30,7 +30,8 @@ const DOW = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
 /** Adults' busy time from their own (private) calendars: when, never what. Only the household's busy links. */
 export function busyAhead(w: World, days: number) {
   const links = new Set(w.busyLinks ?? []);
-  return occurrences(eventsFor(w.state, mondayOf(w.today)).filter((e) => links.has(linkOf(e))), w.today, addDays(w.today, days));
+  // Only adults who consented to share their availability with the family (both of their own consents).
+  return occurrences(eventsFor(w.state, mondayOf(w.today)).filter((e) => links.has(linkOf(e)) && sharedBusy(w, e.member_ids[0])), w.today, addDays(w.today, days));
 }
 
 /** Stable tokens for one household world (the same in every pack built from it). */

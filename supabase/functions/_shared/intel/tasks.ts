@@ -49,8 +49,11 @@ export interface TaskSpec {
   promptVersion: string;
   system: string;
   schema: Record<string, unknown>;
+  /** Hard ceiling on output tokens, INCLUDING reasoning (sent as max_output_tokens; the provider enforces it). */
   maxOutputTokens: (input: unknown) => number;
   maxInputChars: number;
+  /** Reasoning effort sent explicitly (the model's default is medium): none for lookups, low for reasoning tasks. */
+  reasoning: 'none' | 'low';
   cache: (input: unknown) => CachePolicy;
   validInput(input: unknown): string | null;
   /** Shape, closed vocabularies and grounding. null = valid. */
@@ -152,7 +155,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
     name: 'validate', promptVersion: 'v-1',
     system: 'Reply with JSON only. Set ok to true and echo the word you were given.',
     schema: obj({ ok: bool, echo: str }),
-    maxOutputTokens: () => 64, maxInputChars: 60, cache: ttl('generic', 365),
+    maxOutputTokens: () => 64, maxInputChars: 60, reasoning: 'none', cache: ttl('generic', 365),
     validInput: (i) => (isObj(i) && shortText(i.word, 20) && Object.keys(i).length === 1 ? null : 'input'),
     validOutput: (o, i) => (isObj(o) && o.ok === true && typeof o.echo === 'string' && isObj(i) && o.echo.toLowerCase().includes(String(i.word).toLowerCase()) ? null : 'output'),
   },
@@ -166,7 +169,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
       'birthday-reminder = someone\'s birthday to remember (a text, a card), not a party. Use honest confidence; prefer "other" over guessing. JSON only.',
     ].join(' '),
     schema: obj({ items: list(obj({ id: str, kind: en(EVENT_KINDS), needs: list(en(NEED_IDS)), is_exception: bool, confidence: num })) }),
-    maxOutputTokens: (i) => 40 + 48 * arr((i as O)?.items).length, maxInputChars: 3000,
+    maxOutputTokens: (i) => 60 + 48 * arr((i as O)?.items).length, maxInputChars: 3000, reasoning: 'none',
     cache: (i) => ({ scope: arr((i as O)?.items).every((it) => isObj(it) && !/\b[MPS][0-9]+\b/.test(String(it.title))) ? 'generic' : 'household', ttlDays: 365 }),
     validInput(i) {
       if (!isObj(i) || !Array.isArray(i.items) || i.items.length < 1 || i.items.length > 20) return 'items';
@@ -203,7 +206,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
       'If nothing is needed for this family, say so (nothing_needed true). The phrase is one short, kind sentence using codes, no blame. JSON only.',
     ].join(' '),
     schema: obj({ event: str, reading: obj({ kind: en(EVENT_KINDS), is_exception: bool, unusual_for_household: bool }), needs: list(NEED_ITEM), nothing_needed: bool, evidence: strs, phrase: str }),
-    maxOutputTokens: () => 700, maxInputChars: 7000, cache: ttl('household', 7),
+    maxOutputTokens: () => 2000, maxInputChars: 7000, reasoning: 'low', cache: ttl('household', 7),
     validInput: (i) => (isObj(i) && membersInput(i) && isObj(i.event) && REF.test(String(i.event.id)) && shortText(i.event.title, 80) && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
       if (!isObj(o) || !isObj(i) || !isObj(o.reading) || !Array.isArray(o.needs) || typeof o.nothing_needed !== 'boolean') return 'shape';
@@ -229,7 +232,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
     ].join(' '),
     schema: obj({ interactions: list(obj({ id: str, type: en(['conflict', 'tight-transition', 'stacked-prep', 'agreement-at-risk', 'routine-disrupted', 'covered']), involves: strs, day: int, severity: num,
       suggestion: en(['ask', 'swap', 'prepare-earlier', 'simplify', 'meeting', 'nothing']), evidence: strs, phrase: str })) }),
-    maxOutputTokens: () => 900, maxInputChars: 9000, cache: ttl('household', 1),
+    maxOutputTokens: () => 2500, maxInputChars: 9000, reasoning: 'low', cache: ttl('household', 1),
     validInput: (i) => (isObj(i) && membersInput(i) && Array.isArray(i.events) && i.events.length <= 30 && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
       if (!isObj(o) || !isObj(i) || !Array.isArray(o.interactions)) return 'shape';
@@ -255,7 +258,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
     ].join(' '),
     schema: obj({ event: str, needs: list(obj({ need: en(NEED_VOCAB), why: en(['analogous-event', 'event-type', 'household-fact', 'attendee']), basis: strs, suggested_owner: str, lead_days: int, confidence: num })),
       ask_family: bool, evidence: strs, phrase: str }),
-    maxOutputTokens: () => 600, maxInputChars: 6000, cache: ttl('household', 3),
+    maxOutputTokens: () => 2000, maxInputChars: 6000, reasoning: 'low', cache: ttl('household', 3),
     validInput: (i) => (isObj(i) && membersInput(i) && isObj(i.event) && Array.isArray(i.analogies) && i.analogies.length <= 8 && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
       if (!isObj(o) || !isObj(i) || !Array.isArray(o.needs) || typeof o.ask_family !== 'boolean') return 'shape';
@@ -283,7 +286,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
     ].join(' '),
     schema: obj({ items: list(obj({ id: str, type: en(['unresolved', 'disrupted', 'shared-decision', 'rebalance-question', 'make-it-usual']), about: strs, venue: en(['today', 'meeting']),
       suggestion: en(['ask', 'decide-together', 'make-usual', 'check-in']), evidence: strs, phrase: str })) }),
-    maxOutputTokens: () => 700, maxInputChars: 6000, cache: ttl('household', 1),
+    maxOutputTokens: () => 2000, maxInputChars: 6000, reasoning: 'low', cache: ttl('household', 1),
     validInput: (i) => (isObj(i) && membersInput(i) && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
       if (!isObj(o) || !isObj(i) || !Array.isArray(o.items)) return 'shape';
@@ -307,7 +310,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
       'Every agenda item comes from a candidate or cites evidence ids. No blame. Skip what can wait. JSON only.',
     ].join(' '),
     schema: obj({ agenda: list(obj({ id: str, candidate: str, kind: en(['decide', 'check-in', 'celebrate', 'plan-ahead', 'coordinate']), about: strs, question: str, minutes: int, evidence: strs })), skip: strs }),
-    maxOutputTokens: () => 800, maxInputChars: 9000, cache: ttl('household', 7),
+    maxOutputTokens: () => 2500, maxInputChars: 9000, reasoning: 'low', cache: ttl('household', 7),
     validInput: (i) => (isObj(i) && membersInput(i) && Array.isArray(i.candidates) && i.candidates.length <= 15 && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
       if (!isObj(o) || !isObj(i) || !Array.isArray(o.agenda) || !Array.isArray(o.skip)) return 'shape';
@@ -337,7 +340,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
       'Phrase: one short neutral sentence with codes, no blame. JSON only.',
     ].join(' '),
     schema: obj({ hypotheses: list(obj({ id: str, subject: str, relation: en(PATTERN_RELATIONS), object: str, claimed_weeks: int, phrase: str })) }),
-    maxOutputTokens: () => 600, maxInputChars: 9000, cache: ttl('household', 30),
+    maxOutputTokens: () => 2000, maxInputChars: 9000, reasoning: 'low', cache: ttl('household', 30),
     validInput: (i) => (isObj(i) && Array.isArray(i.rows) && i.rows.length >= 2 && i.rows.length <= 40 && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
       if (!isObj(o) || !isObj(i) || !Array.isArray(o.hypotheses)) return 'shape';
@@ -361,7 +364,7 @@ export const TASKS: Record<TaskName, TaskSpec> = {
     ].join(' '),
     schema: obj({ decisions: list(obj({ id: str, surface: en(['today', 'tomorrow', 'meeting', 'hold', 'drop']), rank: int,
       reason: en(['urgent', 'needs-decision', 'grounded-pattern', 'low-value', 'already-handled', 'respect-feedback', 'not-for-viewer', 'too-early', 'for-meeting']) })) }),
-    maxOutputTokens: (i) => 60 + 30 * arr((i as O)?.candidates).length, maxInputChars: 6000, cache: ttl('household', 1),
+    maxOutputTokens: (i) => 100 + 40 * arr((i as O)?.candidates).length, maxInputChars: 6000, reasoning: 'none', cache: ttl('household', 1),
     validInput: (i) => (isObj(i) && Array.isArray(i.candidates) && i.candidates.length >= 1 && i.candidates.length <= 20 && isObj(i.budget) && keysOk(i) ? null : 'input'),
     validOutput(o, i) {
       if (!isObj(o) || !isObj(i) || !Array.isArray(o.decisions)) return 'shape';
@@ -431,7 +434,7 @@ export function canonical(x: unknown): string {
  */
 export async function fingerprint(task: TaskName, model: string, input: unknown, household: string | null = null): Promise<string> {
   const scope = TASKS[task].cache(input).scope;
-  const data = new TextEncoder().encode(canonical({ task, v: TASKS[task].promptVersion, model, input, household: scope === 'household' ? household : null }));
+  const data = new TextEncoder().encode(canonical({ task, v: TASKS[task].promptVersion, r: TASKS[task].reasoning, model, input, household: scope === 'household' ? household : null }));
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
   return `f${[...h.slice(0, 20)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 }

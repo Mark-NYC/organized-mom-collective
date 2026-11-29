@@ -1,0 +1,23 @@
+---
+/**
+ * Household Intelligence Lab (docs/intelligence/EVALUATION_PLAN.md → Lab): a private review tool for the OWNER.
+ *   - Built only when enabled (astro.config.mjs → intelligenceLab): PUBLIC_INTEL_LAB=true, or a Cloudflare Pages
+ *     preview branch. Production builds don't contain the page or its data.
+ *   - Renders nothing until the server confirms an owner admin (LabGate: fail-closed). Unlinked, noindex, no analytics.
+ * Fictional synthetic households only, on the actual V21 Today and Family Meeting components. It never calls a model.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LabGate from '../components/intel/LabGate';
+import '../styles/family-app-brand.css';
+import '../styles/v16.css';
+import '../styles/v17.css';
+import '../styles/v18.css';
+import '../styles/v21.css';
+import '../styles/intel-lab.css';
+import '@fontsource-variable/figtree';
+import '@fontsource/kalam/latin-400.css';
+---
+<BaseLayout title="Household Intelligence Lab" description="Private review tool for the Household Intelligence Engine (synthetic households)." robots="noindex" tracking={false}>
+  <meta slot="head" name="theme-color" content="#111111" />
+  <LabGate client:only="react" />
+</BaseLayout>

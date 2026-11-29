@@ -20,7 +20,7 @@
  * The provider key lives only in this function's secrets. No prompt or output is logged; intel_usage keeps tokens only.
  */
 import { json, safeEqual } from '../http.ts';
-import { DEFAULT_TIERS, costMicroUsd, estimateMicroUsd, type Provider, type Tier } from '../intel/provider.ts';
+import { DEFAULT_TIERS, MAX_INPUT_TOKENS, costMicroUsd, estimateMicroUsd, listCostMicroUsd, tokenBounds, type Provider, type Tier } from '../intel/provider.ts';
 import { TASKS, fingerprint, type TaskName } from '../intel/tasks.ts';
 
 export interface IntelInferDeps {
@@ -69,6 +69,8 @@ export function createIntelInferHandler(deps: IntelInferDeps) {
     if (body.live !== true) return json({ ...base, source: 'miss', cost_micro_usd: 0 });
     if (!deps.provider) return json({ ...base, error: 'no_provider' }, 503);
 
+    const bounds = tokenBounds(task, body.input);
+    if (bounds.input > MAX_INPUT_TOKENS) return json({ ...base, error: 'input_over_token_limit', bound: bounds.input }, 413);
     const estimate = estimateMicroUsd(model, task, body.input);
     if (estimate == null) return json({ ...base, error: 'unpriced_model' }, 400);
     const key = `${fp.slice(0, 41)}:${run}`;
@@ -85,13 +87,15 @@ export function createIntelInferHandler(deps: IntelInferDeps) {
       if (res.ok) {
         const cost = costMicroUsd(model, res.usage);
         spent += cost;
-        // A real cost above the reservation means the estimate is too low for this task: recorded, never hidden.
-        await deps.db.rpc('intel_budget_settle', { p_id: r.id, p_actual_micro_usd: cost, p_usage: { ...res.usage, latency_ms: res.latencyMs, outcome: cost > estimate ? 'over-estimate' : 'ok', prompt_version: task.promptVersion } });
+        // Usage outside the provable bounds (or a cost above the reservation) is recorded and never hidden.
+        const outside = res.usage.input_tokens > bounds.input || res.usage.output_tokens > bounds.output;
+        await deps.db.rpc('intel_budget_settle', { p_id: r.id, p_actual_micro_usd: cost, p_usage: { ...res.usage, latency_ms: res.latencyMs, outcome: outside ? 'outside-bounds' : cost > estimate ? 'over-estimate' : 'ok', prompt_version: task.promptVersion } });
         const reason = task.validOutput(res.output, body.input);
         const output = { result: res.output, valid: !reason, reason };
         await deps.db.rpc('intel_cache_put', { p_fingerprint: fp, p: { task: name, model, prompt_version: task.promptVersion, output, usage: res.usage, cost_micro_usd: cost,
           scope: policy.scope, household_key: policy.scope === 'household' ? household : null, expires_at: new Date(Date.now() + policy.ttlDays * 86_400_000).toISOString() } });
-        return json({ ...base, source: 'live', ...output, attempts: attempt, cost_micro_usd: spent, usage: res.usage, latency_ms: res.latencyMs });
+        return json({ ...base, source: 'live', ...output, attempts: attempt, cost_micro_usd: spent, list_cost_micro_usd: listCostMicroUsd(model, res.usage), reserved_micro_usd: estimate,
+          bounds, outside_bounds: outside, usage: res.usage, latency_ms: res.latencyMs });
       }
       // Failed: what did it cost? Reported usage if any; the full estimate if it may have been processed; else nothing.
       const cost = res.usage ? costMicroUsd(model, res.usage) : res.sent ? estimate : null;

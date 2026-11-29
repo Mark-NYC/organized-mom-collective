@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TokenSpace, collabPack, crossPack, interpretPack, meetingPack, patternPack, prepPack, prioritizePack, upcomingEvents } from '../src/lib/intel/context';
 import { runEngine } from '../src/lib/intel/engine';
-import { contrast, grade, recsFromRules, testHypothesis } from '../src/lib/intel/eval/grade';
+import { DISCOVERY, contrast, grade, recsFromRules, testHypotheses, testHypothesis, type Hypothesis } from '../src/lib/intel/eval/grade';
 import { standIn } from '../src/lib/intel/eval/standin';
 import { CONTRASTS, EVAL_MONDAY, LONGITUDINAL, RUBRICS, WORLDS } from '../src/lib/intel/eval/worlds';
 import { engineView, withEngine } from '../src/lib/intel/view';
@@ -181,11 +181,42 @@ describe('quality: different families, changed circumstances, more knowledge', (
 });
 
 describe('open-ended pattern discovery: code re-tests every claim', () => {
-  it('keeps a real pattern (trash late in late-work weeks) and rejects a coincidence', () => {
-    const rows = Object.fromEntries(B().observations.map((r) => [r.key, r.weeks]));
-    expect(testHypothesis(rows['late-work'], rows['trash-late'], { relation: 'more-likely-when' }).supported).toBe(true);
-    expect(testHypothesis(rows['late-work'], rows['asks'], { relation: 'more-likely-when' }).supported).toBe(false);
-    expect(testHypothesis(rows.practice, rows['trash-late'], { relation: 'more-likely-when' }).supported).toBe(false);
+  const rows = B().observations.map((r) => ({ id: r.key, weeks: r.weeks }));
+  const t = (subject: string, object: string, relation: Hypothesis['relation'] = 'more-likely-when', rs = rows) => testHypotheses(rs, [{ subject, object, relation }])[0];
+  it('keeps the real pattern after correcting for every comparison the model could have made', () => {
+    const r = t('late-work', 'trash-late');
+    expect(r.supported, r.why).toBe(true);
+    expect(r.pAdjusted).toBeLessThanOrEqual(DISCOVERY.alpha);
+    expect(r.why).toMatch(/after 150 comparisons/); // 6 rows → 30 ordered pairs × 5 relations
+  });
+  it('rejects a coincidence, an always-true row, and patterns with too little evidence', () => {
+    expect(t('late-work', 'asks').supported).toBe(false);
+    expect(t('practice', 'trash-late').supported).toBe(false);
+    const short = rows.map((r) => ({ ...r, weeks: r.weeks.slice(-6) }));
+    expect(t('late-work', 'trash-late', 'more-likely-when', short).why).toMatch(/only 6 weeks|supporting weeks/);
+  });
+  it('a pattern that would be significant alone is rejected once multiple comparisons are counted', () => {
+    const lone = testHypothesis(rows.find((r) => r.id === 'late-work')!.weeks.slice(-12), rows.find((r) => r.id === 'trash-late')!.weeks.slice(-12), { relation: 'more-likely-when' });
+    const inFamily = t('late-work', 'trash-late', 'more-likely-when', rows.map((r) => ({ ...r, weeks: r.weeks.slice(-12) })));
+    expect(lone.p).toBeLessThan(0.05);
+    expect(inFamily.supported).toBe(false);
+  });
+  it('contradictions count: a pattern that stopped holding lately, or is contradicted too often, is rejected', () => {
+    const late = rows.find((r) => r.id === 'late-work')!.weeks;
+    const stopped = late.map((x, i) => (i >= 16 ? 0 : x));
+    const trash = rows.find((r) => r.id === 'trash-late')!.weeks.map((x, i) => (i >= 16 ? 0 : x));
+    const recentOff = [...rows.filter((r) => r.id !== 'trash-late'), { id: 'trash-late', weeks: trash.map((x, i) => (i >= 16 && late[i] ? 0 : x)) }];
+    const r1 = t('late-work', 'trash-late', 'more-likely-when', recentOff.map((r) => (r.id === 'late-work' ? r : r)));
+    expect(r1.supported).toBe(false);
+    const flaky = [...rows.filter((r) => r.id !== 'trash-late'), { id: 'trash-late', weeks: late.map((x, i) => (x && i % 2 ? 0 : x)) }];
+    expect(t('late-work', 'trash-late', 'more-likely-when', flaky).supported).toBe(false);
+    void stopped;
+  });
+  it('practical significance: a statistically clear but tiny difference is not a pattern', () => {
+    const n = 200; const a = Array.from({ length: n }, (_, i) => (i % 2)); const b = Array.from({ length: n }, (_, i) => (i % 2 ? (i % 10 < 6 ? 1 : 0) : (i % 10 < 4 ? 1 : 0)));
+    const r = testHypotheses([{ id: 'a', weeks: a }, { id: 'b', weeks: b }], [{ subject: 'a', object: 'b', relation: 'more-likely-when' }])[0];
+    expect(r.supported).toBe(false);
+    expect(r.why).toMatch(/too small to matter|lift/);
   });
 });
 
@@ -212,6 +243,75 @@ describe('the real V21 screens, opt-in', () => {
     for (const f of ['src/components/intel/LabApp.tsx', 'src/lib/intel/engine.ts', 'src/lib/intel/eval/standin.ts', 'src/lib/intel/view.ts', 'src/lib/intel/context.ts'])
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/fetch\(|openai\.com|OPENAI_API_KEY|openAiProvider/);
     expect(readFileSync('src/components/intel/LabApp.tsx', 'utf8')).toMatch(/Scripted stand-in \(NOT AI\)/);
-    expect(readFileSync('src/pages/preview/intelligence-lab.astro', 'utf8')).toMatch(/robots="noindex" tracking=\{false\}/);
+    expect(readFileSync('src/lab/intelligence-lab.astro', 'utf8')).toMatch(/robots="noindex" tracking=\{false\}/);
+  });
+});
+
+describe('the Lab requires real owner authorization, and is not in production builds', () => {
+  it('opens only for a database-confirmed owner (fail-closed)', async () => {
+    const { labAllowed } = await import('../src/components/intel/LabGate');
+    expect(labAllowed({ role: 'owner', databaseReady: true })).toBe(true);
+    expect(labAllowed({ role: 'helper', databaseReady: true })).toBe(false);
+    expect(labAllowed({ role: null, databaseReady: false })).toBe(false); // admin functions missing: closed, not open
+    expect(labAllowed({ role: 'owner', databaseReady: false })).toBe(false);
+  });
+  it('loads its code and data only after the check, and its route is not a page', () => {
+    const gate = readFileSync('src/components/intel/LabGate.tsx', 'utf8');
+    expect(gate).toMatch(/lazy\(\(\) => import\('\.\/LabApp'\)\)/);
+    expect(gate).toMatch(/labAllowed\(ctx\)/);
+    expect(readFileSync('src/lab/intelligence-lab.astro', 'utf8')).toMatch(/<LabGate client:only="react" \/>/);
+    const fs = require('node:fs') as typeof import('node:fs');
+    expect(fs.existsSync('src/pages/preview/intelligence-lab.astro')).toBe(false);
+  });
+  it('the route is injected only when explicitly enabled or on a non-production preview branch', async () => {
+    const { labEnabled } = await import('../lab-enabled.mjs');
+    expect(labEnabled({})).toBe(false);
+    expect(labEnabled({ CF_PAGES: '1', CF_PAGES_BRANCH: 'main' })).toBe(false);
+    expect(labEnabled({ CF_PAGES: '1', CF_PAGES_BRANCH: 'claude/dreamy-mendel-vhttkn' })).toBe(true);
+    expect(labEnabled({ PUBLIC_INTEL_LAB: 'true' })).toBe(true);
+  });
+});
+
+describe('individual consent and visibility in household reasoning', () => {
+  const withConsent = (consent: { personalCalendars: string[]; shareAvailability: string[] }) => ({ ...B(), consent });
+  const busyOf = (w: ReturnType<typeof B>) => {
+    const ts = new TokenSpace(w);
+    const p = crossPack(ts);
+    return { busy: (p.input as { busy: { member: string }[] }).busy.map((b) => ts.refs.get(b.member)?.ref), ts, p };
+  };
+  it('an adult\'s busy time is used for the family only with both of their consents', () => {
+    expect(new Set(busyOf(B()).busy)).toEqual(new Set(['b-maria', 'b-luis']));
+    expect(busyOf(withConsent({ personalCalendars: ['b-maria', 'b-luis'], shareAvailability: ['b-maria'] })).busy.every((m) => m === 'b-maria')).toBe(true);
+    expect(busyOf(withConsent({ personalCalendars: ['b-maria'], shareAvailability: ['b-maria', 'b-luis'] })).busy.every((m) => m === 'b-maria')).toBe(true);
+    expect(busyOf(withConsent({ personalCalendars: [], shareAvailability: [] })).busy).toEqual([]);
+  });
+  it('without Luis\'s consent, nothing about his calendar reaches any pack or any "Why?"', async () => {
+    const w = withConsent({ personalCalendars: ['b-maria'], shareAvailability: ['b-maria'] });
+    const ts = new TokenSpace(w);
+    const luis = ts.member('b-luis');
+    const packs = [interpretPack(ts, 'e-tournament', addDays(EVAL_MONDAY, 5)), crossPack(ts), collabPack(ts)];
+    for (const p of packs) {
+      const facts = ((p.input as { facts?: { fact: string; member: string }[] }).facts ?? []).filter((f) => f.fact === 'adult-unavailable');
+      expect(facts.some((f) => f.member === luis)).toBe(false);
+    }
+    const r = await runEngine(w, async (task, input) => ({ output: standIn(task, input), source: 'standin' }));
+    expect(JSON.stringify(r.recs.flatMap((x) => x.why ?? []))).not.toMatch(/Luis (works|is busy)/);
+  });
+  it('one adult\'s private memory never enters household context', () => {
+    const w = B();
+    w.memory = [...w.memory, { category: 'occasion', subject_key: 'event-occurred:series:secret', member_id: null, visible_to: 'u-luis', content: { anchor: '3' }, status: 'observed', source: 'stats', cadence: 'weekly', confidence: 0.9, support: 6, contradict: 0, first_seen: '2026-10-01', last_seen: '2026-11-25', review_after: '2026-12-23' }];
+    const ts = new TokenSpace(w);
+    for (const p of [crossPack(ts), collabPack(ts), interpretPack(ts, 'e-tournament', addDays(EVAL_MONDAY, 5))]) expect(JSON.stringify(p.input)).not.toMatch(/secret|weekly:3/);
+  });
+});
+
+describe('the evaluation is frozen before live inference', () => {
+  it('prompts, households (including held-out), context code, rubrics, grading and gates match docs/intelligence/EVAL_FREEZE.json', async () => {
+    const { checkFreeze } = await import('../scripts/intel-freeze.mjs');
+    const r = await checkFreeze();
+    expect(r.moved).toEqual([]);
+  }, 60_000);
+  it('the runner refuses --live when anything moved', () => {
+    expect(readFileSync('scripts/intel-eval.mjs', 'utf8')).toMatch(/const fz = await checkFreeze\(\);\n\s+if \(!fz\.ok\) \{/);
   });
 });

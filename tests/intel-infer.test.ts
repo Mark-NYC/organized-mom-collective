@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_NEED_IDS } from '../src/lib/v18/playbooks';
 import { createIntelInferHandler } from '../supabase/functions/_shared/handlers/intel-infer';
-import { PRICES, costMicroUsd, estimateMicroUsd, fakeProvider, openAiProvider, type ProviderResult } from '../supabase/functions/_shared/intel/provider';
+import { MAX_INPUT_TOKENS, PRICES, WRAPPER_TOKENS, costMicroUsd, estimateMicroUsd, fakeProvider, listCostMicroUsd, openAiProvider, tokenBounds, type ProviderResult } from '../supabase/functions/_shared/intel/provider';
 import { EVENT_KINDS, NEED_IDS, TASKS, canonical, fingerprint } from '../supabase/functions/_shared/intel/tasks';
 
 const usage = (i = 900, o = 120, c = 0) => ({ input_tokens: i, cached_tokens: c, output_tokens: o, reasoning_tokens: 0 });
@@ -55,9 +55,32 @@ describe('pricing and reservations', () => {
     expect(est).toBeGreaterThanOrEqual(realistic);
     expect(est).toBeLessThan(1000); // well under a tenth of a cent for two events on the cheap model
   });
+  it('reservations use provable token ceilings: bytes of everything sent (a token is at least one byte) and max_output_tokens (reasoning included)', () => {
+    const t = TASKS['interpret-event'];
+    const input = { members: [], event: { id: 'E1', title: 'Pjamas day ü' } };
+    const b = tokenBounds(t, input);
+    const sentBytes = new TextEncoder().encode(t.system + JSON.stringify(input) + JSON.stringify(t.schema)).length;
+    expect(b.input).toBe(sentBytes + WRAPPER_TOKENS);
+    expect(b.output).toBe(t.maxOutputTokens(input));
+    expect(estimateMicroUsd('gpt-6-luna', t, input)).toBe(Math.ceil(b.input * PRICES['gpt-6-luna'].cacheWrite + b.output * PRICES['gpt-6-luna'].output));
+    // any real usage within the bounds settles at or below the reservation
+    expect(costMicroUsd('gpt-6-luna', usage(b.input, b.output))).toBeLessThanOrEqual(estimateMicroUsd('gpt-6-luna', t, input)!);
+  });
+  it('an input whose ceiling is over the limit is refused before anything is reserved', () => {
+    const big = { items: Array.from({ length: 20 }, (_, i) => ({ id: `e${i}`, title: 'x'.repeat(80) })) };
+    expect(tokenBounds(TASKS['classify-event'], big).input).toBeLessThan(MAX_INPUT_TOKENS);
+    expect(estimateMicroUsd('gpt-6-luna', { ...TASKS['classify-event'], system: 'x'.repeat(MAX_INPUT_TOKENS) }, big)).toBeNull();
+  });
+  it('every task states its reasoning effort; reasoning tasks have room for it', () => {
+    for (const t of Object.values(TASKS)) {
+      expect(['none', 'low']).toContain(t.reasoning);
+      if (t.reasoning === 'low') expect(t.maxOutputTokens({})).toBeGreaterThanOrEqual(2000);
+    }
+  });
   it('an unpriced model is never called', () => expect(estimateMicroUsd('gpt-unknown', TASKS.validate, { word: 'hi' })).toBeNull());
-  it('cost from usage: cached input at the cached price', () => {
-    expect(costMicroUsd('gpt-6-luna', usage(1_000_000, 0))).toBe(100_000);
+  it('cost from usage, settled conservatively: uncached input at the cache-write rate (1.25×), cached at 10%', () => {
+    expect(costMicroUsd('gpt-6-luna', usage(1_000_000, 0))).toBe(125_000);
+    expect(listCostMicroUsd('gpt-6-luna', usage(1_000_000, 0))).toBe(100_000);
     expect(costMicroUsd('gpt-6-luna', usage(1_000_000, 0, 1_000_000))).toBe(10_000);
     expect(costMicroUsd('gpt-6.1-terra', usage(0, 1_000_000))).toBe(5_000_000);
     expect(PRICES['gpt-6.1-terra'].output / PRICES['gpt-6-luna'].output).toBe(10);
@@ -75,7 +98,7 @@ describe('the OpenAI adapter', () => {
     expect(r).toMatchObject({ ok: true, output: good, usage: { input_tokens: 500, cached_tokens: 100, output_tokens: 90, reasoning_tokens: 20 } });
     expect(sent[0].url).toBe('https://api.openai.com/v1/responses');
     expect(sent[0].auth).toBe('Bearer sk-test');
-    expect(sent[0].body).toMatchObject({ model: 'gpt-6-luna', store: false, max_output_tokens: TASKS['classify-event'].maxOutputTokens(events), text: { format: { type: 'json_schema', strict: true, name: 'classify_event' } } });
+    expect(sent[0].body).toMatchObject({ model: 'gpt-6-luna', store: false, max_output_tokens: TASKS['classify-event'].maxOutputTokens(events), reasoning: { effort: 'none' }, text: { format: { type: 'json_schema', strict: true, name: 'classify_event' } } });
     expect(JSON.stringify(sent[0].body)).not.toContain('sk-test');
   });
   it('4xx is refused before inference (not billed, no retry); 429 and 5xx retry; timeouts count as sent', async () => {

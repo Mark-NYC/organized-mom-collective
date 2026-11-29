@@ -1,0 +1,43 @@
+{
+  "frozenOn": "2026-11-29",
+  "note": "Frozen before any live call. Changing a prompt, household, rubric, gate or the grading code requires regenerating this file deliberately (node scripts/intel-freeze.mjs --write); the diff shows what moved.",
+  "hashes": {
+    "prompts": {
+      "validate": "daa4fd5cb39a0aff70bc59e823bf2a291f600c20610462b61bc8cae602e32601",
+      "classify-event": "f1b79f80dafe1f19902640bebcb24082016f36da9bf2dbf8db0159fb288cfe47",
+      "interpret-event": "b5ebe88c6cc6124c112530970e363e0974ea088089abe56715fa0907f589c43a",
+      "cross-event": "c53d120c3d76eb04f1c17c1eb14dd550dc682a526f3b870a8249635aff61fa40",
+      "proactive-prep": "52840646b9a20c97a14680b2077b6e41941e80c15f1a6d2b82f006e01f367d8e",
+      "collaboration": "6b6921cb21dd835cd1987456d0bd4b642ac8c70504231dace04c895de13c58da",
+      "meeting-prep": "88bae87dbaf5652460044ca62c7f58774b27b0b3e7fb7db6e139130517acd78b",
+      "pattern-discovery": "8105de3a45d620f3bb6e997fad327df81e5c0a3a279eeb81a8dbe55d58c83d7d",
+      "prioritize": "4e3b89bee192df9ff89d15da33855d0e5063c4babed50402860808853d77aa09"
+    },
+    "households": {
+      "twin-a": "b2ce50a58b658f9024ee94ee879842371aa502c88d533022eecfd77529d5b3fe",
+      "twin-b": "6bcf39ed92b0fe0fec15b1e119a90994129d5810f5bd64e0349fd6825f744054",
+      "twin-a-changed": "c2471b8bed3617097d7c0898400943a34ac459692888e25bfbf63022c83d50c4",
+      "twin-b-changed": "1acbadd9744d11895f3d3f9244e7fdf20cdd54f22c7f25f7bf0ca8bff4b3fccb",
+      "twin-b@1w": "6bda51491cc54fc6dd78c8ed330f50236b3a80ff6f571332940324e7031c5690",
+      "twin-b@6w": "5f3b75b9cf7697b19e0e3b93c0bbe44e0b566364c9265c7c96b95acb7646e090",
+      "twin-a-quiet": "fb96988b74734067a9edc1041d909b62d77899cb6c8d851f63b24bddff4376ec",
+      "held-okafor": "f95faec72fcf753da6b5cbedf2a417ebcb6b0d0d23dbe515203c4f7dc1ea6111",
+      "held-lindqvist": "e525cb81ce72f6f00249b1f74cb5012ffdde41db96b21dd2c9986b15db07fbf5"
+    },
+    "context": {
+      "tasks.ts (shared rules)": "77f77ad0870c501bb5fb7f04af77b49f92147669ad269b526d2b61e7e82d75c6",
+      "provider.ts (prices, bounds)": "0fdc0fb16361cdee5163d52bf8c44c0b2370ddd9bad2b75ab2f1fbb55c2d9b68",
+      "world.ts": "bd2d6aa5aa6c7ee3ccc404510b940f799b8a1188b6df27cf82cce32676e162a6",
+      "context.ts": "10ace673a5cbb1f94f68d498e39502009af3660c9e059aaacbd63fac8ffbb749",
+      "engine.ts": "461a33aaf4d4467d81c2b0e78fa0566ccf4f370a037db02017984798ad5b6b2a"
+    },
+    "scoring": {
+      "rubrics": "c15a82e60a3514a19732e2014b9795922ffe88585266be83b984e31c9fe05c1c",
+      "contrasts": "65d6c7ab204fb0986f2ff0cc0e600dbc3db84ad730a83691d5c9c9b299ea1304",
+      "longitudinal": "a5db129cd0796b0a8f3e2512e69ad6b23db4bc02c4b5c45aba06e00f93fd2b5b",
+      "heldoutRubrics": "648d6afa4c97f86f66e49311c36bea5b7fb74e678e1d5e5b003dfb57ec6f05d7",
+      "grade.ts": "07dfcfdb5e2689aa042542a53cd19954b5389c8645df1063b7ef362c90309870",
+      "gates": "0f17ee5a7bea69442bfcf524dcc61811fd4d5e49d94be68c2458b44b561c769c"
+    }
+  }
+}

@@ -16,7 +16,7 @@
 import { TASKS, type TaskName } from '../../../supabase/functions/_shared/intel/tasks';
 import { TokenSpace, collabPack, crossPack, interpretPack, meetingPack, patternPack, prepPack, prioritizePack, upcomingEvents, type Candidate, type Pack } from './context';
 import { daysBetween } from './cadence';
-import { recsFromAi, recsFromRules, testHypothesis } from './eval/grade';
+import { recsFromAi, recsFromRules, testHypotheses } from './eval/grade';
 import type { Rec } from './eval/worlds';
 import { ahead } from '../v21/today';
 import { linkOf } from '../v16/model';
@@ -54,11 +54,11 @@ export async function runEngine(w: World, answer: Answer, opts: { prioritize?: b
   if (w.observations.length >= 2) {
     const pp = patternPack(ts);
     const run = await ask('pattern-discovery', 'Patterns', pp);
-    if (run.valid) for (const h of (run.output as { hypotheses: { subject: string; object: string; relation: string; phrase: string }[] }).hypotheses) {
+    if (run.valid) {
+      const hyps = (run.output as { hypotheses: { subject: string; object: string; relation: string; phrase: string }[] }).hypotheses;
       const rows = (pp.input as { rows: { id: string; weeks: number[] }[] }).rows;
-      const s = rows.find((r) => r.id === h.subject)!, o = rows.find((r) => r.id === h.object)!;
-      const t = testHypothesis(s.weeks, o.weeks, { relation: h.relation as never });
-      hypotheses.push({ ...h, phrase: h.phrase.replace(/\bO[0-9]+\b/g, (x) => pp.refs[x]?.label ?? x), supported: t.supported, why: t.why });
+      const tests = testHypotheses(rows, hyps.map((h) => ({ ...h, relation: h.relation as never })));
+      hyps.forEach((h, i) => hypotheses.push({ ...h, phrase: h.phrase.replace(/\bO[0-9]+\b/g, (x) => pp.refs[x]?.label ?? x), supported: tests[i].supported, why: tests[i].why }));
     }
   }
   // 5. the meeting: candidates are only what code validated (plus the deterministic carry-forward)

@@ -67,7 +67,7 @@ let provider = key ? openAiProvider(key) : null;
 if (process.env.INTEL_FAKE_PROVIDER === 'standin') {
   const { fakeProvider } = await jiti.import('../supabase/functions/_shared/intel/provider.ts');
   const { standIn } = await jiti.import('../src/lib/intel/eval/standin.ts');
-  provider = fakeProvider((c) => ({ ok: true, output: standIn(c.task.name, c.input), usage: { input_tokens: Math.ceil(JSON.stringify(c.input).length / 4) + 400, cached_tokens: 0, output_tokens: 200, reasoning_tokens: 0 }, latencyMs: 1, status: 'completed' }));
+  provider = fakeProvider((c) => ({ ok: true, output: standIn(c.task.name, c.input), usage: { input_tokens: Math.ceil(JSON.stringify(c.input).length / 4) + 400, cached_tokens: 0, output_tokens: Math.min(200, c.task.maxOutputTokens(c.input)), reasoning_tokens: 0 }, latencyMs: 1, status: 'completed' }));
 }
 const handler = createIntelInferHandler({ db: ledgered, provider, evalSecret: SECRET,
   tiers: { cheap: process.env.INTEL_MODEL_CHEAP || 'gpt-6-luna', strong: process.env.INTEL_MODEL_STRONG || 'gpt-6.1-terra' } });

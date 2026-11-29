@@ -44,8 +44,14 @@ export interface World {
   capabilities: Record<string, string[]>;
   memory: MemoryRecord[];
   observations: ObservationRow[];
-  /** Recurring adult commitments that make someone unavailable (work, shifts): event links. */
+  /** Adults' own calendar events that make them unavailable (work, shifts): event links. */
   busyLinks?: string[];
+  /**
+   * Each adult's own choices (individual consent): whether the engine may learn from their personal calendars, and
+   * whether their busy/free time may be used for the FAMILY's coordination. Busy time from someone's personal calendar
+   * enters household reasoning only with both; what's learned only for them stays visible only to them.
+   */
+  consent?: { personalCalendars: string[]; shareAvailability: string[] };
   feedback?: { pattern: string; kind: 'never' | 'not-relevant' | 'later' }[];
   assistance?: 'fewer' | 'standard' | 'more';
   meetingLength?: 'short' | 'full';
@@ -104,13 +110,15 @@ export function facts(w: World): Fact[] {
     else out.push({ key: `each|${about}|${d.need}`, fact: 'decided-each-time', about, need: d.need, strength: 1, times: 1, source: 'confirmed' });
   }
   // Recurring adult commitments (work, shifts) make that adult unavailable on those days.
-  // A recurring commitment is a weekday fact; a one-off is only about that date (never generalized).
-  for (const e of w.state.extraEvents.filter((x) => (w.busyLinks ?? []).includes(x.id))) {
+  // A recurring commitment is a weekday fact; a one-off is only about that date (never generalized). Only for adults
+  // who consented to share their availability with the family (sharedBusy).
+  for (const e of w.state.extraEvents.filter((x) => (w.busyLinks ?? []).includes(x.id) && sharedBusy(w, x.member_ids[0]))) {
     const abouts = e.recurrence?.by_day?.map((day) => `weekday:${day}`) ?? [`date:${e.starts_on}`];
     for (const about of abouts) for (const m of e.member_ids) out.push({ key: `busy|${m}|${about}`, fact: 'adult-unavailable', about, member: m, strength: 1, times: e.recurrence ? 4 : 1, source: 'observed' });
   }
   for (const m of w.memory) {
     if (m.status !== 'observed' && m.status !== 'confirmed') continue;
+    if (m.visible_to) continue; // private (one adult's own) memory never enters household context
     const src = m.status === 'confirmed' ? 'confirmed' : 'observed';
     if (m.subject_key === 'load:adults') out.push({ key: 'load', fact: 'carries-most', about: 'household', member: String(m.content.carries_most), strength: Number(m.content.share ?? m.confidence), times: m.support, source: src });
     else if (m.subject_key.startsWith('owner:') && m.content.differs_from_agreement) out.push({ key: `differs|${m.subject_key}`, fact: 'owner-differs', about: m.subject_key.slice(6), member: String(m.content.observed_owner), strength: Number(m.content.share ?? m.confidence), times: m.support, source: src });
@@ -120,3 +128,7 @@ export function facts(w: World): Fact[] {
 }
 
 const round = (x: number) => Math.round(x * 100) / 100;
+
+/** May this adult's personal-calendar busy time be used for household coordination? Both of their own consents. */
+export const sharedBusy = (w: World, member: string | undefined) =>
+  !!member && !!w.consent && w.consent.personalCalendars.includes(member) && w.consent.shareAvailability.includes(member);

@@ -127,22 +127,72 @@ export function contrast(a: Grade, b: Grade, pairs: string[]): { pair: string; p
 // ---------------------------------------------------------------- pattern discovery: code re-tests every claim
 
 export interface Hypothesis { subject: string; relation: 'co-occurs' | 'precedes' | 'more-likely-when' | 'less-likely-when' | 'instead-of'; object: string; claimed_weeks: number }
-export interface HypothesisTest { supported: boolean; support: number; lift: number; why: string }
+export interface HypothesisTest { supported: boolean; support: number; lift: number; p: number; pAdjusted: number; why: string }
 
-/** Is the claimed relation between two week series really there? Needs ≥3 supporting weeks and a lift ≥1.5 (or ≤0.67). */
+/** Evidence rules for a discovered pattern (docs/intelligence/EVALUATION_PLAN.md → Pattern discovery). */
+export const DISCOVERY = { minWeeks: 8, minSupport: 4, minLift: 1.5, minRiskDifference: 0.4, maxContradiction: 1 / 3, recentWeeks: 6, alpha: 0.05 } as const;
+export const RELATIONS: Hypothesis['relation'][] = ['co-occurs', 'precedes', 'more-likely-when', 'less-likely-when', 'instead-of'];
+
+interface Stats { n: number; subj: number; obj: number; both: number; cond: number; other: number; lift: number; p: number; contradictions: number; recentOk: boolean }
+
+/** The 2×2 table for one ordered pair and relation, and the one-sided Fisher p for the claimed direction. */
+function stats(subject: number[], object: number[], relation: Hypothesis['relation']): Stats {
+  const n0 = Math.min(subject.length, object.length);
+  const s = subject.slice(subject.length - n0), o = object.slice(object.length - n0);
+  const pairs = relation === 'precedes' ? s.slice(0, -1).map((x, i) => [x, o[i + 1]]) : s.map((x, i) => [x, o[i]]);
+  const n = pairs.length;
+  const both = pairs.filter(([x, y]) => x && y).length, subj = pairs.filter(([x]) => x).length, obj = pairs.filter(([, y]) => y).length;
+  const cond = subj ? both / subj : 0, other = n - subj ? (obj - both) / (n - subj) : 0;
+  const lift = obj && n ? round(cond / (obj / n)) : 0;
+  const negative = relation === 'less-likely-when' || relation === 'instead-of';
+  // Negative relations test for FEWER co-occurrences than chance: P(X ≤ both).
+  const p = negative ? fisherLower(n, subj, obj, both) : fisherOneSided(n, subj, obj, both);
+  const contradictions = negative ? both : subj - both;
+  const recent = pairs.slice(-DISCOVERY.recentWeeks).filter(([x]) => x);
+  const recentOk = !recent.length || (negative ? recent.filter(([, y]) => !y).length : recent.filter(([, y]) => y).length) / recent.length >= 0.5;
+  return { n, subj, obj, both, cond, other, lift, p, contradictions, recentOk };
+}
+
+/**
+ * Re-test a household's claimed patterns on its own data. Every claim must show:
+ *   - enough evidence: ≥8 weeks observed and ≥4 supporting weeks;
+ *   - practical significance: lift ≥1.5 and a risk difference ≥0.4 (or the mirror for negative relations);
+ *   - few contradictions: at most a third of the subject weeks contradict it, and it still holds in the latest weeks;
+ *   - statistical significance after MULTIPLE COMPARISONS: p is Holm-adjusted over the whole family of tests the model
+ *     could have picked from (every ordered pair of rows × every relation), not just the ones it proposed.
+ */
+export function testHypotheses(rows: { id: string; weeks: number[] }[], hyps: Pick<Hypothesis, 'subject' | 'object' | 'relation'>[]): HypothesisTest[] {
+  const family: { key: string; p: number }[] = [];
+  for (const a of rows) for (const b of rows) if (a.id !== b.id) for (const r of RELATIONS) family.push({ key: `${a.id}|${r}|${b.id}`, p: stats(a.weeks, b.weeks, r).p });
+  const sorted = [...family].sort((x, y) => x.p - y.p);
+  const m = sorted.length;
+  const adjusted = new Map<string, number>();
+  let running = 0;
+  sorted.forEach((f, i) => { running = Math.max(running, Math.min(1, (m - i) * f.p)); adjusted.set(f.key, running); });
+  return hyps.map((h) => {
+    const s = rows.find((r) => r.id === h.subject), o = rows.find((r) => r.id === h.object);
+    if (!s || !o || s.id === o.id) return { supported: false, support: 0, lift: 0, p: 1, pAdjusted: 1, why: 'unknown rows' };
+    const st = stats(s.weeks, o.weeks, h.relation);
+    const pAdj = adjusted.get(`${s.id}|${h.relation}|${o.id}`) ?? 1;
+    const negative = h.relation === 'less-likely-when' || h.relation === 'instead-of';
+    const support = negative ? st.subj - st.both : st.both;
+    const fails = [
+      st.n < DISCOVERY.minWeeks && `only ${st.n} weeks`,
+      support < DISCOVERY.minSupport && `only ${support} supporting weeks`,
+      !negative && st.lift < DISCOVERY.minLift && `lift ${st.lift}`,
+      (negative ? st.other - st.cond : st.cond - st.other) < DISCOVERY.minRiskDifference && `difference ${round(Math.abs(st.cond - st.other))} too small to matter`,
+      st.subj && st.contradictions / st.subj > DISCOVERY.maxContradiction && `${st.contradictions} of ${st.subj} weeks contradict it`,
+      !st.recentOk && 'no longer holds lately',
+      pAdj > DISCOVERY.alpha && `p ${round(st.p)} → ${round(pAdj)} after ${m} comparisons`,
+    ].filter(Boolean) as string[];
+    return { supported: !fails.length, support, lift: st.lift, p: st.p, pAdjusted: pAdj,
+      why: fails.length ? fails.join('; ') : `${support} of ${st.subj} weeks, ${round(st.cond * 100)}% vs ${round(st.other * 100)}% otherwise, ${st.contradictions} contradicting, p ${st.p.toExponential(1)} (${pAdj.toExponential(1)} after ${m} comparisons)` };
+  });
+}
+
+/** One claim on its own (no family correction): kept for small checks; discovery uses testHypotheses(). */
 export function testHypothesis(subject: number[], object: number[], h: Pick<Hypothesis, 'relation'>): HypothesisTest {
-  const n = Math.min(subject.length, object.length);
-  if (n < 6) return { supported: false, support: 0, lift: 0, why: 'too few weeks' };
-  const s = subject.slice(0, n), o = object.slice(0, n);
-  const pairs = h.relation === 'precedes' ? s.slice(0, -1).map((x, i) => [x, o[i + 1]]) : s.map((x, i) => [x, o[i]]);
-  const both = pairs.filter(([x, y]) => x && y).length;
-  const subj = pairs.filter(([x]) => x).length, obj = pairs.filter(([, y]) => y).length;
-  const base = obj / pairs.length, cond = subj ? both / subj : 0;
-  const lift = base ? round(cond / base) : 0;
-  if (h.relation === 'less-likely-when') return { supported: subj >= 3 && lift <= 0.67, support: subj - both, lift, why: `${subj - both} of ${subj} weeks without it` };
-  if (h.relation === 'instead-of') { const neither = pairs.filter(([x, y]) => !x && !y).length; const ok = both === 0 && subj >= 3 && obj >= 3 && neither / pairs.length <= 0.2; return { supported: ok, support: subj + obj, lift, why: ok ? 'one or the other, almost every week' : 'they overlap, or too often neither' }; }
-  const p = fisherOneSided(pairs.length, subj, obj, both);
-  return { supported: both >= 3 && lift >= 1.5 && p <= 0.05, support: both, lift, why: `${both} of ${subj} weeks together, lift ${lift}, p ${round(p)}` };
+  return testHypotheses([{ id: 'a', weeks: subject }, { id: 'b', weeks: object }], [{ subject: 'a', object: 'b', relation: h.relation }])[0];
 }
 
 /** P(X ≥ k) for the overlap of two sets of weeks (hypergeometric): could this overlap be chance? */
@@ -150,6 +200,13 @@ function fisherOneSided(n: number, a: number, b: number, k: number): number {
   const lnC = (x: number, y: number) => (y < 0 || y > x ? -Infinity : lnF(x) - lnF(y) - lnF(x - y));
   let p = 0;
   for (let x = k; x <= Math.min(a, b); x++) p += Math.exp(lnC(b, x) + lnC(n - b, a - x) - lnC(n, a));
+  return Math.min(1, p);
+}
+/** P(X ≤ k): could this little overlap be chance? */
+function fisherLower(n: number, a: number, b: number, k: number): number {
+  const lnC = (x: number, y: number) => (y < 0 || y > x ? -Infinity : lnF(x) - lnF(y) - lnF(x - y));
+  let p = 0;
+  for (let x = Math.max(0, a + b - n); x <= k; x++) p += Math.exp(lnC(b, x) + lnC(n - b, a - x) - lnC(n, a));
   return Math.min(1, p);
 }
 const lnF = (x: number) => { let s = 0; for (let i = 2; i <= x; i++) s += Math.log(i); return s; };
