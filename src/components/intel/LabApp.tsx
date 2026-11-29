@@ -21,7 +21,12 @@ import { standIn } from '../../lib/intel/eval/standin';
 import { CONTRASTS, LONGITUDINAL, RUBRICS as TUNED_RUBRICS, WORLDS as TUNED } from '../../lib/intel/eval/worlds';
 import { HELDOUT, HELDOUT_RUBRICS } from '../../lib/intel/eval/heldout';
 import { recsFromRules } from '../../lib/intel/eval/grade';
-import { atDay, checkpointsFor, type Checkpoint } from '../../lib/intel/eval/timeline';
+import { atDay, type Checkpoint } from '../../lib/intel/eval/timeline';
+import { checkpointsV4 } from '../../lib/intel/eval/scoring';
+import { generateUnseen, UNSEEN_DAYS } from '../../lib/intel/eval/unseen';
+import type { Rubric } from '../../lib/intel/eval/worlds';
+// The unseen evaluation households (generated from the sealed seed, shown only after their evaluation).
+import unseenSeed from '../../../evals/intel/unseen/SEED?raw';
 import { adaptationOf, gradeV3, type V3Grade } from '../../lib/intel/eval/scoring';
 import { addDays } from '../../lib/calendar/recurrence';
 import { engineView, withEngine } from '../../lib/intel/view';
@@ -48,8 +53,11 @@ function answerFor(source: Source): Answer {
   };
 }
 
-const WORLDS: Record<string, () => World> = { ...TUNED, ...HELDOUT };
-const RUBRICS = { ...TUNED_RUBRICS, ...HELDOUT_RUBRICS };
+const UNSEEN = generateUnseen(String(unseenSeed).trim());
+const WORLDS: Record<string, () => World> = { ...TUNED, ...HELDOUT, ...Object.fromEntries(UNSEEN.flatMap((u) => [[u.id, u.world], [`${u.id}-nomem`, u.noMemory]])) };
+const RUBRICS: Record<string, Rubric> = { ...TUNED_RUBRICS, ...HELDOUT_RUBRICS, ...Object.fromEntries(UNSEEN.flatMap((u) => [[u.id, u.rubric], [`${u.id}-nomem`, { ...u.rubric, world: `${u.id}-nomem` }]])) };
+/** The simulated days of a household, exactly as the evaluation ran it. */
+const daysFor = (id: string) => (id.startsWith('unseen-') ? (id.endsWith('-nomem') ? [0, 4] : UNSEEN_DAYS) : checkpointsV4(WORLDS[id](), RUBRICS[id]));
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const dayLabel = (w: World, n: number) => { const d = addDays(w.today, n); return `${WEEKDAY[new Date(`${d}T12:00:00Z`).getUTCDay()]} ${d.slice(5)} (day ${n})`; };
 
@@ -67,7 +75,7 @@ function timeline(id: string, source: Source) {
     const days = new Map<number, { world: World; result: EngineResult | null }>();
     const cps: Checkpoint[] = [];
     let shown: Record<string, string> = {}, hypotheses: EngineResult['hypotheses'] | undefined;
-    for (const day of checkpointsFor(w0, RUBRICS[id])) {
+    for (const day of daysFor(id)) {
       const world = atDay(w0, day);
       if (source === 'rules') { const rr = recsFromRules(world); days.set(day, { world, result: null }); cps.push({ day, delivered: rr, anticipated: rr }); continue; }
       const result = await runEngine(world, answerFor(source), { ...(day && day < 7 && hypotheses ? { hypotheses } : {}), shown });
@@ -94,7 +102,7 @@ export default function LabApp() {
   const [route, setRoute] = useState<'today' | 'meeting'>('today');
   const [day, setDay] = useState(0);
   // The simulated days with saved answers: both households' checkpoints (other days fall back to the deterministic engine).
-  const days = useMemo(() => [...new Set([left, right].flatMap((id) => checkpointsFor(WORLDS[id](), RUBRICS[id])))].sort((a, b) => a - b), [left, right]);
+  const days = useMemo(() => [...new Set([left, right].flatMap(daysFor))].sort((a, b) => a - b), [left, right]);
   const [runs, setRuns] = useState<Record<string, Run>>({});
   const [summary, setSummary] = useState<{ rules: Record<string, number>; engine: Record<string, number>; contrasts: { desc: string; pass: number; total: number }[] } | null>(null);
 
