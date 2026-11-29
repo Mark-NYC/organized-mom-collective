@@ -463,6 +463,29 @@ function overlaps(input: O, involved: string[]): boolean {
   return false;
 }
 
+/** The list in each task's answer whose items are separate recommendations (validated one by one by repairOutput). */
+const ITEM_LISTS: Partial<Record<TaskName, string>> = { 'interpret-event': 'needs', 'proactive-prep': 'needs', 'cross-event': 'interactions', collaboration: 'items', 'meeting-prep': 'agenda', 'pattern-discovery': 'hypotheses' };
+
+/**
+ * Validate recommendations ONE BY ONE (owner decision 2026-11-29): an invalid recommendation is rejected without
+ * discarding the unrelated valid ones in the same answer. Each item is checked with the task's own validator, alone;
+ * the answer is then re-checked as a whole (shared fields such as evidence and the phrase must still be valid, or
+ * nothing is kept). Returns null when nothing valid remains.
+ */
+export function repairOutput(task: TaskName, output: unknown, input: unknown): { output: O; dropped: { item: unknown; reason: string }[] } | null {
+  const spec = TASKS[task];
+  if (!spec.validOutput(output, input)) return { output: output as O, dropped: [] };
+  const key = ITEM_LISTS[task];
+  if (!key || !isObj(output) || !Array.isArray(output[key])) return null;
+  const kept: unknown[] = [], dropped: { item: unknown; reason: string }[] = [];
+  for (const item of output[key] as unknown[]) {
+    const reason = spec.validOutput({ ...output, [key]: [item] }, input);
+    if (reason) dropped.push({ item, reason }); else kept.push(item);
+  }
+  const repaired = { ...output, [key]: kept };
+  return spec.validOutput(repaired, input) ? null : { output: repaired, dropped };
+}
+
 /**
  * The Family Meeting's time budget, enforced by code (owner decision 2026-11-29): the agenda keeps the model's items in
  * order (most important first) while they fit preference.minutes; the rest are deferred, never shown as an invalid
