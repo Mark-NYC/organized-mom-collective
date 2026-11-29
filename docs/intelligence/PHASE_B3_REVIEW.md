@@ -85,3 +85,112 @@ Thresholds were set before this run, not tuned to it. The scoring changes follow
     calls it. The policy blocks it anyway.
 - **The preview runs on its own origin** (`*.pages.dev`), so nothing in the browser is shared with the production site.
 - **Production builds don't contain the Lab** (astro.config.mjs → labEnabled).
+
+---
+
+## Part 2: results (run after the freeze above)
+
+**Spent this run:** $0.0161 (54 calls; list price $0.0147), inside the $0.02 hard cap. **Total to date $0.0882 of
+$5.00.** Every call stayed inside its provable bounds.
+
+**Gate: did not pass.** Held-out households not run (no calls, no tuning). Paused for your review.
+
+| Household | Overall | Deterministic | Useful | Personalized | Grounded | On time | Restraint |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Parkers (twin A) | 70% | 40% | 50% | 50% | 100% | 50% | 100% |
+| Gomez (twin B) | **97%** | 21% | 100% | 100% | 100% | 83% | 100% |
+| Parkers, Saturday shifts | 60% | 28% | 100% | **0%** | 100% | 0% | 100% |
+| Gomez, changed | **90%** (v2: 60%) | 38% | 100% | 100% | 100% | 50% | 100% |
+| Gomez after 1 week | 79% | 21% | 100% | 60% | 68% | 67% | 100% |
+| Gomez after 6 weeks | 75% | 21% | 92% | 80% | 75% | 50% | 80% (2 duplicates) |
+| Quiet week | **100%** | 100% | n/a | n/a | 100% | n/a | 100% (nothing, every day) |
+| Older routine obsolete | **40%** | 36% | 0% | 0% | 100% | 0% | 100% |
+
+Across households:
+- usefulness 80%;
+- personalization 56% (needs 70%);
+- grounding 93%;
+- timing 50% (needs 70%);
+- restraint 98%;
+- adaptation 7 of 9 pairs;
+- valid answers: interpret 58/62, all other tasks 100%;
+- speculation 0.
+
+**Memory:** Gomez's personalization rises with memory: 60% → 80% → 100% (1 week → 6 weeks → full). The across-household
+check failed: "thin" 60% vs "rich" 55%.
+
+**What improved:**
+- **Duplicates:** from up to three copies of one item on a single Today (v2) to 2 in the whole run.
+- **Gomez-changed:** 60% → 90%. Today now says "A ride for Soccer tournament (away): Luis is free then" (availability,
+  not agreement) instead of a false coordination problem.
+- **Quiet week:** still perfect.
+
+### Why the gate failed: our defects vs. the model's
+
+| Gate failure | Cause | Whose |
+| --- | --- | --- |
+| Obsolete routine (40%) | The model got it right: "ride: usual, basis H1" (Luis, last 5 games). Our validator rejects "usual" without a usually-owner fact, and our facts need 75% of the last 8: Luis has 5 of 8, so no fact. The **whole answer** was rejected, so nothing reached anyone. The model also left the owner blank. | **Ours** (habit facts ignore recency; one bad need rejects the whole answer). Model: owner left blank. |
+| 2 duplicates (Gomez, 6 weeks, Wednesday) | "Tomorrow" items are not checked against the meeting agenda: "Sofia: gear… ride" (tomorrow) and the agenda's "How can we arrange drop-off for Sofia's tournament?" | **Ours** (engine) |
+| Personalization 56% | Parkers, Saturday shifts: the rubric wants Jess *suggested* for the ride. The model followed our prompt ("suggest an owner only when history supports it"; Jess never drove), and code showed "Jess is free then". The rubric contradicts the owner-state rule you just set. | **Ours** (rubric vs policy). **Your call** |
+| | Older routine: above. | Ours |
+| | Gomez 1 and 6 weeks: Grandma's gift isn't knowable yet. | Expected (no credit by design) |
+| | Parkers' Olympiad: the ride was **omitted**, although the pack now says "Sam usually drives to away games" (F1). | **Model** |
+| Timing 50% | Checkpoints are only day 0 and each due day. A ride the model gives lead 0 can only surface on the event morning (Gomez-changed, Parkers Saturday shifts). A daily engine would show it the day before. | **Ours** (measurement design, chosen to save cost) |
+| | Gomez at 6 weeks: gear held past Friday. | Mixed (prioritize) |
+| Memory across households | Only Gomez has memory stages, so "thin vs rich" compares different families (the rich group includes the obsolete-routine household at 0%). Within Gomez, personalization rises 60 → 80 → 100%. | **Ours** (gate design) |
+
+**Genuine model limitations, after removing ours:**
+1. The Parkers' Olympiad ride omitted despite the grounding fact.
+2. "Usual" without naming who.
+3. Generic gift suggestions with thin history ("A small gift could help…"): ungrounded, correctly penalized under
+   grounding.
+4. Lead 0 for rides.
+
+The first is the one candidate for a strong-model comparison on the same inputs, after our defects are fixed (item 10).
+
+### Proposed corrections (need your OK; nothing more spent until then)
+
+1. **Habit facts respect recency:** an owner who did the last N consecutive times (N ≥ 4) is the current habit, even if
+   older history disagrees.
+2. **Validation per need:** an invalid need is dropped, not the whole answer.
+3. **Engine:** check tomorrow items against the agenda too.
+4. **Measurement:** add a checkpoint the day before each due day; daily engine behavior is what a family sees.
+   Increases calls by about 40%.
+5. **Memory gate:** give the Parkers matched 1-week and 6-week stages, so memory is compared within families across
+   two households, not between different families.
+6. **Your decision:** when exactly one adult is free and no history names anyone, is "Jess is free then" (available)
+   the right outcome, or should the engine suggest her?
+
+   My recommendation: available is right; it is your owner-state rule. That would change the Parkers' Saturday-shift
+   expectation to accept it.
+
+Estimated rerun: about $0.02–0.03 (affected calls, plus the new checkpoints and Parkers stages). Then the held-out pair
+under the $0.05 cap.
+
+### Before broader claims: a genuinely unseen set (item 9)
+
+The held-out pair's descriptions were seen during development, so passing on them shows little about generalization.
+Proposal:
+- Generate 10 households procedurally from a seed I don't see: varied family shapes, schedules, history lengths,
+  changed and obsolete routines, unfamiliar events, quiet weeks.
+- Derive the expectations mechanically from the generator's ground truth, not hand-written after seeing the families.
+- Seal them (hash in the freeze manifest) until one evaluation.
+
+About $0.10 for 10 households.
+
+## The Lab
+
+**URL (owner sign-in):** https://claude-dreamy-mendel-vhttkn.organized-mom-collective.pages.dev/preview/intelligence-lab/
+
+Choose **Saved AI answers**, pick two households, and step through **Simulated day** / **Advance →**. The panels show
+the six dimensions, duplicates, repeats, what was held each day, and why each expectation passed.
+
+**Verified end to end** (`scripts/e2e/intel-lab-e2e.mjs`, run with the page's real CSP):
+- signed out: sign-in form only;
+- helper admin: "Owner only";
+- owner: the Lab.
+
+The owner's page made exactly two backend requests: `POST /auth/v1/token` and `POST /rest/v1/rpc/admin_whoami`. A
+household table read from the Lab page is blocked by the browser.
+
+Screenshots: `docs/intelligence/phase-b3-lab/`.

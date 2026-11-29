@@ -1,0 +1,270 @@
+{
+  "fingerprint": "fbfbbcfb8c5b545cf22ff5dcf5940e7ce046b354f",
+  "task": "meeting-prep",
+  "model": "gpt-6-luna",
+  "prompt_version": "mp-4",
+  "household": "syn-twin-b-6w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "meeting_day": 4,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "week": [
+      {
+        "id": "E1",
+        "title": "Early dismissal",
+        "day": 0,
+        "weekday": 3,
+        "time": "12:30",
+        "end": "12:45",
+        "attendees": [
+          "M3",
+          "M4"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 15,
+        "pick_up": {
+          "from_time": "12:15",
+          "to_time": "12:45",
+          "free": [],
+          "busy": [
+            "M1",
+            "M2"
+          ]
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Soccer practice",
+        "day": 1,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Soccer tournament (away)",
+        "day": 3,
+        "weekday": 6,
+        "time": "07:30",
+        "end": "15:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "06:45",
+          "to_time": "07:30",
+          "free": [],
+          "busy": [
+            "M1",
+            "M2"
+          ]
+        },
+        "pick_up": {
+          "from_time": "15:00",
+          "to_time": "15:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "P1’s birthday",
+        "day": 4,
+        "weekday": 0,
+        "time": null,
+        "end": null,
+        "attendees": [],
+        "series": null,
+        "adults_needed": false
+      },
+      {
+        "id": "E6",
+        "title": "Soccer practice",
+        "day": 6,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E7",
+        "title": "Soccer practice",
+        "day": 8,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "collaboration",
+        "about": [
+          "M1"
+        ],
+        "summary": "balance",
+        "evidence": [
+          "M1"
+        ]
+      }
+    ],
+    "preference": {
+      "length": "full",
+      "minutes": 15
+    },
+    "items": []
+  },
+  "output": {
+    "result": {
+      "agenda": [
+        {
+          "id": "a1",
+          "candidate": "",
+          "kind": "coordinate",
+          "about": [
+            "E3",
+            "M1",
+            "M2"
+          ],
+          "question": "How can we arrange drop-off for M3’s tournament when M1 and M2 are both busy?",
+          "minutes": 5,
+          "evidence": [
+            "E3"
+          ]
+        },
+        {
+          "id": "a2",
+          "candidate": "C1",
+          "kind": "check-in",
+          "about": [
+            "M1"
+          ],
+          "question": "What would help the workload feel more balanced for M1 this week?",
+          "minutes": 5,
+          "evidence": [
+            "C1",
+            "M1"
+          ]
+        }
+      ],
+      "skip": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1287,
+    "cached_tokens": 0,
+    "output_tokens": 635,
+    "reasoning_tokens": 453
+  },
+  "cost_micro_usd": 479,
+  "list_cost_micro_usd": 447,
+  "reserved_micro_usd": 1938,
+  "latency_ms": 5100,
+  "at": "2026-11-29T15:22:20.096Z"
+}

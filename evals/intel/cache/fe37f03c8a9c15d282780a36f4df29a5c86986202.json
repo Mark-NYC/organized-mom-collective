@@ -1,0 +1,199 @@
+{
+  "fingerprint": "fe37f03c8a9c15d282780a36f4df29a5c86986202",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "Science Olympiad regional",
+      "day": 6,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "16:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "16:00",
+        "to_time": "16:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.4,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M1",
+        "on_time": 5,
+        "late": 0,
+        "missed": 0,
+        "last": -15
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "by": "M3",
+        "on_time": 3,
+        "late": 0,
+        "missed": 2,
+        "last": -15
+      },
+      {
+        "id": "H3",
+        "about": "kind:field-trip",
+        "need": "lunch",
+        "by": "M1",
+        "on_time": 1,
+        "late": 0,
+        "missed": 0,
+        "last": -46
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "ride",
+          "status": "covered",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E5"
+          ],
+          "lead_days": 0,
+          "confidence": 0.84
+        }
+      ],
+      "nothing_needed": true,
+      "evidence": [
+        "E5"
+      ],
+      "phrase": "M1 is free for the E5 drop-off, and M1 or M2 is free for pickup."
+    },
+    "valid": false,
+    "reason": "covered-without-agreement"
+  },
+  "usage": {
+    "input_tokens": 1361,
+    "cached_tokens": 0,
+    "output_tokens": 517,
+    "reasoning_tokens": 408
+  },
+  "cost_micro_usd": 429,
+  "list_cost_micro_usd": 395,
+  "reserved_micro_usd": 1754,
+  "latency_ms": 4162,
+  "at": "2026-11-29T15:21:09.466Z"
+}

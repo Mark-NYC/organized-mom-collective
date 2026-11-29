@@ -1,0 +1,186 @@
+{
+  "fingerprint": "ffa7e8b15a42702e216db993f09f18537a8e6c0e1",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b-changed",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E6",
+      "title": "Science Olympiad regional",
+      "day": 7,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "16:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "16:00",
+        "to_time": "16:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 5,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.4,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M1",
+        "on_time": 5,
+        "late": 0,
+        "missed": 0,
+        "last": -14
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "by": "M3",
+        "on_time": 3,
+        "late": 0,
+        "missed": 2,
+        "last": -14
+      },
+      {
+        "id": "H3",
+        "about": "kind:field-trip",
+        "need": "lunch",
+        "by": "M1",
+        "on_time": 1,
+        "late": 0,
+        "missed": 0,
+        "last": -45
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E6",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": false,
+        "unusual_for_household": true
+      },
+      "needs": [],
+      "nothing_needed": true,
+      "evidence": [
+        "E6"
+      ],
+      "phrase": "M3’s first regional tournament is coming up; M1 and M2 are both available for the event windows."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1362,
+    "cached_tokens": 0,
+    "output_tokens": 270,
+    "reasoning_tokens": 193
+  },
+  "cost_micro_usd": 306,
+  "list_cost_micro_usd": 272,
+  "reserved_micro_usd": 1754,
+  "latency_ms": 2420,
+  "at": "2026-11-29T15:21:46.429Z"
+}

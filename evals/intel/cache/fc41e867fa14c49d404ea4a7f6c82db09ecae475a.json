@@ -1,0 +1,59 @@
+{
+  "fingerprint": "fc41e867fa14c49d404ea4a7f6c82db09ecae475a",
+  "task": "prioritize",
+  "model": "gpt-6-luna",
+  "prompt_version": "pr-4",
+  "household": "syn-twin-b-1w",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "viewer": "M1",
+    "assistance": "standard",
+    "budget": {
+      "today": 3,
+      "meeting": 5
+    },
+    "candidates": [
+      {
+        "id": "C1",
+        "task": "interpret-event",
+        "about": [
+          "E1"
+        ],
+        "summary": "prepare",
+        "urgency": 0.9,
+        "importance": 0.6,
+        "confidence": 0.7,
+        "days_until": 0,
+        "shown_days": 0,
+        "feedback": "",
+        "for_viewer": true
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "decisions": [
+        {
+          "id": "C1",
+          "surface": "today",
+          "rank": 1,
+          "reason": "urgent"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 419,
+    "cached_tokens": 0,
+    "output_tokens": 31,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 68,
+  "list_cost_micro_usd": 58,
+  "reserved_micro_usd": 428,
+  "latency_ms": 743,
+  "at": "2026-11-29T15:22:03.245Z"
+}

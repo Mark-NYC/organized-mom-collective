@@ -1,0 +1,209 @@
+{
+  "fingerprint": "fda23be435884d8c56b22fbe361df0d3f60439f57",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-twin-b-routine",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E3",
+      "title": "Soccer tournament (away)",
+      "day": 5,
+      "weekday": 6,
+      "time": "07:30",
+      "end": "15:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "06:45",
+        "to_time": "07:30",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "15:00",
+        "to_time": "15:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Pack my soccer bag Friday night",
+        "owner": "M3",
+        "covers": {
+          "event": "E3",
+          "need": "gear"
+        },
+        "rhythm": "event"
+      }
+    ],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M2",
+        "on_time": 5,
+        "late": 0,
+        "missed": 0,
+        "last": -9
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M1",
+        "on_time": 8,
+        "late": 0,
+        "missed": 0,
+        "last": -140
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E3",
+      "reading": {
+        "kind": "tournament",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "covered",
+          "covered_by": "A2",
+          "suggested_owner": "",
+          "basis": [
+            "A2",
+            "E3"
+          ],
+          "lead_days": 1,
+          "confidence": 1
+        },
+        {
+          "need": "ride",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "H1",
+            "E3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.95
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E3",
+            "F3",
+            "M3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.75
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "A2",
+        "E3",
+        "H1",
+        "F3",
+        "M3"
+      ],
+      "phrase": "M2 has usually handled the ride for E3, and M3 can take care of water."
+    },
+    "valid": false,
+    "reason": "usual-without-habit"
+  },
+  "usage": {
+    "input_tokens": 1272,
+    "cached_tokens": 0,
+    "output_tokens": 557,
+    "reasoning_tokens": 358
+  },
+  "cost_micro_usd": 438,
+  "list_cost_micro_usd": 406,
+  "reserved_micro_usd": 1721,
+  "latency_ms": 5025,
+  "at": "2026-11-29T15:22:56.522Z"
+}

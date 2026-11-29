@@ -38,7 +38,7 @@ function titleOf(w: World, r: Rec): string {
 function metaOf(w: World, r: Rec): string {
   const ev = w.state.extraEvents.find((e) => r.events.includes(e.id));
   const when = ev && ev.starts_on >= w.today ? dayName(ev.starts_on) : null;
-  const lead = r.lead && ev ? `${r.lead === 1 ? 'the day before' : `${r.lead} days before`}` : null;
+  const lead = r.lead && ev && (!r.due || r.due >= w.today) ? `${r.lead === 1 ? 'the day before' : `${r.lead} days before`}` : null;
   return [when, lead].filter(Boolean).join(' · ');
 }
 
