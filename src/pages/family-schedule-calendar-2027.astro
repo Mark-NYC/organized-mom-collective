@@ -28,6 +28,100 @@ const highlights = [
   'Wire binding with hanging hook',
   'Printed on cardstock',
 ];
+const monthlyReviews = [
+  {
+    "name": "Susan",
+    "date": "May 2, 2025",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family. This is the only calendar I have been able to find that has the family names on rows (horizontally) and dates on columns (vertically), which is the best way I've found to organize all our activities for planning. I will be coming back and back to this calendar!"
+  },
+  {
+    "name": "Noémie",
+    "date": "Jul 20, 2024",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "The calendar was not yet available for 2025 but I needed it because I’m buying all the calendars since 2y, so happy to have had it within a few days!!!"
+  },
+  {
+    "name": "Karen",
+    "date": "Jan 15, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Ordered second year in a row."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "May 27, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "This is my second year buying this product. They would make great gifts for families. Highly recommend"
+  },
+  {
+    "name": "Bridget",
+    "date": "May 2, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Love this calendar and plan to buy another one for next year! :)"
+  },
+  {
+    "name": "Lauren",
+    "date": "Dec 19, 2023",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "I love this layout! Excellent family organization calendar."
+  },
+  {
+    "name": "Michele",
+    "date": "Dec 27, 2023",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Exactly as described. My daughter loved it for her busy family of 5!"
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Apr 30, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Great product that solves a common problem"
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Feb 28, 2026",
+    "edition": "2026 Family Wall Calendar",
+    "quote": "This is what I was looking for design-wise. I wish it had matte pages instead of slightly glossy for writing purposes, but this is a clean, minimalist, sturdy calendar."
+  },
+  {
+    "name": "Andrea",
+    "date": "Jan 10, 2026",
+    "edition": "2026 Family Wall Calendar",
+    "quote": "Looks as described. Light enough to hang from my fridge magnet clip."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Sep 24, 2025",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "Great! Loved it! Thank you!"
+  },
+  {
+    "name": "Jennifer",
+    "date": "Mar 15, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "The calendar is high-quality and as expected. It will hopefully keep our family organized! My only disappointment is that the days on the calendar go Monday to Sunday. I'm used to calendars that are Sunday to Saturday, so visually, this will take some getting used to. I also wish major/bank holidays were listed so I didn't have to add them manually, but these are not big issues, more personal preferences that I didn't think to look into before making the purchase. I'm happy with the size and quality overall and would recommend to anyone, especially someone who doesn't care about the small things I mentioned."
+  },
+  {
+    "name": "Ami",
+    "date": "Jan 25, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Absolutely LOVE this calendar. Only issue I have is it was mailed in a cardboard/paper style mailer...and it’s been raining here the past few days. It was left on my wet porch and water got thru the mailer. I’m hoping the calendar drys out without any damage."
+  }
+];
+const weeklyReviews = [
+  {
+    "name": "Raquel",
+    "date": "Oct 23, 2026",
+    "edition": "2027 Weekly Family Wall Calendar",
+    "quote": "This calendar is life changing. Quite literally! When they say, it will lighten your mental load, they are not kidding. We live busy lives and often host people and have lots of activities so being able to keep up with all the activities as well as with cleaning and meals is a challenge especially while trying to eat healthy. This calendar has made such a difference. I cannot say it enough. If you're thinking of a tool to make your life and home more clean, get this immediately."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Jun 30, 2024",
+    "edition": "Weekly Family Planner",
+    "quote": "Exactly as shown, shipped and arrived fast."
+  }
+];
 const faq = [
   { title: 'What size is it?', body: 'The printed calendar is 11 × 16.5 inches and hangs vertically.' },
   { title: 'How many months are included?', body: 'Twelve monthly planning pages, January through December 2027, plus a cover.' },
@@ -189,6 +283,7 @@ const monthlyReviews = [
               {scheduler.buyUrl ? 'Add to Cart · $30.99' : 'Checkout opening soon'}
             </a>
             <p class="mt-3 text-center text-xs text-warm-soft">Secure checkout with Stripe. Free US shipping.</p>
+            <figure class="purchase-review"><span class="review-stars" aria-label="Five out of five stars">★★★★★</span><blockquote>“I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family.”</blockquote><figcaption>Susan · Etsy review · 2025 Family Wall Calendar</figcaption><a href="#customer-reviews">Read more customer reviews</a></figure>
           </div>
 
           <div class="mt-9 pt-3">
@@ -248,6 +343,33 @@ const monthlyReviews = [
         </div>
         <p class="mt-7 text-center text-sm text-warm-soft"><a class="underline underline-offset-4" href="https://www.etsy.com/listing/4585109839/family-wall-calendar-2027-large-family" target="_blank" rel="noopener noreferrer">Visit our Etsy listing</a></p>
       </section>
+      <section id="customer-reviews" class="review-wall" aria-labelledby="review-heading">
+        <header class="review-intro">
+          <p class="label text-warm-soft">REAL WORDS FROM ETSY CUSTOMERS</p>
+          <h2 id="review-heading">The calendar families come back for.<br/> Year after year.</h2>
+          <p>Selected customer reviews of our earlier monthly Family Wall Calendar editions, in their own words.</p>
+        </header>
+        <figure class="review-feature">
+          <span class="review-stars" aria-label="Five out of five stars">★★★★★</span>
+          <blockquote>“{monthlyReviews[0].quote}”</blockquote>
+          <figcaption><strong>{monthlyReviews[0].name}</strong> · {monthlyReviews[0].edition} · {monthlyReviews[0].date}</figcaption>
+        </figure>
+        <div class="review-masonry">
+          {monthlyReviews.slice(1).map(review => <figure class="review-card">
+            <span class="review-stars" aria-label="Five out of five stars">★★★★★</span>
+            <blockquote>“{review.quote}”</blockquote>
+            <figcaption><strong>{review.name}</strong><span>{review.edition} · {review.date}</span></figcaption>
+          </figure>)}
+        </div>
+        <div class="weekly-review-section">
+          <h3>From families using our weekly calendar, too.</h3>
+          <p>These reviews are for our separate weekly planner, not the monthly calendar on this page.</p>
+          <div class="weekly-review-grid">
+            {weeklyReviews.map(review => <figure class="review-card"><span class="review-stars" aria-label="Five out of five stars">★★★★★</span><blockquote>“{review.quote}”</blockquote><figcaption><strong>{review.name}</strong><span>{review.edition} · {review.date}</span></figcaption></figure>)}
+          </div>
+          <a href={routes.calendar}>Explore the weekly Family Wall Calendar</a>
+        </div>
+      </section>
       <section class="mt-16 rounded-xl bg-sage-wash px-6 py-10 text-center sm:px-12">
         <h2 class="font-serif text-[2rem] text-warm-ink">Make the family plan visible.</h2>
         <p class="mx-auto mt-3 max-w-xl text-warm-soft">Twelve monthly pages. Five planning rows. One shared place for what's next.</p>
@@ -297,6 +419,14 @@ const monthlyReviews = [
     .review-card{display:inline-block;width:100%;break-inside:avoid;margin:0 0 18px;padding:24px;border:1px solid #e8e1d9;border-radius:12px;background:#fcfaf7;vertical-align:top}
     @media(max-width:900px){.review-columns{columns:2}}
     @media(max-width:600px){.review-columns{columns:1}.review-card{padding:20px}}
+    .review-jump{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:#545454;text-underline-offset:3px}.review-jump:hover span:last-child{text-decoration:underline}
+    .review-stars{color:#92713B;font-size:17px;letter-spacing:2px;line-height:1.2;display:inline-block}
+    .purchase-review{border-top:1px solid #E4DDD6;margin:22px 0 0;padding-top:18px}.purchase-review blockquote{font-size:14px;line-height:1.7;margin:7px 0;color:#3F3B39}.purchase-review figcaption{font-size:11px;line-height:1.6;color:#6E6461}.purchase-review a{font-size:12px;text-decoration:underline;text-underline-offset:3px;display:inline-block;margin-top:8px}
+    .review-wall{margin-top:70px;padding:52px 0 12px;border-top:1px solid #E4DDD6;scroll-margin-top:24px;color:#3F3B39}.review-intro{text-align:center;max-width:760px;margin:0 auto 32px}.review-intro h2{font-family:var(--font-serif);font-size:clamp(1.8rem,4vw,2.65rem);line-height:1.15;margin:12px 0 14px}.review-intro>p:last-child{font-size:14px;line-height:1.65;color:#6E6461}
+    .review-feature{max-width:860px;margin:0 auto 28px;padding:30px clamp(20px,4vw,48px);background:#F4F5F1;text-align:center}.review-feature blockquote{font-size:clamp(16px,2vw,20px);line-height:1.7;margin:12px 0 16px}.review-feature figcaption{font-size:12px;color:#6E6461;line-height:1.6}
+    .review-masonry{columns:3;column-gap:16px}.review-card{display:inline-block;width:100%;box-sizing:border-box;break-inside:avoid;margin:0 0 16px;padding:22px;border:1px solid #E4DDD6;background:#fff;vertical-align:top}.review-card blockquote{font-size:14px;line-height:1.75;margin:12px 0 18px}.review-card figcaption{display:grid;gap:4px;font-size:12px;color:#6E6461;line-height:1.5}.review-card figcaption strong{color:#3F3B39;font-weight:600}.review-card figcaption span{font-size:11px}
+    .weekly-review-section{margin-top:30px;padding:26px 0;border-top:1px solid #E4DDD6}.weekly-review-section h3{font-size:20px;font-weight:600;margin:0 0 8px}.weekly-review-section>p{font-size:13px;line-height:1.65;color:#6E6461;margin:0 0 18px}.weekly-review-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}.weekly-review-section>a{font-size:13px;text-decoration:underline;text-underline-offset:3px}
+    @media(max-width:850px){.review-masonry{columns:2}}@media(max-width:550px){.review-masonry{columns:1}.weekly-review-grid{grid-template-columns:1fr;gap:0}.review-card{padding:18px}.review-wall{margin-top:42px;padding-top:32px}}
     .product-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:clamp(2rem,5vw,5rem);align-items:start}
     .gallery-layout{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start}
     .thumbnail-strip{display:flex;flex-direction:column;gap:9px;max-height:690px;overflow-y:auto;scrollbar-width:thin}
