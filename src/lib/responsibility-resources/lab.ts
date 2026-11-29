@@ -23,7 +23,9 @@ import { FOCUS_LABEL } from './types';
 import { LIMITS, MAX_STEPS, fingerprint, freshState, isResourceState, prepareGuide, prepareMeeting, prepareResource, printedSteps, type PreparedChild, type PreparedResource, type ResourceState } from './prepare';
 import { resourceForStep } from './recommend';
 import { FOLLOW_LABEL, followState, sheetAdvice } from './follow-up';
-import { childSheet, fitSheet, guideSheet, meetingSheet } from './render';
+import { cardSheet, checkpointCard, childSheet, fitSheet, guideSheet, habitCard, meetingSheet, placeCue } from './render';
+import { NEEDS, NEED_QUESTION, SUPPORT_LABEL, chooseSupport, type Need, type SupportChoice, type SupportKind } from './support';
+import { cardForSkill, cardIllustration } from './cards';
 
 const R = readyForTomorrow;
 const KEY = 'omc:lab:ready-for-tomorrow:v1';
@@ -32,7 +34,9 @@ const WEEK_LATER = '2026-12-08';
 const MONTH = TODAY.slice(0, 7);
 const STAGES: MawlStage[] = ['model', 'assist', 'watch', 'launch'];
 
-type View = 'meeting' | 'resource' | 'guide' | 'follow' | 'compare';
+type View = 'meeting' | 'resource' | 'guide' | 'follow' | 'compare' | 'supports' | 'toolkit';
+/** Right-sized supports: one child's situation, as the family describes it (sample, this tab only). */
+interface Situation { stage: MawlStage | null; need: Need | null; step: string | null; existing: SupportKind[] }
 interface Lab {
   view: View;
   plan: ResourceState;
@@ -43,6 +47,10 @@ interface Lab {
   sheet: number;
   /** The scenario the follow-up starts from when nothing was agreed in this tab. */
   followDay: string;
+  situations?: Record<string, Situation>;
+  actualSize?: boolean;
+  /** Print the grown-ups' guide too. Off by default: many parents won't need it on paper. */
+  printGuide?: boolean;
 }
 
 const tab = {
@@ -86,7 +94,7 @@ export async function mountLab(root: HTMLElement) {
 
   // ---------------------------------------------------------------- shell: tabs
 
-  const views: [View, string][] = [['meeting', '1 · In the Family Meeting'], ['resource', '2 · The resource'], ['guide', '3 · Ten-minute meeting'], ['follow', '4 · A week later'], ['compare', '5 · Side by side']];
+  const views: [View, string][] = [['meeting', '1 · In the Family Meeting'], ['resource', '2 · The resource'], ['guide', '3 · Ten-minute meeting'], ['follow', '4 · A week later'], ['compare', '5 · Side by side'], ['supports', '6 · Right-sized supports'], ['toolkit', '7 · The toolkit']];
   const nav = q('[data-lab-nav]');
   nav.replaceChildren(...views.map(([v, label]) => {
     const b = el('button', { type: 'button', role: 'tab', 'data-view': v }, label);
@@ -128,6 +136,8 @@ export async function mountLab(root: HTMLElement) {
     return flagged;
   }
 
+  /** What prints: each child's sheet, and the guide only when asked for. */
+  const toPrint = (p: PreparedResource) => sheetsOf(p, false).map((s) => s.node).filter((n) => lab.printGuide || n.dataset.format !== 'coaching');
   const sheetsOf = (p: PreparedResource, editable: boolean) => [
     ...p.children.map((c) => ({ label: `${c.name}’s sheet`, node: childSheet(p, c, { editable }) })),
     { label: 'Grown-ups’ guide', node: guideSheet(p, prepareGuide(p)) },
@@ -440,7 +450,7 @@ export async function mountLab(root: HTMLElement) {
     const parts: HTMLElement[] = [];
     if (copy) {
       const printCopy = el('button', { type: 'button', class: 'lab-btn lab-btn-primary' }, 'Print this copy');
-      printCopy.addEventListener('click', () => printSheets(sheetsOf(p, false).map((s) => s.node)));
+      printCopy.addEventListener('click', () => printSheets(toPrint(p)));
       const done = el('button', { type: 'button', class: 'lab-btn' }, 'Done with the copy');
       done.addEventListener('click', () => { copy = null; draw(); toast('The copy is gone. Your plan is exactly as it was.'); });
       parts.push(printCopy, done);
@@ -448,10 +458,13 @@ export async function mountLab(root: HTMLElement) {
       const approve = el('button', { type: 'button', class: 'lab-btn lab-btn-primary', disabled: status === 'approved' || !p.children.length || tooLong, title: tooLong ? 'Shorten the outlined words so every sheet fits one page' : '' }, status === 'approved' ? '✓ Approved' : status === 'changed' ? 'Approve changes' : 'Approve');
       approve.addEventListener('click', () => { lab.approved = fp; save(); draw(); toast('Approved for printing. That’s about the paper only: nothing is added to your family’s plan.'); });
       const print = el('button', { type: 'button', class: 'lab-btn', disabled: !p.children.length }, 'Download and print');
-      print.addEventListener('click', () => printSheets(sheetsOf(p, false).map((s) => s.node)));
+      print.addEventListener('click', () => printSheets(toPrint(p)));
+      const guide = el('input', { type: 'checkbox', checked: Boolean(lab.printGuide) });
+      guide.addEventListener('change', () => { lab.printGuide = guide.checked; save(); });
+      const guideOpt = el('label', { class: 'lab-check lab-guide-opt' }, guide, ' Include the grown-ups’ guide');
       const cp = el('button', { type: 'button', class: 'lab-link', disabled: !p.children.length }, 'Make a one-time copy');
       cp.addEventListener('click', () => { copy = clone(lab.plan); draw(); toast('One-time copy: change anything, print it, and your plan stays as it is.'); });
-      parts.push(approve, print, cp);
+      parts.push(approve, print, guideOpt, cp);
     }
     bar.replaceChildren(...parts);
   }
@@ -625,6 +638,181 @@ export async function mountLab(root: HTMLElement) {
     for (const sh of box.querySelectorAll<HTMLElement>('.rr-sheet')) { sh.style.transform = 'none'; fitSheet(sh); sh.style.transform = `scale(${W / 816})`; }
   }
 
+
+  // ---------------------------------------------------------------- 6. right-sized supports (blueprint §16–17)
+
+  const situationOf = (id: string): Situation => ((lab.situations ??= {})[id] ??= { stage: null, need: null, step: null, existing: [] });
+  const sampleRecord = (id: string, st: Situation): DevelopmentRecord | null => st.stage ? ({
+    id: `situation-${id}`, memberId: id, skillId: R.skills[0], title: 'Pack my backpack', stage: st.stage, status: st.stage === 'launch' ? 'launched' : 'active',
+    cue: 'After dinner', variationsPracticed: 0, category: 'school-prep', agreementLive: true, libraryVersion: 1, revision: 1, history: [],
+  }) : null;
+  const twoKids = () => kids.filter((k) => ['Sofia', 'Mateo'].includes(k.firstName)).map((k) => k.id);
+  /** Each child prepared with the stage the family chose in this view. */
+  function situationPlan() {
+    const ids = twoKids();
+    const records = ids.map((id) => sampleRecord(id, situationOf(id))).filter((r): r is DevelopmentRecord => Boolean(r));
+    return prepared({ ...freshState(R, ids), focus: {} }, records);
+  }
+  /** The physical items a choice produces, drawn from the same plan. */
+  function itemsFor(p: PreparedResource, c: PreparedChild, choice: SupportChoice): { label: string; node: HTMLElement; size: 'full' | 'quarter' | 'eighth' | 'card' }[] {
+    const out: { label: string; node: HTMLElement; size: 'full' | 'quarter' | 'eighth' | 'card' }[] = [];
+    for (const k of choice.supports) {
+      if (k === 'routine-chart') out.push({ label: 'Routine Chart · full sheet', node: childSheet(p, c), size: 'full' });
+      if (k === 'habit-card') out.push({ label: choice.gap === 'finish' ? 'Habit Card with its “Done when” · quarter sheet' : 'Habit Card · quarter sheet', node: habitCard(p, c, { emphasis: choice.gap === 'finish' ? 'done' : undefined }), size: 'quarter' });
+      if (k === 'checkpoint') out.push({ label: 'Checkpoint Reminder · eighth sheet', node: checkpointCard(p, c, choice.step), size: 'eighth' });
+      if (k === 'responsibility-card' && choice.card) out.push({ label: `Your Responsibility Card #${choice.card.deckId} (physical, 4 × 6 in)`, node: deckCard(choice.card.deckId, choice.card.title), size: 'card' });
+    }
+    return out;
+  }
+  function deckCard(deckId: number, title: string) {
+    const c = cardForSkill(R.skills[0]);
+    return el('div', { class: 'lab-deck', role: 'img', 'aria-label': `Responsibility Card: ${title}` },
+      el('img', { src: cardIllustration(c && c.deckId === deckId ? c : { deckId, title, skillId: null }), alt: '' }),
+      el('strong', {}, title.replace(/ \(.*\)$/, '')),
+      el('span', {}, 'The physical card. Its steps aren’t shown here.'));
+  }
+  /** Draw an item at a common scale (a full sheet 816px wide → `fullW`), so sizes compare honestly. */
+  function scaled(node: HTMLElement, size: 'full' | 'quarter' | 'eighth' | 'card', fullW: number) {
+    const k = fullW / 816;
+    if (size === 'card') { node.style.width = `${4 * 96 * k}px`; node.style.height = `${6 * 96 * k}px`; return node; }
+    const w = size === 'full' ? 816 : 408, h = size === 'full' ? 1056 : size === 'quarter' ? 528 : 264;
+    const holder = el('div', { class: 'rr-sheet lab-loose', 'data-format': 'cards' }, node);
+    holder.style.cssText = `width:${w}px;height:${h}px;padding:0;display:block`;
+    const box = el('div', { class: 'lab-frame' }, size === 'full' ? node : holder);
+    box.style.width = `${w * k}px`; box.style.height = `${h * k}px`;
+    const inner = size === 'full' ? node : holder;
+    inner.style.transform = `scale(${k})`; inner.style.transformOrigin = 'top left'; inner.style.position = 'absolute';
+    return box;
+  }
+
+  function drawSupportsView() {
+    const box = q('[data-lab-view="supports"]');
+    const p = situationPlan();
+    const columns = p.children.map((c) => {
+      const st = situationOf(c.memberId);
+      const choice = chooseSupport({ resource: R, child: c, record: c.record, need: st.need, forgottenStep: st.step, existing: st.existing });
+      const set = (f: (x: Situation) => void) => { f(st); save(); draw(); };
+      const stage = el('select', { class: 'lab-input', 'aria-label': `What ${c.name}’s family agreed` },
+        el('option', { value: '', selected: !st.stage }, 'Nothing agreed yet'),
+        ...STAGES.map((x) => el('option', { value: x, selected: st.stage === x }, x === 'launch' ? 'Handed over: it’s theirs' : `Agreed: ${FOCUS_LABEL[x]}`)));
+      stage.addEventListener('change', () => set((x) => { x.stage = (stage.value || null) as MawlStage | null; }));
+      const needs = el('div', { class: 'lab-options', role: 'radiogroup', 'aria-label': NEED_QUESTION },
+        ...[{ id: null as Need | null, label: 'Not asked yet' }, ...NEEDS].map((n) => {
+          const b = el('button', { type: 'button', role: 'radio', class: 'lab-option', 'aria-checked': String(st.need === n.id) }, el('strong', {}, n.label));
+          b.addEventListener('click', () => set((x) => { x.need = n.id; }));
+          return b;
+        }));
+      const stepPick = st.need === 'one-thing' ? (() => {
+        const sel = el('select', { class: 'lab-input', 'aria-label': 'Which one?' }, ...printedSteps(c).map((s) => el('option', { value: s.id, selected: s.id === choice.step }, s.text)));
+        sel.addEventListener('change', () => set((x) => { x.step = sel.value; }));
+        return el('label', { class: 'lab-fine' }, 'Which one?', sel);
+      })() : '';
+      const existing = el('div', { class: 'lab-row' }, ...(['habit-card', 'routine-chart'] as SupportKind[]).map((k) => {
+        const cb = el('input', { type: 'checkbox', checked: st.existing.includes(k) });
+        cb.addEventListener('change', () => set((x) => { x.existing = cb.checked ? [...x.existing, k] : x.existing.filter((y) => y !== k); }));
+        return el('label', { class: 'lab-check' }, cb, ` Already has a ${SUPPORT_LABEL[k].split(' (')[0]}`);
+      }));
+      const outcome = { skill: 'Skill: knowing how', habit: 'Habit: remembering and starting', ownership: 'Ownership: noticing, finishing, checking' } as const;
+      const purpose = { teaching: 'Teaching support: temporary', ongoing: 'Ongoing habit support', 'family-system': 'Permanent family system' } as const;
+      const items = itemsFor(p, c, choice);
+      const result = el('section', { class: 'lab-result', 'aria-live': 'polite' },
+        el('p', { class: 'lab-eyebrow' }, 'Recommended'),
+        el('p', { class: 'lab-result-title' }, choice.supports.map((k) => k === 'responsibility-card' && choice.card ? `Responsibility Card “${choice.card.title.replace(/ \(.*\)$/, '')}”` : SUPPORT_LABEL[k]).join(' + ')),
+        el('ul', { class: 'lab-why' }, ...choice.why.map((w) => el('li', {}, w))),
+        el('dl', { class: 'lab-dl' },
+          ...(choice.outcome ? [el('dt', {}, 'Works on'), el('dd', {}, outcome[choice.outcome])] : []),
+          ...(choice.purpose ? [el('dt', {}, 'Kind'), el('dd', {}, purpose[choice.purpose])] : []),
+          ...(choice.placement ? [el('dt', {}, 'Place it'), el('dd', {}, choice.placement)] : []),
+          el('dt', {}, 'Review'), el('dd', {}, choice.review)),
+        items.length ? el('div', { class: 'lab-items' }, ...items.map((it) => el('figure', { class: 'lab-fig' }, scaled(it.node, it.size, 220), el('figcaption', {}, it.label)))) : el('p', { class: 'lab-nothing' }, 'Nothing to print.'),
+      );
+      return el('section', { class: 'lab-situation' },
+        el('div', { class: 'lab-person' }, dot(c.color.hex), el('strong', {}, `${c.name}, ${c.age}`)),
+        el('h3', { class: 'lab-h3' }, 'Where things stand'), stage,
+        el('h3', { class: 'lab-h3' }, NEED_QUESTION), el('p', { class: 'lab-fine' }, 'Asked only for this job, only if it helps. Skipping it is fine.'), needs, stepPick,
+        existing, result);
+    });
+    const presets: [string, () => void][] = [
+      ['Mateo is learning the steps', () => { const m = situationOf(kids.find((k) => k.firstName === 'Mateo')!.id); Object.assign(m, { stage: 'assist', need: null, step: null, existing: [] }); }],
+      ['Sofia knows how, forgets to start', () => Object.assign(situationOf(first), { stage: 'watch', need: 'forgets-to-start', step: null, existing: [] })],
+      ['Sofia forgets her soccer things', () => Object.assign(situationOf(first), { stage: 'watch', need: 'one-thing', step: null, existing: [] })],
+      ['Sofia owns it', () => Object.assign(situationOf(first), { stage: 'launch', need: null, step: null, existing: ['habit-card'] })],
+    ];
+    const printAll = el('button', { type: 'button', class: 'lab-btn lab-btn-primary' }, 'Print what’s recommended');
+    printAll.addEventListener('click', () => printSheets(recommendedSheets(p)));
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, 'Ready for Tomorrow, reconsidered'),
+      el('h2', { class: 'lab-h2' }, 'The smallest support that fits the gap'),
+      el('p', { class: 'lab-lede' }, 'One resource definition, one family, different needs. Each recommendation comes from what the family agreed or told us, never from age alone. When nothing says what gets in the way, nothing is printed.'),
+      el('div', { class: 'lab-row lab-presets' }, ...presets.map(([label, f]) => { const b = el('button', { type: 'button', class: 'lab-chip' }, label); b.addEventListener('click', () => { f(); save(); draw(); }); return b; })),
+      el('div', { class: 'lab-situations' }, ...columns),
+      el('div', { class: 'lab-row' }, printAll, el('span', { class: 'lab-fine' }, 'Small cards for both children share sheets: one Letter page holds four Habit Cards or eight reminders.')),
+    );
+    fitAll(box);
+  }
+
+  /** Everything recommended, with small cards grouped onto as few Letter sheets as possible. */
+  function recommendedSheets(p: PreparedResource) {
+    const full: HTMLElement[] = [], quarter: HTMLElement[] = [], eighth: HTMLElement[] = [];
+    for (const c of p.children) {
+      const st = situationOf(c.memberId);
+      const choice = chooseSupport({ resource: R, child: c, record: c.record, need: st.need, forgottenStep: st.step, existing: st.existing });
+      for (const it of itemsFor(p, c, choice)) (it.size === 'full' ? full : it.size === 'quarter' ? quarter : it.size === 'eighth' ? eighth : []).push(it.node);
+    }
+    const sheets = [...full];
+    for (let i = 0; i < quarter.length; i += 4) sheets.push(cardSheet(quarter.slice(i, i + 4), 'quarter', 'Habit Cards'));
+    for (let i = 0; i < eighth.length; i += 8) sheets.push(cardSheet(eighth.slice(i, i + 8), 'eighth', 'Reminders'));
+    return sheets;
+  }
+
+  // ---------------------------------------------------------------- 7. the toolkit (blueprint §18)
+
+  function toolkitSheets() {
+    const p = prepared({ ...freshState(R, twoKids()), focus: {} }, []);
+    const [s, m] = p.children;
+    const soccer = printedSteps(s).find((x) => x.id.startsWith('activity'))?.id;
+    return {
+      routine: childSheet(p, m),
+      habit: cardSheet([habitCard(p, s), habitCard(p, m), habitCard(p, s, { emphasis: 'done' })], 'quarter', 'Habit Cards'),
+      reminders: cardSheet([checkpointCard(p, s, soccer), checkpointCard(p, m, 'homework'), placeCue(p, s, 0), placeCue(p, m, 0), placeCue(p, s, 1), placeCue(p, m, 2)], 'eighth', 'Checkpoint Reminders and cues'),
+    };
+  }
+
+  function drawToolkitView() {
+    const box = q('[data-lab-view="toolkit"]');
+    const W = 300;
+    const t = toolkitSheets();
+    const actual = Boolean(lab.actualSize);
+    const tile = (title: string, size: string, status: string, body: HTMLElement | string, note: string, print?: HTMLElement) => {
+      const b = el('figure', { class: 'lab-tool' }, el('div', { class: 'lab-tool-art' }, body), el('figcaption', {},
+        el('p', { class: 'lab-eyebrow' }, `${size} · ${status}`), el('p', { class: 'lab-tool-title' }, title), el('p', { class: 'lab-fine' }, note)));
+      if (print) { const btn = el('button', { type: 'button', class: 'lab-link' }, 'Print this sheet'); btn.addEventListener('click', () => printSheets([print.cloneNode(true) as HTMLElement])); b.querySelector('figcaption')!.append(btn); }
+      return b;
+    };
+    const img = (src: string, alt: string) => el('img', { src, alt, width: W, height: Math.round(W * 1056 / 816), loading: 'lazy', class: 'lab-capture' });
+    const c = cardForSkill('school-bag')!;
+    const tiles = [
+      tile('Routine Chart', 'Full sheet', 'Built (Ready for Tomorrow, August)', framed(t.routine, W), 'A sequence of related steps in one moment. For a child still learning the order. Teaching support: retire or shrink to a Habit Card once it sticks.', t.routine),
+      tile('Habit Card, with its definition of done', 'Quarter sheet, 4 per page', 'Built (this prototype; September’s card language)', framed(t.habit, W), 'One cue, one action, “Done when”. The third card shows the “stops short” version: the finish standard is the card’s focus, so no separate Definition of Done Card is needed.', t.habit),
+      tile('Checkpoint Reminder and cues where it happens', 'Eighth sheet, 8 per page', 'Built (this prototype)', framed(t.reminders, W), 'Top: the one thing that gets forgotten (Sofia’s soccer things, Mon & Wed nights). Below: small cues that mark where things live. Environmental Cues and Checkpoints share one eighth-sheet format.', t.reminders),
+      tile('Family Rhythm Chart', 'Full sheet', 'Exists (March; Welcome Family Rhythm)', img('/images/club/lab/compare-march.webp', 'March, Our Family Rhythm'), 'Everyone’s part around shared cues. The permanent family system: a new shared job is added here, not on a new chart. A Teamwork Station is one moment of it on a half sheet (proposed, not built).'),
+      tile('Responsibility Card', '4 × 6 in physical card', 'Exists (paid product; 21 illustrations in the repo)', deckCard(c.deckId, c.title), 'Teaches a practical skill. Recommended whenever the gap is “knowing how” and a card covers the skill. Its steps stay off the website.'),
+      tile('Family Habit Builder', 'Full sheet', 'Exists (HabitBuilder.astro, at /club/tools/habit-builder only)', el('div', { class: 'lab-tool-text' }, el('strong', {}, 'Problem → cue → who → done → practice card'), el('span', {}, 'The standalone, no-app way to set up and review a habit. Proposed: publish it on the public site and restyle its card to these tokens.')), 'The free pathway’s backbone (blueprint §19).'),
+    ];
+    const toggle = el('button', { type: 'button', class: 'lab-chip', 'aria-pressed': String(actual) }, 'Show one Habit Card at actual size');
+    toggle.addEventListener('click', () => { lab.actualSize = !actual; save(); draw(); });
+    const p = prepared({ ...freshState(R, twoKids()), focus: {} }, []);
+    const actualCard = actual ? el('div', { class: 'lab-actual' }, el('p', { class: 'lab-fine' }, 'At 100% browser zoom on a typical screen this is close to the printed size: 4.25 × 5.5 in.'), (() => { const h = el('div', { class: 'rr-sheet', 'data-format': 'cards' }, habitCard(p, p.children[0])); h.style.cssText = 'width:4.25in;height:5.5in;padding:0;display:block;border:1px dashed #CFCAC3'; h.firstElementChild!.setAttribute('style', 'width:408px;height:528px'); return h; })()) : '';
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, 'One toolkit, a few formats'),
+      el('h2', { class: 'lab-h2' }, 'The physical toolkit, consolidated'),
+      el('p', { class: 'lab-lede' }, 'Every format below uses the same tokens: Gelasio and Montserrat, the sage family, member colors, the hand-drawn illustrations, US Letter with straight cuts. Nine proposed formats become six: Definition of Done is part of the Habit Card; Environmental Cue and Checkpoint share the eighth sheet; Teamwork Station is a half-sheet view of the Family Rhythm.'),
+      el('div', { class: 'lab-row' }, toggle), actualCard,
+      el('div', { class: 'lab-tools' }, ...tiles),
+    );
+    fitAll(box);
+  }
+
   // ---------------------------------------------------------------- printing: exactly one Letter page per sheet
 
   function printSheets(nodes: HTMLElement[]) {
@@ -641,7 +829,12 @@ export async function mountLab(root: HTMLElement) {
   // Expose for the print QA script (scripts/e2e/responsibility-print-qa.mjs).
   (window as unknown as { __rrPrintSet: (which: string) => number }).__rrPrintSet = (which: string) => {
     const p = prepared();
-    const nodes = which === 'meeting' ? [meetingSheet(p, prepareMeeting(p))] : sheetsOf(p, false).map((s) => s.node);
+    const kit = which.startsWith('toolkit-') ? toolkitSheets() : null;
+    const nodes = which === 'meeting' ? [meetingSheet(p, prepareMeeting(p))]
+      : kit ? [kit[which.slice(8) as keyof typeof kit]]
+      : which === 'recommended' ? recommendedSheets(situationPlan())
+      : which === 'plan-children' ? toPrint(p)
+      : sheetsOf(p, false).map((s) => s.node);
     const host = el('div', { id: 'rr-print' }, ...nodes);
     document.getElementById('rr-print')?.remove();
     document.body.append(host);
@@ -676,6 +869,8 @@ export async function mountLab(root: HTMLElement) {
     if (lab.view === 'guide') drawGuideView();
     if (lab.view === 'follow') drawFollowView();
     if (lab.view === 'compare') drawCompareView();
+    if (lab.view === 'supports') drawSupportsView();
+    if (lab.view === 'toolkit') drawToolkitView();
     root.dataset.ready = '';
   }
   let resizeTimer = 0;

@@ -25,6 +25,8 @@ const TEMPLATE = [/^Show how to /, /^Do .+ together, then let the child/, /^Obse
 
 const allText = (r: ResponsibilityResource): string[] => [
   r.title, r.summary, r.outcome, r.childTitle, r.placement, r.motto, r.footCaps, r.doorCard.text,
+  r.supports.habitCard.title, r.supports.habitCard.keepIt, ...Object.values(r.supports.habitCard.action).filter((t): t is string => Boolean(t)),
+  r.supports.checkpoint.activityQuestion, r.supports.checkpoint.activityAction, r.supports.checkpoint.stepQuestion, ...r.supports.placeCues.map((c) => c.text),
   ...Object.values(r.subtitle), ...Object.values(r.finished), ...r.different,
   ...r.steps.flatMap((s) => [s.chip, ...Object.values(s.text).filter((t): t is string => Boolean(t))]),
   ...Object.values(r.focus).flatMap((f) => [f.support, f.thisWeek]),
@@ -58,6 +60,8 @@ export function resourceProblems(r: ResponsibilityResource, iconExists: (path: s
     if (!r.finished[band]?.trim()) at(`${band}: no finish line`);
   }
   if (!r.steps.some((s) => s.essential)) at('mark the essential steps ("Make it smaller")');
+  for (const c of r.supports.placeCues) if (!iconExists(`/images/club/responsibility-icons/${c.icon}.png`)) at(`place cue: icon ${c.icon} is not prepared`);
+  for (const [band, t] of Object.entries(r.supports.habitCard.action)) if (t && t.length > 70) at(`habit card action (${band}): over 70 characters (quarter sheet)`);
   for (const t of allText(r)) {
     for (const m of t.matchAll(/\{(\w+)\}/g)) if (!TOKENS.has(m[1])) at(`unknown token {${m[1]}} in “${t}”`);
     for (const w of NEVER) if (w.test(t)) at(`never printed: ${w} in “${t}”`);

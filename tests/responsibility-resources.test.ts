@@ -222,3 +222,79 @@ describe('follow-through reads the development record (no new vocabulary)', () =
     expect(sheetAdvice(twice).text).toMatch(/Two hard weeks/);
   });
 });
+
+// ------------------------------------------------------------------ right-sized supports (blueprint §16–17)
+import { chooseSupport, gapFor, NEEDS } from '../src/lib/responsibility-resources/support';
+import { cardForSkill, deckAgreesWithSkills, DECK } from '../src/lib/responsibility-resources/cards';
+
+describe('choosing the support from the need', () => {
+  const both = { ...freshState(R, [SOFIA, MATEO]) };
+  const plan = prep(both);
+  const [sofia, mateo] = plan.children;
+  const choose = (child = sofia, over: Partial<Parameters<typeof chooseSupport>[0]> = {}) => chooseSupport({ resource: R, child, record: null, ...over });
+
+  it('knows nothing → no printable, asks the one question', () => {
+    const c = choose();
+    expect(c.gap).toBe('unknown');
+    expect(c.supports).toEqual(['coaching']);
+    expect(c.ask).toBe(true);
+  });
+  it('learning how → the existing Responsibility Card; a younger child with several steps also gets the Routine Chart', () => {
+    const older = choose(sofia, { need: 'learning-how' });
+    expect(older.supports).toEqual(['responsibility-card']);
+    expect(older.card?.deckId).toBe(25);
+    const younger = choose(mateo, { need: 'learning-how' });
+    expect(younger.supports).toEqual(['responsibility-card', 'routine-chart']);
+    expect(younger.purpose).toBe('teaching');
+  });
+  it('forgets to start → one quarter-sheet Habit Card, placed where it happens', () => {
+    const c = choose(sofia, { need: 'forgets-to-start' });
+    expect(c.supports).toEqual(['habit-card']);
+    expect(c.outcome).toBe('habit');
+    expect(c.placement).toBeTruthy();
+  });
+  it('stops short → the definition of done goes on the card, not a second card; an existing card is updated', () => {
+    expect(choose(sofia, { need: 'stops-short' }).supports).toEqual(['habit-card']);
+    expect(choose(sofia, { need: 'stops-short', existing: ['habit-card'] }).supports).toEqual(['keep-existing']);
+  });
+  it('one thing forgotten → a Checkpoint Reminder for exactly that (Sofia’s soccer things)', () => {
+    const c = choose(sofia, { need: 'one-thing' });
+    expect(c.supports).toEqual(['checkpoint']);
+    expect(c.step).toMatch(/^activity/);
+    expect(c.why.join(' ')).toMatch(/soccer/i);
+  });
+  it('owned → nothing new, and a reminder that still helps can stay', () => {
+    const owned = record({ stage: 'launch', status: 'launched' });
+    expect(choose(sofia, { record: owned }).supports).toEqual(['nothing-new']);
+    expect(choose(sofia, { record: owned, existing: ['habit-card'] }).supports).toEqual(['keep-existing']);
+  });
+  it('talk is enough → no printable; coordinating → the Family Rhythm, not a new chart', () => {
+    expect(choose(sofia, { need: 'talk-is-enough' }).supports).toEqual(['coaching']);
+    expect(choose(sofia, { need: 'coordinating' }).supports).toEqual(['family-rhythm']);
+  });
+  it('reads the gap from the family’s records only, never from age', () => {
+    expect(gapFor(record({ stage: 'watch', lastSignal: 'consistency', lastValue: 'partial', lastCheckInOn: '2026-11-20' })).gap).toBe('habit');
+    expect(gapFor(record({ stage: 'watch', lastSignal: 'performance', lastValue: 'not-yet', lastCheckInOn: '2026-11-20' })).gap).toBe('skill');
+    expect(gapFor(record({ stage: 'watch', lastSignal: 'ownership', lastValue: 'partial', lastCheckInOn: '2026-11-20' })).gap).toBe('finish');
+    expect(gapFor(record({ stage: 'assist' })).gap).toBe('skill');
+    expect(gapFor(record({ stage: 'watch' })).gap).toBe('unknown');
+    expect(gapFor(null, 'forgets-to-start').basis).toBe('family-answer');
+  });
+  it('never recommends more than two physical items, and always says why', () => {
+    for (const n of NEEDS) for (const child of [sofia, mateo]) {
+      const c = choose(child, { need: n.id });
+      expect(c.supports.length).toBeLessThanOrEqual(2);
+      expect(c.why.length).toBeGreaterThan(1);
+      expect(c.review).toBeTruthy();
+    }
+  });
+});
+
+describe('Responsibility Card crosswalk', () => {
+  it('agrees with the engine’s reviewed card-illustration crosswalk', () => {
+    expect(deckAgreesWithSkills()).toBe(true);
+    expect(DECK).toHaveLength(21);
+    expect(cardForSkill('school-bag')?.deckId).toBe(25);
+    expect(cardForSkill('evening-rhythm')).toBeNull();
+  });
+});

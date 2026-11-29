@@ -1,11 +1,17 @@
 # Personalized responsibility resources: audit and blueprint
 
-**Status:** Audit (§0–8, 2026-11-29) and **reference prototype built** (§9–13, round 2, same day). The owner approved
-D1–D5 with qualifications and deferred D6 (§9). The prototype is an unlinked, sample-only page
-(`/app/club/lab/ready-for-tomorrow`). No production data, migration, deployment, billing, entitlement, monthly page,
-printable, generator or saved member work was changed. Sections 0–8 were read from the repository on branch
-`claude/elegant-thompson-hksiay` (from `main` at `8cfc953`) and from the reference pages rendered locally with the
-Rivera sample family. **Where §0–8 and §9–13 disagree, §9–13 is current.**
+**Status (round 3, 2026-11-29): refined direction.** Part II (§14–§25) is the current blueprint. It keeps the
+architecture built in round 2 (§9–§13) and adds right-sized supports, the consolidated physical toolkit, support
+selection, the Responsibility Card and seasonal-curriculum audits, and the standalone pathway. Part I (§0–§8) is the
+original audit, kept for the record; where Parts disagree, **Part II wins**. Everything is on the experimental branch
+`claude/elegant-thompson-hksiay`; the prototype (`/app/club/lab/ready-for-tomorrow`) is unlinked and sample-only.
+Nothing was deployed, migrated, billed, entitled or replaced; no monthly page changed.
+
+**Round 3 deliverables, where to find them:** (1) blueprint update: Part II · (2) inventory of formats, monthly
+resources and Responsibility Cards with their skills: §18a, §21, §22 (and §1) · (3) assets mapped to the toolkit: §18a ·
+(4) consolidated components: §18 · (5) support-selection logic: §17 (`support.ts`) · (6) twelve-month audit: §21 ·
+(7) interactive format comparison: prototype view **7 · The toolkit** · (8) Ready for Tomorrow reevaluated: §16 and view
+**6 · Right-sized supports** · (9) gaps and next three resources: §24 · decisions: §25.
 
 **Governing documents (unchanged, and this proposal is subordinate to them):**
 [RESPONSIBILITY_DEVELOPMENT_FRAMEWORK.md](RESPONSIBILITY_DEVELOPMENT_FRAMEWORK.md) (MAWL × habit × context × family
@@ -25,6 +31,8 @@ generic preparer on the personalization foundation, and one delivery-agnostic ho
 below.
 
 ---
+
+# Part I — Audit and reference prototype (rounds 1–2)
 
 ## 0. Methodology check: the five transfers are already in the doctrine
 
@@ -816,6 +824,318 @@ so they can sit in `ClubPlanShell` unchanged once the shell gets a resource cont
 (`ready-for-tomorrow.ts`); "Tonight's me helps tomorrow's me." as the motto; whether the door card should be offered to
 9–12-year-olds too; and the public Family Responsibility System guide's Notice · Start · Finish · Check cycle, which
 expresses the same transfers and could become the shared footer language across resources.
+
+---
+
+# Part II — Refined direction (round 3)
+
+## 14. Vision and the three developmental outcomes
+
+Organized Family does two things, both through the weekly **Family Meeting**:
+
+1. help couples see priorities, the conversations they need to have and the decisions that need their attention;
+2. help families build shared habits and progressively hand age-appropriate responsibilities to their children.
+
+Physical resources serve those outcomes. We are **not** building a printable subscription, a chore tracker or a reward
+system.
+
+**Habit, skill and ownership are different gaps.** They map onto what the existing engine already measures; no new
+methodology:
+
+| Outcome | What it means | Where the existing system already sees it | What helps |
+| --- | --- | --- | --- |
+| **Skill** | Knowing *how* to do it competently | MAWL Model/Assist; check-in signal **performance** ("can do the steps") | Teaching: Show it · Do it together; a Responsibility Card; a Routine Chart for several steps |
+| **Habit** | Remembering and *starting* at the cue, consistently | Watch; check-in signal **consistency** ("happens at the cue without reminders") | A cue: a Habit Card or a cue where it happens |
+| **Ownership** | Noticing, starting, preparing, doing **and checking** | Launch; check-in signal **ownership** ("still theirs"); the framework's Launch definition | A clear definition of done; a checkpoint for the one thing that slips; then nothing new |
+
+MAWL remains the progression (one child, one skill). The three outcomes only name **which gap** a support works on,
+so the support fits: a child who can clean their room but doesn't start needs a cue, not a lesson; a child who starts
+but stops short needs a definition of done, not a routine chart.
+
+## 15. Three offerings, one system
+
+| Offering | Job | Access (unchanged) | Relationship |
+| --- | --- | --- | --- |
+| **Seasonal Family Meeting Club kits** (12) | Introduce or strengthen a lasting *family practice* at the right time of year | Club, monthly edition and mailing | A kit may **update** an existing support, add a **temporary** one or guide an **experience**. It need not add a permanent printable (§21) |
+| **Just-in-time personalized resources** | Help one child or the family close a specific habit, skill or ownership gap when it matters | Preparation and recommendations: Club (`club_has_access`, unchanged) | Chosen from the need (§17), placed in the smallest format (§18), reviewed in the meeting |
+| **Physical Responsibility Cards** | Teach a practical skill | Separate paid product; never sold, priced or linked from the app (code: `responsibility-cards.ts` → `pageUrl: null`) | The first answer to a **skill** gap where a card covers the skill (§22). We don't print a competing full-page instruction sheet |
+
+Note for the owner: the repository still describes the cards as "not on sale yet" (no product page). The brief
+calls them a paid product. The app only *names* a card the family may own; it never links to buy one until you
+set a product page.
+
+## 16. Ready for Tomorrow, reevaluated: right-sized supports
+
+**Verdict.** The full-page child sheet is the right support for one situation only: a child **still learning
+several related steps** (a sequence/skill gap). For the other situations it's too much paper. The same resource
+definition now produces every size, from the same steps, cue, finish line, family data and records:
+
+| Rivera situation (sample) | Gap (from) | Support | Size | Kind | Place it | Review |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Mateo, 7**, family agreed "Do it together" | Skill (family's stage) | Responsibility Card #25 *Pack my backpack* + **Routine Chart** (3 picture steps) | 4×6 card + full sheet | Teaching, temporary | Where the bag gets packed, at eye level | Next meeting; retire the chart once the steps happen without it |
+| **Sofia, 10**, family says "knows how, forgets to start" | Habit (family's answer) | **Habit Card** with its "Done when" | Quarter sheet | Ongoing | Where the bag gets packed | In two weeks: does it happen at the cue? Keep it as long as it helps |
+| **Sofia**, "one thing keeps getting forgotten" (soccer things) | Ownership, one item (family's answer) | **Checkpoint Reminder**: "Soccer tomorrow? My soccer things go by my bag · Night before: Mon & Wed" | Eighth sheet | Ongoing, temporary | On the door, at the moment it's needed | Retire once it stops being forgotten |
+| **Sofia**, handed over | Owned (record) | **Nothing new**; a reminder she still uses can stay | — | — | — | Every few weeks in the meeting |
+| Nothing known yet | Unknown | **Coaching only**, and one question: "What's getting in the way?" | — | — | — | Ask at the next meeting |
+
+The parent coaching guide and the ten-minute meeting remain, but the guide prints **only when the parent ticks
+"Include the grown-ups' guide"** (off by default). Small cards for several children share one Letter sheet: four
+Habit Cards or eight reminders per page, one straight cut each way.
+
+Implementation (all derived, nothing duplicated): `supports` in the definition (`ready-for-tomorrow.ts`) holds only the
+words that differ by size; `render.ts` adds `habitCard`, `checkpointCard`, `placeCue` and `cardSheet`; the prototype's
+**6 · Right-sized supports** view lets you pick each child's situation and see the recommendation, the reasons and the
+physical item at true relative scale, and print what's recommended on the fewest sheets.
+
+## 17. Support selection: choose from the need
+
+Implemented as a pure function, `chooseSupport()` (`src/lib/responsibility-resources/support.ts`, 10 tests).
+
+**Where the gap comes from, in order — never invented:**
+1. the family's own answer to **"What's getting in the way?"** (optional, asked only for this job, seven plain answers);
+2. the development record: handed over → owned; the last check-in's signal when it was "partly" or "not yet"
+   (performance → skill, consistency → habit, ownership → finish); a family-chosen Show it/Do it together → still learning;
+3. otherwise **unknown → no printable**: coaching, the agreement and the question at the next meeting.
+Age never decides the gap. Age only adapts wording and how many steps a sheet shows (guidance).
+
+| The family says / the record shows | Gap | Recommend | Why the app says it |
+| --- | --- | --- | --- |
+| "They're still learning how to do it" / Model–Assist / performance partly | Skill | The Responsibility Card that covers the skill, Show it → Do it together; **plus** a Routine Chart only for a younger child with 3+ related steps | Cards teach the steps; a chart keeps several steps in order |
+| "They know how, but forget to start" / consistency partly | Habit | Habit Card (quarter) placed where it happens | Starting at the cue is what's missing |
+| "They start, but it isn't really finished" / ownership partly | Ownership | The Habit Card with "Done when" as its focus, **or update the card they have** | One card, not two |
+| "Several steps get mixed up or skipped" | Sequence (skill) | Routine Chart, or update the existing one | Order and pictures |
+| "One thing keeps getting forgotten" | Ownership | Checkpoint Reminder for exactly that step | Everything else already happens |
+| "Several of us need to work together on it" | Coordination | Add it to the **Family Rhythm**, not a new chart | One shared system |
+| "Talking it over is enough for now" | — | No printable | An agreement and practice are enough |
+| Handed over | Owned | Nothing new; keep a reminder that still helps | Ownership ≠ no reminders |
+
+Rules: never more than two physical items; an existing support is **kept or updated** before anything new is printed;
+every recommendation carries its reasons, purpose (teaching / ongoing / family system), placement and review condition.
+**One new individual responsibility at a time** is the default; today the engine allows up to two in progress per child
+(`MAX_ACTIVE_PER_CHILD = 2`) and at most one *new* step per child per meeting — decision D8 asks whether to make it one,
+with parental override.
+
+## 18. The physical toolkit, consolidated
+
+Nine proposed formats become **six reusable components**, all US Letter, all on the §11 tokens:
+
+| Component | Size / per sheet | Absorbs | Purpose | Lifecycle | Status |
+| --- | --- | --- | --- | --- | --- |
+| **Routine Chart** | Full sheet (half-sheet variant proposed) | — | A sequence of related steps in one moment | Teaching → shrink to a Habit Card | Built (`childSheet`); August's charts are the same idea |
+| **Habit Card** | Quarter, 4 per sheet | **Definition of Done Card** (its "Done when" block; `emphasis:'done'` variant) | One cue, one action, its finish | Ongoing | Built (`habitCard`) |
+| **Small Reminder** | Eighth, 8 per sheet | **Checkpoint Reminder** and **Environmental Cue** (same format, two contents) | The one forgotten item at the moment; or where things live | Ongoing / temporary | Built (`checkpointCard`, `placeCue`) |
+| **Family Rhythm Chart** | Full sheet | **Teamwork Station** (one moment of it on a half sheet, proposed) | Everyone's part around shared cues | Permanent family system, updated by season | Exists (March engine; Welcome Family Rhythm) |
+| **Responsibility Card** | Physical 4×6 in | — | Teach a practical skill | Permanent | Exists (paid; §22) |
+| **Family Habit Builder** | Full sheet | — | Set up and review a habit without the app | Ongoing, reviewed in the meeting | Exists (`HabitBuilder.astro`), Club route only; §19 |
+
+Print rules: cells meet edge to edge so one horizontal and one vertical cut separate them; every card keeps a 0.27in
+safe margin inside its cell and its color bar inside that margin; nothing on a small card is below 9.5px caps / 12px
+text (7pt / 9pt) at actual size (QA-checked); empty cells stay blank paper.
+
+### 18a. Every existing printable, mapped to the toolkit
+
+| Existing asset | Toolkit component | Note |
+| --- | --- | --- |
+| Jan *Our Family Focus* (meeting companion) | Family Habit Builder (meeting) | Per-child habit ideas could hand off to Habit Cards |
+| Feb *My Laundry, My Job* (guide per readiness level) | Routine Chart / teaching sheet | Overlaps cards #30 and #35 (§22) |
+| Mar *Our Family Rhythm* · Welcome Family Rhythm | **Family Rhythm Chart** | Same engine and sheet |
+| Mar *Spring Prep* | Seasonal project list (temporary) | Not a toolkit component; a kit experience |
+| Apr *Dinner Team* (plan + roles) | Teamwork Station + one-off plan | Roles = a moment of the Family Rhythm |
+| May *Our Summer Day* | Routine Chart (day rhythm), seasonal | Could be a summer *update* of the Family Rhythm |
+| Jun *Snack Station* | Teamwork/Station sign (full sheet) | Permanent while the station exists |
+| Jul *I'm Bored!* board | Choice board (seasonal) | Not a responsibility support |
+| Aug *School Day Routines* (plan + morning + after-school) | Routine Chart ×2 + one-off plan | Evening/night-before isn't covered: Ready for Tomorrow complements it |
+| Sep *Habit Cards* | **Habit Card** (2 cut-out cards) | Same component; today fixed defaults (§2d) |
+| Oct *Daily Reset* (front + parent back) | Routine Chart + coaching guide | Overlaps March's after-dinner moment |
+| Nov *Ownership Plan* | Family Rhythm Chart (whole jobs) | Third "who owns what" sheet (§21) |
+| Dec *Christmas Mission* | Experience (temporary) | Not a toolkit component |
+| Public Routine Charts, Chore Chart by Age, Family Chore Chart, Family Responsibility Chart Builder | Routine Chart / Family Rhythm Chart | Public tool style (Kalam, palettes: TOOL-OUTPUT-DESIGN.md) |
+| Public 10-Minute Family Meeting Agenda | Meeting sheet | The review step of the free pathway |
+| Family Responsibility System guide (Notice · Start · Finish · Check) | Methodology | The public words for the three outcomes |
+| Age guides (4–5 … 10–12), Kids' Chores Without Reminders | Discover a starting skill | Show card art, not card steps |
+| Club tools (habit-builder, routine-chart, chore-chart …) | Same as their public twins | Club-wrapped versions |
+
+## 19. The standalone printable pathway (free)
+
+| Step | What exists today (public unless noted) | Gap |
+| --- | --- | --- |
+| 1. Identify a habit or responsibility | Age guides; Chore Chart by Age; Mental Load Worksheet; Family Responsibility System guide | Covered |
+| 2. Choose a cue | Family Chore Chart (shared moments); Routine Charts (routine types); **Family Habit Builder** (moments) — Club route only | Habit Builder isn't public |
+| 3. Definition of done | Family Chore Chart ("finished when"); Family Responsibility System ("Check"); Habit Builder ("what done looks like") | Not on the public routine/chore charts |
+| 4. Select and customize a support | Routine Charts, chore charts (full sheets only) | **No quarter Habit Card, no small reminders publicly**; no "which support fits" help |
+| 5. Teach and practice | Family Responsibility System (six-step handover); Responsibility Cards (paid) | Covered (cards are the paid skill tool) |
+| 6. Review in the Family Meeting | 10-Minute Family Meeting Agenda | No prompt to review a specific habit |
+| 7. Adjust or simplify | — | Missing: "keep, update, simplify or retire" guidance |
+
+**Proposal** (no crippling of the free path): publish the existing Family Habit Builder on the public site; let it end in
+the toolkit's formats (Habit Card, Small Reminder, Routine Chart) using the same components, with the "What's getting
+in the way?" choice from §17 shown as plain guidance; add a one-line review question and the keep/update/simplify/
+retire rule to the public Family Meeting Agenda. Free: the method, the choice, the formats, browser storage. Paid:
+automatic preparation from family data, recommendations at the right time, saved agreements and records, follow-up in
+the meeting.
+
+**Design decision (D9):** public tools follow `TOOL-OUTPUT-DESIGN.md` (Kalam headings, three palettes, owner direction
+2026-10-13); Club printables use Gelasio/Montserrat and the sage family. "Consistent rendering across the public tools and
+app" means choosing one for responsibility supports. Recommendation: the toolkit's components use the §11 tokens
+everywhere (public and app), and the palette choice becomes an accent option on them; existing public tools keep their
+style until each is revisited.
+
+## 20. The personalized paid experience
+
+Uses only the existing recommendation engine, development records and personalization foundation; adds no progress
+system. In order: the engine finds the opportunity (one step per child) → `resourceForStep` attaches a resource when one
+fits → `chooseSupport` picks the size from the gap → the preparer fills names, ages, member colors, routines, activities,
+agreements → the family adjusts → placement and the meeting conversation come with it → the weekly check-in brings it
+back → `sheetAdvice` suggests keep, smaller, different night or retire.
+
+Three things stay distinct everywhere (tested): a **suggestion** (nothing stored), an **approved printable** (a print
+fingerprint, never an agreement), and a **family agreement** (only through "We agreed" / `household_development_decide`).
+
+## 21. Twelve-month curriculum audit
+
+| Month · page | Season | Practice introduced | Lasting outcome | Format (toolkit) | Life | Introduces / reuses / updates / replaces | Cards & personal supports |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Jan · Our Family Focus | New year | The weekly Family Meeting, one shared focus | The family meets every week | Meeting companion + Words of the Week | Temporary page, permanent practice | **Introduces** the meeting | Per-child habit ideas → Habit Cards |
+| Feb · My Laundry, My Job | Winter (registry theme "Better Together" differs) | Caring for your own clothes | Kids own their laundry parts | Teaching guide per readiness level | Evolving (levels) | Introduces | Cards #30, #35 cover parts: risk of duplicating the paid cards; Checkpoint for laundry day |
+| Mar · Our Family Rhythm (+ Spring Prep) | Spring | Shared daily moments, everyone's part | A family rhythm | **Family Rhythm Chart** + seasonal project | Permanent + temporary | **Duplicates** the Welcome Family Rhythm every member already has (same engine) → should **update** it | Habit Cards for a child's "new habit" row |
+| Apr · Dinner Team | Spring | Shared meal ownership | Regular family dinner roles | Teamwork Station + one-off dinner plan | Evolving | Introduces | Cards #33, #34, #36 |
+| May · Our Summer Day | Summer transition | A day rhythm without school | Kids check the plan, not Mom | Routine Chart (day) | Seasonal | Could **update** the Family Rhythm for summer | — |
+| Jun · Snack Station | Summer | Food independence | Kids make approved snacks | Station sign | Permanent while the station exists | Introduces | Skill `snack` has no card (gap) |
+| Jul · I'm Bored! | Summer | Initiative, independent play | Kids start their own activity | Choice board | Seasonal | Introduces | Skill `independent-play`, no card |
+| Aug · School Day Routines | School start | Morning and after-school routines | School-day routines | Routine Chart ×2 + plan | Evolving (each school year) | Introduces; **updated** yearly | Cards #25, #27; Ready for Tomorrow (evening) complements |
+| Sep · Habit Cards | Fall | Habit formation: cue → action | Habits that need no reminder | **Habit Card** | Ongoing | Overlaps August (school-day habits); should **reuse** the Habit Card component | Personalized from the habit library (today fixed defaults) |
+| Oct · Daily Reset | Fall, pre-holiday | Caring for shared spaces daily | A daily reset at a cue | Routine Chart + coaching back | Ongoing | Overlaps March's after-dinner moment → could be a **moment added to** the Family Rhythm | Cards #29, #30, #32, #38 |
+| Nov · Ownership Plan | Thanksgiving | Whole-job ownership, adults included | Everyone owns a whole job | Ownership chart | Permanent | **Third** "who owns what" sheet (Welcome, March, November) → should **update** the Family Rhythm | Any card for a child's whole job |
+| Dec · Christmas Mission | Advent | Generosity and service | Kids lead kindness | Experience + cards to send | Temporary | Introduces | — |
+
+The brief's practices are all present (meetings Jan, rhythms Mar, teamwork Apr, initiative Jul, habit formation Sep,
+transitions May/Aug, generosity Dec, independence Feb/Jun). The issue isn't coverage; it's **accumulation**.
+
+**What a home holds after a year today**, if every kit is printed: about 19–20 sheets (Welcome rhythm 1, Jan 1, Feb 1–2,
+Mar 2, Apr 2, May 1, Jun 1, Jul 1, Aug 3, Sep 1, Oct 2, Nov 1, Dec 2), including **six overlapping coordination sheets**
+(Welcome rhythm, March rhythm, April dinner roles, August routines, October reset, November ownership).
+
+**What it should hold:** one Family Rhythm Chart, updated each season; one or two Routine Charts per child (school
+morning, after school; evening if needed); two to four Habit Cards and a few small reminders where things happen; a
+station or two (snacks, laundry); the Responsibility Cards in use; the Family Meeting on the calendar. Proposal (needs
+your approval; no page changes now): label each kit temporary / evolving / permanent; let March, October and November
+**update the living Family Rhythm** instead of adding new ownership sheets; let September use the shared Habit Card.
+
+## 22. Responsibility Cards × the 43-skill library
+
+Repository knowledge: the 4×6 deck's 21 illustrations (#22–#42) and 16 site titles. **The cards' steps are not in the
+repository** (by rule), so this audit shows *coverage*, not whether each card teaches its skill *adequately*: that needs
+the card print files (D10). **19 of 43 skills have a card**; #26 (hair) has no skill in the library; #42 (pencil art) has
+no recorded purpose.
+
+| Skill id | Skill | Category | Typical from | Card | Resource |
+| --- | --- | --- | --- | --- | --- |
+| `toys` | Put toys away | personal-space | 2 | #29 Put my toys away | — |
+| `hamper` | Put dirty clothes in the hamper | self-care | 2 | — | — |
+| `bed-help` | Make my bed together | self-care | 4 | — | — |
+| `bed` | Make my bed | self-care | 6 | #28 Make my bed | — |
+| `floor` | Tidy my bedroom floor | personal-space | 6 | — | — |
+| `room` | Reset my bedroom | personal-space | 11 | — | — |
+| `table` | Set the table | meals | 4 | #33 Set the table | — |
+| `dishes` | Clear my dishes | meals | 4 | #34 Clear the table | — |
+| `counters` | Wipe kitchen counters | meals | 7 | #36 Wipe the counters | — |
+| `dishwasher` | Unload safe dishwasher items | meals | 8 | — | — |
+| `kitchen` | Own the kitchen reset after dinner | home-care | 14 | — | — |
+| `pet` | Feed pets with adult checks | caring | 5 | #41 Feed the pet with help | — |
+| `pet-care` | Care for a pet responsibly | caring | 12 | — | — |
+| `shared` | Put away shared-space items | home-care | 5 | #38 Put things back | — |
+| `sort` | Sort clean laundry | laundry | 3 | #35 Help with laundry | — |
+| `fold` | Fold and put away my clothes | laundry | 7 | #30 Put my clothes away | — |
+| `load` | Do a laundry load with supervision | laundry | 11 | — | — |
+| `own-laundry` | Manage my laundry start to finish | laundry | 14 | — | — |
+| `dust` | Dust bedroom furniture | home-care | 6 | — | — |
+| `vacuum` | Vacuum my bedroom | home-care | 8 | — | — |
+| `trash-small` | Empty small trash bins | home-care | 6 | — | — |
+| `trash` | Take out household trash | home-care | 10 | #37 Take out the trash | — |
+| `bath-sink` | Wipe bathroom sink | home-care | 7 | #40 Clean the bathroom sink | — |
+| `bath` | Clean an assigned bathroom | home-care | 11 | — | — |
+| `sweep` | Sweep kitchen floor | home-care | 7 | #32 Sweep my floor | — |
+| `dinner-help` | Help prepare family dinner | meals | 7 | — | — |
+| `dinner` | Prepare one family meal | meals | 14 | — | — |
+| `plants` | Water plants | caring | 4 | — | — |
+| `outdoor` | Put away outdoor toys | personal-space | 5 | — | — |
+| `yard` | Tidy an assigned outdoor area | home-care | 12 | — | — |
+| `school-bag` | Pack my backpack | school-prep | 6 | #25 Pack my backpack | ready-for-tomorrow |
+| `school-day-prep` | Manage tomorrow's school things | school-prep | 10 | #27 Manage my school things | ready-for-tomorrow |
+| `after-school` | Unpack backpack and lunchbox | routines | 6 | — | — |
+| `teeth` | Brush my teeth | self-care | 4 | #22 Brush my teeth | — |
+| `dressed` | Get dressed | self-care | 4 | #23 Get dressed | — |
+| `snack` | Prepare an approved snack | food-independence | 7 | — | — |
+| `independent-play` | Choose and start an activity | initiative | 6 | — | — |
+| `family-meeting` | Participate in our weekly family meeting | family-team | 4 | — | — |
+| `morning-rhythm` | Own one morning routine step | routines | 5 | — | — |
+| `evening-rhythm` | Own one evening routine step | routines | 5 | — | — |
+| `hands` | Wash my hands | self-care | 4 | #24 Wash my hands | — |
+| `desk` | Tidy my desk | personal-space | 6 | #31 Keep my desk organized | — |
+| `entryway` | Tidy the entryway | home-care | 6 | #39 Tidy the entryway | — |
+
+**Rules:** for a skill gap with a card, recommend the card (named, never sold or linked from the app) and do **not**
+print a competing instruction sheet; add a Routine Chart only for a younger child with several related steps; for a
+habit or ownership gap the card stays the teaching reference and the small supports do the reminding. Skills without a
+card are taught by coaching (and, where it already exists, a Club teaching guide like February's).
+
+## 23. Preventing printable clutter
+
+Principles (each enforced where code exists):
+
+1. **Smallest effective support** — `chooseSupport` prefers coaching, then the smallest format; never more than two items.
+2. **Place it where it happens** — every recommendation carries a placement.
+3. **Combine into existing routines** — coordination goes into the Family Rhythm, not a new chart.
+4. **Update or replace, don't accumulate** — an existing support is kept or updated first (`existing` → keep/update).
+5. **One new individual responsibility at a time** — engine default (D8 to tighten), parental override.
+6. **Know what kind it is** — teaching (temporary), ongoing habit support, or permanent family system.
+7. **Review it** — every support has a review condition, brought back by the weekly check-in, not daily tracking.
+8. **Simplify or retire** — `sheetAdvice`: keep, smaller, different night, retire. Retiring a support is never required:
+   ownership means not needing to be told, and a child may keep a reminder they find useful.
+
+## 24. Highest-value gaps and the next three resources
+
+Gaps, in value order: (1) the **habit gap** has no general support outside September's fixed cards; (2) **room and
+belongings** is the most common growth wish (`tidy-room`, `own-belongings`) with four cards (#28, #29, #30, #32) but no
+habit support; (3) **coordination** sheets accumulate instead of updating one rhythm; (4) the **free pathway** lacks a
+public habit builder and the small formats.
+
+**Next three (no dozens):**
+
+1. **Room Reset** — the brief's "Andrew's Room Reset": a quarter-sheet Habit Card (cue: after breakfast; hamper, things
+   home, bed, floor; done when; placed in the child's room) from skills `hamper`, `toys`, `bed`, `floor` → `room`; points
+   to cards #28/#29/#30/#32 for the skill gap; Routine Chart only for a younger child learning the steps. Uses the
+   components built now; mostly content.
+2. **After-Dinner Kitchen Team** — a Teamwork Station (half sheet) as one moment of the Family Rhythm: skills `table`,
+   `dishes`, `counters`, `kitchen`; cards #33/#34/#36; it **updates** the family's rhythm rather than adding a chart.
+   Needs the half-sheet layout (new) on the March engine (existing).
+3. **Public Family Habit Builder** — the existing builder on the public site, ending in the toolkit formats and the
+   support guidance (§19). Not a new resource: the free pathway's backbone.
+
+## 25. Decisions and blockers (round 3)
+
+Still open from §13: engine re-suggests a foundation after its successor launched (bug 1); V21 recolors Club printables
+(bug 2); fallback fonts on existing printables (bug 3); R1–R5; D6 (persistence, deferred).
+
+New:
+- **D7 — Card product status.** The code says "not on sale yet"; the brief says paid product. Confirm, and provide the
+  card print files so card adequacy can be audited (D10).
+- **D8 — One new individual responsibility at a time:** lower `MAX_ACTIVE_PER_CHILD` from 2 to 1 (engine change, live
+  meeting) with parental override?
+- **D9 — One design language for responsibility supports** on public tools and in the app (§19).
+- **D10 — Card adequacy audit** needs the deck's print files (steps), kept out of the repository's public paths.
+- **D11 — Curriculum consolidation** (§21): March/October/November update the living Family Rhythm; September reuses
+  the Habit Card; each kit labeled temporary/evolving/permanent. Changes approved monthly pages, so only on your go.
+- **D12 — The "What's getting in the way?" question** in the weekly meeting (one optional question per job, stored on
+  the existing development record's note or a new field: a schema question if stored).
+
+### 25a. Verification (round 3)
+
+`tests/responsibility-resources.test.ts` **33/33** (10 new: support selection, card crosswalk). Browser QA
+(`node scripts/e2e/responsibility-lab-qa.mjs`): all checks pass, including the two new views at 390/768/1440, Habit
+Card, reminder and routine sheets fitting one Letter page with exactly one PDF page each in Chromium, bundled faces,
+no edit marks in print, and **no text on a small card below 9.5px**. Clicked through the four Rivera scenarios.
+Safari/WebKit still not tested (not installed here).
 
 ---
 

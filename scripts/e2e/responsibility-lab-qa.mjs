@@ -59,7 +59,7 @@ const browser = await chromium.launch();
 
 // 1. Views at three widths.
 for (const width of [390, 768, 1440]) {
-  for (const view of ['meeting', 'resource', 'guide', 'follow', 'compare']) {
+  for (const view of ['meeting', 'resource', 'guide', 'follow', 'compare', 'supports', 'toolkit']) {
     const { page, errors } = await open(browser, width, view, SCENARIOS['two children'].replace('"view":"resource"', `"view":"${view}"`));
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(over <= 0 && !errors.length, `${view} at ${width}px`, over > 0 ? `${over}px horizontal overflow` : errors[0] ?? '');
@@ -81,13 +81,14 @@ let wk = null;
 try { wk = await webkit.launch(); } catch { console.log('SKIP  WebKit print check: WebKit isn’t installed in this environment (Safari not tested here)'); }
 mkdirSync(OUT, { recursive: true });
 for (const [name, state] of Object.entries(SCENARIOS)) {
-  for (const set of ['plan', 'meeting']) {
+  for (const set of name === 'two children' ? ['plan', 'meeting', 'toolkit-habit', 'toolkit-reminders', 'toolkit-routine'] : ['plan', 'meeting']) {
     const { page } = await open(browser, 1440, 'resource', state);
     const n = await page.evaluate((s) => window.__rrPrintSet(s), set);
     await page.waitForTimeout(500);
-    const info = await page.evaluate(() => [...document.querySelectorAll('#rr-print .rr-sheet')].map((e) => ({ flag: e.classList.contains('rr-flag'), density: e.dataset.density, font: getComputedStyle(e.querySelector('.rr-title, .rr-guide-title')).fontFamily })));
+    const info = await page.evaluate(() => [...document.querySelectorAll('#rr-print .rr-sheet')].map((e) => ({ flag: e.classList.contains('rr-flag'), density: e.dataset.density, font: getComputedStyle(e.querySelector('.rr-title, .rr-guide-title, .rr-qtitle, .rr-equestion, .rr-eplace')).fontFamily, small: [...e.querySelectorAll('.rr-qcard *, .rr-ecard *')].filter((x) => x.childNodes.length && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(x).fontSize) < 9.5).length })));
     ok(info.every((i) => !i.flag), `${name} · ${set}: every sheet fits`, info.map((i) => `d${i.density}`).join(' '));
     ok(info.every((i) => i.font.startsWith('"OMC Print Serif"')), `${name} · ${set}: bundled print faces`);
+    ok(info.every((i) => i.small === 0), `${name} · ${set}: no text on a small card below 9.5px (7pt)`);
     await page.emulateMedia({ media: 'print' });
     const visibleEdits = await page.evaluate(() => [...document.querySelectorAll('#rr-print .rr-editable, #rr-print button')].filter((e) => getComputedStyle(e).textDecorationLine !== 'none' || getComputedStyle(e).display !== 'none' && e.tagName === 'BUTTON').length);
     ok(visibleEdits === 0, `${name} · ${set}: no edit marks in print`);

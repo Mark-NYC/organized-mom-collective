@@ -176,4 +176,76 @@ export function fitSheet(sheet: HTMLElement): boolean {
   return false;
 }
 
+// ------------------------------------------------------------------ the smaller supports (blueprint §16)
+
+/** US Letter cut into equal cells: quarter (2 × 2, 4.25 × 5.5 in) or eighth (2 × 4, 4.25 × 2.75 in). One cut each way. */
+export type CardSize = 'quarter' | 'eighth';
+const CELL: Record<CardSize, { cols: number; rows: number; w: number; h: number }> = {
+  quarter: { cols: 2, rows: 2, w: 408, h: 528 },
+  eighth: { cols: 2, rows: 4, w: 408, h: 264 },
+};
+
+const iconOf = (name: string) => `/images/club/responsibility-icons/${name}.png`;
+const shortWords = (cue: string) => cue.charAt(0).toUpperCase() + cue.slice(1);
+
+/** Quarter sheet: one cue, one action and its definition of done, for one child (September's card language). */
+export function habitCard(plan: PreparedResource, c: PreparedChild, opts: RenderOptions & { emphasis?: 'done' } = {}): HTMLElement {
+  const h = plan.resource.supports.habitCard;
+  const action = h.action[c.band] ?? h.action.early ?? '';
+  const card = el('div', { class: 'rr-qcard', 'data-member': c.memberId, 'data-emphasis': opts.emphasis ?? '' });
+  memberVars(card, c);
+  card.append(
+    el('div', { class: 'rr-qtop' }, el('span', { class: 'rr-kicker' }, 'My habit'), el('span', { class: 'rr-for' }, c.name)),
+    el('div', { class: 'rr-qicon' }, el('img', { src: iconOf('backpack'), alt: '' })),
+    el('p', { class: 'rr-qtitle' }, fillName(h.title, c.name)),
+    el('span', { class: 'rr-label' }, 'After this'),
+    editable(el('p', { class: 'rr-qcue' }, el('img', { src: CLOCK_ICON, alt: '' }), shortWords(c.cue)), 'cue', 'when to start', opts),
+    el('span', { class: 'rr-label' }, 'I do this'),
+    el('p', { class: 'rr-qaction' }, action),
+    el('div', { class: 'rr-qdone' }, el('span', { class: 'rr-label' }, 'Done when'), editable(el('p', {}, c.finished), 'finished', 'the finish line', opts)),
+    el('p', { class: 'rr-qkeep' }, el('span', { class: 'rr-label' }, 'Keep it'), ` ${h.keepIt}`),
+  );
+  return card;
+}
+
+/** Eighth sheet: the one thing that gets forgotten, at the moment it's needed. */
+export function checkpointCard(plan: PreparedResource, c: PreparedChild, stepId?: string): HTMLElement {
+  const cp = plan.resource.supports.checkpoint;
+  const steps = printedSteps(c);
+  const step = steps.find((s) => s.id === stepId) ?? steps.find((s) => s.id.startsWith('activity')) ?? steps[0];
+  const activity = step?.id.startsWith('activity') ? step.chip.replace(/ things$/, '') : null;
+  const question = activity ? cp.activityQuestion.replace('{activity}', activity) : cp.stepQuestion;
+  const action = activity ? cp.activityAction.replace('{activityLower}', activity.toLowerCase()) : step?.text ?? '';
+  const card = el('div', { class: 'rr-ecard', 'data-member': c.memberId });
+  memberVars(card, c);
+  card.append(
+    el('div', { class: 'rr-eicon' }, el('img', { src: step?.icon ?? iconOf('backpack'), alt: '' })),
+    el('div', { class: 'rr-ebody' },
+      el('p', { class: 'rr-equestion' }, question),
+      el('p', { class: 'rr-eaction' }, action),
+      el('p', { class: 'rr-emeta' }, el('span', { class: 'rr-for' }, c.name), step?.when ? el('span', {}, step.when) : '')),
+  );
+  return card;
+}
+
+/** Eighth sheet: a small cue placed where the action happens ("Sofia's bag lives here"). */
+export function placeCue(plan: PreparedResource, c: PreparedChild, index: number): HTMLElement {
+  const cue = plan.resource.supports.placeCues[index];
+  const card = el('div', { class: 'rr-ecard rr-place', 'data-member': c.memberId });
+  memberVars(card, c);
+  card.append(el('div', { class: 'rr-eicon' }, el('img', { src: iconOf(cue.icon), alt: '' })), el('div', { class: 'rr-ebody' }, el('p', { class: 'rr-eplace' }, fillName(cue.text, c.name)), el('p', { class: 'rr-emeta' }, el('span', { class: 'rr-for' }, c.name))));
+  return card;
+}
+
+/** Several small cards on one Letter sheet, with cut lines; empty cells stay blank paper. */
+export function cardSheet(cards: HTMLElement[], size: CardSize, label: string): HTMLElement {
+  const g = CELL[size];
+  const sheet = el('article', { class: 'rr-sheet rr-cards', 'data-format': 'cards', 'data-size': size, 'data-plan-sheet': 'sheet', 'aria-label': label });
+  const cells = Array.from({ length: g.cols * g.rows }, (_, i) => el('div', { class: 'rr-cell' }, ...(cards[i] ? [cards[i]] : [])));
+  sheet.append(...cells);
+  return sheet;
+}
+
+const fillName = (text: string, name: string) => text.replace(/\{name\}/g, name);
+
 export { FOCUS_LABEL };

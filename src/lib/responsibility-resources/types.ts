@@ -140,6 +140,18 @@ export interface ResponsibilityResource {
     practice: string;
     agree: string;
   };
+  /**
+   * The right-sized supports this one resource can produce (blueprint §16), all from the same steps, cue and finish
+   * line: the full Routine Chart is `childSheet`; these are the smaller ones.
+   */
+  supports: {
+    /** Quarter sheet: one cue, one action, its definition of done. */
+    habitCard: { title: Authored; action: Partial<Record<Band, Authored>>; keepIt: string };
+    /** Eighth sheet, for the one thing that gets forgotten: an activity's gear, or one step. */
+    checkpoint: { activityQuestion: Authored; activityAction: Authored; stepQuestion: Authored };
+    /** Small labels where the action happens (8 per sheet). */
+    placeCues: readonly { icon: IconId; text: Authored }[];
+  };
   safety?: { supervision: string; note: string };
   eligibility: {
     /** Signals that make it worth suggesting (the engine already chose the skill; this decides whether to attach). */

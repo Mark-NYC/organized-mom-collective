@@ -153,6 +153,30 @@ export const readyForTomorrow: ResponsibilityResource = {
     agree: 'Nothing here is decided until your family says so. If you want to try it, agree on it out loud and add it to your plan in the Family Meeting.',
   },
 
+  supports: {
+    habitCard: {
+      title: '{name}’s school bag',
+      action: {
+        preschool: 'My bag goes by the door.',
+        early: 'Folder and water bottle in my bag. My bag goes by the door.',
+        middle: 'I pack what tomorrow needs and put my bag by the door.',
+        teen: 'Tomorrow’s bag, packed and by the door.',
+      },
+      keepIt: 'Where the bag gets packed',
+    },
+    checkpoint: {
+      activityQuestion: '{activity} tomorrow?',
+      activityAction: 'My {activityLower} things go by my bag.',
+      stepQuestion: 'Before bed:',
+    },
+    placeCues: [
+      { icon: 'backpack', text: '{name}’s bag lives here' },
+      { icon: 'doing-homework', text: 'Finished homework goes in my folder' },
+      { icon: 'water-bottle', text: 'Water bottles wait here' },
+      { icon: 'shoes-and-coat-away', text: 'Ready for tomorrow' },
+    ],
+  },
+
   eligibility: {
     suggestWhen: ['engine-step', 'wished-for', 'agreed-skill', 'needs-support'],
     suppressWhen: ['launched', 'dismissed', 'paused', 'already-owned', 'not-in-school'],
