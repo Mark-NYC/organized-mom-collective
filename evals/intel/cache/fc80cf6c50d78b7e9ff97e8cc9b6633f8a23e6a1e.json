@@ -1,0 +1,254 @@
+{
+  "fingerprint": "fc80cf6c50d78b7e9ff97e8cc9b6633f8a23e6a1e",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-06",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E1",
+      "title": "Lacrosse game (away)",
+      "day": 1,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "14:00",
+      "attendees": [
+        "M2"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [],
+        "busy": [
+          "M1"
+        ]
+      },
+      "pick_up": {
+        "from_time": "14:00",
+        "to_time": "14:45",
+        "free": [],
+        "busy": [
+          "M1"
+        ]
+      },
+      "kind_hint": "sports-game",
+      "first_time": false
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "E1",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "usually-owner",
+        "about": "E1",
+        "need": "gear",
+        "member": "M2",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "done-early",
+        "about": "E1",
+        "need": "gear",
+        "member": "",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F5",
+        "fact": "usually-owner",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M2",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F6",
+        "fact": "done-early",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F7",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "gear",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F8",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "packed-bag",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F9",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "water",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M1",
+        "on_time": 8,
+        "late": 0,
+        "missed": 0,
+        "last": -16
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "by": "M2",
+        "on_time": 8,
+        "late": 0,
+        "missed": 0,
+        "last": -16
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E1",
+      "reading": {
+        "kind": "sports-game",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [
+        {
+          "need": "ride",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E1",
+            "F1",
+            "F4",
+            "M1",
+            "H1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.99
+        },
+        {
+          "need": "gear",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E1",
+            "F2",
+            "F3",
+            "F5",
+            "F6",
+            "F7",
+            "M2",
+            "H2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.99
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E1",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "M1",
+        "M2",
+        "H1",
+        "H2"
+      ],
+      "phrase": "M1 is usually the ride owner for E1, and no adult is free in the listed windows; M2 usually prepares the gear."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1456,
+    "cached_tokens": 0,
+    "output_tokens": 396,
+    "reasoning_tokens": 182
+  },
+  "cost_micro_usd": 380,
+  "list_cost_micro_usd": 344,
+  "reserved_micro_usd": 1797,
+  "latency_ms": 3276,
+  "at": "2026-11-29T17:25:11.814Z"
+}

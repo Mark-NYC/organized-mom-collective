@@ -1,0 +1,117 @@
+{
+  "fingerprint": "fdd49760e7c7ebd20c47a027fb502ce0a87de5a1f",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-07",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E4",
+      "title": "P1’s birthday",
+      "day": 6,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [
+      {
+        "id": "D1",
+        "kind": "preference",
+        "about": "E4",
+        "need": "",
+        "choice": "nothing",
+        "owner": ""
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-not-needed",
+        "about": "E4",
+        "need": "nothing",
+        "member": "",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E4",
+      "reading": {
+        "kind": "birthday-party",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [
+        {
+          "need": "none",
+          "status": "not-needed",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "D1",
+            "F1"
+          ],
+          "lead_days": 0,
+          "confidence": 1
+        }
+      ],
+      "nothing_needed": true,
+      "evidence": [
+        "D1",
+        "F1"
+      ],
+      "phrase": "M1 and M2 can keep E4 simple."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1000,
+    "cached_tokens": 0,
+    "output_tokens": 101,
+    "reasoning_tokens": 0
+  },
+  "cost_micro_usd": 176,
+  "list_cost_micro_usd": 151,
+  "reserved_micro_usd": 1630,
+  "latency_ms": 1497,
+  "at": "2026-11-29T17:26:08.111Z"
+}

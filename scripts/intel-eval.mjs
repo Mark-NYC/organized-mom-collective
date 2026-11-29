@@ -266,9 +266,11 @@ function gateOf(p, r, prior) {
   if (p === 'U') {
     // Pre-registered (frozen before the seed's households were generated or seen): the same quality thresholds as B,
     // no duplicates, and memory must help: personalization with memory above the same households without it.
-    const mem = ws.filter((w) => !w.id.endsWith('-nomem'));
+    // (Result entries are keyed by household id; the entries themselves carry no id.)
+    const wsU = Object.entries(r.worlds).map(([id, w]) => ({ ...w, id }));
+    const mem = wsU.filter((w) => !w.id.endsWith('-nomem'));
     const avg = (xs, k) => { const v = xs.map((w) => w.dims[k]).filter((x) => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
-    const memP = avg(mem, 'personalization'), noP = avg(ws.filter((w) => w.id.endsWith('-nomem')), 'personalization');
+    const memP = avg(mem, 'personalization'), noP = avg(wsU.filter((w) => w.id.endsWith('-nomem')), 'personalization');
     const gainU = mem.reduce((a, w) => a + w.score - w.baseline, 0) / Math.max(1, mem.length);
     const dups = mem.reduce((a, w) => a + w.restraint.duplicates, 0), spec = mem.reduce((a, w) => a + w.speculative, 0);
     const fails = [invalid.length && `invalid: ${invalid.join(', ')}`, gainU < GATE.gainOverRules && `only ${pct(gainU)} better than the deterministic engine`,

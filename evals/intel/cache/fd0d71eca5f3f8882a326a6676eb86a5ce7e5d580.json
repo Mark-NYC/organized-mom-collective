@@ -1,0 +1,100 @@
+{
+  "fingerprint": "fd0d71eca5f3f8882a326a6676eb86a5ce7e5d580",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-06",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "P1’s birthday",
+      "day": 5,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [
+      {
+        "id": "D1",
+        "kind": "preference",
+        "about": "E5",
+        "need": "",
+        "choice": "nothing",
+        "owner": ""
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-not-needed",
+        "about": "E5",
+        "need": "nothing",
+        "member": "",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "reading": {
+        "kind": "birthday-party",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [],
+      "nothing_needed": true,
+      "evidence": [
+        "D1",
+        "E5",
+        "F1"
+      ],
+      "phrase": "M1, nothing is needed for E5."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 977,
+    "cached_tokens": 0,
+    "output_tokens": 251,
+    "reasoning_tokens": 181
+  },
+  "cost_micro_usd": 248,
+  "list_cost_micro_usd": 224,
+  "reserved_micro_usd": 1623,
+  "latency_ms": 2684,
+  "at": "2026-11-29T17:24:52.972Z"
+}

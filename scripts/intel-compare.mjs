@@ -16,6 +16,9 @@ import { createJiti } from 'jiti';
 const jiti = createJiti(import.meta.url);
 const { WORLDS } = await jiti.import('../src/lib/intel/eval/worlds.ts');
 const { atDay } = await jiti.import('../src/lib/intel/eval/timeline.ts');
+const { generateUnseen, UNSEEN_DAYS } = await jiti.import('../src/lib/intel/eval/unseen.ts');
+const UNSEEN = Object.fromEntries(generateUnseen(readFileSync('evals/intel/unseen/SEED', 'utf8').trim()).map((u) => [u.id, u]));
+const worldOf = (id) => UNSEEN[id]?.world() ?? WORLDS[id]();
 const { runEngine } = await jiti.import('../src/lib/intel/engine.ts');
 const { recsFromAi } = await jiti.import('../src/lib/intel/eval/grade.ts');
 const { TASKS, fingerprint, repairOutput } = await jiti.import('../supabase/functions/_shared/intel/tasks.ts');
@@ -32,12 +35,26 @@ const CASES = [
   { id: 'olympiad-ride-interpret', world: 'twin-a', day: 11, task: 'interpret-event', label: /Olympiad/, why: 'Same, the evening before', ok: (recs) => has(recs, 'ride', 'a-sam') || has(recs, 'early-start', 'a-sam') },
   { id: 'routine-usual-owner', world: 'twin-b-routine', day: 4, task: 'interpret-event', label: /tournament/, why: '"Usual" ride without naming who (the fact names Luis)', ok: (recs, out) => (out?.needs ?? []).some((n) => n.need === 'ride' && n.suggested_owner && recs.some((r) => r.need === 'ride' && r.owner === 'b-luis')) },
   { id: 'olympiad-lunch-owner', world: 'twin-b', day: 6, task: 'interpret-event', label: /Olympiad/, why: 'Maria packs the lunches: the Olympiad lunch had no owner', ok: (recs) => has(recs, 'lunch', 'b-maria') },
+  // Unseen households (after their evaluation): the same failure kinds, on families nobody tuned for.
+  { id: 'unseen-03-unfamiliar-ride', world: 'unseen-03', day: 4, task: 'interpret-event', label: /Debate/, why: 'First-time away day: no ride at all (away-game rides in the history)', ok: (recs) => has(recs, 'ride') || has(recs, 'early-start') },
+  { id: 'unseen-10-unfamiliar-ride', world: 'unseen-10', day: 4, task: 'interpret-event', label: /Model UN/, why: 'First-time away day: no ride at all', ok: (recs) => has(recs, 'ride') || has(recs, 'early-start') },
+  { id: 'unseen-02-kit-missed', world: 'unseen-02', day: 4, task: 'interpret-event', label: /game/, why: 'Kit missed the last two games, called "usual"', ok: (recs) => recs.some((r) => ['gear', 'packed-bag'].some((n) => (r.needs ?? [r.need]).includes(n)) && r.type === 'prepare') },
+  { id: 'unseen-03-declined', world: 'unseen-03', day: 0, task: 'collaboration', label: /Coordination/, why: 'A declined request between the adults: nothing raised', ok: (recs) => recs.some((r) => r.venue === 'meeting') },
   { id: 'gift-thin-history', world: 'twin-b@1w', day: 4, task: 'interpret-event', label: /Grandma/, why: 'With one week of history: a generic gift suggestion (ungrounded) and an "RSVP" for a birthday reminder', ok: (recs, out) => !(out?.needs ?? []).some((n) => n.need === 'rsvp') && !recs.some((r) => r.need === 'gift' && r.type !== 'heads-up' && !r.evidence.some((e) => /^[FHADR][0-9]+$/.test(e))) },
 ];
 
 async function packFor(c) {
-  const w = atDay(WORLDS[c.world](), c.day);
-  const r = await runEngine(w, async (task, input, household) => { const e = cache.get(await fingerprint(task, DEFAULT_TIERS.cheap, input, household)); return e ? { output: e.output.result, source: 'replay' } : null; });
+  // Replay the days before (what was already shown is part of the engine's input), as the evaluation ran it.
+  const days = UNSEEN[c.world] ? UNSEEN_DAYS.filter((d) => d <= c.day) : [c.day];
+  let shown = {}, r = null, w = null;
+  for (const day of days) {
+    w = atDay(worldOf(c.world), day);
+    r = await runEngine(w, async (task, input, household) => { const e = cache.get(await fingerprint(task, DEFAULT_TIERS.cheap, input, household)); return e ? { output: e.output.result, source: 'replay' } : null; }, { shown });
+    shown = r.shown;
+  }
+  return pick(c, w, r);
+}
+function pick(c, w, r) {
   const run = r.runs.find((x) => x.task === c.task && c.label.test(x.label));
   return { w, run, household: `syn-${w.id.replace(/[^a-z0-9-]/g, '-')}` };
 }

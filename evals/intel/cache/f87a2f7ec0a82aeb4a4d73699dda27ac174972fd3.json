@@ -1,0 +1,172 @@
+{
+  "fingerprint": "f87a2f7ec0a82aeb4a4d73699dda27ac174972fd3",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-unseen-05",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "requests": [
+      {
+        "id": "R1",
+        "from": "M1",
+        "to": "M2",
+        "about": "",
+        "status": "declined",
+        "day": -7,
+        "age_days": 8
+      }
+    ],
+    "decisions": [],
+    "facts": [],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Lacrosse game (away)",
+        "day": 1,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "14:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1"
+          ],
+          "busy": [
+            "M2"
+          ]
+        },
+        "pick_up": {
+          "from_time": "14:00",
+          "to_time": "14:45",
+          "free": [
+            "M1"
+          ],
+          "busy": [
+            "M2"
+          ]
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Lacrosse practice",
+        "day": 4,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Lacrosse practice",
+        "day": 6,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1070,
+    "cached_tokens": 0,
+    "output_tokens": 221,
+    "reasoning_tokens": 207
+  },
+  "cost_micro_usd": 245,
+  "list_cost_micro_usd": 218,
+  "reserved_micro_usd": 1620,
+  "latency_ms": 4167,
+  "at": "2026-11-29T17:23:46.703Z"
+}

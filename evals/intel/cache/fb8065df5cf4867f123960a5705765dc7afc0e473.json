@@ -1,0 +1,105 @@
+{
+  "fingerprint": "fb8065df5cf4867f123960a5705765dc7afc0e473",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-07-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E4",
+      "title": "P1’s birthday",
+      "day": 6,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [
+      {
+        "id": "D1",
+        "kind": "preference",
+        "about": "E4",
+        "need": "",
+        "choice": "nothing",
+        "owner": ""
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-not-needed",
+        "about": "E4",
+        "need": "nothing",
+        "member": "",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E4",
+      "reading": {
+        "kind": "birthday-party",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [],
+      "nothing_needed": true,
+      "evidence": [
+        "D1",
+        "E4",
+        "F1"
+      ],
+      "phrase": "M1 and M2 can keep E4 simple."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1000,
+    "cached_tokens": 0,
+    "output_tokens": 142,
+    "reasoning_tokens": 71
+  },
+  "cost_micro_usd": 196,
+  "list_cost_micro_usd": 171,
+  "reserved_micro_usd": 1630,
+  "latency_ms": 1959,
+  "at": "2026-11-29T17:26:43.707Z"
+}

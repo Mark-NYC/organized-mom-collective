@@ -1,0 +1,138 @@
+{
+  "fingerprint": "f40ee4c243524c2db2a5f631cd26245f4db63bf8d",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-10",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "Model UN conference",
+      "day": 6,
+      "weekday": 0,
+      "time": "08:00",
+      "end": "15:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "routine",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "reading": {
+        "kind": "school-event",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.76
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.62
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E5",
+        "F2",
+        "F3"
+      ],
+      "phrase": "M3 could prepare a bag and water for E5."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1041,
+    "cached_tokens": 0,
+    "output_tokens": 381,
+    "reasoning_tokens": 230
+  },
+  "cost_micro_usd": 321,
+  "list_cost_micro_usd": 295,
+  "reserved_micro_usd": 1645,
+  "latency_ms": 3025,
+  "at": "2026-11-29T17:28:53.710Z"
+}

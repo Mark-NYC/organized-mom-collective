@@ -1,0 +1,181 @@
+{
+  "fingerprint": "f1b716d657e343d798248685f650585a0495173e3",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-05-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E4",
+      "title": "Lacrosse game (away)",
+      "day": 5,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "14:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "14:00",
+        "to_time": "14:45",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E4",
+      "reading": {
+        "kind": "sports-game",
+        "is_exception": false,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E4",
+            "F1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.78
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E4",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.78
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E4",
+            "F3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.75
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E4",
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "phrase": "M3 could get gear, a packed bag, and water ready for E4."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1140,
+    "cached_tokens": 0,
+    "output_tokens": 427,
+    "reasoning_tokens": 230
+  },
+  "cost_micro_usd": 356,
+  "list_cost_micro_usd": 328,
+  "reserved_micro_usd": 1678,
+  "latency_ms": 3251,
+  "at": "2026-11-29T17:23:55.617Z"
+}

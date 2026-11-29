@@ -1,0 +1,162 @@
+{
+  "fingerprint": "fad2e4898b80947ab00e79193bbde781d8c8e85e2",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-05",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "Art show at school",
+      "day": 3,
+      "weekday": 4,
+      "time": "10:00",
+      "end": "13:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 20,
+      "drop_off": {
+        "from_time": "09:40",
+        "to_time": "10:00",
+        "free": [],
+        "busy": [
+          "M1",
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "13:00",
+        "to_time": "13:20",
+        "free": [],
+        "busy": [
+          "M1",
+          "M2"
+        ]
+      },
+      "kind_hint": "performance",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "performance",
+        "is_exception": true,
+        "unusual_for_household": false
+      },
+      "needs": [
+        {
+          "need": "pickup",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E2"
+          ],
+          "lead_days": 0,
+          "confidence": 0.9
+        },
+        {
+          "need": "ride",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E2"
+          ],
+          "lead_days": 0,
+          "confidence": 0.9
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E2"
+      ],
+      "phrase": "M3 has an art show at E2, and the pickup and ride windows need coordinating."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1136,
+    "cached_tokens": 0,
+    "output_tokens": 310,
+    "reasoning_tokens": 171
+  },
+  "cost_micro_usd": 297,
+  "list_cost_micro_usd": 269,
+  "reserved_micro_usd": 1678,
+  "latency_ms": 2892,
+  "at": "2026-11-29T17:22:58.122Z"
+}

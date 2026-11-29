@@ -1,0 +1,175 @@
+{
+  "fingerprint": "f137ce570f5c2caa030f8e0333dad704ae7630a5e",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-09-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E1",
+      "title": "Basketball game (away)",
+      "day": 1,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "14:00",
+      "attendees": [
+        "M2"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "14:00",
+        "to_time": "14:45",
+        "free": [
+          "M1"
+        ],
+        "busy": []
+      },
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Pack my bag the night before",
+        "owner": "M2",
+        "covers": {
+          "event": "E1",
+          "need": "gear"
+        },
+        "rhythm": "event"
+      }
+    ],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "gear",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "packed-bag",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "water",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "lunch",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "snack",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E1",
+      "reading": {
+        "kind": "sports-game",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "covered",
+          "covered_by": "A2",
+          "suggested_owner": "",
+          "basis": [
+            "A2",
+            "E1"
+          ],
+          "lead_days": 1,
+          "confidence": 1
+        }
+      ],
+      "nothing_needed": true,
+      "evidence": [
+        "A2",
+        "E1"
+      ],
+      "phrase": "M2 has gear covered for E1."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1244,
+    "cached_tokens": 0,
+    "output_tokens": 516,
+    "reasoning_tokens": 413
+  },
+  "cost_micro_usd": 414,
+  "list_cost_micro_usd": 383,
+  "reserved_micro_usd": 1718,
+  "latency_ms": 3923,
+  "at": "2026-11-29T17:28:36.069Z"
+}

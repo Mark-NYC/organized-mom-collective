@@ -1,0 +1,151 @@
+{
+  "fingerprint": "fb28d5ea750e875e173711990fa081dab6b7a26f8",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-10",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E3",
+      "title": "Model UN conference",
+      "day": 2,
+      "weekday": 0,
+      "time": "08:00",
+      "end": "15:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "routine",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E3",
+      "reading": {
+        "kind": "school-event",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E3",
+            "F1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.55
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E3",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.65
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E3",
+            "F3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.55
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E3",
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "phrase": "M3 could check the conference bag and water before E3."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1041,
+    "cached_tokens": 0,
+    "output_tokens": 528,
+    "reasoning_tokens": 335
+  },
+  "cost_micro_usd": 395,
+  "list_cost_micro_usd": 369,
+  "reserved_micro_usd": 1645,
+  "latency_ms": 3903,
+  "at": "2026-11-29T17:29:30.270Z"
+}

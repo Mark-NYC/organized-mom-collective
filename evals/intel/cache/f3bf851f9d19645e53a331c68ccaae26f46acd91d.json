@@ -1,0 +1,100 @@
+{
+  "fingerprint": "f3bf851f9d19645e53a331c68ccaae26f46acd91d",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-06",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "P1’s birthday",
+      "day": 2,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [
+      {
+        "id": "D1",
+        "kind": "preference",
+        "about": "E2",
+        "need": "",
+        "choice": "nothing",
+        "owner": ""
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-not-needed",
+        "about": "E2",
+        "need": "nothing",
+        "member": "",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "birthday-party",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [],
+      "nothing_needed": true,
+      "evidence": [
+        "D1",
+        "E2",
+        "F1"
+      ],
+      "phrase": "E2 is all set for M1."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 977,
+    "cached_tokens": 0,
+    "output_tokens": 175,
+    "reasoning_tokens": 106
+  },
+  "cost_micro_usd": 210,
+  "list_cost_micro_usd": 186,
+  "reserved_micro_usd": 1623,
+  "latency_ms": 2071,
+  "at": "2026-11-29T17:25:14.111Z"
+}

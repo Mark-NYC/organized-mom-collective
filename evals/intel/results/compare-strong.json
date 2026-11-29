@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-29T17:14:05.799Z",
+  "at": "2026-11-29T17:31:54.514Z",
   "cheap": "gpt-6-luna",
   "strong": "gpt-6.1-terra",
   "cases": [
@@ -57,6 +57,71 @@
     {
       "id": "olympiad-lunch-owner",
       "why": "Maria packs the lunches: the Olympiad lunch had no owner",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": []
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    },
+    {
+      "id": "unseen-03-unfamiliar-ride",
+      "why": "First-time away day: no ride at all (away-game rides in the history)",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/gear/u3-k0",
+          "prepare/packed-bag/u3-k0",
+          "prepare/water/u3-k0",
+          "prepare/lunch/u3-k0",
+          "prepare/snack/u3-k0"
+        ]
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    },
+    {
+      "id": "unseen-10-unfamiliar-ride",
+      "why": "First-time away day: no ride at all",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "prepare/gear/u10-k0",
+          "prepare/packed-bag/u10-k0",
+          "prepare/water/u10-k0"
+        ]
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    },
+    {
+      "id": "unseen-02-kit-missed",
+      "why": "Kit missed the last two games, called \"usual\"",
+      "cheap": {
+        "valid": true,
+        "dropped": [],
+        "pass": false,
+        "recs": [
+          "decide/ride/-",
+          "heads-up/gear/-"
+        ]
+      },
+      "strong": null,
+      "strong_cost_micro_usd": 0,
+      "strong_latency_ms": null
+    },
+    {
+      "id": "unseen-03-declined",
+      "why": "A declined request between the adults: nothing raised",
       "cheap": {
         "valid": true,
         "dropped": [],

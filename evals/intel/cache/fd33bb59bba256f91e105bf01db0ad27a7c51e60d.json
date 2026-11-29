@@ -1,0 +1,102 @@
+{
+  "fingerprint": "fd33bb59bba256f91e105bf01db0ad27a7c51e60d",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-09",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E2",
+      "title": "P1’s birthday",
+      "day": 2,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [
+      {
+        "id": "D1",
+        "kind": "preference",
+        "about": "E2",
+        "need": "",
+        "choice": "nothing",
+        "owner": ""
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-not-needed",
+        "about": "E2",
+        "need": "nothing",
+        "member": "",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E2",
+      "reading": {
+        "kind": "birthday-party",
+        "is_exception": false,
+        "unusual_for_household": false
+      },
+      "needs": [],
+      "nothing_needed": true,
+      "evidence": [
+        "E2",
+        "D1",
+        "F1"
+      ],
+      "phrase": "M1, nothing is needed for E2."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 983,
+    "cached_tokens": 0,
+    "output_tokens": 206,
+    "reasoning_tokens": 136
+  },
+  "cost_micro_usd": 226,
+  "list_cost_micro_usd": 202,
+  "reserved_micro_usd": 1625,
+  "latency_ms": 2000,
+  "at": "2026-11-29T17:28:15.409Z"
+}

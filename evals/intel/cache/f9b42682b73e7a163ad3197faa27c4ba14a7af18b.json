@@ -1,0 +1,260 @@
+{
+  "fingerprint": "f9b42682b73e7a163ad3197faa27c4ba14a7af18b",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-08-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E1",
+      "title": "Hockey game (away)",
+      "day": 1,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "14:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "14:00",
+        "to_time": "14:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Pack my bag the night before",
+        "owner": "M3",
+        "covers": {
+          "event": "E1",
+          "need": "gear"
+        },
+        "rhythm": "event"
+      }
+    ],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "snack",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E1",
+      "reading": {
+        "kind": "sports-game",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "covered",
+          "covered_by": "A2",
+          "suggested_owner": "",
+          "basis": [
+            "A2",
+            "E1"
+          ],
+          "lead_days": 1,
+          "confidence": 1
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.76
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.76
+        },
+        {
+          "need": "lunch",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F4"
+          ],
+          "lead_days": 1,
+          "confidence": 0.7
+        },
+        {
+          "need": "snack",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F5"
+          ],
+          "lead_days": 1,
+          "confidence": 0.7
+        },
+        {
+          "need": "ride",
+          "status": "not-needed",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.95
+        },
+        {
+          "need": "pickup",
+          "status": "not-needed",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.95
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "A2",
+        "E1",
+        "F2",
+        "F3",
+        "F4",
+        "F5"
+      ],
+      "phrase": "M3 has a plan for gear, and M1 or M2 is free for E1."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1281,
+    "cached_tokens": 0,
+    "output_tokens": 690,
+    "reasoning_tokens": 342
+  },
+  "cost_micro_usd": 506,
+  "list_cost_micro_usd": 474,
+  "reserved_micro_usd": 1729,
+  "latency_ms": 4654,
+  "at": "2026-11-29T17:27:43.914Z"
+}

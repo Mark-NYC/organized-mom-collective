@@ -1,0 +1,225 @@
+{
+  "fingerprint": "f982cd413aead48ddbdf825123f9cd7a37bb37dde",
+  "task": "collaboration",
+  "model": "gpt-6-luna",
+  "prompt_version": "co-3",
+  "household": "syn-unseen-06-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "requests": [],
+    "decisions": [],
+    "facts": [],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Lacrosse practice",
+        "day": 1,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Early dismissal",
+        "day": 2,
+        "weekday": 3,
+        "time": "12:30",
+        "end": "12:45",
+        "attendees": [
+          "M2",
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 15,
+        "pick_up": {
+          "from_time": "12:15",
+          "to_time": "12:45",
+          "free": [],
+          "busy": [
+            "M1"
+          ]
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Lacrosse practice",
+        "day": 3,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "Lacrosse game (away)",
+        "day": 5,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "14:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "14:00",
+          "to_time": "14:45",
+          "free": [],
+          "busy": [
+            "M1"
+          ]
+        }
+      },
+      {
+        "id": "E6",
+        "title": "Ski club trip",
+        "day": 6,
+        "weekday": 0,
+        "time": "08:00",
+        "end": "15:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "15:00",
+          "to_time": "15:45",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "items": [
+        {
+          "id": "c1",
+          "type": "unresolved",
+          "about": [
+            "E2"
+          ],
+          "venue": "today",
+          "suggestion": "ask",
+          "evidence": [
+            "E2"
+          ],
+          "phrase": "Could we coordinate an adult for E2?"
+        },
+        {
+          "id": "c2",
+          "type": "unresolved",
+          "about": [
+            "E4"
+          ],
+          "venue": "meeting",
+          "suggestion": "decide-together",
+          "evidence": [
+            "E4"
+          ],
+          "phrase": "Could we decide together who can cover E4?"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1187,
+    "cached_tokens": 1184,
+    "output_tokens": 248,
+    "reasoning_tokens": 141
+  },
+  "cost_micro_usd": 137,
+  "list_cost_micro_usd": 137,
+  "reserved_micro_usd": 1666,
+  "latency_ms": 2497,
+  "at": "2026-11-29T17:25:45.329Z"
+}

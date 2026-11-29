@@ -1,0 +1,110 @@
+{
+  "fingerprint": "f36b2a226139d36f91babe602ad429e2e23579fb1",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-05-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "P1’s birthday",
+      "day": 6,
+      "weekday": 0,
+      "time": null,
+      "end": null,
+      "attendees": [],
+      "series": null,
+      "adults_needed": false,
+      "kind_hint": "birthday-party",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "reading": {
+        "kind": "birthday-party",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "rsvp",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E5"
+          ],
+          "lead_days": 7,
+          "confidence": 0.55
+        },
+        {
+          "need": "gift",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "",
+          "basis": [
+            "E5"
+          ],
+          "lead_days": 2,
+          "confidence": 0.55
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E5"
+      ],
+      "phrase": "A little planning for E5 may help M1 and M2 feel ready."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 935,
+    "cached_tokens": 0,
+    "output_tokens": 361,
+    "reasoning_tokens": 225
+  },
+  "cost_micro_usd": 298,
+  "list_cost_micro_usd": 274,
+  "reserved_micro_usd": 1605,
+  "latency_ms": 3010,
+  "at": "2026-11-29T17:23:58.851Z"
+}

@@ -1,0 +1,188 @@
+{
+  "fingerprint": "f922b4c94fb6855ecc27db641f3554647375a31b1",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-07-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M4",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E1",
+      "title": "Volleyball game (away)",
+      "day": 1,
+      "weekday": 6,
+      "time": "08:00",
+      "end": "14:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "pick_up": {
+        "from_time": "14:00",
+        "to_time": "14:45",
+        "free": [
+          "M1"
+        ],
+        "busy": [
+          "M2"
+        ]
+      },
+      "kind_hint": "sports-game",
+      "first_time": true
+    },
+    "agreements": [
+      {
+        "id": "A2",
+        "title": "Pack my bag the night before",
+        "owner": "M3",
+        "covers": {
+          "event": "E1",
+          "need": "gear"
+        },
+        "rhythm": "event"
+      }
+    ],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E1",
+      "reading": {
+        "kind": "sports-game",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "covered",
+          "covered_by": "A2",
+          "suggested_owner": "",
+          "basis": [
+            "A2",
+            "E1"
+          ],
+          "lead_days": 1,
+          "confidence": 1
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.8
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E1",
+            "F3"
+          ],
+          "lead_days": 0,
+          "confidence": 0.8
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "A2",
+        "E1",
+        "F2",
+        "F3"
+      ],
+      "phrase": "M3, A2 covers gear for E1; you could also prepare a packed bag and water."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1177,
+    "cached_tokens": 0,
+    "output_tokens": 585,
+    "reasoning_tokens": 386
+  },
+  "cost_micro_usd": 440,
+  "list_cost_micro_usd": 411,
+  "reserved_micro_usd": 1692,
+  "latency_ms": 4210,
+  "at": "2026-11-29T17:26:55.730Z"
+}

@@ -1,0 +1,254 @@
+{
+  "fingerprint": "f3b24023505aa2f9b4db67899dc72dbff934a00b8",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-3",
+  "household": "syn-unseen-06",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Lacrosse game (away)",
+        "day": 1,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "14:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [],
+          "busy": [
+            "M1"
+          ]
+        },
+        "pick_up": {
+          "from_time": "14:00",
+          "to_time": "14:45",
+          "free": [],
+          "busy": [
+            "M1"
+          ]
+        }
+      },
+      {
+        "id": "E2",
+        "title": "P1’s birthday",
+        "day": 2,
+        "weekday": 0,
+        "time": null,
+        "end": null,
+        "attendees": [],
+        "series": null,
+        "adults_needed": false
+      },
+      {
+        "id": "E3",
+        "title": "Ski club trip",
+        "day": 2,
+        "weekday": 0,
+        "time": "08:00",
+        "end": "15:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "15:00",
+          "to_time": "15:45",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E5",
+        "title": "Lacrosse practice",
+        "day": 4,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E6",
+        "title": "Lacrosse practice",
+        "day": 6,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M2"
+        ],
+        "series": "S2",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1"
+          ],
+          "busy": []
+        }
+      }
+    ],
+    "agreements": [],
+    "busy": [
+      {
+        "id": "E13",
+        "member": "M1",
+        "day": 0,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E14",
+        "member": "M1",
+        "day": 1,
+        "from_time": "07:00",
+        "to_time": "15:00"
+      },
+      {
+        "id": "E15",
+        "member": "M1",
+        "day": 3,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E16",
+        "member": "M1",
+        "day": 4,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E17",
+        "member": "M1",
+        "day": 5,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E18",
+        "member": "M1",
+        "day": 6,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E19",
+        "member": "M1",
+        "day": 7,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      }
+    ],
+    "facts": []
+  },
+  "output": {
+    "result": {
+      "interactions": [
+        {
+          "id": "x1",
+          "type": "conflict",
+          "involves": [
+            "E1",
+            "E14"
+          ],
+          "day": 1,
+          "severity": 0.9,
+          "suggestion": "ask",
+          "evidence": [
+            "E1",
+            "E14",
+            "M1"
+          ],
+          "phrase": "Could M1 help coordinate E1, since no adult is free for its drop-off or pick-up windows?"
+        }
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1354,
+    "cached_tokens": 0,
+    "output_tokens": 273,
+    "reasoning_tokens": 183
+  },
+  "cost_micro_usd": 306,
+  "list_cost_micro_usd": 272,
+  "reserved_micro_usd": 1949,
+  "latency_ms": 2363,
+  "at": "2026-11-29T17:25:20.545Z"
+}

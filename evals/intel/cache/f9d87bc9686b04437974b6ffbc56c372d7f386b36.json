@@ -1,0 +1,218 @@
+{
+  "fingerprint": "f9d87bc9686b04437974b6ffbc56c372d7f386b36",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-04-nomem",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water",
+          "lunch",
+          "snack"
+        ]
+      }
+    ],
+    "event": {
+      "id": "E5",
+      "title": "Ski club trip",
+      "day": 6,
+      "weekday": 0,
+      "time": "08:00",
+      "end": "15:00",
+      "attendees": [
+        "M3"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "15:00",
+        "to_time": "15:45",
+        "free": [
+          "M1",
+          "M2"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F2",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "packed-bag",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F3",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "water",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "lunch",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M3",
+        "need": "snack",
+        "member": "M3",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": []
+  },
+  "output": {
+    "result": {
+      "event": "E5",
+      "reading": {
+        "kind": "field-trip",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "gear",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F1"
+          ],
+          "lead_days": 1,
+          "confidence": 0.9
+        },
+        {
+          "need": "packed-bag",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.85
+        },
+        {
+          "need": "lunch",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F4"
+          ],
+          "lead_days": 1,
+          "confidence": 0.7
+        },
+        {
+          "need": "water",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F3"
+          ],
+          "lead_days": 1,
+          "confidence": 0.8
+        },
+        {
+          "need": "snack",
+          "status": "needs-owner",
+          "covered_by": "",
+          "suggested_owner": "M3",
+          "basis": [
+            "E5",
+            "F5"
+          ],
+          "lead_days": 1,
+          "confidence": 0.7
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E5",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5"
+      ],
+      "phrase": "M3 can help get ready for E5."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1201,
+    "cached_tokens": 0,
+    "output_tokens": 681,
+    "reasoning_tokens": 402
+  },
+  "cost_micro_usd": 491,
+  "list_cost_micro_usd": 461,
+  "reserved_micro_usd": 1701,
+  "latency_ms": 4677,
+  "at": "2026-11-29T17:22:33.577Z"
+}

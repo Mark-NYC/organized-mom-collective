@@ -1,0 +1,240 @@
+{
+  "fingerprint": "fc9512dfd569e07e03a3835f22afee9a559dc647b",
+  "task": "interpret-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "ie-4",
+  "household": "syn-unseen-06",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": []
+      }
+    ],
+    "event": {
+      "id": "E6",
+      "title": "Ski club trip",
+      "day": 6,
+      "weekday": 0,
+      "time": "08:00",
+      "end": "15:00",
+      "attendees": [
+        "M2"
+      ],
+      "series": null,
+      "adults_needed": true,
+      "buffer_minutes": 45,
+      "drop_off": {
+        "from_time": "07:15",
+        "to_time": "08:00",
+        "free": [
+          "M1"
+        ],
+        "busy": []
+      },
+      "pick_up": {
+        "from_time": "15:00",
+        "to_time": "15:45",
+        "free": [
+          "M1"
+        ],
+        "busy": []
+      },
+      "kind_hint": "other",
+      "first_time": true
+    },
+    "agreements": [],
+    "decisions": [],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "usually-owner",
+        "about": "E4",
+        "need": "ride",
+        "member": "M1",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "usually-owner",
+        "about": "E4",
+        "need": "gear",
+        "member": "M2",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F3",
+        "fact": "done-early",
+        "about": "E4",
+        "need": "gear",
+        "member": "",
+        "strength": 1,
+        "times": 8,
+        "source": "observed"
+      },
+      {
+        "id": "F4",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "gear",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F5",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "packed-bag",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      },
+      {
+        "id": "F6",
+        "fact": "child-can-own",
+        "about": "M2",
+        "need": "water",
+        "member": "M2",
+        "strength": 1,
+        "times": 1,
+        "source": "confirmed"
+      }
+    ],
+    "history": [
+      {
+        "id": "H1",
+        "about": "kind:sports-game",
+        "need": "ride",
+        "by": "M1",
+        "on_time": 8,
+        "late": 0,
+        "missed": 0,
+        "last": -12
+      },
+      {
+        "id": "H2",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "by": "M2",
+        "on_time": 8,
+        "late": 0,
+        "missed": 0,
+        "last": -12
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "event": "E6",
+      "reading": {
+        "kind": "field-trip",
+        "is_exception": true,
+        "unusual_for_household": true
+      },
+      "needs": [
+        {
+          "need": "ride",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "M1",
+          "basis": [
+            "E6",
+            "F1",
+            "H1"
+          ],
+          "lead_days": 0,
+          "confidence": 0.79
+        },
+        {
+          "need": "gear",
+          "status": "usual",
+          "covered_by": "",
+          "suggested_owner": "M2",
+          "basis": [
+            "E6",
+            "F2",
+            "H2"
+          ],
+          "lead_days": 1,
+          "confidence": 0.81
+        },
+        {
+          "need": "packed-bag",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M2",
+          "basis": [
+            "E6",
+            "F5"
+          ],
+          "lead_days": 1,
+          "confidence": 0.68
+        },
+        {
+          "need": "water",
+          "status": "suggest",
+          "covered_by": "",
+          "suggested_owner": "M2",
+          "basis": [
+            "E6",
+            "F6"
+          ],
+          "lead_days": 0,
+          "confidence": 0.65
+        }
+      ],
+      "nothing_needed": false,
+      "evidence": [
+        "E6",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "H1",
+        "H2",
+        "M1",
+        "M2"
+      ],
+      "phrase": "M2 can get ready for E6 with M1 handling the ride."
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1321,
+    "cached_tokens": 0,
+    "output_tokens": 698,
+    "reasoning_tokens": 438
+  },
+  "cost_micro_usd": 515,
+  "list_cost_micro_usd": 482,
+  "reserved_micro_usd": 1742,
+  "latency_ms": 4885,
+  "at": "2026-11-29T17:24:36.107Z"
+}

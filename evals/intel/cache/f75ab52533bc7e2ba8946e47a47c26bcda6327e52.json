@@ -1,0 +1,239 @@
+{
+  "fingerprint": "f75ab52533bc7e2ba8946e47a47c26bcda6327e52",
+  "task": "cross-event",
+  "model": "gpt-6-luna",
+  "prompt_version": "xe-3",
+  "household": "syn-unseen-10",
+  "scope": "household",
+  "input": {
+    "as_of": 0,
+    "members": [
+      {
+        "id": "M1",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M2",
+        "role": "adult",
+        "can_own": []
+      },
+      {
+        "id": "M3",
+        "role": "child",
+        "can_own": [
+          "gear",
+          "packed-bag",
+          "water"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "title": "Lacrosse practice",
+        "day": 1,
+        "weekday": 2,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E2",
+        "title": "Lacrosse practice",
+        "day": 3,
+        "weekday": 4,
+        "time": "17:30",
+        "end": "19:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": "S1",
+        "adults_needed": true,
+        "buffer_minutes": 20,
+        "drop_off": {
+          "from_time": "17:10",
+          "to_time": "17:30",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "19:00",
+          "to_time": "19:20",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E3",
+        "title": "Lacrosse game (away)",
+        "day": 5,
+        "weekday": 6,
+        "time": "08:00",
+        "end": "14:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": true,
+        "buffer_minutes": 45,
+        "drop_off": {
+          "from_time": "07:15",
+          "to_time": "08:00",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        },
+        "pick_up": {
+          "from_time": "14:00",
+          "to_time": "14:45",
+          "free": [
+            "M1",
+            "M2"
+          ],
+          "busy": []
+        }
+      },
+      {
+        "id": "E4",
+        "title": "P1’s birthday",
+        "day": 6,
+        "weekday": 0,
+        "time": null,
+        "end": null,
+        "attendees": [],
+        "series": null,
+        "adults_needed": false
+      },
+      {
+        "id": "E5",
+        "title": "Model UN conference",
+        "day": 6,
+        "weekday": 0,
+        "time": "08:00",
+        "end": "15:00",
+        "attendees": [
+          "M3"
+        ],
+        "series": null,
+        "adults_needed": false
+      }
+    ],
+    "agreements": [],
+    "busy": [
+      {
+        "id": "E13",
+        "member": "M2",
+        "day": 0,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E14",
+        "member": "M2",
+        "day": 1,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E15",
+        "member": "M2",
+        "day": 2,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E16",
+        "member": "M2",
+        "day": 3,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E17",
+        "member": "M2",
+        "day": 4,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      },
+      {
+        "id": "E18",
+        "member": "M2",
+        "day": 7,
+        "from_time": "09:00",
+        "to_time": "17:00"
+      }
+    ],
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "forgot-before",
+        "about": "E3",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.25,
+        "times": 2,
+        "source": "observed"
+      },
+      {
+        "id": "F2",
+        "fact": "forgot-before",
+        "about": "kind:sports-game",
+        "need": "gear",
+        "member": "M3",
+        "strength": 0.25,
+        "times": 2,
+        "source": "observed"
+      }
+    ]
+  },
+  "output": {
+    "result": {
+      "interactions": []
+    },
+    "valid": true,
+    "reason": null
+  },
+  "usage": {
+    "input_tokens": 1373,
+    "cached_tokens": 0,
+    "output_tokens": 269,
+    "reasoning_tokens": 254
+  },
+  "cost_micro_usd": 307,
+  "list_cost_micro_usd": 272,
+  "reserved_micro_usd": 1956,
+  "latency_ms": 2203,
+  "at": "2026-11-29T17:28:56.103Z"
+}

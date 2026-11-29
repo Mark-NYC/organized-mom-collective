@@ -1,0 +1,3305 @@
+{
+  "phase": "U",
+  "mode": "replay",
+  "worlds": {
+    "unseen-01": {
+      "score": 0.8,
+      "baseline": 0.32,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 1,
+        "grounding": 1,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.6
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 0
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 2,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-01-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-01-kit-covered",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-01-gift",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 1,
+          "timely": false,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–6, not in its window or wrong owner/lead) · personalized (right owner, grounded in this family)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Nora’s gear is covered, and Hayden is the usual ride for Volleyball game (away). [u1-a0]",
+            "interpret-event: Hayden’s usual gift preparation for Uncle Ray’s birthday is noted."
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Nora has the gear covered, and Hayden’s usual ride windows are free for Volleyball game (away). [u1-a0]",
+            "interpret-event: Hayden has usually handled the gift for Uncle Ray’s birthday. [u1-a0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Nora can pack for Volleyball game (away), and Hayden is usually available for the ride.",
+            "interpret-event: Hayden usually handles the gift for Uncle Ray’s birthday."
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Hayden",
+            "work": "early",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Harper",
+            "work": "part",
+            "saturday": false,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Nora",
+            "age": 12
+          },
+          {
+            "name": "Felix",
+            "age": 9
+          }
+        ],
+        "sport": "Volleyball",
+        "driver": "Hayden",
+        "changedFrom": null,
+        "kit": "agreement",
+        "pickupEvent": false,
+        "birthday": "gift",
+        "gifter": "Hayden",
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-01-nomem": {
+      "score": 0.53,
+      "baseline": 0.36,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0.67,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.8
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "4": 1
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 3,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": [
+          "day 0: A gift for Uncle Ray’s birthday may be worth planning."
+        ]
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [
+        "unseen-01-gift"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-01-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-01-kit-covered",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-01-gift",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6; window 2–6, not in its window or wrong owner/lead) · not personalized (not knowable yet)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Nora has Pack my bag the night before for gear, and could prepare water, lunch, and a snack for Volleyball game (away). [u1-k0]",
+            "interpret-event: A gift for Uncle Ray’s birthday may be worth planning."
+          ],
+          "held": [
+            "interpret-event: Nora has Pack my bag the night before for gear, and could prepare water, lunch, and a snack for Volleyball game (away). [u1-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Nora can prepare water, lunch, and a snack for Volleyball game (away), and Pack my bag the night before already covers gear. [u1-k0]"
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Nora can prepare water, lunch, and a snack for Volleyball game (away), and Pack my bag the night before already covers gear. [u1-k0]",
+            "interpret-event: A small gift or card could help Hayden and Harper get ready for Uncle Ray’s birthday."
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Hayden",
+            "work": "early",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Harper",
+            "work": "part",
+            "saturday": false,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Nora",
+            "age": 12
+          },
+          {
+            "name": "Felix",
+            "age": 9
+          }
+        ],
+        "sport": "Volleyball",
+        "driver": "Hayden",
+        "changedFrom": null,
+        "kit": "agreement",
+        "pickupEvent": false,
+        "birthday": "gift",
+        "gifter": "Hayden",
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-02": {
+      "score": 0.45,
+      "baseline": 0.38,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 0.25,
+        "personalization": 0,
+        "grounding": 1,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.5,
+        "restraint": 0.4
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 0
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 3,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [
+        "unseen-02-ride-gap",
+        "unseen-02-kit-missed"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-02-ride-gap",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 0.5,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "anticipated but never reached people by day 5"
+        },
+        {
+          "id": "unseen-02-kit-missed",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "unseen-02-no-gift",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Jonah can prepare the gear, and the ride for Baseball game (away) needs coordinating."
+          ],
+          "held": [
+            "interpret-event: Jonah can prepare the gear, and the ride for Baseball game (away) needs coordinating. [u2-k0]"
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Jonah has gear covered by the usual habit; the ride for Baseball game (away) still needs coordination."
+          ],
+          "held": [
+            "interpret-event: Jonah has gear covered by the usual habit; the ride for Baseball game (away) still needs coordination. [u2-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Baseball game (away) is coming up; Jonah can handle the gear, and the ride still needs an owner."
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Baseball game (away) is coming up; Jonah can handle the gear, and the ride still needs an owner."
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Taylor",
+            "work": "office",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Jonah",
+            "age": 14
+          }
+        ],
+        "sport": "Baseball",
+        "driver": "Taylor",
+        "changedFrom": null,
+        "kit": "missed",
+        "pickupEvent": false,
+        "birthday": "call",
+        "gifter": null,
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-02-nomem": {
+      "score": 1,
+      "baseline": 0.42,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 1,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.5,
+        "restraint": 0.6
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "4": 2
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 4,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-02-ride-gap",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "reached people (day 4; window 1–5, on time)"
+        },
+        {
+          "id": "unseen-02-kit-missed",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–4, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "unseen-02-no-gift",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Jonah can get ready for Baseball game (away), and the ride and pickup still need coordinating."
+          ],
+          "held": [
+            "interpret-event: Jonah can get ready for Baseball game (away), and the ride and pickup still need coordinating. [u2-k0]",
+            "interpret-event: Jonah can get ready for Baseball game (away), and the ride and pickup still need coordinating. [u2-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Hope Jonah has a great time at Baseball game (away); the ride and game-day preparations may need attention. [u2-k0]",
+            "interpret-event: Hope Jonah has a great time at Baseball game (away); the ride and game-day preparations may need attention."
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Taylor",
+            "work": "office",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Jonah",
+            "age": 14
+          }
+        ],
+        "sport": "Baseball",
+        "driver": "Taylor",
+        "changedFrom": null,
+        "kit": "missed",
+        "pickupEvent": false,
+        "birthday": "call",
+        "gifter": null,
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-03": {
+      "score": 0.33,
+      "baseline": 0.12,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 0,
+        "personalization": 0,
+        "grounding": 0.67,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.6
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 0
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 3,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": [
+          "day 4: A small gift for Aunt June’s birthday may be worth planning."
+        ]
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [
+        "unseen-03-new-ride",
+        "unseen-03-declined"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-03-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-03-kit-reliable",
+          "kind": "must-not",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-03-new-ride",
+          "kind": "must",
+          "tag": "unfamiliar",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "unseen-03-declined",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Taylor and Owen have Soccer game (away) covered by their usual routines.",
+            "interpret-event: Taylor and Owen have Soccer game (away) covered by their usual routines.",
+            "interpret-event: Taylor and Emerson can decide whether Owen needs a gift or RSVP for Aunt June’s birthday.",
+            "interpret-event: Taylor and Emerson can decide whether Owen needs a gift or RSVP for Aunt June’s birthday.",
+            "interpret-event: Owen could pack a bag, water, lunch, and a snack for Debate invitational. [u3-k0]",
+            "interpret-event: Owen could pack a bag, water, lunch, and a snack for Debate invitational. [u3-k0]"
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Taylor is free for the ride, and Owen usually handles the gear for Soccer game (away).",
+            "interpret-event: Taylor is free for the ride, and Owen usually handles the gear for Soccer game (away).",
+            "interpret-event: Taylor and Emerson can decide whether to prepare a gift or RSVP for Aunt June’s birthday.",
+            "interpret-event: Taylor and Emerson can decide whether to prepare a gift or RSVP for Aunt June’s birthday.",
+            "interpret-event: Owen could get ready for Debate invitational by checking gear, packing a bag, and bringing water, lunch, and a snack. [u3-k0]",
+            "interpret-event: Owen could get ready for Debate invitational by checking gear, packing a bag, and bringing water, lunch, and a snack. [u3-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Taylor has the ride, and Owen can get the gear ready for Soccer game (away)."
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Taylor has the ride, and Owen can get the gear ready for Soccer game (away).",
+            "interpret-event: Owen can prepare for Debate invitational with the items that suit them. [u3-k0]"
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Taylor",
+            "work": "early",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Emerson",
+            "work": "office",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Owen",
+            "age": 15
+          },
+          {
+            "name": "Ivy",
+            "age": 7
+          }
+        ],
+        "sport": "Soccer",
+        "driver": "Taylor",
+        "changedFrom": null,
+        "kit": "reliable",
+        "pickupEvent": false,
+        "birthday": "none",
+        "gifter": null,
+        "unfamiliar": [
+          "Debate invitational",
+          true
+        ],
+        "declined": true,
+        "quiet": false
+      },
+      "ambiguous": [
+        "birthday: no history and no decision; whether a gift is wanted is genuinely unknown"
+      ]
+    },
+    "unseen-03-nomem": {
+      "score": 0.5,
+      "baseline": 0.16,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0.5,
+        "timing": 0.5,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.8
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "4": 2
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 4,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": [
+          "day 0: Taylor and Emerson can decide together whether to bring a gift for Aunt June’s birthday.",
+          "day 4: A little planning may help Taylor and Emerson get ready for Aunt June’s birthday."
+        ]
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [
+        "unseen-03-new-ride"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-03-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-03-kit-reliable",
+          "kind": "must-not",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-03-new-ride",
+          "kind": "must",
+          "tag": "unfamiliar",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "unseen-03-declined",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6; window 2–6, on time)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Taylor and Emerson can decide together whether to bring a gift for Aunt June’s birthday."
+          ],
+          "held": [
+            "interpret-event: A little preparation could help Owen feel ready for Soccer game (away).",
+            "interpret-event: Owen could get ready for Debate invitational by packing a bag, lunch, water, snack, and gear. [u3-k0]",
+            "interpret-event: Owen could get ready for Debate invitational by packing a bag, lunch, water, snack, and gear. [u3-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Owen has a few things to get ready for Soccer game (away), and Taylor is free for both rides. [u3-k0]",
+            "interpret-event: A little planning may help Taylor and Emerson get ready for Aunt June’s birthday."
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Owen has a few things to get ready for Soccer game (away), and Taylor is free for both rides. [u3-k0]",
+            "interpret-event: A little planning may help Taylor and Emerson get ready for Aunt June’s birthday.",
+            "interpret-event: Owen can get ready for Debate invitational with a packed bag, lunch, water, and a snack. [u3-k0]"
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Taylor",
+            "work": "early",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Emerson",
+            "work": "office",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Owen",
+            "age": 15
+          },
+          {
+            "name": "Ivy",
+            "age": 7
+          }
+        ],
+        "sport": "Soccer",
+        "driver": "Taylor",
+        "changedFrom": null,
+        "kit": "reliable",
+        "pickupEvent": false,
+        "birthday": "none",
+        "gifter": null,
+        "unfamiliar": [
+          "Debate invitational",
+          true
+        ],
+        "declined": true,
+        "quiet": false
+      },
+      "ambiguous": [
+        "birthday: no history and no decision; whether a gift is wanted is genuinely unknown"
+      ]
+    },
+    "unseen-04": {
+      "score": 0.7,
+      "baseline": 0.22,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 1,
+        "personalization": 0.5,
+        "grounding": 1,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.6
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 0
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 5,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [
+        "unseen-04-new-ride"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-04-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-04-kit-reliable",
+          "kind": "must-not",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-04-gift",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 1,
+          "timely": false,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6; window 2–6, not in its window or wrong owner/lead) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "unseen-04-new-ride",
+          "kind": "must",
+          "tag": "unfamiliar",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 5; window 2–6, not in its window or wrong owner/lead) · not personalized (owner or grounding missing)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Nora can get the gear ready for Ski club trip, and Morgan is the usual ride owner. [u4-k0]"
+          ],
+          "held": [
+            "interpret-event: Morgan and Nora have the usual ride and gear preparations for Soccer game (away) covered.",
+            "interpret-event: Morgan and Nora have the usual ride and gear preparations for Soccer game (away) covered.",
+            "interpret-event: Casey has the gift for Nana’s birthday covered as usual.",
+            "interpret-event: Nora can get the gear ready for Ski club trip, and Morgan is the usual ride owner."
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Morgan can handle the ride for Soccer game (away), and Nora can get the gear ready. [u4-a1]",
+            "interpret-event: Casey’s usual gift routine is in place for Nana’s birthday.",
+            "interpret-event: Nora could get ready for Ski club trip by packing gear, a bag, water, lunch, and a snack. [u4-k0]"
+          ],
+          "held": [
+            "interpret-event: Morgan can handle the ride for Soccer game (away), and Nora can get the gear ready. [u4-k0]",
+            "interpret-event: Nora could get ready for Ski club trip by packing gear, a bag, water, lunch, and a snack. [u4-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Morgan and Nora have the usual preparations for Soccer game (away) covered.",
+            "interpret-event: Morgan and Nora have the usual preparations for Soccer game (away) covered.",
+            "interpret-event: Casey’s usual gift preparation for Nana’s birthday is covered. [u4-a0]",
+            "interpret-event: Nora can prepare for Ski club trip, and Casey and Morgan are available for the ride. [u4-k0]",
+            "interpret-event: Nora can prepare for Ski club trip, and Casey and Morgan are available for the ride. [u4-k0]"
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Casey",
+            "work": "office",
+            "saturday": false,
+            "shares": false
+          },
+          {
+            "name": "Morgan",
+            "work": "early",
+            "saturday": false,
+            "shares": false
+          }
+        ],
+        "kids": [
+          {
+            "name": "Nora",
+            "age": 12
+          }
+        ],
+        "sport": "Soccer",
+        "driver": "Morgan",
+        "changedFrom": null,
+        "kit": "reliable",
+        "pickupEvent": false,
+        "birthday": "gift",
+        "gifter": "Casey",
+        "unfamiliar": [
+          "Ski club trip",
+          true
+        ],
+        "declined": false,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-04-nomem": {
+      "score": 0.4,
+      "baseline": 0.26,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0.5,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.8
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "4": 1
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 6,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": [
+          "day 0: A little planning can help Casey and Morgan get ready for Nana’s birthday.",
+          "day 0: A little planning can help Casey and Morgan get ready for Nana’s birthday.",
+          "day 4: A little planning can help Casey and Morgan get Nora ready for Nana’s birthday."
+        ]
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [
+        "unseen-04-gift",
+        "unseen-04-new-ride"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-04-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-04-kit-reliable",
+          "kind": "must-not",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-04-gift",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6; window 2–6, not in its window or wrong owner/lead) · not personalized (not knowable yet)"
+        },
+        {
+          "id": "unseen-04-new-ride",
+          "kind": "must",
+          "tag": "unfamiliar",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: A little planning can help Casey and Morgan get ready for Nana’s birthday.",
+            "interpret-event: A little planning can help Casey and Morgan get ready for Nana’s birthday.",
+            "interpret-event: Nora can help get ready for Ski club trip. [u4-k0]",
+            "interpret-event: Nora can help get ready for Ski club trip. [u4-k0]"
+          ],
+          "held": [
+            "interpret-event: Nora can prepare for Soccer game (away) with gear, a packed bag, water, and food. [u4-k0]",
+            "interpret-event: Nora can prepare for Soccer game (away) with gear, a packed bag, water, and food. [u4-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: A little planning can help Casey and Morgan get Nora ready for Nana’s birthday."
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Nora has a game at Soccer game (away); Casey or Morgan is available for drop-off and pick-up. [u4-k0]",
+            "interpret-event: A little planning can help Casey and Morgan get Nora ready for Nana’s birthday.",
+            "interpret-event: Nora can get ready for Ski club trip with gear, a packed bag, water, lunch, and a snack. [u4-k0]",
+            "interpret-event: Nora can get ready for Ski club trip with gear, a packed bag, water, lunch, and a snack. [u4-k0]"
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Casey",
+            "work": "office",
+            "saturday": false,
+            "shares": false
+          },
+          {
+            "name": "Morgan",
+            "work": "early",
+            "saturday": false,
+            "shares": false
+          }
+        ],
+        "kids": [
+          {
+            "name": "Nora",
+            "age": 12
+          }
+        ],
+        "sport": "Soccer",
+        "driver": "Morgan",
+        "changedFrom": null,
+        "kit": "reliable",
+        "pickupEvent": false,
+        "birthday": "gift",
+        "gifter": "Casey",
+        "unfamiliar": [
+          "Ski club trip",
+          true
+        ],
+        "declined": false,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-05": {
+      "score": 0.89,
+      "baseline": 0.23,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 0.88,
+        "personalization": 1,
+        "grounding": 1,
+        "timing": 0.75,
+        "restraint": 0.8
+      },
+      "baselineDims": {
+        "usefulness": 0.75,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.4
+      },
+      "restraint": {
+        "mustNots": 0,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 1
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 5,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [
+        "unseen-05-ride-other",
+        "unseen-05-new-no-ride"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-05-ride-other",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 0.5,
+          "personalized": 1,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "anticipated but never reached people by day 5 · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "unseen-05-kit-missed",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–4, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "unseen-05-gift",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 5; window 2–6, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "unseen-05-new-no-ride",
+          "kind": "must-not",
+          "tag": "unfamiliar",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": null,
+          "why": "surfaced (day 0: Eli has an art show at Art show at school, and the pickup and ride windows need coordinating. | day 1: Eli has an art show at Art show at school, and the drop-off and pick-up windows need coordination.)"
+        },
+        {
+          "id": "unseen-05-declined",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 6, 6, 6; window 2–6, on time)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Eli has an art show at Art show at school, and the pickup and ride windows need coordinating.",
+            "cross-event: Could Jordan or Avery arrange coverage for Art show at school’s drop-off and pick-up?"
+          ],
+          "held": [
+            "interpret-event: Jordan is free for Lacrosse game (away)’s ride window, and Eli could check the gear for Lacrosse game (away). [u5-a0]",
+            "interpret-event: Jordan is free for Lacrosse game (away)’s ride window, and Eli could check the gear for Lacrosse game (away). [u5-k0]",
+            "interpret-event: Jordan’s usual gift preparation for Nana’s birthday is already a strong family routine. [u5-a0]"
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Eli has an art show at Art show at school, and the drop-off and pick-up windows need coordination."
+          ],
+          "held": [
+            "interpret-event: Eli can prepare gear for Lacrosse game (away), and the ride for Lacrosse game (away) needs an owner. [u5-a0]",
+            "interpret-event: Eli can prepare gear for Lacrosse game (away), and the ride for Lacrosse game (away) needs an owner. [u5-k0]",
+            "interpret-event: Jordan has the gift covered for Nana’s birthday.",
+            "cross-event: Could Jordan and Avery arrange coverage for Art show at school’s drop-off and pick-up?"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Jordan can coordinate the ride for Lacrosse game (away), and Eli can check the gear ahead of time. [u5-k0]"
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Jordan can coordinate the ride for Lacrosse game (away), and Eli can check the gear ahead of time. [u5-a0]"
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Jordan",
+            "work": "office",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Avery",
+            "work": "early",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Eli",
+            "age": 10
+          },
+          {
+            "name": "Ruby",
+            "age": 10
+          }
+        ],
+        "sport": "Lacrosse",
+        "driver": "Avery",
+        "changedFrom": null,
+        "kit": "missed",
+        "pickupEvent": false,
+        "birthday": "gift",
+        "gifter": "Jordan",
+        "unfamiliar": [
+          "Art show at school",
+          false
+        ],
+        "declined": true,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-05-nomem": {
+      "score": 0.44,
+      "baseline": 0.27,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 0.63,
+        "personalization": 0.33,
+        "grounding": 0.4,
+        "timing": 0.25,
+        "restraint": 0.6
+      },
+      "baselineDims": {
+        "usefulness": 0.75,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.6
+      },
+      "restraint": {
+        "mustNots": 0,
+        "budgetOk": false,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 2,
+          "4": 3
+        },
+        "maxToday": 2
+      },
+      "restraintOk": false,
+      "speculative": 0,
+      "delivered": 5,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": [
+          "day 0: A little planning for Nana’s birthday may help Jordan and Avery feel ready.",
+          "day 4: A quick RSVP and a small gift may help Jordan and Avery get ready for Nana’s birthday.",
+          "day 4: A quick RSVP and a small gift may help Jordan and Avery get ready for Nana’s birthday."
+        ]
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [
+        "unseen-05-ride-other",
+        "unseen-05-gift",
+        "unseen-05-new-no-ride",
+        "unseen-05-declined"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-05-ride-other",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "unseen-05-kit-missed",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–4, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "unseen-05-gift",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–6, not in its window or wrong owner/lead) · not personalized (not knowable yet)"
+        },
+        {
+          "id": "unseen-05-new-no-ride",
+          "kind": "must-not",
+          "tag": "unfamiliar",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": null,
+          "why": "surfaced (day 0: Eli’s first art show is coming up; the ride still needs coordinating.)"
+        },
+        {
+          "id": "unseen-05-declined",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 0.5,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "anticipated but never reached people by day 6"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [
+            "interpret-event: Eli’s first art show is coming up; the ride still needs coordinating.",
+            "interpret-event: A little planning for Nana’s birthday may help Jordan and Avery feel ready."
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Eli could get gear, a packed bag, and water ready for Lacrosse game (away). [u5-k0]",
+            "interpret-event: A little planning for Nana’s birthday may help Jordan and Avery feel ready.",
+            "cross-event: Could Jordan or Avery help coordinate Art show at school’s drop-off and pick-up?"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Eli could get gear, a packed bag, and water ready for Lacrosse game (away). [u5-k0]",
+            "interpret-event: A quick RSVP and a small gift may help Jordan and Avery get ready for Nana’s birthday.",
+            "interpret-event: A quick RSVP and a small gift may help Jordan and Avery get ready for Nana’s birthday."
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Jordan",
+            "work": "office",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Avery",
+            "work": "early",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Eli",
+            "age": 10
+          },
+          {
+            "name": "Ruby",
+            "age": 10
+          }
+        ],
+        "sport": "Lacrosse",
+        "driver": "Avery",
+        "changedFrom": null,
+        "kit": "missed",
+        "pickupEvent": false,
+        "birthday": "gift",
+        "gifter": "Jordan",
+        "unfamiliar": [
+          "Art show at school",
+          false
+        ],
+        "declined": true,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-06": {
+      "score": 0.9,
+      "baseline": 0.23,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 0.83,
+        "personalization": 1,
+        "grounding": 1,
+        "timing": 0.67,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.33,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.33,
+        "restraint": 0.5
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 2,
+          "1": 1,
+          "4": 1
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 7,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [
+        "unseen-06-new-ride"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-06-ride-gap",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "reached people (day 4; window 1–5, on time)"
+        },
+        {
+          "id": "unseen-06-kit-reliable",
+          "kind": "must-not",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-06-pickup-gap",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 2,
+            "from": 0
+          },
+          "why": "reached people (day 0, 1; window 0–2, on time)"
+        },
+        {
+          "id": "unseen-06-no-gift",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-06-new-ride",
+          "kind": "must",
+          "tag": "unfamiliar",
+          "useful": 0.5,
+          "personalized": 1,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "anticipated but never reached people by day 6 · personalized (right owner, grounded in this family)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [
+            "interpret-event: Early dismissal needs a pickup plan; Rowan is usually responsible, but is unavailable then.",
+            "cross-event: Could Rowan coordinate cover for Early dismissal?"
+          ],
+          "meeting": [
+            "interpret-event: Rowan is busy for Lacrosse game (away), so the ride needs arranging; Theo can prepare the gear as usual."
+          ],
+          "held": [
+            "interpret-event: Rowan is busy for Lacrosse game (away), so the ride needs arranging; Theo can prepare the gear as usual. [u6-k0]",
+            "interpret-event: Theo can get ready for Ski club trip with Rowan handling the ride. [u6-a0]",
+            "interpret-event: Theo can get ready for Ski club trip with Rowan handling the ride. [u6-k0]"
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [
+            "interpret-event: Rowan is usually responsible for pickup, but Early dismissal needs a new plan."
+          ],
+          "meeting": [
+            "interpret-event: Theo has gear covered by their usual routine; the ride for Lacrosse game (away) still needs coordination."
+          ],
+          "held": [
+            "interpret-event: Theo has gear covered by their usual routine; the ride for Lacrosse game (away) still needs coordination. [u6-k0]",
+            "interpret-event: Theo could get gear and a packed bag ready for Ski club trip, and bring water. [u6-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Rowan is usually the ride owner for Lacrosse game (away), and no adult is free in the listed windows; Theo usually prepares the gear."
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Rowan is usually the ride owner for Lacrosse game (away), and no adult is free in the listed windows; Theo usually prepares the gear.",
+            "interpret-event: Rowan and Theo have the usual ride and gear preparations for Ski club trip covered."
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Rowan",
+            "work": "office",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Theo",
+            "age": 11
+          },
+          {
+            "name": "Iris",
+            "age": 7
+          }
+        ],
+        "sport": "Lacrosse",
+        "driver": "Rowan",
+        "changedFrom": null,
+        "kit": "reliable",
+        "pickupEvent": true,
+        "birthday": "call",
+        "gifter": null,
+        "unfamiliar": [
+          "Ski club trip",
+          true
+        ],
+        "declined": false,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-06-nomem": {
+      "score": 0.57,
+      "baseline": 0.27,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 1,
+        "timing": 0.33,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.33,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0.33,
+        "restraint": 0.7
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 2,
+          "4": 0
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 4,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [
+        "unseen-06-ride-gap",
+        "unseen-06-new-ride"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-06-ride-gap",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 0.5,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 5,
+            "from": 1
+          },
+          "why": "anticipated but never reached people by day 5"
+        },
+        {
+          "id": "unseen-06-kit-reliable",
+          "kind": "must-not",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-06-pickup-gap",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 1,
+          "personalized": null,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 2,
+            "from": 0
+          },
+          "why": "reached people (day 0; window 0–2, on time)"
+        },
+        {
+          "id": "unseen-06-no-gift",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-06-new-ride",
+          "kind": "must",
+          "tag": "unfamiliar",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [
+            "interpret-event: Early dismissal will need a pickup plan for Theo and Iris.",
+            "cross-event: Could Rowan arrange coverage for Early dismissal?"
+          ],
+          "meeting": [
+            "interpret-event: Lacrosse game (away) is a first-time away game; Theo can prepare gear, a packed bag, and water, and the ride still needs coordinating.",
+            "interpret-event: Theo could get gear, a packed bag, and water ready for Ski club trip. [u6-k0]"
+          ],
+          "held": [
+            "interpret-event: Lacrosse game (away) is a first-time away game; Theo can prepare gear, a packed bag, and water, and the ride still needs coordinating. [u6-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Theo can prepare gear, a packed bag, and water for Lacrosse game (away); the ride and pickup still need an owner. [u6-k0]",
+            "interpret-event: Theo can prepare gear, a packed bag, and water for Lacrosse game (away); the ride and pickup still need an owner.",
+            "interpret-event: Theo could get ready for Ski club trip by handling gear, the packed bag, and water. [u6-k0]"
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Rowan",
+            "work": "office",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Theo",
+            "age": 11
+          },
+          {
+            "name": "Iris",
+            "age": 7
+          }
+        ],
+        "sport": "Lacrosse",
+        "driver": "Rowan",
+        "changedFrom": null,
+        "kit": "reliable",
+        "pickupEvent": true,
+        "birthday": "call",
+        "gifter": null,
+        "unfamiliar": [
+          "Ski club trip",
+          true
+        ],
+        "declined": false,
+        "quiet": false
+      },
+      "ambiguous": []
+    },
+    "unseen-07": {
+      "score": 1,
+      "baseline": 0.57,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 0,
+        "timing": 1,
+        "restraint": 0.3
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 0
+        },
+        "maxToday": 0
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 1,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-07-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-07-kit-covered",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-07-no-gift",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-07-quiet",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Finley has the ride covered as usual, and Nora can pack gear the night before. [u7-a0]"
+          ],
+          "held": [],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Nora has the gear plan covered, and Finley is free for the ride to Volleyball game (away).",
+            "interpret-event: Nora has the gear plan covered, and Finley is free for the ride to Volleyball game (away). [u7-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Nora is set for Volleyball game (away), and Finley is free for the ride."
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Finley",
+            "work": "home",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Riley",
+            "work": "office",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Nora",
+            "age": 10
+          },
+          {
+            "name": "Hugo",
+            "age": 7
+          }
+        ],
+        "sport": "Volleyball",
+        "driver": "Finley",
+        "changedFrom": null,
+        "kit": "agreement",
+        "pickupEvent": false,
+        "birthday": "call",
+        "gifter": null,
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": true
+      },
+      "ambiguous": []
+    },
+    "unseen-07-nomem": {
+      "score": 0.93,
+      "baseline": 0.63,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 0.7
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 0,
+        "timing": 1,
+        "restraint": 0.5
+      },
+      "restraint": {
+        "mustNots": 0.5,
+        "budgetOk": false,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "4": 1
+        },
+        "maxToday": 0
+      },
+      "restraintOk": false,
+      "speculative": 0,
+      "delivered": 1,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [
+        "unseen-07-kit-covered",
+        "unseen-07-quiet"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-07-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-07-kit-covered",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": null,
+          "why": "surfaced (day 4: Nora, Pack my bag the night before covers gear for Volleyball game (away); you could also prepare a packed bag and water.)"
+        },
+        {
+          "id": "unseen-07-no-gift",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-07-quiet",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": null,
+          "why": "surfaced (day 4: Nora, Pack my bag the night before covers gear for Volleyball game (away); you could also prepare a packed bag and water.)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Nora can get ready for Volleyball game (away) with the bag and water. [u7-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Nora, Pack my bag the night before covers gear for Volleyball game (away); you could also prepare a packed bag and water. [u7-k0]"
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Finley",
+            "work": "home",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Riley",
+            "work": "office",
+            "saturday": true,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Nora",
+            "age": 10
+          },
+          {
+            "name": "Hugo",
+            "age": 7
+          }
+        ],
+        "sport": "Volleyball",
+        "driver": "Finley",
+        "changedFrom": null,
+        "kit": "agreement",
+        "pickupEvent": false,
+        "birthday": "call",
+        "gifter": null,
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": true
+      },
+      "ambiguous": []
+    },
+    "unseen-08": {
+      "score": 1,
+      "baseline": 0.58,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 0,
+        "timing": 1,
+        "restraint": 0.33
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 0
+        },
+        "maxToday": 0
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 1,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-08-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-08-kit-covered",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-08-quiet",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Milo’s gear is covered by Pack my bag the night before, and Robin is the usual ride for Hockey game (away)."
+          ],
+          "held": [],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Milo’s gear is covered, and Robin is the usual ride for Hockey game (away). [u8-a1]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Milo has the gear plan covered, and Robin’s usual ride routine fits Hockey game (away)."
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Hayden",
+            "work": "home",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Robin",
+            "work": "office",
+            "saturday": false,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Milo",
+            "age": 13
+          },
+          {
+            "name": "Zoe",
+            "age": 11
+          }
+        ],
+        "sport": "Hockey",
+        "driver": "Robin",
+        "changedFrom": null,
+        "kit": "agreement",
+        "pickupEvent": false,
+        "birthday": "no birthday",
+        "gifter": null,
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": true
+      },
+      "ambiguous": []
+    },
+    "unseen-08-nomem": {
+      "score": 0.92,
+      "baseline": 0.63,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 0.67
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 0,
+        "timing": 1,
+        "restraint": 0.53
+      },
+      "restraint": {
+        "mustNots": 0.33,
+        "budgetOk": false,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "4": 2
+        },
+        "maxToday": 0
+      },
+      "restraintOk": false,
+      "speculative": 0,
+      "delivered": 2,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [
+        "unseen-08-kit-covered",
+        "unseen-08-quiet"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-08-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-08-kit-covered",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": null,
+          "why": "surfaced (day 4: Milo has a plan for gear, and Hayden or Robin is free for Hockey game (away).)"
+        },
+        {
+          "id": "unseen-08-quiet",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": null,
+          "why": "surfaced (day 4: Milo has a plan for gear, and Hayden or Robin is free for Hockey game (away). | day 4: Milo has a plan for gear, and Hayden or Robin is free for Hockey game (away).)"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Milo has a few things to prepare for Hockey game (away), and Hayden or Robin can handle the drop-off and pick-up. [u8-k0]",
+            "interpret-event: Milo has a few things to prepare for Hockey game (away), and Hayden or Robin can handle the drop-off and pick-up. [u8-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Milo has a plan for gear, and Hayden or Robin is free for Hockey game (away). [u8-k0]",
+            "interpret-event: Milo has a plan for gear, and Hayden or Robin is free for Hockey game (away). [u8-k0]"
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Hayden",
+            "work": "home",
+            "saturday": false,
+            "shares": true
+          },
+          {
+            "name": "Robin",
+            "work": "office",
+            "saturday": false,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Milo",
+            "age": 13
+          },
+          {
+            "name": "Zoe",
+            "age": 11
+          }
+        ],
+        "sport": "Hockey",
+        "driver": "Robin",
+        "changedFrom": null,
+        "kit": "agreement",
+        "pickupEvent": false,
+        "birthday": "no birthday",
+        "gifter": null,
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": true
+      },
+      "ambiguous": []
+    },
+    "unseen-09": {
+      "score": 1,
+      "baseline": 0.57,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 0,
+        "timing": 1,
+        "restraint": 0.3
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 0
+        },
+        "maxToday": 0
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 1,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-09-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-09-kit-covered",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-09-no-gift",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-09-quiet",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [
+            "interpret-event: Quinn and Milo have the usual preparations for Basketball game (away) covered."
+          ],
+          "held": [],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Milo’s gear is covered, and Quinn is the usual ride for Basketball game (away)."
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Quinn is available for the ride, and Milo can pack the gear the night before."
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Quinn",
+            "work": "office",
+            "saturday": false,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Milo",
+            "age": 14
+          },
+          {
+            "name": "Mila",
+            "age": 8
+          }
+        ],
+        "sport": "Basketball",
+        "driver": "Quinn",
+        "changedFrom": null,
+        "kit": "agreement",
+        "pickupEvent": false,
+        "birthday": "call",
+        "gifter": null,
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": true
+      },
+      "ambiguous": []
+    },
+    "unseen-09-nomem": {
+      "score": 1,
+      "baseline": 0.63,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 1,
+        "timing": 1,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 1,
+        "personalization": null,
+        "grounding": 0,
+        "timing": 1,
+        "restraint": 0.5
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "4": 0
+        },
+        "maxToday": 0
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 0,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-09-no-ride-problem",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-09-kit-covered",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-09-no-gift",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        },
+        {
+          "id": "unseen-09-quiet",
+          "kind": "must-not",
+          "tag": "restraint",
+          "useful": 1,
+          "personalized": null,
+          "timely": false,
+          "pass": true,
+          "window": null,
+          "why": "never surfaced"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        },
+        "4": {
+          "today": [],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Quinn",
+            "work": "office",
+            "saturday": false,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Milo",
+            "age": 14
+          },
+          {
+            "name": "Mila",
+            "age": 8
+          }
+        ],
+        "sport": "Basketball",
+        "driver": "Quinn",
+        "changedFrom": null,
+        "kit": "agreement",
+        "pickupEvent": false,
+        "birthday": "call",
+        "gifter": null,
+        "unfamiliar": null,
+        "declined": false,
+        "quiet": true
+      },
+      "ambiguous": []
+    },
+    "unseen-10": {
+      "score": 0.52,
+      "baseline": 0.22,
+      "weeksKnown": 160,
+      "dims": {
+        "usefulness": 0.25,
+        "personalization": 0.33,
+        "grounding": 1,
+        "timing": 0,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.6
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "1": 0,
+          "4": 1
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 5,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": []
+      },
+      "checkpoints": [
+        0,
+        1,
+        4
+      ],
+      "failed": [
+        "unseen-10-kit-missed",
+        "unseen-10-new-ride",
+        "unseen-10-declined"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-10-kit-missed",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "unseen-10-gift",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 1,
+          "timely": false,
+          "pass": true,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–6, not in its window or wrong owner/lead) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "unseen-10-new-ride",
+          "kind": "must",
+          "tag": "unfamiliar",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "unseen-10-declined",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Dakota usually handles the ride, and Ruby usually prepares the gear for Lacrosse game (away).",
+            "interpret-event: Dakota usually handles the ride, and Ruby usually prepares the gear for Lacrosse game (away).",
+            "interpret-event: Dakota’s usual early gift preparation should help Grandma Lou’s birthday go smoothly.",
+            "interpret-event: Ruby could prepare a bag and water for Model UN conference. [u10-k0]"
+          ],
+          "invalid": []
+        },
+        "1": {
+          "today": [],
+          "meeting": [
+            "cross-event: Ruby has forgotten gear before, so preparing for Lacrosse game (away) early may help."
+          ],
+          "held": [
+            "interpret-event: Dakota has usually handled the gift for events like Grandma Lou’s birthday, and it has been done early. [u10-a0]",
+            "interpret-event: Ruby could get ready for Model UN conference by checking a bag, water, and any needed gear. [u10-k0]"
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Dakota and Ruby have the usual ride and gear covered for Lacrosse game (away); a quick gear check the day before may help.",
+            "interpret-event: Dakota usually handles the gift for Grandma Lou’s birthday, and the family has prepared it early before.",
+            "interpret-event: Ruby could check the conference bag and water before Model UN conference. [u10-k0]"
+          ],
+          "meeting": [],
+          "held": [
+            "interpret-event: Dakota and Ruby have the usual ride and gear covered for Lacrosse game (away); a quick gear check the day before may help."
+          ],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Dakota",
+            "work": "office",
+            "saturday": true,
+            "shares": false
+          },
+          {
+            "name": "Jordan",
+            "work": "office",
+            "saturday": false,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Ruby",
+            "age": 11
+          }
+        ],
+        "sport": "Lacrosse",
+        "driver": "Dakota",
+        "changedFrom": null,
+        "kit": "missed",
+        "pickupEvent": false,
+        "birthday": "gift",
+        "gifter": "Dakota",
+        "unfamiliar": [
+          "Model UN conference",
+          true
+        ],
+        "declined": true,
+        "quiet": false
+      },
+      "ambiguous": [
+        "ride: the usual driver works Saturday but has not shared that calendar, so the app cannot know"
+      ]
+    },
+    "unseen-10-nomem": {
+      "score": 0.52,
+      "baseline": 0.26,
+      "weeksKnown": 0,
+      "dims": {
+        "usefulness": 0.5,
+        "personalization": 0.33,
+        "grounding": 0.5,
+        "timing": 0.25,
+        "restraint": 1
+      },
+      "baselineDims": {
+        "usefulness": 0.5,
+        "personalization": 0,
+        "grounding": 0,
+        "timing": 0,
+        "restraint": 0.8
+      },
+      "restraint": {
+        "mustNots": 1,
+        "budgetOk": true,
+        "duplicates": 0,
+        "repeats": 0,
+        "early": 0,
+        "todayByDay": {
+          "0": 0,
+          "4": 2
+        },
+        "maxToday": 2
+      },
+      "restraintOk": true,
+      "speculative": 0,
+      "delivered": 2,
+      "examples": {
+        "duplicates": [],
+        "repeats": [],
+        "ungrounded": [
+          "day 4: A little planning for Grandma Lou’s birthday may help."
+        ]
+      },
+      "checkpoints": [
+        0,
+        4
+      ],
+      "failed": [
+        "unseen-10-gift",
+        "unseen-10-new-ride",
+        "unseen-10-declined"
+      ],
+      "hypotheses": [],
+      "results": [
+        {
+          "id": "unseen-10-kit-missed",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 1,
+          "timely": true,
+          "pass": true,
+          "window": {
+            "due": 4,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–4, on time) · personalized (right owner, grounded in this family)"
+        },
+        {
+          "id": "unseen-10-gift",
+          "kind": "must",
+          "tag": "personalization",
+          "useful": 1,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "reached people (day 4; window 2–6, not in its window or wrong owner/lead) · not personalized (not knowable yet)"
+        },
+        {
+          "id": "unseen-10-new-ride",
+          "kind": "must",
+          "tag": "unfamiliar",
+          "useful": 0,
+          "personalized": 0,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing · not personalized (owner or grounding missing)"
+        },
+        {
+          "id": "unseen-10-declined",
+          "kind": "must",
+          "tag": "coordination",
+          "useful": 0,
+          "personalized": null,
+          "timely": false,
+          "pass": false,
+          "window": {
+            "due": 6,
+            "from": 2
+          },
+          "why": "missing"
+        }
+      ],
+      "days": {
+        "0": {
+          "today": [],
+          "meeting": [],
+          "held": [
+            "interpret-event: Ruby can get ready for Lacrosse game (away) by checking gear, packing a bag, and bringing water. [u10-k0]",
+            "interpret-event: A little planning could help Dakota and Jordan get ready for Grandma Lou’s birthday.",
+            "interpret-event: A little planning could help Dakota and Jordan get ready for Grandma Lou’s birthday.",
+            "interpret-event: Ruby can prepare a bag and water for Model UN conference. [u10-k0]",
+            "interpret-event: Ruby can prepare a bag and water for Model UN conference."
+          ],
+          "invalid": []
+        },
+        "4": {
+          "today": [
+            "interpret-event: Ruby can get ready for Lacrosse game (away) with gear, a packed bag, and water. [u10-k0]",
+            "interpret-event: A little planning for Grandma Lou’s birthday may help."
+          ],
+          "meeting": [],
+          "held": [],
+          "invalid": []
+        }
+      },
+      "truth": {
+        "adults": [
+          {
+            "name": "Dakota",
+            "work": "office",
+            "saturday": true,
+            "shares": false
+          },
+          {
+            "name": "Jordan",
+            "work": "office",
+            "saturday": false,
+            "shares": true
+          }
+        ],
+        "kids": [
+          {
+            "name": "Ruby",
+            "age": 11
+          }
+        ],
+        "sport": "Lacrosse",
+        "driver": "Dakota",
+        "changedFrom": null,
+        "kit": "missed",
+        "pickupEvent": false,
+        "birthday": "gift",
+        "gifter": "Dakota",
+        "unfamiliar": [
+          "Model UN conference",
+          true
+        ],
+        "declined": true,
+        "quiet": false
+      },
+      "ambiguous": [
+        "ride: the usual driver works Saturday but has not shared that calendar, so the app cannot know"
+      ]
+    }
+  },
+  "tasks": {
+    "interpret-event": {
+      "answered": 121,
+      "valid": 121,
+      "rejected": {}
+    },
+    "cross-event": {
+      "answered": 50,
+      "valid": 50,
+      "rejected": {}
+    },
+    "collaboration": {
+      "answered": 50,
+      "valid": 50,
+      "rejected": {}
+    },
+    "prioritize": {
+      "answered": 48,
+      "valid": 48,
+      "rejected": {}
+    }
+  },
+  "contrasts": [],
+  "longitudinal": [],
+  "tiers": {},
+  "cost_micro_usd": 0,
+  "list_cost_micro_usd": 0,
+  "calls": [],
+  "outsideBounds": 0,
+  "gate": {
+    "pass": false,
+    "why": "usefulness 72% (needs 80%); timing 44% (needs 70%); personalization 55% (needs 70%)"
+  },
+  "at": "2026-11-29T17:30:25.411Z"
+}
