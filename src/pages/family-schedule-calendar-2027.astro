@@ -154,6 +154,80 @@ const weeklyReviews = [
     "quote": "Exactly as shown, shipped and arrived fast."
   }
 ];
+const reviewTopics = [
+  {
+    "title": "Repeat purchases",
+    "detail": "Four customers say they have purchased the calendar in multiple years; another plans to buy again.",
+    "positive": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "negative": []
+  },
+  {
+    "title": "Family organization",
+    "detail": "Customers value the family-member rows and the ability to organize a busy household's activities.",
+    "positive": [
+      0,
+      5,
+      6,
+      7
+    ],
+    "negative": []
+  },
+  {
+    "title": "Layout & design",
+    "detail": "Customers praise the horizontal family rows and clean design. One reviewer prefers a Sunday-start layout.",
+    "positive": [
+      0,
+      5,
+      8
+    ],
+    "negative": [
+      11
+    ]
+  },
+  {
+    "title": "Size & quality",
+    "detail": "Customers describe the calendar as sturdy and high-quality, appreciate its size, and note that it is light enough for a fridge magnet clip.",
+    "positive": [
+      8,
+      9,
+      11
+    ],
+    "negative": []
+  },
+  {
+    "title": "Gift giving",
+    "detail": "Customers recommend the calendar as a gift and describe it being well received by a busy family of five.",
+    "positive": [
+      3,
+      6
+    ],
+    "negative": []
+  },
+  {
+    "title": "Paper finish",
+    "detail": "One reviewer would prefer matte paper to the slightly glossy finish for writing.",
+    "positive": [],
+    "negative": [
+      8
+    ]
+  },
+  {
+    "title": "Delivery & packaging",
+    "detail": "One repeat customer appreciated receiving the calendar within a few days. Another reported rain getting through the mailer.",
+    "positive": [
+      1
+    ],
+    "negative": [
+      12
+    ]
+  }
+];
 const faq = [
   { title: 'What size is it?', body: 'The printed calendar is 11 × 16.5 inches and hangs vertically.' },
   { title: 'How many months are included?', body: 'Twelve monthly planning pages, January through December 2027, plus a cover.' },
@@ -287,20 +361,24 @@ const faq = [
           <h3 id="review-summary-title">Customers say</h3>
           <p class="review-summary-copy">Customers reviewing earlier editions of this monthly calendar appreciate the family-member rows, clean layout, and practical way to organize busy schedules. Several have purchased it again or plan to return the following year. Reviewers also describe it as sturdy and true to its description. A few mention preferences for matte paper or a Sunday-start layout, and one reported moisture getting through the shipping mailer.</p>
           <p class="review-summary-note"><span aria-hidden="true">✧</span> AI-generated summary of the 13 supplied reviews of earlier monthly calendar editions.</p>
-          <h4>Explore what customers mention</h4>
-          <div class="review-topics">
-            {[
-              {title:'Family organization', detail:'Separate rows for family names and dates help customers see activities together.', quotes:[monthlyReviews[0],monthlyReviews[5],monthlyReviews[6]]},
-              {title:'Repeat purchases', detail:'Four reviewers explicitly mention buying in multiple years; another plans to buy again.', quotes:monthlyReviews.slice(0,5)},
-              {title:'Layout & design', detail:'Customers like the layout and minimalist appearance. One prefers a Sunday-start week.',quotes:[monthlyReviews[0],monthlyReviews[5],monthlyReviews[8],monthlyReviews[11]]},
-              {title:'Size & quality', detail:'Reviewers describe the calendar as sturdy, high-quality and as described; one wanted a matte rather than slightly glossy finish.',quotes:[monthlyReviews[8],monthlyReviews[9],monthlyReviews[11]]},
-              {title:'Gift giving', detail:'Customers mention giving it to a busy family of five and recommend it as a gift.',quotes:[monthlyReviews[3],monthlyReviews[6]]},
-              {title:'Delivery & packaging', detail:'One repeat purchaser appreciated receiving the calendar quickly; another reported rain getting through the mailer.',quotes:[monthlyReviews[1],monthlyReviews[12]]},
-            ].map(topic => <details class="review-topic">
-              <summary><span>{topic.title}</span><span class="topic-chevron" aria-hidden="true">+</span></summary>
-              <div class="topic-body"><p>{topic.detail}</p>{topic.quotes.map(review => <figure><blockquote>“{review.quote}”</blockquote><figcaption>{review.name} · {review.date}</figcaption></figure>)}</div>
-            </details>)}
+          <h4>Select to learn more</h4>
+          <div class="review-topics" role="group" aria-label="Customer review topics">
+            {reviewTopics.map((topic,i) => <button type="button" class="review-topic-link" data-review-topic={i} aria-expanded="false" aria-controls={`review-topic-panel-${i}`}>
+              <span class={topic.negative.length ? 'topic-mixed' : 'topic-positive'} aria-hidden="true">{topic.negative.length ? (topic.positive.length ? '∼' : '↘') : '↗'}</span>
+              <span>{topic.title} <span class="topic-count">({topic.positive.length+topic.negative.length})</span></span>
+            </button>)}
           </div>
+          {reviewTopics.map((topic,i) => <div id={`review-topic-panel-${i}`} class="review-topic-panel" data-review-panel={i} hidden>
+            <div class="topic-panel-heading">
+              <p><strong>{topic.positive.length+topic.negative.length} {topic.positive.length+topic.negative.length===1?'customer mentions':'customers mention'} “{topic.title}”</strong><span class="topic-positive">{topic.positive.length} positive</span><span class="topic-negative">{topic.negative.length} negative</span></p>
+              <button type="button" data-review-close aria-label="Close topic details">×</button>
+            </div>
+            <p class="topic-detail">{topic.detail}</p>
+            {[...topic.positive,...topic.negative].map(index => <figure class="topic-quote">
+              <blockquote>“{monthlyReviews[index].quote}”</blockquote>
+              <figcaption>{monthlyReviews[index].name} · {monthlyReviews[index].date}</figcaption>
+            </figure>)}
+          </div>)}
         </section>
         <figure class="review-feature">
           <span class="review-stars" aria-label="Five out of five stars">★★★★★</span>
@@ -329,6 +407,14 @@ const faq = [
     <img id="calendar-lightbox-image" src={photos[0].file ? root + photos[0].file : ''} alt="Enlarged calendar product image" />
   </dialog>
   <script>
+    const reviewTopicButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-review-topic]'));
+    const reviewTopicPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-review-panel]'));
+    function selectReviewTopic(index: number) {
+      reviewTopicButtons.forEach((button, i) => button.setAttribute('aria-expanded', String(i === index)));
+      reviewTopicPanels.forEach((panel, i) => { panel.hidden = i !== index; });
+    }
+    reviewTopicButtons.forEach((button, i) => button.addEventListener('click', () => selectReviewTopic(button.getAttribute('aria-expanded') === 'true' ? -1 : i)));
+    reviewTopicPanels.forEach((panel, i) => panel.querySelector('[data-review-close]')?.addEventListener('click', () => { selectReviewTopic(-1); reviewTopicButtons[i]?.focus(); }));
     const slides = Array.from(document.querySelectorAll<HTMLElement>('[data-gallery-slide]'));
     const thumbs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]'));
     const video = document.querySelector<HTMLVideoElement>('[data-gallery-video]');
@@ -368,22 +454,28 @@ const faq = [
     .review-stars{color:#92713B;font-size:17px;letter-spacing:2px;line-height:1.2;display:inline-block}
     .purchase-review{border-top:1px solid #E4DDD6;margin:22px 0 0;padding-top:18px}.purchase-review blockquote{font-size:14px;line-height:1.7;margin:7px 0;color:#3F3B39}.purchase-review figcaption{font-size:11px;line-height:1.6;color:#6E6461}.purchase-review a{font-size:12px;text-decoration:underline;text-underline-offset:3px;display:inline-block;margin-top:8px}
     .review-wall{margin-top:70px;padding:52px 0 12px;border-top:1px solid #E4DDD6;scroll-margin-top:24px;color:#3F3B39}.review-intro{text-align:center;max-width:760px;margin:0 auto 32px}.review-intro h2{font-family:var(--font-serif);font-size:clamp(1.8rem,4vw,2.65rem);line-height:1.15;margin:12px 0 14px}.review-intro>p:last-child{font-size:14px;line-height:1.65;color:#6E6461}
-    .review-summary{max-width:860px;margin:0 auto 28px;padding:24px clamp(18px,4vw,34px);border:1px solid #E4DDD6;border-radius:12px;background:#fff}
-    .review-summary h3{font-size:21px;font-weight:650;margin:0 0 12px;color:#3F3B39}
-    .review-summary-copy{font-size:15px;line-height:1.75;margin:0;color:#3F3B39}
+    .review-summary{max-width:980px;margin:0 auto 36px;padding:0;color:#3F3B39}
+    .review-summary h3{font-size:24px;font-weight:650;margin:0 0 12px}
+    .review-summary-copy{font-size:15px;line-height:1.75;margin:0}
     .review-summary-note{font-size:12px;color:#6E6461;line-height:1.5;margin:12px 0 22px}
-    .review-summary h4{font-size:14px;font-weight:600;margin:0 0 10px}
-    .review-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
-    .review-topic{border:1px solid #E4DDD6;border-radius:8px;background:#FCFAF7;min-width:0}
-    .review-topic summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;cursor:pointer;font-size:14px;font-weight:600;list-style:none}
-    .review-topic summary::-webkit-details-marker{display:none}
-    .review-topic summary:focus-visible{outline:2px solid #545454;outline-offset:2px}
-    .topic-chevron{font-size:18px;font-weight:400}
-    .review-topic[open] .topic-chevron{transform:rotate(45deg)}
-    .topic-body{padding:0 14px 14px;font-size:13px;line-height:1.65}
-    .topic-body figure{border-top:1px solid #E4DDD6;padding-top:10px;margin:12px 0 0}
-    .topic-body figcaption{font-size:11px;color:#6E6461;margin-top:6px}
-    @media(max-width:550px){.review-topics{grid-template-columns:1fr}}
+    .review-summary h4{font-size:15px;font-weight:600;margin:0 0 10px}
+    .review-topics{display:flex;flex-wrap:wrap;gap:8px 0;align-items:center}
+    .review-topic-link{display:inline-flex;align-items:center;gap:7px;border:0;border-right:1px solid #DAD3CD;background:transparent;padding:5px 12px;color:#3F3B39;font-size:14px;cursor:pointer;text-align:left}
+    .review-topic-link:hover,.review-topic-link[aria-expanded=true]{text-decoration:underline;text-underline-offset:4px}
+    .review-topic-link[aria-expanded=true]{font-weight:650}
+    .review-topic-link:focus-visible,[data-review-close]:focus-visible{outline:2px solid #545454;outline-offset:2px}
+    .topic-positive{color:#287452}.topic-mixed{color:#766F68}.topic-negative{color:#A54B32}.topic-count{color:#6E6461;font-size:12px}
+    .review-topic-link>span:first-child{font-size:20px;line-height:1}
+    .review-topic-panel{margin-top:18px;border:1px solid #DAD3CD;border-radius:10px;padding:20px clamp(14px,3vw,26px);background:#fff}
+    .review-topic-panel[hidden]{display:none}
+    .topic-panel-heading{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+    .topic-panel-heading p{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:14px;margin:0}
+    .topic-panel-heading button{border:0;background:transparent;font-size:25px;line-height:1;cursor:pointer;padding:0 4px;color:#3F3B39}
+    .topic-detail{font-size:15px;line-height:1.65;margin:18px 0}
+    .topic-quote{margin:16px 0 0;padding-top:14px;border-top:1px solid #E4DDD6}
+    .topic-quote blockquote{font-size:14px;line-height:1.65;margin:0}
+    .topic-quote figcaption{font-size:12px;color:#6E6461;margin-top:6px}
+    @media(max-width:550px){.review-topic-link{padding:5px 8px;font-size:13px}}
     .review-feature{max-width:860px;margin:0 auto 28px;padding:30px clamp(20px,4vw,48px);background:#F4F5F1;text-align:center}.review-feature blockquote{font-size:clamp(16px,2vw,20px);line-height:1.7;margin:12px 0 16px}.review-feature figcaption{font-size:12px;color:#6E6461;line-height:1.6}
     .review-masonry{columns:3;column-gap:16px}.review-card{display:inline-block;width:100%;box-sizing:border-box;break-inside:avoid;margin:0 0 16px;padding:22px;border:1px solid #E4DDD6;background:#fff;vertical-align:top}.review-card blockquote{font-size:14px;line-height:1.75;margin:12px 0 18px}.review-card figcaption{display:grid;gap:4px;font-size:12px;color:#6E6461;line-height:1.5}.review-card figcaption strong{color:#3F3B39;font-weight:600}.review-card figcaption span{font-size:11px}
     .weekly-review-section{margin-top:30px;padding:26px 0;border-top:1px solid #E4DDD6}.weekly-review-section h3{font-size:20px;font-weight:600;margin:0 0 8px}.weekly-review-section>p{font-size:13px;line-height:1.65;color:#6E6461;margin:0 0 18px}.weekly-review-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}.weekly-review-section>a{font-size:13px;text-decoration:underline;text-underline-offset:3px}
