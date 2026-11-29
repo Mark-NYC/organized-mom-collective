@@ -80,3 +80,41 @@ Scoring v3 itself is unchanged.
 - held-out: $0.05;
 - unseen: $0.10;
 - the cumulative cap stays $5.00.
+
+---
+
+## Data isolation: the server-side audit (item 11)
+
+The browser policy is defense in depth, not an authorization boundary. What actually stands between each piece and
+production household records:
+
+| Component | Production credentials it holds | Can it read or change real household records? |
+| --- | --- | --- |
+| Evaluation runner, gateway, ledger, cache (`scripts/intel-eval.mjs`, `scripts/intel-gateway-local.mjs`) | None. A throwaway local Postgres (`intel_eval_local`) and synthetic households. The container has no Supabase URL, service key or database credentials in its environment. Its only injected secret is the OpenAI key, and only for `api.openai.com` (environment settings, checked 2026-11-29). | **No.** There is no route to the production database. |
+| Production Supabase project | No inference function is deployed: none of the 25 Edge Functions is `intel-infer`. No `intel_*` tables exist (the intelligence migrations were never applied). | Not applicable: nothing of the evaluation exists in production. |
+| The Lab's households and answers | Bundled at build time from the repository (synthetic worlds, the sealed unseen seed, saved answers). | **No.** It reads no database. |
+| **The Lab's sign-in** | It signs the owner into the **production** Supabase project, then calls `admin_whoami`. | **Server-side, that token is the owner's full session.** Household tables are protected by membership-based row security (no admin bypass; checked in `pg_policy`). But security-definer admin functions callable with an admin's token do read or change family and Club data: `club_admin_members`, `club_admin_fulfillment_bundle`, `club_admin_access_grant/revoke`, `demo_rivera_reset`… |
+
+**What prevents misuse today:**
+1. The Lab's code calls only `admin_whoami` (tested).
+2. The browser blocks every other Supabase path on the Lab page (tested end to end).
+3. **New this round:** once the owner is confirmed, the Lab revokes the session (`/auth/v1/logout`) and clears it from
+   the browser before rendering, so it holds no credential while you use it. A reload asks for sign-in again.
+
+**What remains true:**
+- **Revoked tokens:** an access token minted at sign-in stays cryptographically valid until it expires (about an hour)
+  even after revocation, as with any Supabase session.
+- **Same project:** the Lab's authentication still lives in the production project.
+- **Conclusion:** the Lab is isolated by design and by its code and browser policy, **not** by a server boundary.
+
+**Recommendation (needs your action, not mine):** put the Lab behind an access layer that has nothing to do with the
+production database, then remove Supabase sign-in from the Lab entirely:
+- either Cloudflare Access on the Pages **preview** deployments (one setting in Cloudflare: Pages → Settings → Access
+  policy, owner email only);
+- or a separate, empty Supabase project used only for the Lab's sign-in.
+
+Either one makes "the Lab cannot reach production household records" true at the server.
+
+A further note: this agent session has your Supabase connector. The evaluation code never uses it; I used it only for
+the read-only metadata queries above (policies, function list), no row data. For a pilot, keep evaluation sessions
+separate from sessions with production connectors.
