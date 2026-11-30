@@ -5,7 +5,7 @@
  */
 import type { Scenario, WeekInput } from '../../lib/responsibility-resources/simulate';
 import { sampleHouseholds } from '../club/samples';
-import { ANDREW, parker } from './lab-families';
+import { ANDREW, LILY, parker } from './lab-families';
 
 const rivera = sampleHouseholds.find((s) => s.id === 'rivera')!;
 const SOFIA = 'sample-rivera-sofia', MATEO = 'sample-rivera-mateo';
@@ -100,6 +100,33 @@ export const SCENARIOS: readonly Scenario[] = [
       { [SOFIA]: w('partial'), [MATEO]: w('none') }, { [SOFIA]: w('strong'), [MATEO]: w('none') },
       { [SOFIA]: w('none'), [MATEO]: w('strong') }, { [SOFIA]: w('strong'), [MATEO]: w('none') },
       { [SOFIA]: w('none'), [MATEO]: w('none') }, { [SOFIA]: w('strong'), [MATEO]: w('none') },
+    ],
+  },
+  {
+    id: 'capacity', title: 'One focus at a time for Andrew',
+    summary: 'Andrew is practicing his Room Reset. The family also agreed he’ll start packing his bag, and it’s been a hard start.',
+    honest: 'Two hard weeks on the second job get no new printable while the first one is still settling, until the family asks for help with it.',
+    family: P, start: START,
+    children: [
+      { key: 'andrew-room', memberId: ANDREW, resourceId: 'room-reset', stage: 'watch', need: 'forgets-to-start', inPlace: 'auto' },
+      { key: 'andrew-bag', memberId: ANDREW, resourceId: 'ready-for-tomorrow', stage: 'assist', need: null, inPlace: [], otherFocus: 1 },
+    ],
+    weeks: [
+      { 'andrew-room': w('strong'), 'andrew-bag': w('partial') }, { 'andrew-room': w('partial'), 'andrew-bag': w('not-yet') },
+      { 'andrew-room': w('strong'), 'andrew-bag': w('partial') }, { 'andrew-room': w('strong'), 'andrew-bag': w('partial', 'request') },
+      { 'andrew-room': w('none'), 'andrew-bag': w('strong') }, { 'andrew-room': w('strong'), 'andrew-bag': w('strong') },
+      { 'andrew-room': w('strong', 'hand-over'), 'andrew-bag': w('none') }, { 'andrew-room': w('none'), 'andrew-bag': w('strong') },
+    ],
+  },
+  {
+    id: 'retire', title: 'Lily’s chart does its job',
+    summary: 'Lily (5) is learning the room reset with card #29 and a picture Routine Chart.',
+    honest: 'When the chart is offered for swapping early, the family keeps it: a working support stays. After the handover the chart is offered for retirement once, and comes down.',
+    family: P, start: START,
+    children: [{ memberId: LILY, resourceId: 'room-reset', stage: 'assist', need: null, inPlace: 'auto' }],
+    weeks: [
+      { [LILY]: w('partial') }, { [LILY]: w('strong') }, { [LILY]: w('strong', 'decline') }, { [LILY]: w('none') },
+      { [LILY]: w('strong') }, { [LILY]: w('strong', 'hand-over') }, { [LILY]: w('none') }, { [LILY]: w('none') },
     ],
   },
 ];

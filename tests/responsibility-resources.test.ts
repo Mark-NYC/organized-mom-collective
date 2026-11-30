@@ -492,3 +492,43 @@ describe('After-Dinner Kitchen Team updates the existing Family Rhythm', () => {
 });
 import { jobById } from '../src/lib/club/engines/family-rhythm';
 const jobMin = (id: string) => jobById(id)?.minAge ?? 0;
+
+// ------------------------------------------------------------------ round 5: developmental outcomes
+import { outcomes } from '../src/lib/responsibility-resources/simulate';
+
+describe('developmental outcomes across every scenario', () => {
+  const all = SCENARIOS.map((sc) => ({ sc, o: outcomes(sc, runScenario(sc)) }));
+  it('never removes a working support, never acts during a pause, never exceeds capacity, never piles up paper', () => {
+    for (const { sc, o } of all) {
+      expect(o.workingRemoved, sc.id).toBe(0);
+      expect(o.pauseViolations, sc.id).toBe(0);
+      expect(o.capacityViolations, sc.id).toBe(0);
+      expect(o.peakPerChild, sc.id).toBeLessThanOrEqual(2);
+      expect(o.printed, sc.id).toBeLessThanOrEqual(3);
+    }
+  });
+  it('the app steps back where the child succeeds', () => {
+    for (const id of ['gradual', 'cue', 'two', 'retire']) expect(all.find((x) => x.sc.id === id)!.o.involvementChange, id).toBeLessThan(0);
+    for (const id of ['gradual', 'cue', 'retire']) expect(all.find((x) => x.sc.id === id)!.o.independence[0].to, id).toBe('Independently owned');
+  });
+  it('stays involved where the child is struggling, and quiet where nothing is needed', () => {
+    expect(all.find((x) => x.sc.id === 'struggling')!.o.involvementChange).toBeGreaterThanOrEqual(0);
+    expect(all.find((x) => x.sc.id === 'quiet')!.o.printed).toBe(0);
+    expect(all.find((x) => x.sc.id === 'quiet')!.o.quietWeeks).toBe(8);
+  });
+  it('a working Habit Card keeps Today clear: the card is the reminder', () => {
+    const quiet = runScenario(SCENARIOS.find((s) => s.id === 'quiet')!);
+    expect(quiet.filter((w) => w.today.length).length).toBeLessThanOrEqual(1);
+  });
+  it('retires a teaching support once the child owns it (offered once), and keeps it while it’s working', () => {
+    const r = runScenario(SCENARIOS.find((s) => s.id === 'retire')!);
+    expect(r[2].retired).toEqual([]); // declined: the working chart stays
+    expect(r[5].retired).toEqual(['Lily: Routine Chart']);
+    expect(r.slice(6).every((w) => w.quiet)).toBe(true);
+  });
+  it('one focus by default: the second job waits until the family asks', () => {
+    const c = runScenario(SCENARIOS.find((s) => s.id === 'capacity')!);
+    expect(c.slice(0, 3).every((w) => w.children.find((x) => x.key === 'andrew-bag')!.decision.action === 'wait-focus')).toBe(true);
+    expect(c[3].children.find((x) => x.key === 'andrew-bag')!.printed.length).toBeGreaterThan(0);
+  });
+});

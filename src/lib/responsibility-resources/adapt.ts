@@ -80,11 +80,16 @@ export function decide(input: AdaptInput): Decision {
   const title = record?.title ?? resource.title;
   const stays = [...inPlace];
   const base = { print: [] as SupportKind[], replaces: [] as SupportKind[], stays };
-  const todayLine = record && record.status === 'active' && !input.family.paused ? `${name} · ${title} · ${(record.cue ?? child.cue).toLowerCase()}` : null;
+  // Today shows the cue only while a grown-up is part of it (showing it, doing it together), or while the child leads
+  // without a working support. Once a card is up and working, the card is the reminder: the parent's Today stays clear.
+  const cueLine = record && record.status === 'active' && !input.family.paused ? `${name} · ${title} · ${(record.cue ?? child.cue).toLowerCase()}` : null;
   const history = checks(record);
   const last = history.at(-1) ?? null;
   const answeredThisWeek = last !== null && days(last.on, today) < 7;
   const kinds = inPlace.map((p) => p.kind);
+  const printedSupports = kinds.filter((k) => k !== 'responsibility-card');
+  const working = last !== null && good(last.value);
+  const todayLine = cueLine && (record!.stage === 'model' || record!.stage === 'assist' || !printedSupports.length || !working) ? cueLine : null;
 
   if (input.family.paused) {
     return { ...base, action: 'paused', headline: 'Paused', why: ['Your family paused development work for now.', 'Nothing new and no questions until you resume. Anything already up stays where it is.'], meeting: null, today: null };
@@ -111,6 +116,11 @@ export function decide(input: AdaptInput): Decision {
         today: null,
         ...(g.gap === 'unknown' && !input.need ? { ask: questionFor(resource, name) } : {}),
       };
+    }
+    // A teaching support has done its job once the child owns it: offered for retirement once, in the week of the
+    // handover. Habit Cards, checkpoints and cues are never pushed out: a reminder that still helps can stay.
+    if (kinds.includes('routine-chart') && days(launchedOn, today) < 7) {
+      return { ...base, action: 'reduce', headline: 'The chart can come down', why: [`${name} owns this now. The Routine Chart was there to teach the steps.`, 'Take it down, or keep it if it’s still used: your call.'], replaces: ['routine-chart'], meeting: `${name} owns this now. Take the Routine Chart down, or keep it?`, today: null };
     }
     return { ...base, action: 'nothing', headline: 'Theirs', why: [`${name} owns this. Nothing to suggest, nothing on Today.`, ...(stays.length ? [`${stays.map((s) => SUPPORT_LABEL[s.kind].split(' (')[0]).join(' and ')} can stay as long as ${name} finds it useful.`] : [])], meeting: null, today: null };
   }

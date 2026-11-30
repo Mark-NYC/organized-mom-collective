@@ -30,7 +30,7 @@ import { roomReset } from '../../data/responsibility-resources/room-reset';
 import { kitchenTeam } from '../../data/responsibility-resources/kitchen-team';
 import { parker, ANDREW } from '../../data/responsibility-resources/lab-families';
 import { SCENARIOS } from '../../data/responsibility-resources/scenarios';
-import { runScenario, type Answer, type FamilyEvent, type WeekInput } from './simulate';
+import { outcomes, runScenario, type Answer, type FamilyEvent, type WeekInput } from './simulate';
 import { proposeTeam, teamMoment } from './team';
 import { teamSheet } from './render';
 import { questionFor, promiseOf, FORMAT_OF } from './support';
@@ -937,12 +937,12 @@ export async function mountLab(root: HTMLElement) {
     const rows = weeks.map((wk, wi) => {
       const controls = wk.children.map((c) => {
         const ans = el('select', { class: 'lab-mini', 'aria-label': `Week ${wk.week}: how did ${c.name}’s go?` }, ...ANSWERS.map(([v, l]) => el('option', { value: v, selected: c.input.answer === v }, l)));
-        ans.addEventListener('change', () => set(wi, c.memberId, { answer: ans.value as Answer }));
+        ans.addEventListener('change', () => set(wi, c.key, { answer: ans.value as Answer }));
         const evt = el('select', { class: 'lab-mini', 'aria-label': `Week ${wk.week}: anything happen?` }, ...EVENTS.map(([v, l]) => el('option', { value: v, selected: c.input.event === v }, l)));
-        evt.addEventListener('change', () => set(wi, c.memberId, { event: evt.value as FamilyEvent }));
+        evt.addEventListener('change', () => set(wi, c.key, { event: evt.value as FamilyEvent }));
         const askEl = c.decision.ask ? el('label', { class: 'lab-fine' }, c.decision.ask.text, (() => {
           const sel = el('select', { class: 'lab-mini' }, el('option', { value: '' }, 'Skip'), ...c.decision.ask!.answers.map((a) => el('option', { value: a.gap }, a.label)));
-          sel.addEventListener('change', () => { const g = sel.value; set(Math.min(wi + 1, weeks.length - 1), c.memberId, { need: g ? NEEDS.find((n) => n.gap === g)!.id : null }); });
+          sel.addEventListener('change', () => { const g = sel.value; set(Math.min(wi + 1, weeks.length - 1), c.key, { need: g ? NEEDS.find((n) => n.gap === g)!.id : null }); });
           return sel;
         })()) : '';
         return el('div', { class: 'lab-wk-child' }, el('div', { class: 'lab-person' }, dot(p0colors[c.memberId]), el('strong', {}, c.name), el('span', { class: 'lab-state', 'data-state': c.follow }, c.followLabel)),
@@ -966,8 +966,21 @@ export async function mountLab(root: HTMLElement) {
       el('p', { class: 'lab-eyebrow' }, 'Eight weeks of family development'),
       el('h2', { class: 'lab-h2' }, 'The engine works itself out of a job'),
       el('p', { class: 'lab-lede' }, 'Pick a scenario, then change any week’s answer or event and watch the decisions follow. The answers are starting guesses, not a script: they include silence, setbacks and disagreement. Every decision is the real rule set; nothing here is saved.'),
-      pick, el('p', { class: 'lab-honest' }, el('strong', {}, sc.summary), ` ${sc.honest}`), reset,
+      pick, el('p', { class: 'lab-honest' }, el('strong', {}, sc.summary), ` ${sc.honest}`), outcomePanel(sc, weeks), reset,
       el('ol', { class: 'lab-weeks' }, ...rows));
+  }
+  function outcomePanel(sc: (typeof SCENARIOS)[number], weeks: ReturnType<typeof runScenario>) {
+    const o = outcomes(sc, weeks);
+    const cell = (k: string, v: string, ok?: boolean) => el('div', { class: `lab-out${ok === false ? ' is-bad' : ''}` }, el('span', { class: 'lab-k' }, k), el('strong', {}, v));
+    return el('section', { class: 'lab-outcomes', 'aria-label': 'Developmental outcomes' },
+      cell('What a parent sees, week by week', o.involvement.join(' · ')),
+      cell('Change, first 3 weeks → last 3', `${o.involvementChange > 0 ? '+' : ''}${o.involvementChange}`),
+      cell('Independence', o.independence.map((i) => `${i.name}: ${i.from} → ${i.to}`).join('; ')),
+      cell('Printed / taken down', `${o.printed} / ${o.retired}`),
+      cell('Most printables per child', String(o.peakPerChild), o.peakPerChild <= 2),
+      cell('Quiet weeks', `${o.quietWeeks} of ${weeks.length}`),
+      cell('Working supports removed', String(o.workingRemoved), o.workingRemoved === 0),
+      cell('Pause or capacity broken', String(o.pauseViolations + o.capacityViolations), o.pauseViolations + o.capacityViolations === 0));
   }
   const p0colors: Record<string, string> = {};
   for (const h of [household, parker.household]) { const v = prepareResource({ resource: roomReset, household: h, profile: null, month: MONTH, records: [], state: freshState(roomReset, []) }); for (const [id, c] of Object.entries(v.ctx.colors)) p0colors[id] = c.hex; }
