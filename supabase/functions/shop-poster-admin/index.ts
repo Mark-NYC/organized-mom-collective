@@ -5,7 +5,7 @@
 import * as PDFLib from 'npm:pdf-lib@1.17.1';
 import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 import { createDb } from '../_shared/db.ts';
-import { ARTWORK_BUCKET, createPosterAdminHandler, liveGelato } from '../_shared/family-values/admin-handler.ts';
+import { ARTWORK_BUCKET, createPosterAdminHandler, liveGelato, signedStorageUrl } from '../_shared/family-values/admin-handler.ts';
 import type { FontKey } from '../_shared/family-values/design.ts';
 
 const supabaseUrl = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
@@ -64,9 +64,7 @@ Deno.serve(createPosterAdminHandler({
       const data = await r.json() as { signedURL?: string; signedUrl?: string };
       const rel = data.signedURL ?? data.signedUrl;
       if (!rel) throw new Error('storage_sign_missing');
-      const url = new URL(rel, `${supabaseUrl}/storage/v1/`);
-      if (url.origin !== new URL(supabaseUrl).origin || !url.pathname.startsWith(`/storage/v1/object/sign/${ARTWORK_BUCKET}/`)) throw new Error('storage_sign_unexpected');
-      return url.toString();
+      return signedStorageUrl(supabaseUrl, rel, ARTWORK_BUCKET);
     },
     async remove(path) {
       const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}`, {

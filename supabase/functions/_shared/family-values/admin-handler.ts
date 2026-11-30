@@ -32,6 +32,20 @@ export const DRAFT_FILE_URL_SECONDS = 7 * 24 * 3600;
 export const PROOF_URL_SECONDS = 600;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Turns Storage's sign response (`/object/sign/<bucket>/<path>?token=…`, relative to /storage/v1)
+ * into an absolute link, and refuses anything that isn't a signed link into `bucket` on this project.
+ */
+export function signedStorageUrl(supabaseUrl: string, relative: string, bucket: string): string {
+  const base = supabaseUrl.replace(/\/$/, '');
+  const path = relative.startsWith('/storage/v1/') ? relative : `/storage/v1${relative.startsWith('/') ? '' : '/'}${relative}`;
+  const url = new URL(path, base);
+  if (url.origin !== new URL(base).origin || !url.pathname.startsWith(`/storage/v1/object/sign/${bucket}/`) || !url.searchParams.get('token')) {
+    throw new Error('storage_sign_unexpected');
+  }
+  return url.toString();
+}
+
 export type Caller = { kind: 'admin'; userId: string } | { kind: 'token' };
 export interface VariantRow { id: string; product_id: string; variant_key: string; gelato_product_uid: string; enabled: boolean; price_cents: number }
 

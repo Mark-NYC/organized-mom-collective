@@ -10,7 +10,7 @@ import {
 } from '../supabase/functions/_shared/family-values/design';
 import { fontkitMeasurer, loadFonts, renderPosterPdf, type Fontkit, type PdfLib } from '../supabase/functions/_shared/family-values/pdf';
 import { checkAvailability, draftPayload, isAvailable, parseRecipient, supportsUS, type VariantAvailability } from '../supabase/functions/_shared/family-values/gelato';
-import { createPosterAdminHandler, type VariantRow } from '../supabase/functions/_shared/family-values/admin-handler';
+import { createPosterAdminHandler, signedStorageUrl, type VariantRow } from '../supabase/functions/_shared/family-values/admin-handler';
 import { createPosterCheckoutHandler } from '../supabase/functions/_shared/family-values/checkout-handler';
 import { depsFromEnv } from '../supabase/functions/_shared/deps';
 
@@ -372,6 +372,22 @@ describe('owner sample workflow', () => {
     expect(parseRecipient({ ...recipient, postCode: 'SW1A 1AA' })).toBeNull();
     expect(parseRecipient({ ...recipient, email: '' })).toBeNull();
     expect(parseRecipient(recipient)?.country).toBe('US');
+  });
+});
+
+describe('signed storage links', () => {
+  const base = 'https://abc.supabase.co';
+  it('resolves Storage\'s relative sign response under /storage/v1 (the live bug the self-test caught)', () => {
+    expect(signedStorageUrl(base, '/object/sign/gelato-print-files/personalized/family-values/x.pdf?token=t1', 'gelato-print-files'))
+      .toBe('https://abc.supabase.co/storage/v1/object/sign/gelato-print-files/personalized/family-values/x.pdf?token=t1');
+    expect(signedStorageUrl(base, '/storage/v1/object/sign/gelato-print-files/a.pdf?token=t2', 'gelato-print-files'))
+      .toBe('https://abc.supabase.co/storage/v1/object/sign/gelato-print-files/a.pdf?token=t2');
+  });
+  it('refuses other hosts, other buckets, public links and unsigned links', () => {
+    for (const bad of ['https://evil.example/storage/v1/object/sign/gelato-print-files/a.pdf?token=t', '/object/sign/shop-downloads/a.pdf?token=t',
+      '/object/public/gelato-print-files/a.pdf', '/object/sign/gelato-print-files/a.pdf']) {
+      expect(() => signedStorageUrl(base, bad, 'gelato-print-files')).toThrow('storage_sign_unexpected');
+    }
   });
 });
 
