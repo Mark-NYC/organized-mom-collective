@@ -9,13 +9,14 @@
  * holds; card contents are never quoted.
  */
 import type { ResourceIntel } from '../../lib/responsibility-resources/types';
+import type { AnchorId } from '../../lib/club/engines/family-rhythm';
 
 export interface TeamResource {
   id: string;
   version: number;
   title: string;
   /** The Family Rhythm anchor this team view belongs to. */
-  anchor: 'dinner';
+  anchor: AnchorId;
   /** Rhythm jobs offered, in the order a part is offered to someone who has none. */
   jobs: readonly { job: string; skill: string | null; card?: number }[];
   sheet: { kicker: string; title: string; motto: string; finishLabel: string };

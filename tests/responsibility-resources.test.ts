@@ -594,3 +594,57 @@ describe('development intelligence interface', () => {
     expect(JSON.stringify(developmentCandidates(snap()))).toBe(JSON.stringify(developmentCandidates(snap())));
   });
 });
+
+import { walkYear, livePiecesBy } from '../src/lib/responsibility-resources/seasonal';
+import { SEASONAL_KITS } from '../src/data/responsibility-resources/seasonal-kits';
+
+describe('Seasonal kits consolidate into the family’s existing state', () => {
+  const start = { v: 3 as const, profile: familySnapshot(rivera.profile)!, month: '2027-01' };
+  const year = () => walkYear({ household: rivera.household, profile: rivera.profile ?? null, start, year: 2027 });
+  it('keeps each kit’s purpose and lands it where it belongs', () => {
+    const steps = year();
+    expect(steps.map((s) => s.kit.month)).toEqual([3, 9, 10, 11]);
+    expect(steps.map((s) => s.kit.lands)).toEqual(['rhythm-moment', 'habit-cards', 'rhythm-moment', 'whole-jobs']);
+    for (const s of steps) expect(s.kit.purpose.length).toBeGreaterThan(10);
+  });
+  it('March and October update the one rhythm: the rhythm sheet replaces itself', () => {
+    const [march, , october] = year();
+    for (const s of [march, october]) {
+      expect(s.changes.some((c) => c.kind === 'added' || c.kind === 'moment-on')).toBe(true);
+      expect(s.replaced.map((r) => r.slot)).toContain('rhythm');
+      expect(s.home.filter((h) => h.slot === 'rhythm')).toHaveLength(1);
+    }
+  });
+  it('September prints Habit Cards only for children with a habit on the rhythm, from the shared component', () => {
+    const sept = year()[1];
+    expect(sept.habitCards!.length).toBeGreaterThan(0);
+    for (const c of sept.habitCards!) {
+      expect(rivera.household.members.find((m) => m.id === c.memberId)?.kind).toBe('child');
+      expect(c.plan.resource.format).toBe('habit-card');
+      expect(c.plan.children).toHaveLength(1);
+    }
+  });
+  it('November shows whole jobs from its own engine, adults included, with an owner each', () => {
+    const nov = year()[3];
+    expect(nov.wholeJobs!.length).toBeGreaterThan(0);
+    expect(nov.wholeJobs!.every((j) => j.ownerId)).toBe(true);
+    const adults = new Set(rivera.household.members.filter((m) => m.kind === 'adult').map((m) => m.id));
+    expect(nov.wholeJobs!.some((j) => adults.has(j.ownerId!))).toBe(true);
+  });
+  it('the home never holds more than the live curriculum, and stays small', () => {
+    for (const s of year()) {
+      expect(s.home.length).toBeLessThanOrEqual(livePiecesBy(s.kit.month));
+      expect(new Set(s.home.map((h) => h.slot)).size).toBe(s.home.length);
+    }
+    expect(year().at(-1)!.home.length).toBeLessThan(livePiecesBy(11));
+  });
+  it('a declined kit changes and prints nothing', () => {
+    const steps = walkYear({ household: rivera.household, profile: rivera.profile ?? null, start, year: 2027, accept: { 3: false } });
+    expect(steps[0].print).toEqual([]);
+    expect(steps[0].changes).toEqual([]);
+    expect(steps[0].rhythm).toBe(start);
+  });
+  it('every seasonal team only offers jobs from its own rhythm moment', () => {
+    for (const k of SEASONAL_KITS) if (k.team) for (const j of k.team.jobs) expect(jobById(j.job)?.anchor).toBe(k.team.anchor);
+  });
+});

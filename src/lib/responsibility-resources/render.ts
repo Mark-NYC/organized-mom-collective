@@ -279,6 +279,24 @@ export function teamSheet(team: TeamResource, moment: MomentView, familyName: st
   return card;
 }
 
+/** November's whole jobs, as a half-sheet view of the family's agreements: one column per person, adults included. */
+export function wholeJobsSheet(jobs: readonly { ownerId: string | null; title: string; doneMeans: string }[], people: readonly { id: string; name: string; color: { hex: string; ink: string } }[], familyName: string): HTMLElement {
+  const card = el('div', { class: 'rr-team rr-whole' });
+  const cols = people.map((p) => ({ p, mine: jobs.filter((j) => j.ownerId === p.id) })).filter((c) => c.mine.length).map(({ p, mine }) => {
+    const owner = el('span', { class: 'mc-owner' }, el('span', { class: 'mc-dot', 'aria-hidden': 'true' }), el('span', { class: 'mc-name' }, p.name));
+    owner.style.setProperty('--mc', p.color.hex); owner.style.setProperty('--mc-ink', p.color.ink);
+    const col = el('section', { class: 'rr-whole-col' }, owner, el('ul', {}, ...mine.map((j) => el('li', {}, el('strong', {}, j.title), el('em', {}, j.doneMeans)))));
+    col.style.setProperty('--mc', p.color.hex);
+    return col;
+  });
+  card.append(
+    el('div', { class: 'rr-qtop' }, el('span', { class: 'rr-kicker' }, `Our whole jobs · ${familyName}`), el('span', { class: 'rr-kicker' }, 'Noticed, done, finished')),
+    el('div', { class: 'rr-team-head' }, el('h2', { class: 'rr-team-title' }, 'Who owns what'), el('span', { class: 'rr-kicker' }, 'Nobody else has to check')),
+    el('div', { class: 'rr-whole-cols' }, ...cols),
+  );
+  return card;
+}
+
 export interface BuilderPlan {
   problem: string; gap: string; support: string; promise: string | null; why: string; placement: string | null;
   cue: string; action: string; done: string; ladder: { label: string; text: string }[]; say: readonly string[];

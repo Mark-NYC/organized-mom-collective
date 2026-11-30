@@ -32,12 +32,12 @@ import { parker, ANDREW } from '../../data/responsibility-resources/lab-families
 import { SCENARIOS } from '../../data/responsibility-resources/scenarios';
 import { outcomes, runScenario, type Answer, type FamilyEvent, type WeekInput } from './simulate';
 import { proposeTeam, teamMoment } from './team';
-import { teamSheet } from './render';
+import { teamSheet, wholeJobsSheet } from './render';
 import { questionFor, promiseOf, FORMAT_OF } from './support';
 import { FORMATS } from './types';
 import { rhythmView, type RhythmState } from '../club/engines/family-rhythm';
 import { familySnapshot } from '../club/personalize/family';
-import { MONTH_PAGES } from '../../data/club/month-pages';
+import { walkYear, livePiecesBy, type SeasonStep } from './seasonal';
 
 const R = readyForTomorrow;
 const KEY = 'omc:lab:ready-for-tomorrow:v1';
@@ -67,6 +67,9 @@ interface Lab {
   /** Room Reset: the answer given to the one natural question, if any. */
   roomAnswer?: string | null;
   actualSize?: boolean;
+  /** Through the year: the month shown, and the kits declined in this tab. */
+  yearStep?: number;
+  yearDecline?: Record<number, boolean>;
   /** Print the grown-ups' guide too. Off by default: many parents won't need it on paper. */
   printGuide?: boolean;
 }
@@ -987,27 +990,78 @@ export async function mountLab(root: HTMLElement) {
 
   // ---------------------------------------------------------------- 11. Through the year: one living Family Rhythm
 
+  function yearSteps() {
+    return walkYear({ household, profile, start: riveraRhythm(), year: 2027, accept: lab.yearDecline ? Object.fromEntries(Object.entries(lab.yearDecline).map(([m, d]) => [m, !d])) : undefined });
+  }
+  function seasonSheets(step: SeasonStep): HTMLElement[] {
+    const members = rhythmMembers(), prefs = household.preferences as never;
+    if (step.kit.team && step.print.length) { const m = teamMoment(step.rhythm, members, prefs, step.kit.team); return m ? [cardSheet([teamSheet(step.kit.team, m, 'The Rivera family')], 'half', step.kit.team.sheet.title)] : []; }
+    if (step.habitCards?.length) {
+      // Up to two children: each gets the card and its finish-line twin; more: one card each, four to a sheet.
+      const cards = step.habitCards.flatMap((c) => step.habitCards!.length <= 2 ? [habitCard(c.plan, c.plan.children[0]), habitCard(c.plan, c.plan.children[0], { emphasis: 'done' })] : [habitCard(c.plan, c.plan.children[0])]);
+      return Array.from({ length: Math.ceil(cards.length / 4) }, (_, i) => cardSheet(cards.slice(i * 4, i * 4 + 4), 'quarter', 'Habit Cards'));
+    }
+    if (step.wholeJobs?.length) {
+      const ctx = rhythmView(step.rhythm, members, prefs).ctx;
+      const people = ctx.people.map((p) => ({ id: p.id, name: p.name, color: ctx.colors[p.id] }));
+      return [cardSheet([wholeJobsSheet(step.wholeJobs, people, 'The Rivera family')], 'half', 'Our whole jobs')];
+    }
+    return [];
+  }
   function drawYearView() {
     const box = q('[data-lab-view="year"]');
-    const rows: [number, string, string, string, string][] = [
-      [3, 'Family Rhythm', 'Sets up the living rhythm: two shared moments, everyone’s part, one new habit.', 'Contributes to the rhythm', 'Same sheet as the Welcome rhythm; March adds the season’s new habit instead of a second chart.'],
-      [9, 'Habit Card', 'Habit formation: one cue, one action, done when.', 'Shared Habit Card component', 'The March habit row becomes a quarter-sheet Habit Card where it happens, from the shared component (prepared from the habit library, not fixed defaults).'],
-      [10, 'Family Rhythm moment', 'Caring for shared spaces daily.', 'Contributes to the rhythm', 'The Daily Reset becomes a moment on the rhythm (the coming-home or bedtime reset), with its picture jobs; its parent back stays as the coaching guide.'],
-      [11, 'Family Rhythm, whole jobs', 'Whole-job ownership, adults included.', 'Contributes to the rhythm', 'Each person’s whole job joins the rhythm with an owner and a finish; no separate ownership chart.'],
-    ];
-    const months = rows.map(([m, fmt, purpose, how, detail]) => el('li', { class: 'lab-year-m' },
-      el('p', { class: 'lab-eyebrow' }, `${MONTH_PAGES.find((x) => x.month === m)!.name} · ${new Date(2027, m - 1, 1).toLocaleString('en-US', { month: 'long' })}`),
-      el('p', { class: 'lab-result-title' }, purpose), el('p', { class: 'lab-promise' }, `${fmt} · ${how}`), el('p', { class: 'lab-fine' }, detail)));
-    const before = ['Welcome Family Rhythm', 'March: Our Family Rhythm', 'October: Daily Reset (front and back)', 'November: Ownership Plan'];
-    const after = ['One living Family Rhythm, updated by March, October and November', 'Half-sheet views of a moment where needed (e.g. the kitchen)', 'Habit Cards from the shared component (September)'];
+    const steps = yearSteps();
+    const at = Math.min(lab.yearStep ?? 0, steps.length);
+    const stops = ['Welcome', ...steps.map((s) => new Date(2027, s.kit.month - 1, 1).toLocaleString('en-US', { month: 'long' }))];
+    const pick = el('div', { class: 'lab-row lab-presets', role: 'group', 'aria-label': 'Month' }, ...stops.map((label, i) => { const b = el('button', { type: 'button', class: 'lab-chip', 'aria-pressed': String(i === at) }, label); b.addEventListener('click', () => { lab.yearStep = i; save(); draw(); }); return b; }));
+    const homeNow = at === 0 ? [{ label: 'Our Family Rhythm', size: 'full' }] : steps[at - 1].home;
+    const monthNo = at === 0 ? 0 : steps[at - 1].kit.month;
+    const tally = el('section', { class: 'lab-outcomes', 'aria-label': 'What is up at home' },
+      el('div', { class: 'lab-out' }, el('span', { class: 'lab-k' }, 'Up at home, consolidated'), el('strong', {}, String(homeNow.length))),
+      el('div', { class: 'lab-out' }, el('span', { class: 'lab-k' }, 'Up at home, live curriculum'), el('strong', {}, String(livePiecesBy(monthNo)))),
+      el('div', { class: 'lab-out' }, el('span', { class: 'lab-k' }, 'What’s up'), el('strong', {}, homeNow.map((h) => h.label).join(' · '))));
+    let detail: HTMLElement;
+    if (at === 0) {
+      detail = el('div', {}, el('p', { class: 'lab-lede' }, 'The Riveras start the year with the Welcome Family Rhythm: their moments, everyone’s part. Step through the kits to see each one change that rhythm, or print into a slot that already exists, instead of adding a sheet.'), rhythmList(riveraRhythm(), new Set()));
+    } else {
+      const step = steps[at - 1];
+      const declined = Boolean(lab.yearDecline?.[step.kit.month]);
+      const toggle = el('button', { type: 'button', class: 'lab-link' }, declined ? 'Accept this month after all' : 'Not this month');
+      toggle.addEventListener('click', () => { lab.yearDecline = { ...lab.yearDecline, [step.kit.month]: !declined }; save(); draw(); });
+      const added = new Set(step.changes.filter((c) => c.kind === 'added').map((c) => `${c.who}|${c.title}`));
+      const sheets = seasonSheets(step);
+      const print = el('button', { type: 'button', class: 'lab-btn', disabled: !sheets.length }, sheets.length ? 'Print this month' : 'Nothing to print');
+      print.addEventListener('click', () => printSheets(seasonSheets(step)));
+      const list = (label: string, items: string[], empty: string) => el('div', {}, el('h3', { class: 'lab-h3' }, label), items.length ? el('ul', { class: 'lab-why' }, ...items.map((t) => el('li', {}, t))) : el('p', { class: 'lab-fine' }, empty));
+      const preview = sheets.map((sh) => {
+        const half = sh.getAttribute('data-size') !== 'quarter';
+        const h = half ? 528 : 1056; sh.style.cssText = `width:816px;height:${h}px;display:block;padding:0`;
+        const k = Math.min(1, (box.clientWidth / 2 - 24 || 420) / 816);
+        const frame = el('div', { class: 'lab-frame' }, sh);
+        frame.style.width = `${816 * k}px`; frame.style.height = `${h * k}px`;
+        sh.style.transform = `scale(${k})`; sh.style.transformOrigin = 'top left'; sh.style.position = 'absolute';
+        return frame;
+      });
+      detail = el('div', {},
+        el('p', { class: 'lab-result-title' }, step.kit.title),
+        el('p', { class: 'lab-promise' }, `Purpose, kept: ${step.kit.purpose}`),
+        el('p', { class: 'lab-fine' }, `No longer printed on its own: ${step.kit.replaces}.`),
+        step.note ? el('p', { class: 'lab-honest' }, step.note) : '',
+        el('div', { class: 'lab-two' },
+          el('div', {},
+            step.changes.length ? el('div', {}, el('h3', { class: 'lab-h3' }, 'What changes in the rhythm'), el('ul', { class: 'lab-changes' }, ...step.changes.map((c) => el('li', { class: `is-${c.kind}` }, el('strong', {}, c.kind === 'added' ? '+ Added ' : c.kind === 'kept' ? 'Kept ' : ''), c.who ? `${c.who} · ${c.title}` : c.title)))) : '',
+            step.wholeJobs?.length ? el('p', { class: 'lab-fine' }, `${step.wholeJobs.length} whole jobs from November’s own engine, adults included. They are the family’s agreements (the November page already saves them); the half sheet is a view, not a new list.`) : '',
+            list('Printed this month', step.print.map((p) => `${p.label} (${p.size})`), 'Nothing.'),
+            list('Comes down', step.replaced.map((p) => `${p.label}: replaced by this month’s print`), 'Nothing.'),
+            step.changes.length ? el('div', {}, el('h3', { class: 'lab-h3' }, 'The rhythm after this month'), rhythmList(step.rhythm, added)) : '',
+            el('div', { class: 'lab-row' }, print, toggle)),
+          el('div', { class: 'lab-year-preview' }, ...preview)));
+    }
     box.replaceChildren(
       el('p', { class: 'lab-eyebrow' }, 'Seasonal curriculum, consolidated (prototype; live months unchanged)'),
       el('h2', { class: 'lab-h2' }, 'One living Family Rhythm through the year'),
-      el('p', { class: 'lab-lede' }, 'Each kit keeps its own purpose and season. What changes is where its work lands: March, October and November add to the family’s one rhythm, and September uses the shared Habit Card, instead of four separate “who does what” sheets.'),
-      el('ol', { class: 'lab-year' }, ...months),
-      el('div', { class: 'lab-two' },
-        el('section', {}, el('h3', { class: 'lab-h3' }, 'Today: what accumulates'), el('ul', { class: 'lab-why' }, ...before.map((b) => el('li', {}, b))), el('p', { class: 'lab-fine' }, 'Four overlapping coordination sheets for the same household responsibilities.')),
-        el('section', {}, el('h3', { class: 'lab-h3' }, 'Consolidated: what stays up'), el('ul', { class: 'lab-why' }, ...after.map((b) => el('li', {}, b))), el('p', { class: 'lab-fine' }, 'The Kitchen Team view (9) shows a kit updating the rhythm in place.'))),
+      el('p', { class: 'lab-lede' }, 'Each kit keeps its own purpose and season. What changes is where its work lands: March and October update the family’s one rhythm, September prints Habit Cards from the shared component for the habits already on it, and November shows the family’s whole jobs as a half sheet. Each print fills a slot and replaces what was in it.'),
+      pick, tally, detail,
       el('p', { class: 'lab-fine' }, `The six formats: ${Object.values(FORMATS).map((f) => `${f.name}: “${f.promise}”`).join(' · ')}`));
   }
 
@@ -1033,6 +1087,7 @@ export async function mountLab(root: HTMLElement) {
       : which === 'recommended' ? recommendedSheets(situationPlan())
       : which === 'room-habit' ? (() => { const rp = prepareResource({ resource: roomReset, household: parker.household, profile: parker.profile ?? null, month: '2027-01', records: [], state: freshState(roomReset, [ANDREW]) }); const a = rp.children[0]; return [cardSheet([habitCard(rp, a), habitCard(rp, a, { emphasis: 'done' })], 'quarter', 'Room Reset Habit Cards'), cardSheet([checkpointCard(rp, a, 'hamper'), placeCue(rp, a, 0), placeCue(rp, a, 1), placeCue(rp, a, 2)], 'eighth', 'Room Reset reminders')]; })()
       : which === 'room-chart' ? (() => { const rp = prepareResource({ resource: roomReset, household: parker.household, profile: parker.profile ?? null, month: '2027-01', records: [], state: freshState(roomReset, [ANDREW]) }); return [childSheet(rp, rp.children[0])]; })()
+      : which.startsWith('season-') ? (() => { const st = yearSteps().find((x) => x.kit.month === Number(which.slice(7))); return st ? seasonSheets(st) : []; })()
       : which === 'kitchen' ? (() => { const st = proposeTeam(riveraRhythm(), rhythmMembers(), household.preferences as never, kitchenTeam).state; const m = teamMoment(st, rhythmMembers(), household.preferences as never, kitchenTeam)!; return [cardSheet([teamSheet(kitchenTeam, m, 'The Rivera family'), teamSheet(kitchenTeam, m, 'The Rivera family')], 'half', 'Kitchen team')]; })()
       : which === 'plan-children' ? toPrint(p)
       : sheetsOf(p, false).map((s) => s.node);

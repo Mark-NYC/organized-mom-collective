@@ -114,7 +114,7 @@ let wk = null;
 try { wk = await webkit.launch(); } catch { console.log('SKIP  WebKit print check: WebKit isn’t installed in this environment (Safari not tested here)'); }
 mkdirSync(OUT, { recursive: true });
 for (const [name, state] of Object.entries(SCENARIOS)) {
-  for (const set of name === 'two children' ? ['plan', 'meeting', 'toolkit-habit', 'toolkit-reminders', 'toolkit-routine', 'room-habit', 'room-chart', 'kitchen'] : ['plan', 'meeting']) {
+  for (const set of name === 'two children' ? ['plan', 'meeting', 'toolkit-habit', 'toolkit-reminders', 'toolkit-routine', 'room-habit', 'room-chart', 'kitchen', 'season-3', 'season-9', 'season-10', 'season-11'] : ['plan', 'meeting']) {
     const { page } = await open(browser, 1440, 'resource', state);
     const n = await page.evaluate((s) => window.__rrPrintSet(s), set);
     await page.waitForTimeout(500);
