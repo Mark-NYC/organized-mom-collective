@@ -23,7 +23,10 @@ async function etsy(path:string,access:string){
  if(!r.ok)throw new Error('Etsy read failed ('+r.status+')');return r.json();
 }
 Deno.serve(async req=>{
- if(req.method==='OPTIONS')return new Response(null,{headers});
+ const requestOrigin=req.headers.get('origin');
+ const corsHeaders={...headers,'Access-Control-Allow-Origin':requestOrigin==='https://organizedmomcollective.com'?requestOrigin:origin,'Vary':'Origin'};
+ const json=(x:unknown,status=200)=>new Response(JSON.stringify(x),{status,headers:corsHeaders});
+ if(req.method==='OPTIONS')return new Response(null,{headers:corsHeaders});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try{
   const bearer=req.headers.get('authorization');if(!bearer)return json({error:'Owner access required'},403);
@@ -46,7 +49,9 @@ Deno.serve(async req=>{
    if(rows.length!==1)return json({error:'Expired or invalid authorization state'},400);
    const t=await token({grant_type:'authorization_code',redirect_uri:redirect,code:body.code,code_verifier:rows[0].verifier});
    const uid=t.access_token.split('.')[0];if(!/^\d+$/.test(uid))throw new Error('Invalid Etsy account');
-   const shop=await etsy('users/'+uid+'/shops',t.access_token);
+   const response=await etsy('users/'+uid+'/shops',t.access_token);
+   const shop=Array.isArray(response.results)?response.results.find((v:Record<string,unknown>)=>String(v.shop_name).toLowerCase()==='orgmomcollective'):response;
+   if(!shop)throw new Error('Authorize the OrgMomCollective shop account.');
    if(String(shop.shop_name).toLowerCase()!=='orgmomcollective'||!/^\d+$/.test(String(shop.shop_id)))throw new Error('Authorize the OrgMomCollective shop account.');
    await db('etsy_connections?on_conflict=owner_id','POST',{owner_id:id,shop_id:String(shop.shop_id),access_token:t.access_token,refresh_token:t.refresh_token,expires_at:new Date(Date.now()+t.expires_in*1000).toISOString()},'resolution=merge-duplicates,return=minimal');
    return json({connected:true});
@@ -60,7 +65,7 @@ Deno.serve(async req=>{
    }
    if(!/^\d+$/.test(c.shop_id))throw new Error('Invalid shop ID');
    const [listings,receipts]=await Promise.all([etsy('shops/'+c.shop_id+'/listings?limit=25',c.access_token),etsy('shops/'+c.shop_id+'/receipts?limit=25',c.access_token)]);
-   return json({connected:true,snapshot:{listings,receipts,note:'First 25 results per endpoint; read-only preview, not a complete import.'}});
+   return json({connected:true,snapshot:{listings,receipts:{count:receipts.count,results:(receipts.results||[]).map((v:Record<string,unknown>)=>({receipt_id:v.receipt_id,status:v.status,is_paid:v.is_paid,is_shipped:v.is_shipped,grandtotal:v.grandtotal,create_timestamp:v.create_timestamp}))},note:'First 25 results per endpoint; read-only preview, not a complete import.'}});
   }
   return json({error:'Unknown action'},400);
  }catch(e){return json({error:e instanceof Error?e.message:'Request failed'},502);}
