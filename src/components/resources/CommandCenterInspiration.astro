@@ -10,11 +10,13 @@ const pin = 'https://www.pinterest.com/pin/create/button/?' + new URLSearchParam
 ---
 <figure class="command-inspiration">
   <img src={large} srcset={`${small} 600w, ${large} 1000w`} sizes="(max-width: 640px) 100vw, 740px" alt={alt} width="1000" height="1500" loading="lazy" decoding="async" />
-  <figcaption><a href={pin} target="_blank" rel="noopener noreferrer" aria-label={'Save ' + alt + ' to Pinterest'}>Save to Pinterest</a></figcaption>
+  <figcaption><a class="calendar-link" href="https://www.organizedmomcollective.com/family-schedule-calendar-2027/">Get the Calendar</a><a class="pin-link" href={pin} target="_blank" rel="noopener noreferrer" aria-label={'Save ' + alt + ' to Pinterest'}>Save to Pinterest</a></figcaption>
 </figure>
 <style>
 .command-inspiration { position: relative; margin: .75rem 0 1rem; }
 .command-inspiration img { display: block; width: 100%; height: auto; border-radius: 8px; }
-.command-inspiration figcaption { margin: .5rem 0 0; text-align: right; }
-.command-inspiration a { display: inline-block; font-size: .85rem; font-weight: 600; color: #8b2635; padding: .35rem .65rem; text-decoration: underline; text-underline-offset: 3px; }
+.command-inspiration figcaption { margin: .5rem 0 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
+.command-inspiration a { display: inline-block; font-size: .85rem; font-weight: 600; color: inherit; padding: .35rem .65rem; text-decoration: underline; text-underline-offset: 3px; }
+.command-inspiration .pin-link { color: #8b2635; }
+.command-inspiration .calendar-link { padding-left: 0; }
 </style>
