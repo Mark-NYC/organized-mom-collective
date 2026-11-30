@@ -532,3 +532,65 @@ describe('developmental outcomes across every scenario', () => {
     expect(c[3].children.find((x) => x.key === 'andrew-bag')!.printed.length).toBeGreaterThan(0);
   });
 });
+
+// ------------------------------------------------------------------ round 5: the development intelligence interface
+import { developmentCandidates, needKeyFor, type DevelopmentSnapshot } from '../src/lib/responsibility-resources/interface';
+
+describe('development intelligence interface', () => {
+  const snap = (over: Partial<DevelopmentSnapshot> = {}): DevelopmentSnapshot => ({ household: rivera.household, profile: rivera.profile ?? null, records: [], supports: [], answers: {}, context: { paused: false, changedOn: null }, today: '2026-12-01', ...over });
+  const watchWithCard = record({ id: 'rs', memberId: SOFIA, skillId: 'school-bag', stage: 'watch', cue: 'After dinner', agreementId: 'a1', history: [ev('strong', '2026-11-24'), ev('strong', '2026-12-01')] });
+
+  it('fails safe: records it can’t read → no candidates at all', () => {
+    expect(developmentCandidates(snap({ records: null }))).toEqual([]);
+  });
+  it('an opportunity: evidence from the family’s own wish, nothing printed before agreement, a stable needKey', () => {
+    const c = developmentCandidates(snap()).find((x) => x.memberId === SOFIA)!;
+    expect(c.kind).toBe('opportunity');
+    expect(c.needKey).toBe(needKeyFor(SOFIA, 'school-bag'));
+    expect(c.evidence.some((e) => e.source === 'family-wish')).toBe(true);
+    expect(c.intervention?.action).toBe('agree-first');
+    expect(c.intervention?.print).toEqual([]);
+    expect(c.resourceId).toBe('ready-for-tomorrow');
+    expect(c.surfaceHint).toBe('family-meeting');
+  });
+  it('a working support: no intervention preferred, independence and evidence reported, nothing surfaced', () => {
+    const cs = developmentCandidates(snap({ records: [watchWithCard], supports: [{ id: 's1', memberId: SOFIA, resourceId: 'ready-for-tomorrow', kind: 'habit-card', since: '2026-11-10', purpose: 'ongoing' }] }));
+    const c = cs.find((x) => x.needKey === needKeyFor(SOFIA, 'school-bag'))!;
+    expect(c.independence.stageLabel).toBe('Let them lead');
+    expect(c.existing.map((x) => x.kind)).toEqual(['habit-card']);
+    expect(c.evidence.filter((e) => e.source === 'check-in')).toHaveLength(2);
+    expect(c.reduce.length).toBeGreaterThan(0);
+    expect(c.retire.length).toBeGreaterThan(0);
+  });
+  it('what’s in the way and the smallest intervention, from the family’s answer', () => {
+    const hard = record({ id: 'rh', memberId: SOFIA, skillId: 'school-bag', stage: 'watch', history: [ev('partial', '2026-12-01')] });
+    const c = developmentCandidates(snap({ records: [hard], answers: { rh: 'one-thing' } })).find((x) => x.needKey === needKeyFor(SOFIA, 'school-bag'))!;
+    expect(c.gap.kind).toBe('one-thing');
+    expect(c.gap.basis).toBe('family-answer');
+    expect(c.intervention?.print).toEqual(['checkpoint']);
+    expect(c.review.when).toBe('in-two-weeks');
+  });
+  it('owned: suppressed, no intervention, reviewed only if something changes; covers its foundations', () => {
+    const owned = record({ id: 'ro', memberId: SOFIA, skillId: 'school-day-prep', stage: 'launch', status: 'launched', history: [{ decision: 'advance', fromStage: 'watch', toStage: 'launch', fromStatus: 'active', toStatus: 'launched', variationPracticed: false, decidedAt: '2026-11-01' }] });
+    const cs = developmentCandidates(snap({ records: [owned] }));
+    const c = cs.find((x) => x.skillId === 'school-day-prep')!;
+    expect([c.kind, c.suppressed, c.noInterventionPreferred, c.review.when]).toEqual(['none', 'owned', true, 'only-if-something-changes']);
+    expect(c.covers).toContain('skill:school-bag');
+    expect(c.covers).toContain('growth:pack-school-bag');
+    expect(cs.some((x) => x.kind === 'opportunity' && x.skillId === 'school-bag')).toBe(false);
+  });
+  it('a family pause: no opportunities, everything suppressed', () => {
+    const cs = developmentCandidates(snap({ records: [watchWithCard], context: { paused: true, changedOn: null } }));
+    expect(cs.some((x) => x.kind === 'opportunity')).toBe(false);
+    expect(cs.every((x) => x.suppressed === 'family-paused' || x.kind === 'none')).toBe(true);
+  });
+  it('makes no attention decisions: no notification, timing or ranking fields', () => {
+    for (const c of developmentCandidates(snap())) {
+      expect(Object.keys(c).filter((k) => /notif|push|send|priority|rank|score|today/i.test(k))).toEqual([]);
+      expect(['family-meeting', 'none']).toContain(c.surfaceHint);
+    }
+  });
+  it('is deterministic', () => {
+    expect(JSON.stringify(developmentCandidates(snap()))).toBe(JSON.stringify(developmentCandidates(snap())));
+  });
+});
