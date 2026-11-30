@@ -29,6 +29,8 @@ create table if not exists public.household_supports (
   format           text not null check (format in ('responsibility-card','routine-chart','habit-card','small-reminder','family-rhythm','habit-builder')),
   kind             text not null check (kind in ('routine-chart','habit-card','checkpoint','place-cues','family-rhythm','habit-builder')),
   step_id          text,                                   -- a checkpoint's step
+  slot             text not null,                          -- where it hangs: 'rhythm', 'moment:dinner', 'habit:<member>',
+                                                           -- 'reminder:<member>:<step>', 'whole-jobs' (round 5, §45)
   state            jsonb not null,                         -- ResourceState: edits + the profile snapshot it was prepared from
   fingerprint      text not null,                          -- what prints; approval is checked against it
   approved_at      timestamptz,
@@ -44,26 +46,37 @@ create table if not exists public.household_supports (
   check ((development_id is null) <> (rhythm_moment is null) or resource_id = 'custom')
 );
 create index if not exists household_supports_household on public.household_supports (household_id, status);
+-- One printable in use per slot: a new print into a filled slot must replace (status 'replaced', replaced_by) the old
+-- one in the same transaction. This is what keeps printables from accumulating, enforced by the database (§45).
+create unique index if not exists household_supports_one_per_slot on public.household_supports (household_id, slot)
+  where status = 'in-use';
 alter table public.household_supports enable row level security;
 -- select: the household's adults (same pattern as household_development); no direct insert/update/delete grants.
 
--- 3. Household context: a pause, a resume, a schedule change. Household-wide, append-only.
-create table if not exists public.household_development_context (
-  id           uuid primary key,
-  household_id uuid not null references public.club_households(id) on delete cascade,
-  kind         text not null check (kind in ('pause','resume','schedule-change')),
-  happened_on  date not null,
-  note         text check (char_length(note) <= 200),
-  created_by   uuid not null,
-  created_at   timestamptz not null default now()
-);
-alter table public.household_development_context enable row level security;
+-- 3. SUPERSEDED in round 5 (§45, coordination item C2): household context (pause, resume, schedule change) is not
+--    development-only. Both this layer and the coordination engine must honor a pause, so it belongs to the shared
+--    attention layer, not to a development table. Kept here, commented out, for the record:
+-- -- 3. Household context: a pause, a resume, a schedule change. Household-wide, append-only.
+-- create table if not exists public.household_development_context (
+--   id           uuid primary key,
+--   household_id uuid not null references public.club_households(id) on delete cascade,
+--   kind         text not null check (kind in ('pause','resume','schedule-change')),
+--   happened_on  date not null,
+--   note         text check (char_length(note) <= 200),
+--   created_by   uuid not null,
+--   created_at   timestamptz not null default now()
+-- );
+-- alter table public.household_development_context enable row level security;
 
 -- 4. Functions (security definer, the household-function pattern since 20261124; household from auth.uid(), never input):
 --   household_development_answer(p_development uuid, p_gap text, p_base integer)   -- Club access required; revision-checked
 --   household_support_save(p jsonb, p_base integer)                                -- create/update; Club access required
 --   household_support_retire(p_id uuid, p_reason text, p_replaced_by uuid)         -- never automatic; family action only
---   household_development_context_add(p_kind text, p_on date, p_note text)          -- any adult; free features keep working
+--   (household_development_context_add: superseded, see section 3)
 --   household_supports()                                                            -- read: any adult, no Club check
 --     (a lapsed membership keeps its supports visible and printable, like household_development())
--- Rollback: drop the two tables, the four functions and the two added columns; agreements and development records stay.
+-- 5. Learning signals (round 5, §45): when the coordination engine's learning is on, household_development_decide and
+--    household_development_answer also append one household_signals row ('development_decided', subject_kind
+--    'development', subject_ref the candidate needKey, value the check-in or gap). The signal is a copy for observation;
+--    household_development stays authoritative. Requires that branch's migration first (C1).
+-- Rollback: drop household_supports, the functions and the two added columns; agreements and development records stay.

@@ -1,11 +1,17 @@
 # Personalized responsibility resources: audit and blueprint
 
-**Status (round 4, 2026-11-30): direction approved; resource intelligence, adaptive rules, three new resources, the
-public builder and an eight-week simulation built as prototypes.** Part III (§26–§40) is current; Part II (§14–§25,
-round 3) and Part I (§0–§13, rounds 1–2) are kept for the record. Where parts disagree, **the later part wins**.
-Experimental branch `claude/elegant-thompson-hksiay`; the lab (`/app/club/lab/ready-for-tomorrow`) and the public
-builder (`/family-habit-builder`, noindex) are unlinked prototypes. Nothing deployed, migrated, billed or entitled; no
-live monthly resource replaced. Two shared defect fixes do change how existing printables render in the app (§36).
+**Status (round 5, 2026-11-30): first release complete and prepared as seven release candidates for individual review
+(§42, §52).** Part IV (§41–§52) is current; Part III (§26–§40, round 4), Part II (§14–§25, round 3) and Part I (§0–§13,
+rounds 1–2) are kept for the record. Where parts disagree, **the later part wins**. Experimental branch
+`claude/elegant-thompson-hksiay`; the lab (`/app/club/lab/ready-for-tomorrow`) and the public builder
+(`/family-habit-builder`, noindex) are unlinked prototypes. Nothing deployed, migrated, billed or entitled; no live
+monthly resource replaced; the parallel intelligence branch is unchanged. The print CSS fixes (§36, §41) change how
+existing printables render in the app.
+
+**Round 5 deliverables:** completed inventory and printed review: §41 · release readiness: §42 · development
+intelligence interface: §43 · developmental validation: §44 · shared state and the revised persistence proposal: §45 ·
+coordination items: §46 · conflicts: §47 · integration sequence: §48 · verification: §49 · limitations: §50 · blockers:
+§51 · release-candidate manifest: §52.
 
 **Guiding principle:** the app helps parents teach; the physical resources help children succeed; the intelligence
 engine knows when to step back. Success is more family ownership with less parental management, not more engagement,
@@ -1354,6 +1360,247 @@ Club check; reads for any adult, so a lapsed membership keeps its supports.
 7. **One-focus default**: the engine still allows two in progress per child (`MAX_ACTIVE_PER_CHILD = 2`); the adaptive
    layer now defaults to one new support at a time with a family override. Lower the engine constant too?
 8. **Prototype families**: the Parker family is prototype-only. Add it to the Club samples for previews?
+
+---
+
+# Part IV — Round 5: complete, consolidate, prepare for review
+
+Round 5 finishes the first resource release and prepares it for individual review, without expanding the library. A
+separate agent is building the coordination intelligence on `claude/dreamy-mendel-vhttkn`; its latest report
+(`docs/intelligence/PHASE_B4_REVIEW.md`, 2026-11-29) was read for architectural awareness only. Nothing on that branch was
+changed, and nothing here duplicates its engine, evaluation, memory, prioritization or notifications.
+
+## 41. Completed resource inventory (first release)
+
+| Resource | Format(s) | Who for | Source of truth | Printed as | Status |
+| --- | --- | --- | --- | --- | --- |
+| Ready for Tomorrow | Routine Chart → Habit Card → reminders | A child, after dinner | `src/data/responsibility-resources/ready-for-tomorrow.ts` (v2) | Full sheet; quarter cards; eighth checkpoint and place cues | Complete; reference resource |
+| Room Reset | Habit Card (default for Andrew), Routine Chart, reminders | A child's own room | `room-reset.ts` | Quarter Habit Cards; eighth hamper checkpoint and place cues; full chart | Complete |
+| After-Dinner Kitchen Team | Family Rhythm (a moment) | Everyone, adults included | `kitchen-team.ts` → the living Family Rhythm | Half sheet, a view of one moment | Complete |
+| Family Habit Builder (public) | Habit Builder, then whichever format the answer calls for | Any family, no account | `builder.ts`, `/family-habit-builder` (noindex) | One-page habit plan; the chosen support | Complete; release candidate |
+| Seasonal: March, October | Family Rhythm moments | Everyone | `seasonal-kits.ts` → the living rhythm | Updated rhythm sheet + optional half sheet | Prototype (live pages unchanged) |
+| Seasonal: September | Habit Card (shared component) | Children with a habit on the rhythm | `seasonal.ts` | Quarter cards | Prototype |
+| Seasonal: November | Whole jobs (agreements) | Everyone with a whole job | November's own engine (`generateOwnership`) | Half sheet, a view | Prototype |
+| Responsibility Cards (#22–#42) | Teach me how | — | Titles and illustrations only | Not printed by this system | **Content unavailable**; never quoted |
+
+**Change from §33:** November's whole jobs are shown as a half-sheet view of the family's agreements, not added as rows
+to the Family Rhythm: whole jobs are weekly or as-needed, and the rhythm holds daily moments.
+
+All six formats are locked (§26) and every resource carries complete intelligence metadata, checked by
+`resourceProblems` in tests. The library was deliberately not expanded: Room Reset and Kitchen Team were the two the
+round-3 gap analysis justified, and the seasonal kits reuse them rather than adding resources.
+
+**Printed review (each at actual size, two-child Rivera and Parker samples, Chromium PDFs):**
+
+- *Clarity*: one cue, one action, one observable finish on every child-facing piece; the finish is a test the child can
+  run ("I can walk to my bed without stepping on anything").
+- *Developmental fit*: wording by age band; the youngest get pictures and three steps; adult and teen-only jobs stay
+  with adults (the rhythm engine's own rules).
+- *Usability*: one Letter page per sheet everywhere; nothing on a small card under 9.5px; a half sheet is cut along a
+  marked line; edit marks never print.
+- *Consistency*: shared Habit Card and team-sheet components; bundled print faces; one color per person, matched across
+  every sheet.
+- *Fixes made in this pass*: label, step-number, rung-number, motto and footer colors raised to at least 4.5:1 (the label
+  token claimed 4.5:1 but measured 3.7:1); footer caps 9px → 9.5px; September prints the card and its finish-line twin
+  instead of one card on an empty sheet; the backpack habit gets the backpack icon; spacing under "When" on the habit plan.
+- *Establish → own*: each resource's guide and meeting cover establishing and teaching; the eight-week rules cover
+  practice, review, adjustment and handover; §44 shows the system retiring what's no longer needed.
+
+## 42. Release readiness
+
+| Release candidate | Ready for review? | What a reviewer looks at | Holds before shipping |
+| --- | --- | --- | --- |
+| RC1 · Public Family Habit Builder | **Yes** | `/family-habit-builder`: eight steps, the one natural question, the printed plan and support | Indexing and linking (§40 item 5); real Safari print |
+| RC2 · Consolidated seasonal resources | **Yes, as a prototype** | Lab view 11 (step through Welcome → November; "Not this month") | Owner approval to replace live March/Sep/Oct/Nov (§40 item 1); live pages untouched |
+| RC3 · Shared printable components | **Yes** | `render.ts`: Habit Card, checkpoint, place cue, team sheet, whole-jobs sheet, habit plan, multi-up sheets | Safari; the Responsibility Card link once content is confirmed |
+| RC4 · Printable font and color fixes | **Yes** | `v21.css`, `ClubPrintStyles.astro`, `responsibility-print.css`; the 12-month regression (§49) | Approval to merge (§40 item 4): changes live printable rendering back to approved colors and faces |
+| RC5 · Resource metadata and selection rules | **Yes** | `types.ts`, `support.ts`, `adapt.ts`, `simulate.ts`; 81 tests | None beyond review |
+| RC6 · Development intelligence interface | **Yes, as a contract** | `interface.ts` and §43 | Integration with the shared attention layer (§46–§47) |
+| RC7 · Reviewed persistence proposal | **Yes, as a draft** | `responsibility-resources-schema-draft.sql` and §45 | Coordination items C1–C4; a reviewed migration (never applied here) |
+
+Not ready for families: anything that depends on persistence (supports in place, the answer to the question, pause
+across devices), and anything that would replace a live month.
+
+## 43. The development intelligence interface (`src/lib/responsibility-resources/interface.ts`, v1)
+
+One pure function, `developmentCandidates(snapshot) → DevelopmentCandidate[]`. It **proposes**; it never decides what to
+show, when, or whether to notify. A later shared attention layer weighs these candidates against coordination
+candidates.
+
+**Inputs (`DevelopmentSnapshot`), all read, none owned here except where marked:**
+
+| Input | Owner | Notes |
+| --- | --- | --- |
+| `household`, `profile` | Club profile | Members, ages, preferences, the family page answers |
+| `records` (`household_development`) | **Development (this layer)** | Agreements, stage, status, check-ins, history; `null` = not loaded → returns `[]`, never guesses |
+| `supports` (`SupportInPlace[]`) | **Development** (`household_supports`, draft) | What is up at home, by member and resource |
+| `answers` (gap per record) | **Development** (`household_development.gap`, draft) | The family's answer to the one natural question; never inferred |
+| `context.paused`, `context.changedOn` | **Shared attention layer** (C2) | Pause and schedule change are household-wide; this layer only reads them |
+| `today` | Caller | A date; the function is otherwise time-free |
+
+**Output (`DevelopmentCandidate`), one per child focus or opportunity:**
+
+| Question asked of the engine | Field |
+| --- | --- |
+| What developmental opportunity exists? | `kind` (`opportunity`, `check-in`, `support`, `revisit`, `retire`, `none`), `opportunity`, `skillId`, `resourceId` |
+| What evidence supports it? | `evidence[]`: `{source, ref, text, at}` from family wishes, the profile, agreements, check-ins, answers, supports, context or the engine; every item names its row |
+| What is the child's current independence? | `independence`: stage (Show it · Do it together · Let them lead · Hand it over), follow state, label |
+| What appears to be in the way? | `gap`: kind and basis (the family's answer, or "not asked") |
+| What is the smallest useful intervention? | `intervention`: action, supports, what to print and what it replaces, placement, one-time setup, the question to ask, why; `agree-first` and nothing printed for a new opportunity |
+| What support already exists? | `existing` |
+| When should progress be reviewed? | `review.when` (`next-meeting`, `in-two-weeks`, `only-if-something-changes`) and the question |
+| When should support be reduced or retired? | `reduce`, `retire` (from the resource's metadata and the adaptive rules) |
+| Would no intervention be better? | `noInterventionPreferred` (true when the child owns it, the family paused, a focus is already in progress, or nothing changed) |
+
+Plus, for the shared layer: `needKey` (`development:<memberId>:<skillId>`, stable for the candidate's whole life),
+`covers[]` (the skills, rhythm jobs and categories the focus already covers, so a coordination suggestion inside that
+family of needs is suppressed: their defect 3), `surfaceHint` (`family-meeting` or `none`, a hint, never a decision) and
+`suppressed` (why, when the candidate exists but should stay quiet).
+
+**What it guarantees (8 tests):** records it can't read → no candidates; a family pause → no opportunities and
+everything suppressed; an opportunity prints nothing until agreed and keeps a stable `needKey`; a working support →
+`noInterventionPreferred`, nothing surfaced; an owned skill → suppressed, reviewed only if something changes, with its
+foundations in `covers`; the family's answer drives the gap and the smallest intervention; no notification, timing or
+ranking fields; deterministic. One new focus per child by default (family override) comes from the adaptive rules
+(`wait-focus`, §29) the interface calls.
+
+**What it must not do:** choose a surface or time, send a notification, rank itself against rides and events, or write
+anything. Development is not urgent; the shared layer may hold it for the Family Meeting indefinitely.
+
+## 44. Developmental validation (eight weeks, extended only where needed)
+
+Two scenarios were added to the round-4 seven (nine in all), and `outcomes()` now measures each run:
+
+- **capacity**: Andrew with a room focus and a bag focus, a request in week 4 → the second new support waits; no
+  capacity violation.
+- **retire**: Lily declines a suggestion in week 3, is handed the routine in week 6 → the Routine Chart is offered for
+  retirement within a week of handover (`reduce`, `replaces: ['routine-chart']`, nothing printed).
+
+| Measure | Result across all nine |
+| --- | --- |
+| Parental involvement (what a parent sees, first three weeks → last three) | Down where the child succeeds (gradual −0.33, cue −0.33, two −0.33, retire −1); **up** where the child struggles (+0.33), as it should be |
+| Working supports removed | 0 |
+| Unneeded supports retired | Offered after handover; never automatic |
+| Most printables up per child | ≤ 2 (Responsibility Cards excluded) |
+| Pause or capacity rules broken | 0 |
+| Silence | Quiet scenario: 8 of 8 weeks quiet; the Today line fades once the child leads |
+| Printables accumulating | None: ≤ 3 prints per run, each replacing or retiring an earlier one |
+
+Coordination experiments (rides, events, agendas) were not duplicated; they belong to the other branch.
+
+## 45. Shared state with the coordination intelligence
+
+Compared: this layer's live `household_development` and draft schema (§37, revised) with that branch's migration
+`20261216000000_household_intelligence_engine.sql` (not applied anywhere) and `INTELLIGENCE_ARCHITECTURE.md`.
+
+| State | Development layer | Coordination layer | Proposal |
+| --- | --- | --- | --- |
+| **Agreements** about a child's development (focus, stage, status) | `household_development` (+ events), **authoritative** | Would observe via `development_decided` signals | One writer: development. Signals are copies for learning, never read back as truth |
+| **Agreements** about household jobs (rhythm parts, whole jobs) | Read (rhythm state, `club_responsibilities`) | `agreement_saved/changed/removed` signals; memory `responsibility` | Existing Club tables stay authoritative for both; neither creates a parallel list |
+| **Ownership** (who owns a skill or job) | `launched` status on the record; rhythm/November owners | `household_memory` category `responsibility` (observed) | Memory may record *observed* ownership but must defer to the record or agreement; never assert "owns" from history alone |
+| **Memory** | None. The record and its events are the history | `household_memory` (+ evidence) | Development keeps no memory table. Memory must not hold child development facts as `confirmed` unless they come from the record |
+| **Feedback** | The one natural question (`gap`), check-ins | `feedback_sent`, `rec_response` | Development answers stay on the record (draft `gap`); "not helpful" on a development card is a `rec_response` for the shared layer, not a check-in |
+| **Recommendation history** | Events on the record (suggested, agreed, declined) | `rec_presented`, `rec_response`, `needKey` repetition | One identity: the candidate `needKey`. A decline is an event on the record and a `rec_response` with the same key |
+| **Suppression** | `noInterventionPreferred`, `suppressed`, `covers[]` | Today budget, repetition, need-family coverage | The shared layer applies its budget; development supplies `covers[]` so an agreed focus suppresses overlapping coordination suggestions |
+| **Pause, schedule change** | Read only (draft table superseded) | Not modelled | **Belongs to the shared attention layer**; both engines read it (C2) |
+| **Supports in place** | `household_supports` (draft), one in use per slot | Not modelled | Development-only; the slot index enforces no accumulation |
+
+**Not created, on purpose:** no development memory, no second signals log, no development notification table, no pause
+table of our own.
+
+## 46. Decisions that need both branches (coordination items)
+
+- **C1 · Migration order.** The signals copy (draft §5) needs `household_signals` first. If the development persistence
+  ships first, it writes no signals; nothing breaks.
+- **C2 · Pause and schedule change.** Where they live (a shared household setting or table owned by the attention layer),
+  their vocabulary, and that both engines honor them. Until decided, development reads `context` from its caller.
+- **C3 · Identity and privacy of keys.** `needKey` uses the member id (`development:<uuid>:<skill>`). It fits
+  `household_signals.subject_ref`, but `household_memory.subject_key` is pseudonymous by design. Decide: map member ids
+  through `intel_pseudonyms` before anything reaches memory, or keep development keys out of memory entirely
+  (recommended).
+- **C4 · Surfacing.** Development candidates go to the Family Meeting by default. Their defect 1 (an item routed to a
+  meeting after its due date, then held by the repetition rule) doesn't bite development, which has no due date, but the
+  repetition rule must not treat "on the agenda" as "already shown" for a check-in that recurs each meeting.
+- **C5 · Children in the AI path.** Development candidates carry children's names and stages. They should stay
+  deterministic and out of model prompts unless the owner approves otherwise; the interface needs no model.
+- **C6 · Coverage vocabulary.** `covers[]` uses skill ids, `rhythm:<job>` and `category:<area>`. Their need families must
+  map onto these (or the reverse) for need-family coverage to work.
+
+## 47. Potential conflicts with the parallel branch
+
+1. **Two writers for the same fact**: their `development_decided` signal must stay a copy; if their learning ever writes
+   development state, the two will diverge.
+2. **Competing "Today" items**: their Today budget is 3 (1 with "fewer"); this layer only hints `family-meeting`.
+   Development must never claim a Today slot on its own.
+3. **Responsibility memory vs agreements**: their memory can mark someone as "usually" doing a job; the November
+   agreement or a rhythm part must win (their correction 1 already makes agreements override habits).
+4. **Pause**: if only one engine knows about a pause, the other keeps talking (C2).
+5. **Lab sign-in**: their review notes the lab authenticates against production; this branch's lab never signs in and
+   reads no database (sample households only).
+6. **Shared files**: none changed by both branches so far. Their migrations 20261215–20261216 are not on this branch;
+   `supabase/migrations/` is untouched here.
+
+## 48. Recommended integration sequence
+
+1. **Review and merge RC4** (print font and color fixes): independent, fixes live rendering.
+2. **RC3 + RC5** (shared components, metadata and rules): code only, no data; the lab keeps working.
+3. **RC1** (public Habit Builder): add routes to `routes.ts` with the dashboard rebuild, then index and link.
+4. **Decide C2 and C3** with the coordination branch.
+5. **RC7 as a reviewed migration** (gap columns, `household_supports`), without the superseded context table.
+6. **RC6** wired to the real records and supports; candidates shown only in the Family Meeting.
+7. **Coordination branch fixes its blockers** (defects 1–6) and applies its migration.
+8. **Shared attention layer** consumes both candidate streams; the signals copy (C1) turns on.
+9. **RC2**: replace the live March, September, October and November pages, only with approval and only after (5), since
+   slots need persistence.
+
+## 49. Verification (round 5)
+
+- `npm run verify`: build ✓ (270 pages), article photos ✓, `check:site` **3 errors, none from this branch**: missing
+  sections in `docs/editorial/pinterest/FP-27.md` and `IF-22.md`, which arrived from main (PR #509). Full test suite: **1819
+  passed**, 107 skipped, 0 failing (the round-4 Pinterest failure is gone on main). `astro check`: 0 errors.
+- `tests/responsibility-resources.test.ts`: **81** (7 new for seasonal consolidation; earlier this round: outcomes,
+  retirement, capacity, the interface).
+- Accessibility (axe-core 4.10, WCAG 2 A/AA + best practice, every lab view and the public builder): all contrast
+  violations fixed; two remain, lab-only and minor: duplicate landmark labels when two sheets sit side by side (view 5),
+  and the lab's aside nested in a landmark (view 2).
+- Browser QA (`scripts/e2e/responsibility-lab-qa.mjs`): all checks pass at 390/768/1440, including the four seasonal
+  print sets and the one-page habit plan; one Letter page per sheet in Chromium.
+- 12-month print regression against the pre-branch CSS (Rivera sample, Chromium): same sheet and page counts for every
+  month; text that was forced black is back in its approved colors (August keeps 36 of 295 dark elements, by design); the
+  extra trailing PDF page and November's different sheet markup exist on main too.
+
+## 50. Limitations
+
+- **Safari/WebKit and iPhone printing**: not installed here; every print result is Chromium. The print CSS includes the
+  Club's WebKit padding, but a real Safari and iOS print pass is still required before release.
+- **Responsibility Cards**: product status and print files unconfirmed; the system names cards by title and never
+  describes what they teach. Whether a card adequately teaches a skill can't be judged.
+- VoiceOver, the iOS app bundle and production rendering of RC4 are untested.
+- The seasonal walk uses the Rivera sample; a family whose rhythm already has three moments gets an honest "choose one to
+  swap" and nothing printed (tested in logic, not shown in the lab).
+- The Parker family is lab-only and stays out of the Club samples.
+
+## 51. Remaining blockers
+
+1. Owner decisions §40 (live month replacement, persistence, cards, CSS merge, builder indexing, the engine's two-focus
+   constant).
+2. Coordination items C1–C6 (§46).
+3. Safari/iOS print verification.
+4. The three Pinterest images and the two Pinterest plans on main (not this branch's work, but they fail `verify`).
+
+## 52. Release-candidate manifest
+
+| RC | Files | Commits |
+| --- | --- | --- |
+| RC1 Public Habit Builder | `src/pages/family-habit-builder.astro`, `src/lib/responsibility-resources/builder.ts`, `generic.ts` | 6d3072f, b26f4a5 (QA) |
+| RC2 Seasonal resources | `src/data/responsibility-resources/seasonal-kits.ts`, `src/lib/responsibility-resources/seasonal.ts`, lab view 11 | 8525bac |
+| RC3 Shared printable components | `src/lib/responsibility-resources/render.ts`, `team.ts`, `cards.ts` | e6043cd, 6d3072f, 8525bac |
+| RC4 Font and color fixes | `src/styles/v21.css`, `src/components/club/plan/ClubPrintStyles.astro`, `src/styles/responsibility-print.css` | 6d3072f, b26f4a5 |
+| RC5 Metadata and selection rules | `types.ts`, `support.ts`, `adapt.ts`, `simulate.ts`, `src/data/responsibility-resources/{index,scenarios,room-reset,kitchen-team,ready-for-tomorrow}.ts` | 6d3072f, a3bbe9c |
+| RC6 Development interface | `src/lib/responsibility-resources/interface.ts` | ca318ca |
+| RC7 Persistence proposal | `docs/product/responsibility-resources-schema-draft.sql` | this commit |
+
+Each candidate can be reviewed on its own; RC1–RC3 share `render.ts`, so review RC3 first.
 
 ---
 
