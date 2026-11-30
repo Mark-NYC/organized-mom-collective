@@ -35,7 +35,9 @@ psql_ -d postgres -c "drop database if exists $DB with (force)" -c "create datab
 psql_ -d "$DB" -f supabase/tests/supabase-stub.sql >/dev/null 2>&1
 before=(); household=()
 for f in supabase/migrations/*.sql; do
-  if [[ "$(basename "$f")" < "20261124" ]]; then before+=("$f"); else household+=("$f"); fi
+  # Shop migrations (e.g. the Family Values Poster, 20261216-19) aren't part of the household rollout: apply them
+  # with the earlier set so the household rollback is compared without them.
+  if [[ "$(basename "$f")" < "20261124" || "$(basename "$f")" == *_shop_* ]]; then before+=("$f"); else household+=("$f"); fi
 done
 apply "${before[@]}"
 fingerprint "$WORK/before.txt"
