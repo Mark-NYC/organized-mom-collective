@@ -16,6 +16,7 @@ export interface ArticleImage {
 }
 
 export const articleImages = {
+  'fp-03-command-center-hero': { widths: [640, 960], width: 960, height: 640, source: 'Owner-supplied Gemini concept 21, public/images/articles/home-command-center/omc-command-center-21-color-coded-family-schedule.jpeg; landscape crop only; original preserved' },
   'if-09-dinner-team-hero': { widths: [640, 960, 1094], width: 1094, height: 729, source: 'Generated lifestyle image (Google Gemini), owner-supplied 2026-11-04; original design/photography/owner/family-printable-heroes-2026-11-04/if-09-dinner-team-hero-original.jpeg; exclusive kids-helping-with-dinner hero; crop x170 y50 to x1264 y779 excludes the child face; original preserved' },
   'hc-13-counter-clutter-hero': { widths: [640, 960, 1264], width: 1264, height: 848, source: 'Generated lifestyle image (Google Gemini), owner-supplied 2026-11-04; original design/photography/owner/family-printable-heroes-2026-11-04/hc-13-counter-clutter-hero-original.jpeg; exclusive kitchen-counter-clutter-reset hero; full uploaded frame, resize only, no upscaling' },
   'if-18-sibling-chores-hero': { widths: [640, 960, 1264], width: 1264, height: 848, source: 'Generated lifestyle illustration (Google Gemini, owner-supplied 2026-11-04); original design/photography/owner/family-printable-heroes-2026-11-04/if-18-sibling-chores-hero-original.jpeg; exclusive chore-chart-for-siblings hero; full uploaded frame; resize only, no upscaling' },
