@@ -27,6 +27,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     sections: [
       { id: 'orders', label: 'Orders', href: '/admin/orders', description: 'Payments and fulfillment' },
       { id: 'products', label: 'Products & stock', href: '/admin/orders?tab=inventory', description: 'Inventory and catalog' },
+      { id: 'etsy', label: 'Etsy', href: '/admin/etsy', description: 'Read-only Etsy connection and imports' },
       { id: 'poster', label: 'Poster samples', href: '/admin/poster', description: 'Family Values Poster availability and Gelato drafts' },
       { id: 'club', label: 'Family Club', href: '/admin/club', description: 'Members and monthly kits' },
     ],
