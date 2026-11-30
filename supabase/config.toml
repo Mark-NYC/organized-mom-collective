@@ -43,6 +43,15 @@ verify_jwt = false
 [functions.shop-gelato-product]
 verify_jwt = false
 
+# Read-only Gelato Product Catalog lookups (catalogs, products, prices, stock, quotes). Admin session
+# or short-lived lookup token; never creates orders.
+[functions.shop-gelato-catalog]
+verify_jwt = false
+
+# Admin-only Family Values Poster print-file generation into the private gelato-print-files bucket.
+[functions.shop-family-values-artwork]
+verify_jwt = false
+
 # Resend marketing integration. Each endpoint authenticates requests itself.
 # The webhook verifies Svix signatures; the importer requires EMAIL_SYNC_SECRET.
 [functions.resend-marketing-webhook]

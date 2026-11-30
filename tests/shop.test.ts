@@ -600,7 +600,8 @@ describe('launch guards', () => {
     // OPEN (owner): this seeded product has no email picture yet, so its order email would show a broken image.
     // Needs the real product photo at public/email/<slug>.jpg (never a generated one). When it's added, the last
     // line fails and this list is emptied: the gap can't stay recorded after it's closed.
-    const missing = ['family-schedule-calendar-2027'];
+    // family-values-poster: inactive until printed samples are approved; needs a photo of the real sample.
+    const missing = ['family-schedule-calendar-2027', 'family-values-poster'];
     for (const slug of slugs.filter((s) => !missing.includes(s))) expect(emailAssets, slug).toContain(`../public/email/${slug}.jpg`);
     for (const slug of missing) expect(emailAssets, `${slug} now has its picture: remove it from the list above`).not.toContain(`../public/email/${slug}.jpg`);
   });

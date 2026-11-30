@@ -101,6 +101,8 @@ export const routes = {
   calendar: '/calendar',
   /** Every product, one card each, linking to its own page. */
   shop: '/shop',
+  /** Personalized Family Values Poster (preview only until samples are approved; was /family-values-canvas). */
+  familyValuesPoster: '/family-values-poster',
   scheduler: '/family-schedule-calendar-2027',
   /** The calendar page's options and Etsy buttons. */
   buy: '/calendar#buy',

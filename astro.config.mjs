@@ -21,6 +21,8 @@ export default defineConfig({
     '/chores-for-kids-by-age': '/resources/chores-for-kids-by-age',
     // The Club's old join page: its offer button now opens Stripe Checkout directly.
     '/club/join': '/club#offer',
+    // The personalized wall art became a poster with a hanger (2026-11-30).
+    '/family-values-canvas': '/family-values-poster',
   },
   vite: {
     plugins: [tailwindcss()],

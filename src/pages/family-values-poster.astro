@@ -1,0 +1,194 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import {
+  DEFAULT_HANGER, DEFAULT_SIZE, DEFAULT_VALUES, FONT_PATH, FONTS, HANGER_COLORS, LIMITS, PAIRINGS, SIZES,
+  type FontKey, type SizeKey,
+} from '../../supabase/functions/_shared/family-values/design';
+
+const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const fontFaces = (Object.keys(FONTS) as FontKey[])
+  .map((key) => `@font-face{font-family:'${FONTS[key].cssFamily}';src:url('${FONT_PATH}${key}.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}`)
+  .join('\n');
+const sizes = Object.entries(SIZES) as [SizeKey, (typeof SIZES)[SizeKey]][];
+---
+<PublicLayout title="Personalized Family Values Poster | Organized Mom Collective" description="Create a personalized family values poster with your family's name and six meaningful values, on matte paper with a wooden hanger." width="full">
+<Fragment slot="head">
+  {(['great-vibes', 'libre-baskerville'] as FontKey[]).map((key) => <link rel="preload" href={`${FONT_PATH}${key}.woff2`} as="font" type="font/woff2" crossorigin />)}
+</Fragment>
+<main class="bg-paper text-warm-ink">
+<section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-20">
+<p class="label text-warm-soft">PERSONALIZED WALL ART · ORGANIZED MOM COLLECTIVE</p>
+<h1 class="mt-4 max-w-3xl font-serif text-[clamp(2.5rem,5vw,4.4rem)] leading-tight">Your family. Your values. Beautifully displayed.</h1>
+<p class="mt-4 max-w-2xl text-lg leading-8 text-warm-soft">Choose six values that tell your family's story. See them come to life on a matte poster with a wooden hanger, made for your wall.</p>
+<div class="mt-10 grid gap-10 lg:grid-cols-[1.12fr_.88fr] lg:items-start">
+<div class="values-preview-panel">
+<div class="values-room relative mx-auto w-full overflow-hidden">
+<img src="/images/shop/family-values-room.webp" width="896" height="1200" alt="Family values art on an ivory wall above an oak console" class="block h-auto w-full" fetchpriority="high" />
+<svg id="room-preview" class="reference-canvas" viewBox="0 0 480 630" role="img" aria-label="Live preview of your personalized family values art"><g data-art></g></svg>
+</div>
+<p class="mt-4 text-center text-xs text-warm-soft">Room photo for illustration only. Your poster arrives unframed, on a wooden hanger in the color you choose.</p>
+<figure class="print-preview mt-8">
+  <figcaption class="label mb-4 text-center text-warm-soft">YOUR POSTER, TO SCALE</figcaption>
+  <svg id="print-preview" class="mx-auto block h-auto w-full max-w-[340px]" role="img" aria-label="Your poster as it will print, with its hanger">
+    <rect data-sheet fill="#fff" stroke="#e3ddd2" stroke-width="0.6"/>
+    <g data-art></g>
+    <rect data-rail="top" rx="1.5"/>
+    <rect data-rail="bottom" rx="1.5"/>
+    <path data-cord fill="none" stroke="#8a7f72" stroke-width="0.8"/>
+  </svg>
+  <p id="print-size-note" class="mt-3 text-center text-xs text-warm-soft"></p>
+</figure>
+</div>
+<div class="rounded-lg border border-warm-rule bg-white p-6 sm:p-8">
+<p class="label text-warm-soft">MAKE IT YOURS</p>
+<h2 class="mt-3 font-serif text-3xl">Create your family poster</h2>
+<p class="mt-3 text-sm leading-6 text-warm-soft">Start with our suggestions or choose your own words. Your preview updates as you type.</p>
+<form id="values-form" class="mt-7 space-y-5" novalidate>
+<div><label for="family-name" class="mb-2 block text-sm font-semibold">Family name</label><input id="family-name" name="familyName" maxlength={LIMITS.family} value="Anderson" required class="w-full rounded-md border border-warm-rule bg-paper px-4 py-3 focus:outline-2 focus:outline-[#8ca69a]" /></div>
+<fieldset><legend class="mb-3 text-sm font-semibold">Your six family values</legend><div class="grid gap-3 sm:grid-cols-2">
+{DEFAULT_VALUES.map(([v, desc], i) => <div class="sm:col-span-2 grid gap-2"><div><label class="mb-1 block text-xs text-warm-soft" for={`value-${i}`}>Value {i + 1}</label><input id={`value-${i}`} name="value" maxlength={LIMITS.value} value={v} required class="w-full rounded-md border border-warm-rule bg-paper px-3 py-3 focus:outline-2 focus:outline-[#8ca69a]"/></div><div><label class="mb-1 block text-xs text-warm-soft" for={`desc-${i}`}>Short meaning</label><textarea id={`desc-${i}`} name="description" maxlength={LIMITS.description} rows="2" required class="w-full resize-y rounded-md border border-warm-rule bg-paper px-3 py-3 leading-6 focus:outline-2 focus:outline-[#8ca69a]">{desc}</textarea></div></div>)}
+</div></fieldset>
+<fieldset class="border-t border-warm-rule pt-5"><legend class="mb-3 text-sm font-semibold">Choose your style</legend>
+<p class="mb-4 text-xs leading-5 text-warm-soft">Four thoughtfully paired styles. Choose the one that feels like your family.</p>
+<div id="pairing-options" class="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+{PAIRINGS.map((pair) => <label class="cursor-pointer rounded-md border border-warm-rule px-3 py-4 text-center has-[:checked]:border-warm-ink has-[:checked]:bg-cream">
+<span class="flex items-center justify-center gap-2 text-xs font-semibold"><input type="radio" name="fontPairing" value={pair.id} aria-label={pair.name} checked={pair.id === 'heirloom'} class="accent-[#545454]"/>{pair.name}</span>
+<span aria-hidden="true" class="mt-3 block text-4xl leading-normal" style={`font-family:'${FONTS[pair.script].cssFamily}',cursive`}>Anderson</span>
+<span aria-hidden="true" class="mt-1 block text-[11px] leading-relaxed" style={`font-family:'${FONTS[pair.secondary].cssFamily}',serif`}>We make room for each other</span>
+</label>)}
+</div></fieldset>
+<div><label for="established" class="mb-2 block text-sm font-semibold">Year established (optional, replaces the closing line)</label><input id="established" name="established" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="" placeholder="e.g. 2020" class="w-full rounded-md border border-warm-rule bg-paper px-4 py-3"/></div>
+<fieldset><legend class="mb-3 text-sm font-semibold">Poster size</legend><div class="flex flex-wrap gap-3">
+{sizes.map(([key, s]) => <label class="cursor-pointer rounded-md border border-warm-rule px-4 py-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><input type="radio" name="size" value={key} checked={key === DEFAULT_SIZE} class="mr-2 accent-[#545454]" />{s.label} <span class="text-warm-soft">· {usd(s.priceCents)}</span></label>)}
+</div><p class="mt-2 text-xs text-warm-soft">Printed on 30 × 40 cm or 45 × 60 cm matte paper. Prices include US shipping.</p></fieldset>
+<fieldset><legend class="mb-3 text-sm font-semibold">Hanger color</legend><div class="flex flex-wrap gap-3">
+{HANGER_COLORS.map((h) => <label class="flex cursor-pointer items-center gap-2 rounded-md border border-warm-rule px-4 py-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><input type="radio" name="hanger" value={h.key} checked={h.key === DEFAULT_HANGER} class="accent-[#545454]" /><span aria-hidden="true" class="inline-block h-3 w-6 rounded-sm border border-[#d8d2c7]" style={`background:${h.swatch}`}></span>{h.label}</label>)}
+</div></fieldset>
+<p class="text-lg font-semibold">Your poster: <span id="price">{usd(SIZES[DEFAULT_SIZE].priceCents)}</span> <span class="text-sm font-normal text-warm-soft">including US shipping</span></p>
+<div class="rounded-md bg-[#f4f1e9] p-4 text-sm leading-6 text-warm-soft"><strong class="text-warm-ink">Preview mode.</strong> Ordering opens once our printed samples are approved. No payment is collected here.</div>
+<button type="button" id="save-design" class="w-full rounded-md bg-warm-ink px-6 py-4 font-semibold text-white hover:opacity-90">Download my design details</button>
+<p id="save-status" role="status" class="text-sm text-warm-soft"></p>
+</form>
+</div>
+</div>
+</section>
+<section class="bg-cream px-5 py-14 sm:px-8"><div class="mx-auto max-w-5xl"><p class="label text-warm-soft">MORE THAN WALL ART</p><h2 class="mt-3 font-serif text-3xl">Choose the words together.</h2><p class="mt-4 max-w-2xl leading-7 text-warm-soft">Bring your family around the table, talk about what matters most, and pick six values you want to live out. Then give those words a place everyone can see.</p></div></section>
+</main>
+</PublicLayout>
+<style is:global set:html={fontFaces + `
+.reference-canvas{position:absolute;left:18.527%;top:14.417%;width:62.946%;height:61.667%;overflow:hidden}
+.values-room{max-width:640px}
+.values-preview-panel{min-width:0;width:100%}
+#values-form label:has(input:focus-visible){outline:2px solid #545454;outline-offset:3px}
+`}></style>
+<script>
+import {
+  describe, FONTS, HANGER_COLORS, layoutDesign, PAIRINGS, SIZES, sheetGeometry,
+  type FontKey, type HangerColor, type Layout, type Measurer, type PairingId, type SizeKey,
+} from '../../supabase/functions/_shared/family-values/design';
+
+const form = document.querySelector<HTMLFormElement>('#values-form')!;
+const svgNS = 'http://www.w3.org/2000/svg';
+const ctx = document.createElement('canvas').getContext('2d')!;
+/** Canvas shapes text like the SVG it feeds, with the same font files the print renderer reads. */
+const measurer: Measurer = {
+  width(font, text, size) {
+    ctx.font = `${size}px '${FONTS[font].cssFamily}'`;
+    return ctx.measureText(text).width;
+  },
+};
+
+function read() {
+  const fd = new FormData(form);
+  const pairing = String(fd.get('fontPairing') || 'heirloom') as PairingId;
+  return {
+    family: String(fd.get('familyName') || '').trim(),
+    values: fd.getAll('value').map((v) => String(v).trim()),
+    descriptions: fd.getAll('description').map((v) => String(v).trim()),
+    established: /^\d{4}$/.test(String(fd.get('established') || '').trim()) ? String(fd.get('established')).trim() : '',
+    pairing,
+    size: String(fd.get('size') || '18x24') as SizeKey,
+    hanger: String(fd.get('hanger') || 'natural-wood') as HangerColor,
+  };
+}
+
+function drawArt(group: SVGGElement, layout: Layout) {
+  const rule = document.createElementNS(svgNS, 'path');
+  rule.setAttribute('d', `M${layout.rule.x1} ${layout.rule.y}H${layout.rule.x2}`);
+  rule.setAttribute('stroke', layout.rule.color);
+  rule.setAttribute('stroke-width', String(layout.rule.strokeWidth));
+  const texts = layout.runs.map((run) => {
+    const t = document.createElementNS(svgNS, 'text');
+    t.setAttribute('x', String(run.x));
+    t.setAttribute('y', String(run.baseline));
+    t.setAttribute('fill', layout.color);
+    t.setAttribute('style', `font-family:'${FONTS[run.font].cssFamily}';font-size:${run.size}px;letter-spacing:${run.letterSpacing}em`);
+    t.textContent = run.text;
+    return t;
+  });
+  group.replaceChildren(rule, ...texts);
+}
+
+const printSvg = document.querySelector<SVGSVGElement>('#print-preview')!;
+function drawPrint(layout: Layout, size: SizeKey, hanger: HangerColor) {
+  const g = sheetGeometry(size);
+  const { w, h } = g.trimMm;
+  const overhang = 11; // rails stand ~11 mm past the paper (Gelato: product 22 mm taller than the sheet)
+  const railH = 21;
+  const pad = 4;
+  printSvg.setAttribute('viewBox', `${-pad - 2} ${-overhang - 22} ${w + 2 * pad + 4} ${h + 2 * overhang + 26}`);
+  const sheet = printSvg.querySelector('[data-sheet]')!;
+  sheet.setAttribute('width', String(w)); sheet.setAttribute('height', String(h));
+  const art = printSvg.querySelector<SVGGElement>('[data-art]')!;
+  art.setAttribute('transform', `translate(${g.artOffsetMm.x} ${g.artOffsetMm.y}) scale(${g.scale})`);
+  drawArt(art, layout);
+  const color = HANGER_COLORS.find((c) => c.key === hanger)!.swatch;
+  for (const [name, y] of [['top', -overhang], ['bottom', h + overhang - railH]] as const) {
+    const rail = printSvg.querySelector(`[data-rail="${name}"]`)!;
+    rail.setAttribute('x', String(-pad)); rail.setAttribute('y', String(y));
+    rail.setAttribute('width', String(w + 2 * pad)); rail.setAttribute('height', String(railH));
+    rail.setAttribute('fill', color);
+    rail.setAttribute('stroke', hanger === 'white' ? '#d8d2c7' : 'none');
+    rail.setAttribute('stroke-width', '0.6');
+  }
+  printSvg.querySelector('[data-cord]')!.setAttribute('d', `M${w * 0.18} ${-overhang}L${w / 2} ${-overhang - 20}L${w * 0.82} ${-overhang}`);
+  document.querySelector('#print-size-note')!.textContent = `${SIZES[size].label} poster (${SIZES[size].metricLabel} paper), ${HANGER_COLORS.find((c) => c.key === hanger)!.label.toLowerCase()} hanger`;
+}
+
+let revision = 0;
+function render() {
+  const d = read();
+  const layout = layoutDesign(d, measurer);
+  drawArt(document.querySelector<SVGGElement>('#room-preview [data-art]')!, layout);
+  drawPrint(layout, d.size, d.hanger);
+  document.querySelector('#price')!.textContent = `$${(SIZES[d.size].priceCents / 100).toFixed(2)}`;
+}
+/** Measure only once the pairing's fonts are loaded, then draw again. */
+function update() {
+  const current = ++revision;
+  render();
+  const pair = PAIRINGS.find((p) => p.id === read().pairing) ?? PAIRINGS[0];
+  const fonts: FontKey[] = [pair.script, pair.secondary];
+  Promise.all(fonts.map((f) => document.fonts.load(`16px '${FONTS[f].cssFamily}'`)))
+    .then(() => { if (current === revision) render(); })
+    .catch(() => {});
+}
+
+form.addEventListener('submit', (event) => event.preventDefault());
+form.addEventListener('input', update);
+form.addEventListener('change', update);
+
+document.querySelector('#save-design')?.addEventListener('click', () => {
+  if (!form.reportValidity()) return;
+  const d = read();
+  const text = `Organized Mom Collective | Family Values Poster\n${describe(d)}\n\nDesign details only. Not a print-ready file or an order.\n`;
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'family-values-poster-design.txt';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const status = document.querySelector('#save-status');
+  if (status) status.textContent = 'Your design details have been downloaded.';
+});
+update();
+</script>
