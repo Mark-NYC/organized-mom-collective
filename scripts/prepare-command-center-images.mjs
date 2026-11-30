@@ -13,3 +13,16 @@ for (const file of files) {
   }
 }
 console.log('Prepared 78 responsive command center WebP images');
+
+// Article hero: crop the original uploaded #21 photograph, without generative edits.
+const heroSource = join(source, 'omc-command-center-21-color-coded-family-schedule.jpeg');
+const heroOutput = 'public/images/resources';
+await mkdir(heroOutput, {recursive:true});
+const meta = await sharp(heroSource).metadata();
+const cropWidth = Math.min(meta.width, Math.floor(meta.height * 1.5));
+const cropHeight = Math.floor(cropWidth * 2 / 3);
+const left = Math.floor((meta.width - cropWidth) / 2);
+const top = Math.max(0, Math.min(meta.height - cropHeight, Math.round(meta.height * .52 - cropHeight / 2)));
+for (const width of [640, 960]) {
+  await sharp(heroSource).extract({left,top,width:cropWidth,height:cropHeight}).resize(width, Math.round(width*2/3)).webp({quality:86,effort:5}).toFile(join(heroOutput,'fp-03-command-center-hero-'+width+'.webp'));
+}
