@@ -2,14 +2,14 @@
 /**
  * /returns — Returns & Refunds. The official policy for physical wall calendars (terms in
  * src/data/support.ts → POLICY, approved 2026-10-16), plus the separate, already-published
- * 30-day guarantee on downloads. Other physical goods (the mug) and personalized products have
- * no published terms yet: add their own section before they go on sale, never reuse the
- * calendar's. The return address is never published or stored in code: the owner sends it by hand (private email
+ * 30-day guarantee on downloads and the final-sale terms for personalized products
+ * (PERSONALIZED_POLICY, approved 2026-11-30). Other physical goods (the mug) have no published
+ * terms yet: add their own section before they go on sale, never reuse the calendar's. The return address is never published or stored in code: the owner sends it by hand (private email
  * or Etsy Messages) once a return is approved (docs/operations/CUSTOMER_SUPPORT.md).
  * Operating steps behind each promise: docs/operations/CUSTOMER_SUPPORT.md. /refunds redirects here.
  */
 import PublicLayout from '../layouts/PublicLayout.astro';
-import { ETSY, POLICY, RESPONSE_TIME, SUPPORT_EMAIL, policyDate } from '../data/support';
+import { ETSY, PERSONALIZED_POLICY, POLICY, RESPONSE_TIME, SUPPORT_EMAIL, policyDate } from '../data/support';
 import { routes } from '../routes';
 
 const days = POLICY.returnWindowDays;
@@ -25,6 +25,7 @@ const sections = [
   { id: 'cancel', label: 'Cancellations' },
   { id: 'shipping', label: 'Shipping problems' },
   { id: 'etsy', label: 'Bought on Etsy' },
+  { id: 'personalized', label: 'Personalized posters' },
   { id: 'downloads', label: 'Downloads' },
 ];
 ---
@@ -45,7 +46,7 @@ const sections = [
           >Bought on Etsy? Message us there<span class="sr-only"> (opens Etsy)</span></a
         >
       </div>
-      <p class="mt-6 text-[0.9rem] text-warm-soft">Effective <time datetime={POLICY.effective}>{policyDate()}</time>. Applies to our printed family wall calendars.</p>
+      <p class="mt-6 text-[0.9rem] text-warm-soft">Effective <time datetime={POLICY.effective}>{policyDate()}</time>. Applies to our printed family wall calendars. Personalized products have <a href="#personalized" class="underline underline-offset-4">their own terms</a>.</p>
     </div>
   </section>
 
@@ -141,6 +142,21 @@ const sections = [
         >
       </p>
     </section>
+
+    <h2 id="personalized" class={h2}>Personalized posters</h2>
+    <p class={p}>
+      The calendar terms above don’t apply to personalized products such as the Family Values Poster. Each one is printed to order with your
+      family’s words, so it can’t be resold, and it’s final sale: we can’t accept returns or exchanges for a change of mind, so please check your
+      spelling before you pay.
+    </p>
+    <p class={p}>
+      If your poster arrives damaged, has a printing defect, or wasn’t produced as you ordered it (different words, size or hanger color from your
+      order), we’ll send a free replacement or a refund, including shipping. There’s no deadline: let us know whenever you notice the problem. Send
+      your order number and, if you can, a photo through our <a href={routes.supportContact} class={a}>support form</a> or to{' '}
+      <a href={`mailto:${SUPPORT_EMAIL}`} class={a}>{SUPPORT_EMAIL}</a>, or reply to your order confirmation email. You usually won’t need to send
+      the poster back. Nothing in these terms limits any rights you have under the law.
+    </p>
+    <p class="mt-3 text-[0.9rem] text-warm-soft">Effective <time datetime={PERSONALIZED_POLICY.effective}>{policyDate(PERSONALIZED_POLICY.effective)}</time>.</p>
 
     <h2 id="downloads" class={h2}>Downloads</h2>
     <p class={p}>

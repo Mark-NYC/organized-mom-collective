@@ -32,7 +32,17 @@ Approved by the owner, effective **October 16, 2026**. Applies to the printed fa
 
 **Why 14 days:** the calendar is dated week by week. Present this as practical (a returned calendar only helps another family while its weeks are ahead), never as a penalty.
 
-**Not covered:** other physical goods (the mug), personalized products and digital downloads need their own terms before they're sold. Downloads already carry a published 30-day money-back guarantee (on `/weekly-reset`, `/take-back-control` and `/returns`), separate from the calendar terms. The mug has no published terms yet: write them before it goes on sale.
+**Not covered by the calendar terms:** the mug and digital downloads need their own terms. Downloads already carry a published 30-day money-back guarantee (on `/weekly-reset`, `/take-back-control` and `/returns`), separate from the calendar terms. The mug has no published terms yet: write them before it goes on sale.
+
+## Personalized products: final sale (approved 2026-11-30)
+
+Applies to the Family Values Poster and any future personalized item. Terms live in `src/data/support.ts` → `PERSONALIZED_POLICY` / `PERSONALIZED_LINE`; published on `/returns#personalized`, by the poster's Order button and on `/checkout/poster` before payment, and in the poster confirmation email.
+
+- Printed to order with the customer's words, so **final sale**: no change-of-mind returns or exchanges, including misspellings the customer typed.
+- **Damaged, defective or incorrectly produced** (words, size or hanger color differ from the order): free replacement or refund, including shipping. No deadline. Ask for the order number and a photo; the poster usually isn't sent back.
+- Nothing limits rights the customer has by law. If a legal requirement applies (for example a jurisdiction's mandatory remedy), follow it.
+- Contact routes: the support form (`/support#contact`, topic "Damaged or Incorrect Orders"), `contact@organizedmomcollective.com`, or a reply to the confirmation email.
+- Handling: compare the photo with the order's saved personalization and print file (`/admin/poster`). A Gelato production fault goes to Gelato support for a reprint; then reply with the outcome. Never apply the calendar's 14-day window.
 
 ## The return address (manual, private)
 
@@ -151,4 +161,4 @@ The plan for managing the website, products, orders, support, refunds and return
 5. **Stripe refunds** go back to the original payment method only, and some payment methods limit how long after the charge a refund is possible. "Subject to the payment platform's capabilities" covers this; refund promptly.
 6. **Return address privacy.** The owner's home address is shared by hand, one approved customer at a time. A customer can still forward it, so share it only after approval and only for physical change-of-mind returns. Revisit a PO box or mailbox service if return volume grows past the first orders.
 7. **Data retention.** Support requests are kept until you delete them. Suggest deleting resolved requests after 12 months (Table Editor → filter `status = resolved` and `resolved_at` older than a year → delete).
-8. **Mug, personalized products, future products:** write their terms before they go on sale; add a section to `/returns` and a product line to `src/data/support.ts`.
+8. **Mug and future products:** write their terms (personalized products: done 2026-11-30, above) before they go on sale; add a section to `/returns` and a product line to `src/data/support.ts`.

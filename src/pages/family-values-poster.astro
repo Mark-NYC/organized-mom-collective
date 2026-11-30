@@ -1,5 +1,7 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
+import { PERSONALIZED_LINE } from '../data/support';
+import { routes } from '../routes';
 import {
   DEFAULT_HANGER, DEFAULT_SIZE, DEFAULT_VALUES, DESIGN, FONT_PATH, FONTS, HANGER_COLORS, LIMITS, PAIRINGS, SIZES,
   type FontKey, type SizeKey,
@@ -62,6 +64,7 @@ const mockup = (hanger: string) => `/images/shop/family-values/family-values-han
 <div id="order-area" class="hidden space-y-3">
   <button type="button" id="order-button" class="w-full rounded-md bg-warm-ink px-6 py-4 font-semibold text-white hover:opacity-90 disabled:opacity-50">Order this poster</button>
   <p id="order-error" role="alert" class="text-sm text-[#9b4d3f]"></p>
+  <p id="final-sale" class="text-xs leading-5 text-warm-soft">{PERSONALIZED_LINE} <a href={`${routes.returns}#personalized`} class="underline underline-offset-2">Return policy</a></p>
 </div>
 <div id="preview-notice" class="rounded-md bg-[#f4f1e9] p-4 text-sm leading-6 text-warm-soft"><strong class="text-warm-ink">Preview mode.</strong> Ordering opens once our printed samples are approved. No payment is collected here.</div>
 </form>

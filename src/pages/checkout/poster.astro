@@ -9,6 +9,7 @@ import PublicLayout from '../../layouts/PublicLayout.astro';
 import CheckoutHeader from '../../components/shop/CheckoutHeader.astro';
 import { DESIGN, FONT_PATH, FONTS, type FontKey } from '../../../supabase/functions/_shared/family-values/design';
 import { routes } from '../../routes';
+import { PERSONALIZED_LINE } from '../../data/support';
 
 const fontFaces = (Object.keys(FONTS) as FontKey[])
   .map((key) => `@font-face{font-family:'${FONTS[key].cssFamily}';src:url('${FONT_PATH}${key}.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}`)
@@ -32,6 +33,7 @@ const fontFaces = (Object.keys(FONTS) as FontKey[])
           <div class="flex justify-between gap-4 py-3 font-bold"><dt>Price</dt><dd id="summary-price" class="text-right"></dd></div>
         </dl>
         <p class="mt-2 text-sm text-soft">Printed to order with your family’s words. Sales tax, if any, is added at payment.</p>
+        <p id="final-sale" class="mt-3 border-l-2 border-rule pl-3 text-sm text-soft">{PERSONALIZED_LINE} Please check your spelling before you pay. <a href={`${routes.returns}#personalized`} class="text-link">Return policy</a></p>
         <button type="button" id="change-design" class="text-link mt-4">Change my design</button>
       </aside>
       <section aria-label="Payment">

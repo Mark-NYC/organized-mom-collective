@@ -152,7 +152,7 @@ Classic Matte Paper Poster with Hanger, portrait, 170 gsm / 65 lb uncoated, 4-0,
   * the page starts on an in-stock pair.
 * First automatic run, 2026-11-30 17:52 UTC: in stock = **12×16 white, 18×24 black**. Out of stock: 12×16 natural wood and black, 18×24 natural wood and white.
 
-### Checkout (built, closed)
+### Checkout (live since 2026-11-30)
 
 `shop-poster-checkout` (public, Verify JWT off):
 
@@ -209,6 +209,12 @@ The draft's file preview in Gelato and the physical sample are the check for the
 Paid customer orders appear on the same page. **Create Gelato draft** renders that order's file from the stored personalization, links it to the order line, claims the order (`shop_gelato_claim`, so it happens once) and creates a draft to the customer's address. It refuses calendar or mixed orders. Customer artwork links are never shown, only sent to Gelato.
 
 **Deployment note:** the print renderer loads fonts from `https://www.organizedmomcollective.com/fonts/family-values/` (override with the `FAMILY_VALUES_FONT_BASE_URL` secret). Fonts are checksum-pinned. Until this branch is live on the site, availability works but proofs and drafts fail with `font_fetch_...`.
+
+### Customer emails and returns (2026-11-30)
+
+Poster-only orders get their own confirmation wording: printed to order, then shipped (never "packed by hand"), plus the final-sale line. Calendar, mug, mixed and digital emails are unchanged (`_shared/email.ts`, test in `tests/shop.test.ts`). Return terms: `/returns#personalized`, `src/data/support.ts` → `PERSONALIZED_POLICY`.
+
+**Deployed webhook differs from this repo.** The live `stripe-webhook` (v47 before this change) was an older build than `supabase/dashboard/stripe-webhook.ts`: no Help & Support footer line, no starter-kit or mailer send options. To avoid changing calendar emails, v48 was deployed as that live source plus only the poster changes, with calendar, mug, mixed and digital emails checked byte-identical before deploy. The same drift applies to `shop-admin` (v48), whose manual "resend confirmation" still uses the old calendar wording for posters. Deploying the repo bundles later will also ship the newer calendar footer; review that change on purpose.
 
 ### Database
 

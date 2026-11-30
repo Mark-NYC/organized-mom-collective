@@ -25,7 +25,7 @@ export const RESPONSE_TIME = 'We aim to respond within one business day.';
 
 /**
  * The official return policy for physical wall calendars, approved by the owner on 2026-10-16.
- * Other physical goods, personalized products and digital downloads need their own terms.
+ * Other physical goods and digital downloads have their own terms; personalized products: PERSONALIZED_POLICY.
  */
 export const POLICY = {
   /** YYYY-MM-DD. Change it whenever the terms change. */
@@ -35,6 +35,20 @@ export const POLICY = {
   /** Business days after the returned calendar is received and inspected. */
   refundStartBusinessDays: 5,
 } as const;
+
+/**
+ * Personalized products (the Family Values Poster), approved by the owner on 2026-11-30.
+ * Printed to order with the customer's own words, so they are final sale: no change-of-mind
+ * returns. Damaged, defective or incorrectly produced items get a free replacement or a refund,
+ * and nothing here limits rights the customer has by law. Never apply the calendar window to them.
+ */
+export const PERSONALIZED_POLICY = {
+  /** YYYY-MM-DD. Change it whenever the terms change. */
+  effective: '2026-11-30',
+} as const;
+
+/** The short notice by the poster's Order button and on its checkout page, before payment. */
+export const PERSONALIZED_LINE = 'Personalized items are final sale. If yours arrives damaged, defective or printed incorrectly, we’ll replace or refund it.';
 
 /** The one line by a calendar's buy buttons (/calendar). Physical calendars only. */
 export const RETURNS_LINE = `${POLICY.returnWindowDays}-day returns on unused calendars. If your order arrives damaged or incorrect, we’ll make it right.`;
