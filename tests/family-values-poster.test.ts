@@ -57,6 +57,21 @@ describe('Gelato variants', () => {
   });
 });
 
+describe('launch (owner decision 2026-11-30)', () => {
+  const sql = migration('20261219000000_shop_family_values_poster_launch.sql');
+  it('opens the poster with a cap of 10, keeps stock-gating, and leaves the calendar alone', () => {
+    expect(sql).toMatch(/set active = true, stock = 10/);
+    expect(sql).toMatch(/where slug = 'family-values-poster' and not active/);
+    expect(sql).toMatch(/set enabled = true/);
+    expect(sql).not.toContain('family-schedule-calendar-2027');
+    expect(sql).not.toMatch(/shop_settings|checkout_mode|shop_gelato_products/);
+  });
+  it('refuses poster lines without a variant and design, so the generic checkout cannot sell it', () => {
+    expect(sql).toMatch(/product_slug = 'family-values-poster' and \(new\.variant_id is null or new\.personalization is null\)/);
+    expect(sql).toMatch(/raise exception 'unavailable:family-values-poster'/);
+  });
+});
+
 describe('fonts', () => {
   it('pins the self-hosted files and their vertical metrics', () => {
     for (const key of Object.keys(FONTS) as FontKey[]) {

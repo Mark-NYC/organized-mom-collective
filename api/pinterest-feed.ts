@@ -39,7 +39,8 @@ export interface FeedProductCopy {
 /**
  * Products that may appear in the feed, by shop slug. A slug not listed here is never exported.
  *
- * Only opted-in physical calendars for now. Before adding:
+ * Opted-in physical calendars. The personalized poster is exported per variant from POSTER_FEED (below).
+ * Before adding:
  *   - calendar-52-week: first sell it on the website (CALENDAR_OPTIONS.websiteProduct in src/config.ts),
  *     or /calendar won't let anyone buy it. tests/pinterest-feed.test.ts enforces this.
  *   - the downloads (weekly-reset-system, take-back-control, …): Pinterest catalogs are built for
@@ -108,7 +109,40 @@ export interface Catalog {
   checkout_mode: 'off' | 'preview' | 'live';
   products: CatalogProduct[];
   shipping_rates: CatalogShippingRate[];
+  /** The personalized poster's variants from shop_poster_variants() (public RPC); absent if it couldn't be read. */
+  poster?: PosterVariants | null;
 }
+
+/** What shop_poster_variants() returns: per variant, its price and whether it can be bought right now. */
+export interface PosterVariants {
+  product_active: boolean;
+  variants: { key: string; size: string; hanger: string; price_cents: number; available: boolean; purchasable: boolean }[];
+}
+
+/**
+ * The personalized Family Values Poster: one feed item per size and hanger color, grouped as one
+ * product. Each is "in stock" only while the store is Open and that variant is purchasable (switched
+ * on, under the order cap and reported in stock for the US by Gelato within the last 6 hours).
+ * Prices include US shipping, so the shipping attribute is $0.
+ */
+export const POSTER_SLUG = 'family-values-poster';
+export const POSTER_FEED = {
+  path: '/family-values-poster',
+  sizes: { '12x16': '12 × 16 in (30 × 40 cm)', '18x24': '18 × 24 in (45 × 60 cm)' } as Record<string, string>,
+  hangers: { 'natural-wood': 'Natural Wood', black: 'Black', white: 'White' } as Record<string, string>,
+  title: (size: string, hanger: string) =>
+    `Personalized Family Values Poster with ${hanger} Wooden Hanger, ${size}, Custom Family Name & Six Values Wall Art`,
+  description:
+    'Choose six values your family wants to live by, add your family name and a short meaning for each, ' +
+    'and see your poster come to life in a live preview before you order. ' +
+    'Printed on classic matte paper (170 gsm) and hung from a wooden hanger in natural wood, black or white. ' +
+    'Four lettering styles. Portrait, 12 × 16 in (30 × 40 cm) or 18 × 24 in (45 × 60 cm). US shipping included. ' +
+    'Made to order for your family.',
+  image: (hanger: string) => `/images/shop/family-values/family-values-hanging-poster-${hanger}.webp`,
+  hangerOrder: ['natural-wood', 'black', 'white'],
+  productType: 'Home Decor > Wall Art > Personalized Family Signs',
+  googleProductCategory: 'Home & Garden > Decor > Artwork > Posters, Prints, & Visual Artwork',
+};
 
 /** Pinterest's retail catalog columns, in order. Required: id, title, description, link, image_link, price, availability. */
 export const FEED_COLUMNS = [
@@ -172,6 +206,31 @@ export function feedRows(catalog: Catalog): FeedRow[] {
       shipping: p.kind === 'physical' ? feedShipping(catalog.shipping_rates ?? [], p.price_cents, p.currency) : '',
     });
   }
+  const poster = catalog.products.find((p) => p.slug === POSTER_SLUG);
+  if (poster && catalog.poster && /^[a-z]{3}$/i.test(poster.currency)) {
+    for (const v of catalog.poster.variants) {
+      const size = POSTER_FEED.sizes[v.size];
+      const hanger = POSTER_FEED.hangers[v.hanger];
+      if (!size || !hanger || !Number.isInteger(v.price_cents) || v.price_cents <= 0) continue;
+      rows.push({
+        id: `${POSTER_SLUG}-${v.key}`,
+        title: POSTER_FEED.title(size, hanger),
+        description: POSTER_FEED.description,
+        link: absolute(POSTER_FEED.path),
+        image_link: absolute(POSTER_FEED.image(v.hanger)),
+        price: feedPrice(v.price_cents, poster.currency),
+        availability: open && catalog.poster.product_active && v.purchasable ? 'in stock' : 'out of stock',
+        brand: BRAND,
+        condition: 'new',
+        additional_image_link: POSTER_FEED.hangerOrder.filter((h) => h !== v.hanger).map((h) => absolute(POSTER_FEED.image(h))).join(','),
+        item_group_id: POSTER_SLUG,
+        size,
+        product_type: POSTER_FEED.productType,
+        google_product_category: POSTER_FEED.googleProductCategory,
+        shipping: `US::US shipping included:${feedPrice(0, poster.currency)}`,
+      });
+    }
+  }
   return rows;
 }
 
@@ -193,6 +252,20 @@ export async function loadCatalog(supabaseUrl: string, anonKey: string): Promise
   if (!res.ok) throw new Error(`shop_catalog ${res.status}`);
   const catalog = (await res.json()) as Catalog;
   if (!catalog || !Array.isArray(catalog.products) || typeof catalog.checkout_mode !== 'string') throw new Error('shop_catalog: unexpected shape');
+  if (catalog.products.some((p) => p.slug === POSTER_SLUG)) {
+    try {
+      const r = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/shop_poster_variants`, {
+        method: 'POST',
+        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' },
+        body: '{}',
+        signal: AbortSignal.timeout(8000),
+      });
+      const poster = r.ok ? ((await r.json()) as PosterVariants | null) : null;
+      catalog.poster = poster && Array.isArray(poster.variants) ? poster : null;
+    } catch {
+      catalog.poster = null;
+    }
+  }
   return catalog;
 }
 

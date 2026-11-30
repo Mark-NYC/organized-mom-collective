@@ -228,3 +228,47 @@ describe('pinterest feed endpoint', () => {
     expect((await handleFeed(req('POST'), env)).status).toBe(405);
   });
 });
+
+describe('pinterest feed: personalized poster', () => {
+  const poster = (over: Partial<{ purchasable: boolean; product_active: boolean }> = {}) => ({
+    product_active: over.product_active ?? true,
+    variants: [
+      ['12x16', 'natural-wood', 4499, false], ['12x16', 'black', 4499, false], ['12x16', 'white', 4499, true],
+      ['18x24', 'natural-wood', 5499, false], ['18x24', 'black', 5499, true], ['18x24', 'white', 5499, false],
+    ].map(([size, hanger, price, ok]) => ({ key: `${size}-${hanger}`, size: size as string, hanger: hanger as string, price_cents: price as number, available: ok as boolean, purchasable: (over.purchasable ?? true) && (ok as boolean) })),
+  });
+  const withPoster = (p: ReturnType<typeof poster> | null) =>
+    catalog({ products: [...catalog().products, { slug: 'family-values-poster', kind: 'physical', price_cents: 4499, currency: 'usd', available: true }], poster: p });
+
+  it('lists one item per size and hanger color, grouped, with live prices and $0 US shipping', () => {
+    const rows = feedRows(withPoster(poster())).filter((r) => r.item_group_id === 'family-values-poster');
+    expect(rows.map((r) => [r.id, r.price, r.availability])).toEqual([
+      ['family-values-poster-12x16-natural-wood', '44.99 USD', 'out of stock'],
+      ['family-values-poster-12x16-black', '44.99 USD', 'out of stock'],
+      ['family-values-poster-12x16-white', '44.99 USD', 'in stock'],
+      ['family-values-poster-18x24-natural-wood', '54.99 USD', 'out of stock'],
+      ['family-values-poster-18x24-black', '54.99 USD', 'in stock'],
+      ['family-values-poster-18x24-white', '54.99 USD', 'out of stock'],
+    ]);
+    for (const r of rows) {
+      expect(r.link).toBe(`${FEED_ORIGIN}${routes.familyValuesPoster}`);
+      expect(r.shipping).toBe('US::US shipping included:0.00 USD');
+      for (const src of [r.image_link, ...r.additional_image_link.split(',')]) {
+        expect(existsSync(new URL(`../public${src.replace(FEED_ORIGIN, '')}`, import.meta.url))).toBe(true);
+      }
+      expect(`${r.title} ${r.description}`).not.toMatch(/\bapps?\b|canvas|framed/i);
+    }
+  });
+  it('is never "in stock" while the store is closed, the poster is off, or a variant is not purchasable', () => {
+    const closed = feedRows({ ...withPoster(poster()), checkout_mode: 'off' }).filter((r) => r.item_group_id === 'family-values-poster');
+    expect(closed.every((r) => r.availability === 'out of stock')).toBe(true);
+    const off = feedRows(withPoster(poster({ product_active: false }))).filter((r) => r.item_group_id === 'family-values-poster');
+    expect(off.every((r) => r.availability === 'out of stock')).toBe(true);
+    const disabled = feedRows(withPoster(poster({ purchasable: false }))).filter((r) => r.item_group_id === 'family-values-poster');
+    expect(disabled.every((r) => r.availability === 'out of stock')).toBe(true);
+  });
+  it('leaves the poster out when it is inactive (not in the catalog) or its variants cannot be read', () => {
+    expect(feedRows(catalog({ poster: poster() })).some((r) => r.item_group_id === 'family-values-poster')).toBe(false);
+    expect(feedRows(withPoster(null)).some((r) => r.item_group_id === 'family-values-poster')).toBe(false);
+  });
+});

@@ -105,13 +105,17 @@ When an authorized admin submits a draft order, the backend should create a limi
 Keep mapping disabled and site product stock zero until private bucket upload, signed URL support, sample validation, and end-to-end tests are complete.
 
 
-## Family Values Poster (personalized): checkout and draft pipeline built, NOT selling
+## Family Values Poster (personalized): ON SALE since 2026-11-30, drafts approved by hand
 
-Status 2026-11-30:
+Status 2026-11-30, **launched** (owner decision, without physical samples; migration `20261219000000_shop_family_values_poster_launch.sql`):
 
-* The page is `/family-values-poster` (301 from `/family-values-canvas`). It shows the owner's three hanger mockups (`public/images/shop/family-values/family-values-hanging-poster-{natural-wood,black,white}.webp`), swapped by hanger color.
-* **Public purchasing is off.** The product is inactive with stock 0, and all six variants are `enabled = false`. The page shows no Order button until the owner switches the poster on, and only in a shop-enabled build.
-* Every Gelato order the code can create is a **draft**. Calendar fulfillment (`shop-gelato-draft`, the calendar's `shop_gelato_products` row) is untouched.
+* The page is `/family-values-poster` (301 from `/family-values-canvas`), listed on `/shop` and in the Pinterest catalog feed. It shows the owner's three hanger mockups (`public/images/shop/family-values/family-values-hanging-poster-{natural-wood,black,white}.webp`), swapped by hanger color.
+* All six variants are `enabled`, but each is **sold only while Gelato reports it in stock for the US**. The others stay visible and disabled on the page, and are "out of stock" in the feed.
+* The product is active with an **initial cap of 10 orders** (`shop_products.stock`). Each paid order uses one; abandoned checkouts give theirs back. Raise or lower it in Products & stock.
+* A trigger (`shop_poster_line_guard`) refuses poster lines without a variant and design, so the generic `/checkout` can't sell the poster.
+* Order emails use `public/email/family-values-poster.jpg`: the owner's natural-wood lifestyle mockup with the default design on it.
+* **Fulfillment stays manual:** each paid order becomes a Gelato **draft** from `/admin/poster`, converted to production by hand in Gelato. Calendar fulfillment (`shop-gelato-draft`, the calendar's `shop_gelato_products` row) is untouched.
+* Not checked on paper: the print-spec gaps listed below were accepted by the owner at launch.
 
 ### Variants (verified with the Gelato Product Catalog API, 2026-11-30)
 
@@ -213,9 +217,8 @@ Paid customer orders appear on the same page. **Create Gelato draft** renders th
 
 Both were applied to the live project on 2026-11-30. Deployed functions: `shop-gelato-catalog`, `shop-poster-admin`, `shop-poster-checkout`. The calendar's functions and mappings are unchanged.
 
-### Going live (owner, after approving the samples)
+### Running it
 
-1. Merge and deploy the site, so the fonts and the page are live. Order samples from `/admin/poster` and approve them physically: bleed, trim, rail coverage, ink, paper.
-2. Add the real product photo at `public/email/family-values-poster.jpg` and remove it from the open list in `tests/shop.test.ts`.
-3. Set the variants you want on sale to `enabled = true`. The product then needs `active = true` and a stock cap above 0 (how many open poster orders you'll accept). Checkout must also be open for the shop (`checkout_mode` and `SHOP_LIVE_CHECKOUT`, as for the calendar).
-4. Fulfill each paid order from `/admin/poster` (draft), then convert it in Gelato.
+1. Watch `/admin/poster` for paid poster orders. For each one, click **Create Gelato draft**, then open the draft in Gelato, check the file preview and convert it to an order.
+2. Raise the order cap in Products & stock when you're ready for more than 10.
+3. Physical samples remain the best check of the open print-spec gaps above. Order them from `/admin/poster` whenever you like.

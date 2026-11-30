@@ -117,6 +117,9 @@ export default function CheckoutComplete() {
   const sessionId = params.get('session_id') ?? '';
   const offerUpsell = Boolean(status.digital) && params.get('done') !== '1' && status.items.some((i) => i.name === weeklyReset.name);
 
+  // Personalized posters are printed to order by our print partner; only calendars come with the companion.
+  const posterOnly = status.items.length > 0 && status.items.every((i) => i.name.startsWith('Personalized Family Values Poster'));
+  const hasCalendar = status.items.some((i) => /calendar/i.test(i.name));
   return (
     <div className="py-6">
       {test && (
@@ -130,6 +133,11 @@ export default function CheckoutComplete() {
         <p className="lede mt-4">
           {status.email_hint ? `We’ve emailed your download link to ${status.email_hint}.` : 'Your download link is on its way to your email.'} It arrives with
           your receipt in a minute or two. Check your spam folder if you don’t see it.
+        </p>
+      ) : posterOnly ? (
+        <p className="lede mt-4">
+          {status.email_hint ? `We’ve emailed your receipt to ${status.email_hint}.` : 'Your receipt is on its way to your email.'} Your poster is printed to
+          order with your family’s words, and we’ll email you the tracking number when it ships.
         </p>
       ) : (
         <p className="lede mt-4">
@@ -160,7 +168,7 @@ export default function CheckoutComplete() {
         </section>
       )}
 
-      {!status.digital && (
+      {!status.digital && hasCalendar && (
         <section className="mt-10 border-l-[3px] border-month bg-band px-5 py-5">
           <h2 className="text-[1.15rem] leading-snug font-bold">Your cleaning companion</h2>
           <p className="mt-2 leading-relaxed">
