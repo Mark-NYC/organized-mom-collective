@@ -290,7 +290,8 @@ const rows: VariantRow[] = VARIANTS.map((v, i) => ({ id: `0000000${i}-0000-4000-
 const recipient = { firstName: 'Sam', lastName: 'Owner', addressLine1: '1 Elm St', city: 'Austin', state: 'tx', postCode: '78701', email: 'owner@example.com' };
 
 function adminSetup(opts: { caller?: typeof ADMIN | { kind: 'token' } | null; stock?: Omit<VariantAvailability, 'product_uid'>; order?: Record<string, unknown>; claim?: boolean } = {}) {
-  const log = { uploads: [] as string[], inserts: [] as { table: string; row: Record<string, unknown> }[], updates: [] as { table: string; patch: Record<string, unknown> }[], drafts: [] as ReturnType<typeof draftPayload>[], rpcs: [] as string[], signed: [] as number[] };
+  const log = { uploads: [] as string[], inserts: [] as { table: string; row: Record<string, unknown> }[], updates: [] as { table: string; patch: Record<string, unknown> }[], drafts: [] as ReturnType<typeof draftPayload>[], rpcs: [] as string[], signed: [] as number[], removed: [] as string[] };
+  const stored = new Map<string, number>();
   let n = 0;
   const handler = createPosterAdminHandler({
     authorize: async () => (opts.caller === undefined ? ADMIN : opts.caller),
@@ -300,7 +301,16 @@ function adminSetup(opts: { caller?: typeof ADMIN | { kind: 'token' } | null; st
     },
     insert: async (table, row) => { log.inserts.push({ table, row }); },
     update: async (table, _f, patch) => { log.updates.push({ table, patch }); },
-    storage: { upload: async (path) => { log.uploads.push(path); }, sign: async (path, s) => { log.signed.push(s); return `https://db.test/storage/v1/object/sign/gelato-print-files/${path}?token=t`; } },
+    storage: {
+      upload: async (path, bytes) => { log.uploads.push(path); stored.set(path, bytes.length); },
+      sign: async (path, s) => { log.signed.push(s); return `https://db.test/storage/v1/object/sign/gelato-print-files/${path}?token=t`; },
+      remove: async (path) => { log.removed.push(path); stored.delete(path); },
+      probe: async (url) => {
+        const path = url.split('/gelato-print-files/')[1]?.split('?')[0] ?? '';
+        return url.includes('/object/sign/') && stored.has(path) ? { status: 200, bytes: stored.get(path)! } : { status: 400, bytes: 0 };
+      },
+      publicUrl: (path) => `https://db.test/storage/v1/object/public/gelato-print-files/${path}`,
+    },
     gelato: {
       check: async (uids) => uids.map((u) => ({ product_uid: u, ...(opts.stock ?? IN) })),
       draft: async (payload) => { log.drafts.push(payload); return { ok: true, id: 'gelato-draft-1' }; },
@@ -347,6 +357,25 @@ describe('owner sample workflow', () => {
     expect(parseRecipient({ ...recipient, postCode: 'SW1A 1AA' })).toBeNull();
     expect(parseRecipient({ ...recipient, email: '' })).toBeNull();
     expect(parseRecipient(recipient)?.country).toBe('US');
+  });
+});
+
+describe('production self-test', () => {
+  it('renders every style and size with all seven fonts, round-trips private storage and cleans up, with no Gelato or database writes', async () => {
+    const { call, log } = adminSetup({ caller: { kind: 'token' } });
+    const r = await call({ action: 'self-test' });
+    expect(r.status).toBe(200);
+    const body = await r.json();
+    expect(body).toMatchObject({ ok: true, fonts_verified: 7, design_version: 'family-values-poster-v2' });
+    expect(body.renders).toHaveLength(PAIRINGS.length * 2);
+    expect(body.renders.map((x: { page_mm: unknown }) => x.page_mm)).toEqual(expect.arrayContaining([{ w: 308, h: 408 }, { w: 458, h: 608 }]));
+    expect(body.storage).toEqual({ uploaded: true, signed_link_status: 200, signed_link_bytes_match: true, unsigned_public_status: 400 });
+    expect(log.uploads).toHaveLength(1);
+    expect(log.uploads[0]).toMatch(/^selftest\/family-values\/.+\.pdf$/);
+    expect(log.removed).toEqual(log.uploads);
+    expect(log.drafts).toHaveLength(0);
+    expect(log.inserts).toHaveLength(0);
+    expect(JSON.stringify(body)).not.toMatch(/https?:\/\//);
   });
 });
 

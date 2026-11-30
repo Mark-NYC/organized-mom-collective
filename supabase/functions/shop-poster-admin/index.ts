@@ -68,6 +68,17 @@ Deno.serve(createPosterAdminHandler({
       if (url.origin !== new URL(supabaseUrl).origin || !url.pathname.startsWith(`/storage/v1/object/sign/${ARTWORK_BUCKET}/`)) throw new Error('storage_sign_unexpected');
       return url.toString();
     },
+    async remove(path) {
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}`, {
+        method: 'DELETE', headers, body: JSON.stringify({ prefixes: [path] }), signal: AbortSignal.timeout(15000),
+      });
+      if (!r.ok) throw new Error(`storage_remove_${r.status}`);
+    },
+    async probe(url) {
+      const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      return { status: r.status, bytes: (await r.arrayBuffer()).byteLength };
+    },
+    publicUrl: (path) => `${supabaseUrl}/storage/v1/object/public/${ARTWORK_BUCKET}/${encodePath(path)}`,
   },
   gelato: {
     check: (uids) => (gelatoKey ? liveGelato(fetch, gelatoKey).check(uids) : Promise.reject(new Error('gelato_not_configured'))),

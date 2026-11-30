@@ -8,6 +8,9 @@
  *   { action: "sample-draft", personalization, recipient }
  *                                                       store the PDF and create a Gelato DRAFT to the owner
  *   { action: "order-draft", order_id }                 paid poster order → artwork → Gelato DRAFT
+ *   { action: "self-test" }                             health check (owner or scheduled token): renders a fixed
+ *                                                       sample in every style and size with the live fonts, proves
+ *                                                       private storage round-trips, deletes the file. No Gelato.
  *
  * Everything sent to Gelato is orderType "draft": nothing is produced or charged until the owner
  * converts it in the Gelato dashboard. Artwork lives in the private gelato-print-files bucket; a
@@ -15,7 +18,7 @@
  * proofs and samples, never for customer orders. Logic is runtime-neutral and tested with fakes.
  */
 import type { Db } from '../db.ts';
-import { DESIGN_VERSION, normalizePersonalization, PAIRINGS, VARIANTS, type FontKey, type Personalization } from './design.ts';
+import { DEFAULT_VALUES, DESIGN_VERSION, FONTS, normalizePersonalization, PAIRINGS, SIZES, VARIANTS, type FontKey, type Personalization, type SizeKey } from './design.ts';
 import {
   checkAvailability, createDraft, draftPayload, isAvailable, parseRecipient,
   type DraftResult, type Recipient, type VariantAvailability,
@@ -38,7 +41,14 @@ export interface PosterAdminDeps {
   /** Service-role row writes (PostgREST). */
   insert(table: string, row: Record<string, unknown>): Promise<void>;
   update(table: string, filter: string, patch: Record<string, unknown>): Promise<void>;
-  storage: { upload(path: string, bytes: Uint8Array): Promise<void>; sign(path: string, seconds: number): Promise<string> };
+  storage: {
+    upload(path: string, bytes: Uint8Array): Promise<void>;
+    sign(path: string, seconds: number): Promise<string>;
+    remove(path: string): Promise<void>;
+    /** Status and size of a GET, with no credentials (proves privacy and signed-link access). */
+    probe(url: string): Promise<{ status: number; bytes: number }>;
+    publicUrl(path: string): string;
+  };
   gelato: { check(uids: string[]): Promise<VariantAvailability[]>; draft(payload: ReturnType<typeof draftPayload>): Promise<DraftResult> };
   pdfLib: PdfLib;
   fontkit: Fontkit;
@@ -175,6 +185,35 @@ export function createPosterAdminHandler(deps: PosterAdminDeps) {
     });
   }
 
+  /** Production health check with a fixed sample design (never customer data). Creates no rows. */
+  async function selfTest() {
+    const fonts = await loadFonts(deps.fontkit, deps.fontBytes, Object.keys(FONTS) as FontKey[]);
+    const renders = [];
+    let sample: Uint8Array | null = null;
+    for (const pairing of PAIRINGS) {
+      for (const size of Object.keys(SIZES) as SizeKey[]) {
+        const r = await renderPosterPdf(deps.pdfLib, fonts, {
+          family: 'Anderson', values: DEFAULT_VALUES.map((v) => v[0]), descriptions: DEFAULT_VALUES.map((v) => v[1]),
+          established: '', pairing: pairing.id, size, hanger: 'natural-wood',
+        });
+        sample ??= r.bytes;
+        renders.push({ pairing: pairing.id, size, page_mm: r.pageMm, bleed_mm: r.bleedMm, bytes: r.bytes.length, sha256: r.sha256 });
+      }
+    }
+    const path = `selftest/family-values/${deps.newId()}.pdf`;
+    await deps.storage.upload(path, sample!);
+    let storage;
+    try {
+      const signed = await deps.storage.probe(await deps.storage.sign(path, 60));
+      const anonymous = await deps.storage.probe(deps.storage.publicUrl(path));
+      storage = { uploaded: true, signed_link_status: signed.status, signed_link_bytes_match: signed.bytes === sample!.length, unsigned_public_status: anonymous.status };
+    } finally {
+      await deps.storage.remove(path);
+    }
+    const ok = storage.signed_link_status === 200 && storage.signed_link_bytes_match && storage.unsigned_public_status >= 400;
+    return json({ ok, design_version: DESIGN_VERSION, fonts_verified: Object.keys(fonts).length, renders, storage });
+  }
+
   async function overview() {
     const variants = await deps.db.select<Record<string, unknown>>('shop_product_variants',
       'select=variant_key,size,hanger_color,price_cents,enabled,gelato_product_uid,gelato_stock_status,gelato_us_supported,availability_checked_at,availability_error,shop_products!inner(slug,active,stock)&shop_products.slug=eq.family-values-poster&order=sort');
@@ -196,6 +235,7 @@ export function createPosterAdminHandler(deps: PosterAdminDeps) {
       const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
       const action = body?.action;
       if (action === 'refresh-availability') return json({ ok: true, variants: await refresh() });
+      if (action === 'self-test') return await selfTest();
       // Everything else is the signed-in owner only, never the scheduled job's token.
       if (caller.kind !== 'admin') return json({ error: 'unauthorized_or_forbidden' }, 403);
       if (action === 'overview') return await overview();
