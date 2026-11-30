@@ -288,8 +288,11 @@ function prepareChild(resource: ResponsibilityResource, ctx: FamilyContext, reco
   const wantsCard = edits.doorCard ?? (resource.doorCard.bands.includes(band) && focus !== 'launch');
   const doorCard = wantsCard ? fill(resource.doorCard.text, { cue }) : null;
 
-  const owns = existingFor(ctx, 'school-prep').owners.includes(id) || record?.status === 'launched';
-  if (owns) notes.push(record?.status === 'launched' ? `Your family handed this over to ${p.name}. It won’t be suggested again.` : `Your family page says ${p.name} already takes care of school things.`);
+  // Already theirs: the family page names them as the one who takes care of the area (the resource's own categories).
+  const categories = resource.intel.responsibilities.filter((x) => x.startsWith('category:')).map((x) => x.slice(9));
+  const ownsArea = categories.some((c) => existingFor(ctx, c).owners.includes(id));
+  const owns = ownsArea || record?.status === 'launched';
+  if (owns) notes.push(record?.status === 'launched' ? `Your family handed this over to ${p.name}. It won’t be suggested again.` : `Your family page says ${p.name} already takes care of this.`);
   if (wishedFor(ctx, resource.growthItems).ids.includes(id)) notes.push(`You said you’d like ${p.name} to take this on.`);
 
   return {

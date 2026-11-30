@@ -10,6 +10,19 @@
  */
 ---
 <style is:global>
+/* The faces the Club printables name, from the files the worksheet PDFs already ship (public/fonts/worksheet/, SIL OFL),
+   so a sheet renders the same in the app, on the public site and on paper (blueprint §36). `local()` comes first: a
+   device that has Georgia or Montserrat installed keeps it; others get Gelasio (Georgia's metric-compatible open
+   stand-in) and Montserrat instead of a system fallback. Montserrat 700 maps to the bundled 600 (no faux bold).
+   Only on Club plan pages (every one includes this component). */
+@font-face{font-family:Georgia;src:local('Georgia'),url('/fonts/worksheet/gelasio-400.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Georgia;src:local('Georgia Italic'),local('Georgia-Italic'),url('/fonts/worksheet/gelasio-400-italic.ttf') format('truetype');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Georgia;src:local('Georgia Bold Italic'),local('Georgia-BoldItalic'),url('/fonts/worksheet/gelasio-600-italic.ttf') format('truetype');font-weight:600 700;font-style:italic;font-display:swap}
+@font-face{font-family:Montserrat;src:local('Montserrat Regular'),local('Montserrat-Regular'),url('/fonts/worksheet/montserrat-400.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Montserrat;src:local('Montserrat Medium'),local('Montserrat-Medium'),url('/fonts/worksheet/montserrat-500.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:Montserrat;src:local('Montserrat SemiBold'),local('Montserrat-SemiBold'),url('/fonts/worksheet/montserrat-600.ttf') format('truetype');font-weight:600 700;font-display:swap}
+/* Printables that use the site's font variables get the site's print faces, not the app's interface font (Figtree). */
+:is([data-plan-sheet],[data-meeting-sheet]){--font-sans:'Montserrat Variable',Montserrat,Arial,sans-serif;--font-serif:'Georgia Pro',Georgia,serif}
 @media print{
   @page{size:letter portrait;margin:0}
   html:has(.club-plan),html:has(.club-plan) body{width:8.5in!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important}

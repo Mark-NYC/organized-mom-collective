@@ -10,7 +10,9 @@
   color:#000;background:#fff;
 }
 /* Person avatars keep their own calendar color: V17 fills the circle with currentColor (family-colors). */
-.v16.v21 :is(p,span,h1,h2,h3,h4,dt,dd,label,legend,small,button,a,li,strong,em,summary,div):not(.of-avatar){color:#000!important}
+/* Printables keep their own approved colors (the Club's printed sheets and meeting guides, and responsibility sheets):
+   the black rule is for the app's interface, not for what prints. Fixed 2026-11-30; blueprint §36. */
+.v16.v21 :is(p,span,h1,h2,h3,h4,dt,dd,label,legend,small,button,a,li,strong,em,summary,div):not(.of-avatar):not([data-plan-sheet]):not([data-plan-sheet] *):not([data-meeting-sheet]):not([data-meeting-sheet] *){color:#000!important}
 .v16.v21 :is(.of-btn:not(.of-btn--soft),.v21-btn--dark),.v16.v21 :is(.of-btn:not(.of-btn--soft),.v21-btn--dark) *{color:#fff!important}
 .v16.v21 :is(.v21-wordmark,.v16-wordmark) em{color:#8B6F5A!important}
 .v16.v21 .v21-routine-card,.v16.v21 .v21-routine-card *{color:#3a3330!important}

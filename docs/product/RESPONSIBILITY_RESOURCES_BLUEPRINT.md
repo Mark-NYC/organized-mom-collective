@@ -1,11 +1,19 @@
 # Personalized responsibility resources: audit and blueprint
 
-**Status (round 3, 2026-11-29): refined direction.** Part II (§14–§25) is the current blueprint. It keeps the
-architecture built in round 2 (§9–§13) and adds right-sized supports, the consolidated physical toolkit, support
-selection, the Responsibility Card and seasonal-curriculum audits, and the standalone pathway. Part I (§0–§8) is the
-original audit, kept for the record; where Parts disagree, **Part II wins**. Everything is on the experimental branch
-`claude/elegant-thompson-hksiay`; the prototype (`/app/club/lab/ready-for-tomorrow`) is unlinked and sample-only.
-Nothing was deployed, migrated, billed, entitled or replaced; no monthly page changed.
+**Status (round 4, 2026-11-30): direction approved; resource intelligence, adaptive rules, three new resources, the
+public builder and an eight-week simulation built as prototypes.** Part III (§26–§40) is current; Part II (§14–§25,
+round 3) and Part I (§0–§13, rounds 1–2) are kept for the record. Where parts disagree, **the later part wins**.
+Experimental branch `claude/elegant-thompson-hksiay`; the lab (`/app/club/lab/ready-for-tomorrow`) and the public
+builder (`/family-habit-builder`, noindex) are unlinked prototypes. Nothing deployed, migrated, billed or entitled; no
+live monthly resource replaced. Two shared defect fixes do change how existing printables render in the app (§36).
+
+**Guiding principle:** the app helps parents teach; the physical resources help children succeed; the intelligence
+engine knows when to step back. Success is more family ownership with less parental management, not more engagement,
+printables, notifications or responsibilities.
+
+**Round 4 deliverables:** (1) prototype: lab views 8–11 and §34 · (2) Room Reset: §31 · (3) After-Dinner Kitchen Team:
+§32 · (4) public Habit Builder: §35 · (5) resource metadata: §27 · (6) adaptive rules and tests: §28–§29 · (7) eight-week
+simulation: §34 · (8) curriculum mapping: §33 · (9) this blueprint · (10) gaps and decisions: §38–§40.
 
 **Round 3 deliverables, where to find them:** (1) blueprint update: Part II · (2) inventory of formats, monthly
 resources and Responsibility Cards with their skills: §18a, §21, §22 (and §1) · (3) assets mapped to the toolkit: §18a ·
@@ -1136,6 +1144,216 @@ New:
 Card, reminder and routine sheets fitting one Letter page with exactly one PDF page each in Chromium, bundled faces,
 no edit marks in print, and **no text on a small card below 9.5px**. Clicked through the four Rivera scenarios.
 Safari/WebKit still not tested (not installed here).
+
+---
+
+# Part III — Round 4: the engine that steps back
+
+## 26. The six formats, locked
+
+| Format | In the child's or family's words | Size | Per Letter sheet | Built from |
+| --- | --- | --- | --- | --- |
+| **Responsibility Card** | Teach me how. | Physical 4 × 6 in | — | Existing paid deck (status and print files unconfirmed; never quoted, never sold from the app) |
+| **Routine Chart** | Help me remember the sequence. | Full sheet | 1 | `childSheet` |
+| **Habit Card** | Help me do it independently. | Quarter sheet | 4 | `habitCard` (its "Done when" absorbs the Definition of Done card) |
+| **Checkpoint or Environmental Cue** | Help me remember one thing. | Eighth sheet | 8 | `checkpointCard`, `placeCue` |
+| **Family Rhythm Chart** | Help us work together. | Full sheet, or a half-sheet view of one moment | 1 / 2 | the March/Welcome engine; `teamSheet` |
+| **Family Habit Builder** | Help us establish or repair a habit. | Full sheet | 1 | `builderSheet`, the public builder |
+
+`FORMATS` (types.ts) is the single list; a test fails if a seventh appears. They are not stages: a child can skip one,
+go back to one, or keep a cue for good (scenario "Mateo keeps one cue for good").
+
+## 27. The resource intelligence layer
+
+Every resource now carries `intel: ResourceIntel` (types.ts), extending the existing definition rather than a parallel
+system. Child-facing words (steps, habit action), parent teaching (guide ladder) and the definition of done stay in the
+resource's own fields; `intel` says how and when to use them:
+
+| Field | What the engine uses it for |
+| --- | --- |
+| `problem` | The recurring problem in a parent's words: matching, the public builder's first step |
+| `responsibilities` | Crosswalk ids (`growth:`, `category:`, `rhythm:`): eligibility, "already theirs", duplicates |
+| `gaps` | For each gap (`skill`, `sequence`, `habit`, `finish`, `one-thing`, `environment`, `coordination`): the format and what it does |
+| `prerequisites`, `development` | What to keep in mind; age informs, never decides |
+| `triggers`, `environment` | Natural cues; setups that make it easier (environment gaps aren't motivation problems) |
+| `placement` | Per format; parent-facing only (moved off the child's card) |
+| `evidence.working`, `evidence.adjust` | What families already see; shown at review |
+| `reduce`, `retire` | When less help is enough; offered, never required |
+| `compatible`, `conflicts` | Cards, months, rhythm jobs it works with; what it would duplicate and what to update instead |
+| `question` | The one natural question (progressive disclosure) |
+
+The validator (`resourceProblems`) now also checks intel completeness, valid card/month/rhythm references, a two-or-three
+answer question that names the child, and that a Habit Card's action and "Done when" don't repeat each other.
+
+## 28. Choosing the support (updated)
+
+Seven gaps, distinct by design: *doesn't know how* (skill), *several steps get mixed up* (sequence), *knows how, doesn't
+start* (habit), *starts, doesn't finish well* (finish), *one thing is forgotten* (one-thing), *no easy place or setup*
+(environment, new), *several people's parts must fit* (coordination). None is treated as motivation or compliance.
+Formats and placement come from each resource's `intel`. Unknown gap → no printable.
+
+## 29. Adaptive support rules (`adapt.ts → decide`, 11 tests)
+
+Before recommending anything it weighs: the agreement (development record), what the child owns (Launch), supports in
+place and whether answers say they work, a pause, a schedule change, the child's other focus, and doing nothing.
+
+| Situation | Decision | Meeting | Today |
+| --- | --- | --- | --- |
+| Family paused | Nothing new, no questions; supports stay | — | — |
+| Owned, no new evidence | Nothing | — | — |
+| Owned, "partly/not yet" after handover (or after a schedule change the family reported) | **Revisit as an offer**: a small support, a new moment, or step back; stays theirs | One line | — |
+| No answer this week | Keep: silence isn't evidence | — | The cue line |
+| One hard week, or mixed weeks | Keep: one hard week isn't a pattern | — | The cue line |
+| Two consecutive hard weeks, support up ≥ 2 weeks | Adjust: smallest change first (moment, place, fewer steps, step back); a different support only if the gap differs | One line | The cue line |
+| Adults disagree | Hold; talk about what each saw | One line | The cue line |
+| Two good weeks with a Routine Chart | Offer to swap it for a Habit Card, or keep it | One line | The cue line |
+| Two good weeks while they lead | Mention handing over once per streak; the family decides | One line (once) | The cue line |
+| No support yet, gap unknown, hard week | Ask the one question (skippable) | The question | The cue line |
+| Child already has a focus | Wait (one focus by default); the family can ask for more | — | The cue line |
+
+Never: a new responsibility because time passed (tested with eight silent weeks); replacing a working support; reading
+silence as struggle; re-suggesting an owned responsibility without new evidence (engine fix §36); acting without the
+family accepting (every print is an offer; "Not this suggestion" declines it).
+
+## 30. Fewer questions for parents
+
+The internal categories stay internal. A parent sees at most **one natural question per responsibility, only when a
+decision depends on it**, authored per resource and skippable: *"Is Andrew forgetting to tidy the room, or still learning
+what a tidy room looks like?"* Existing context is used first (agreement stage, check-in signals, profile). A skipped
+question stores nothing and nothing is guessed. The full category list appears only in the free builder, where there is
+no family context to use.
+
+## 31. Room Reset (Andrew, 8)
+
+Definition `src/data/responsibility-resources/room-reset.ts`; prototype view **8 · Room Reset**; prototype Parker family
+(`lab-families.ts`: Jen, Andrew 8, Lily 5; wish: tidy room; priority: tidying).
+
+| Andrew's problem | Support | Why |
+| --- | --- | --- |
+| Doesn't know how | Card #29 (the first covering card; #28 and #30 also apply) + picture Routine Chart (4 steps) | Teach it; keep the order |
+| Knows how, forgets to start | Habit Card in his room | Starting at the cue is what's missing |
+| Starts, doesn't finish | The same card, "Done when" as its focus (or update the one he has) | One card, not two |
+| Always forgets the hamper | Checkpoint: "Before I leave my room: Dirty clothes in the hamper." | Everything else happens |
+| Does it independently | Nothing new; the card can stay | Owning ≠ no reminders |
+| (Things have no home) | Set it up first, then Environmental Cues | A setup problem, not motivation |
+
+Definition of done, concrete and child-checkable: **"I can walk to my bed without stepping on anything."** The Habit
+Card's action ("Hamper. Toys home. Covers up. Floor.") and its "Done when" complement each other. Cards are named by the
+titles in the repository; their contents are never quoted (their availability is unconfirmed, §38).
+
+## 32. After-Dinner Kitchen Team
+
+Definition `kitchen-team.ts`; logic `team.ts`; prototype view **9 · Kitchen Team**. It is a proposal applied to the
+family's **existing** Family Rhythm state (the March/Welcome engine's `RhythmState`) with the engine's own `saveRow`, so
+the engine's age, adult-job, pet and duplicate rules apply. Rivera: keeps Elena (clear the table), Luis (dishwasher),
+Sofia (pets); adds Mateo (wipe the counters) and Ana (sweep under the table). Each part has its own "Done when" from the
+job library; the moment's finish line is everyone's together; the cue is shared: *dinner finishes*. Accepting updates the
+one rhythm (tested: one After Dinner moment, a second proposal adds nothing); the **half sheet** is a view of that moment,
+two per Letter page, so a reprint replaces the old one.
+
+## 33. Seasonal curriculum, consolidated (approved in principle; live months unchanged)
+
+| Month | Distinct purpose (kept) | Where its work lands |
+| --- | --- | --- |
+| Jan · Family Focus | The weekly Family Meeting | The meeting (habit ideas hand off to Habit Cards) |
+| Feb · Laundry | Caring for your own clothes | Routine Chart by readiness; cards #30/#35 for skill gaps |
+| **Mar · Family Rhythm** | Shared moments, everyone's part | **Contributes to the one living rhythm** (same sheet as Welcome); adds the season's new habit row |
+| Apr · Dinner Team | Making a meal together | Roles; the after-dinner part is the Kitchen Team moment |
+| May · Summer Day | A day without school | Seasonal day rhythm |
+| Jun · Snack Station | Food independence | Station sign |
+| Jul · I'm Bored | Starting your own activity | Choice board |
+| Aug · School Routines | Mornings and afternoons | Routine Charts, updated each school year |
+| **Sep · Habit Cards** | Habit formation | **The shared Habit Card component**, prepared from the habit library instead of fixed defaults |
+| **Oct · Daily Reset** | Caring for shared spaces | **A moment on the living rhythm** with its picture jobs; its parent back stays as the coaching guide |
+| **Nov · Ownership Plan** | Whole jobs, adults included | **Whole jobs join the living rhythm** with owners and finishes; no separate chart |
+| Dec · Christmas Mission | Generosity | An experience |
+
+Result: four overlapping coordination sheets (Welcome, March, October, November) become one living Family Rhythm plus
+half-sheet views where useful. Prototype view **11 · Through the year** shows the mapping; view 9 shows a kit updating the
+rhythm in place. Replacing the live March, September, October and November pages remains a separate approval (§40).
+
+## 34. Eight weeks (`simulate.ts`, `scenarios.ts`; view 10)
+
+Seven scenarios, each with honest starting answers: a slow start and a silent week (Andrew becomes independent); a good
+week that doesn't last, a late answer revealing a setup problem, and two adults disagreeing (Andrew keeps struggling); a
+cue kept after the handover with months of silence (Mateo); two children with different supports for the same job,
+including an off week after it seemed settled; a three-week pause with hard weeks either side; an owned job that gets
+harder after a schedule change; and a family that needs nothing new for eight weeks. Every week shows the Family Meeting,
+Today, what's printed, what stays up and what comes down. Each answer and event is editable (Usually / Sometimes / Rarely /
+No answer; hand over, step back, pause, resume, schedule changed, we see it differently, not this suggestion, asked for
+help), and the question, when asked, can be answered or skipped. Quiet weeks say: "Nothing new. That's the system
+working." Tests assert the outcomes, including that eight silent weeks print nothing.
+
+## 35. The public Family Habit Builder (`/family-habit-builder`, noindex)
+
+Eight steps on one page, no account, browser storage only: (1) what keeps happening and who it's for (name stays on the
+device; age only changes wording); (2) what's getting in the way (including "I'm not sure yet"); (3) the smallest next
+step, with why, placement, setup and an override among the formats; (4) a natural cue; (5) what finished looks like;
+(6) the support, previewed and printed several to a sheet; (7) how to teach it (Show it · Do it together · Let them lead ·
+Hand it over, what to say, what to skip); (8) when to review, signs it's working or needs adjusting, when less is enough,
+and a one-page **Family Habit Builder** plan to print. Problems come from the authored resources (Room Reset, Ready for
+Tomorrow), the shared-job path (Kitchen Team → the free Family Chore Chart, since a shared job belongs on a rhythm), the
+existing Habit Builder's areas (getting out the door, putting things away, bedtime) and "something else" in the family's
+words, via `genericResource` (same preparer, selection and formats). It mentions the Responsibility Cards only as
+optional and never links to buy them. The Club's existing `/club/tools/habit-builder` is unchanged.
+
+## 36. Defects resolved
+
+| Defect | Fix | Verified (Chromium) |
+| --- | --- | --- |
+| Engine re-suggested a foundation after its successor was handed over | `engine.ts`: `successorsOf()`; a skill whose later skill the child owns or is working on is never suggested (transitive: own laundry blocks sort, fold, load). The family can still start it themselves | New engine test; resource layer also suppresses |
+| V21 forced Club printables to black | `v21.css`: the black rule skips `[data-plan-sheet]` and `[data-meeting-sheet]` and their contents | October title `rgb(80,98,85)` in `/app/club/october`, same as its public preview; March names keep their ink |
+| Club printables in fallback fonts | `ClubPrintStyles.astro` (on every plan page): `@font-face` for the names the sheets use, `local()` first then the bundled Gelasio/Montserrat files; plan sheets use the site's print faces instead of the app's Figtree | October renders Gelasio + Montserrat (was Liberation Serif/Sans); January Gelasio |
+| Pinterest test (investigated, not changed) | `fa56211` on `main` added the 2027 family schedule calendar to the feed with three images that were never committed: `public/images/pinterest/catalog/family-schedule-2027-{cover,photo-2,photo-3}.jpg` | Needs the real product photos added; nothing invented |
+
+These two CSS changes alter how the twelve live monthly pages look **inside the app** (back to their approved colors and
+faces). Content, generators, storage and approvals are untouched.
+
+## 37. Persistence (designed, not migrated)
+
+Draft: `docs/product/responsibility-resources-schema-draft.sql` (deliberately outside `supabase/migrations/`). Additive
+only, on the live `household_development`: the family's answer to the question (`gap`, also as an `answer` history
+event; a skip stores nothing); `household_supports` (supports in place: resource, version, format, state, fingerprint,
+approval, placed, in-use/retired/replaced, reason; D6); `household_development_context` (pause, resume, schedule change).
+Outcomes stay the existing check-ins: no new progress vocabulary. Writes through security-definer functions with the
+Club check; reads for any adult, so a lapsed membership keeps its supports.
+
+## 38. What I could not verify
+
+- **Safari/WebKit**: not installed here. All print checks are Chromium only (one Letter page per sheet everywhere). The
+  print CSS uses the Club's WebKit padding; a real Safari and iPhone print pass is needed.
+- **Responsibility Cards**: product status and print files unconfirmed. Only titles and illustrations are used.
+- VoiceOver; the iOS app bundle; production rendering of the two CSS fixes (verified in the dev build only).
+- `scripts/e2e/responsibility-lab-qa.mjs` runs against a dev server; `npm run verify` (full build + site check) was not
+  run for this round.
+
+## 39. Verification (round 4)
+
+- `tests/responsibility-resources.test.ts`: **60** (27 new: six formats, Room Reset's five problems, every adaptive rule,
+  all seven scenarios, Kitchen Team rhythm updates and safety); `tests/family-development-engine.test.ts` with the new
+  successor test; full suite: 1796+ passing, 1 failing (Pinterest, §36). `astro check`/`tsc`: clean for the new code.
+- Browser QA: all 11 lab views and the public builder at 390/768/1440 (no overflow, no errors); every print set
+  (Ready for Tomorrow, Habit Cards, reminders, Room Reset cards and chart, Kitchen half sheets, the builder's card) fits
+  and prints one Letter page per sheet in Chromium, in the bundled faces, with no edit marks and nothing on a small card
+  under 9.5px.
+
+## 40. Decisions for you
+
+1. **Replace the live March, September, October and November pages** with the consolidated experience (§33)? Production
+   (read-only, 2026-11-30): saved member versions exist for January 2027 only (2); none for March, September, October
+   or November, so consolidating those four would affect no saved member work today.
+2. **Persistence (D6/D13)**: approve the draft schema (§37) for a reviewed migration.
+3. **Responsibility Cards**: confirm product status and share the print files so the "teach me how" step can say which
+   card adequately teaches which skill.
+4. **The two CSS fixes** (§36) change the live app's rendering of printables back to their approved colors and faces: approve
+   to merge.
+5. **Public builder**: make `/family-habit-builder` indexable and linked from the free tools, and add its route (and
+   `/family-chore-chart`) to `routes.ts`, which requires an approved rebuild of the dashboard functions (the
+   support-request function inlines the routes object).
+6. **Pinterest**: add the three 2027 schedule-calendar product photos.
+7. **One-focus default**: the engine still allows two in progress per child (`MAX_ACTIVE_PER_CHILD = 2`); the adaptive
+   layer now defaults to one new support at a time with a family override. Lower the engine constant too?
+8. **Prototype families**: the Parker family is prototype-only. Add it to the Club samples for previews?
 
 ---
 

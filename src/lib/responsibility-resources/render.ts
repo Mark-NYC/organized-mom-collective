@@ -13,6 +13,10 @@
 import { el } from '../club/plan/dom';
 import { CLOCK_ICON } from '../club/personalize/marks';
 import { FOCUS_LABEL } from './types';
+import { marchIconArt } from '../../data/club/march-chore-icons';
+import type { MomentView } from '../club/engines/family-rhythm';
+import type { TeamResource } from '../../data/responsibility-resources/kitchen-team';
+import { doneOf } from './team';
 import { printedSteps, type PreparedChild, type PreparedGuide, type PreparedMeeting, type PreparedResource } from './prepare';
 
 export interface RenderOptions { editable?: boolean }
@@ -179,8 +183,9 @@ export function fitSheet(sheet: HTMLElement): boolean {
 // ------------------------------------------------------------------ the smaller supports (blueprint §16)
 
 /** US Letter cut into equal cells: quarter (2 × 2, 4.25 × 5.5 in) or eighth (2 × 4, 4.25 × 2.75 in). One cut each way. */
-export type CardSize = 'quarter' | 'eighth';
+export type CardSize = 'half' | 'quarter' | 'eighth';
 const CELL: Record<CardSize, { cols: number; rows: number; w: number; h: number }> = {
+  half: { cols: 1, rows: 2, w: 816, h: 528 },
   quarter: { cols: 2, rows: 2, w: 408, h: 528 },
   eighth: { cols: 2, rows: 4, w: 408, h: 264 },
 };
@@ -196,14 +201,13 @@ export function habitCard(plan: PreparedResource, c: PreparedChild, opts: Render
   memberVars(card, c);
   card.append(
     el('div', { class: 'rr-qtop' }, el('span', { class: 'rr-kicker' }, 'My habit'), el('span', { class: 'rr-for' }, c.name)),
-    el('div', { class: 'rr-qicon' }, el('img', { src: iconOf('backpack'), alt: '' })),
+    el('div', { class: 'rr-qicon' }, el('img', { src: iconOf(h.icon), alt: '' })),
     el('p', { class: 'rr-qtitle' }, fillName(h.title, c.name)),
     el('span', { class: 'rr-label' }, 'After this'),
     editable(el('p', { class: 'rr-qcue' }, el('img', { src: CLOCK_ICON, alt: '' }), shortWords(c.cue)), 'cue', 'when to start', opts),
     el('span', { class: 'rr-label' }, 'I do this'),
     el('p', { class: 'rr-qaction' }, action),
     el('div', { class: 'rr-qdone' }, el('span', { class: 'rr-label' }, 'Done when'), editable(el('p', {}, c.finished), 'finished', 'the finish line', opts)),
-    el('p', { class: 'rr-qkeep' }, el('span', { class: 'rr-label' }, 'Keep it'), ` ${h.keepIt}`),
   );
   return card;
 }
@@ -247,5 +251,73 @@ export function cardSheet(cards: HTMLElement[], size: CardSize, label: string): 
 }
 
 const fillName = (text: string, name: string) => text.replace(/\{name\}/g, name);
+
+/**
+ * Family Rhythm, one moment, half sheet (8.5 × 5.5 in): the team view of the family's own rhythm (./team.ts). Everyone's
+ * part in their color, the shared cue, what done looks like for each part, and the moment's finish line. It's a view:
+ * reprinting after the rhythm changes replaces it.
+ */
+export function teamSheet(team: TeamResource, moment: MomentView, familyName: string): HTMLElement {
+  const card = el('div', { class: 'rr-team', 'data-moment': moment.id });
+  const rows = moment.rows.map((r) => {
+    const art = r.icon ? marchIconArt(r.icon) : null;
+    const who = el('span', { class: 'rr-team-who' }, ...r.owners.map((o) => { const t = el('span', { class: 'mc-owner' }, el('span', { class: 'mc-dot', 'aria-hidden': 'true' }), el('span', { class: 'mc-name' }, o.name)); t.style.setProperty('--mc', o.color.hex); t.style.setProperty('--mc-ink', o.color.ink); return t; }));
+    if (r.mode === 'each') who.append(el('span', { class: 'rr-team-mode' }, 'each their own'));
+    if (r.mode === 'together') who.append(el('span', { class: 'rr-team-mode' }, 'together'));
+    const bar = el('span', { class: 'rr-team-bar', 'aria-hidden': 'true' });
+    bar.style.background = r.owners.length === 1 ? r.owners[0].color.hex : `linear-gradient(${r.owners.map((o, i) => `${o.color.hex} ${(i * 100) / r.owners.length}% ${((i + 1) * 100) / r.owners.length}%`).join(',')})`;
+    return el('li', { class: 'rr-team-row' }, bar, who,
+      el('span', { class: 'rr-team-icon' }, ...(art ? [el('img', { src: art.src, alt: '' })] : [])),
+      el('span', { class: 'rr-team-job' }, el('strong', {}, r.title), el('em', {}, `Done when ${doneOf(r.job, r.title)}.`)));
+  });
+  card.append(
+    el('div', { class: 'rr-qtop' }, el('span', { class: 'rr-kicker' }, `${team.sheet.kicker} · ${familyName}`), el('span', { class: 'rr-kicker' }, 'Our Family Rhythm')),
+    el('div', { class: 'rr-team-head' }, el('h2', { class: 'rr-team-title' }, moment.title), habitCueMark(moment.cue)),
+    el('ol', { class: 'rr-team-rows' }, ...rows),
+    el('p', { class: 'rr-team-finish' }, el('span', { class: 'rr-label' }, team.sheet.finishLabel), ` ${moment.finish.replace(/\.$/, '')}.`),
+  );
+  return card;
+}
+
+export interface BuilderPlan {
+  problem: string; gap: string; support: string; promise: string | null; why: string; placement: string | null;
+  cue: string; action: string; done: string; ladder: { label: string; text: string }[]; say: readonly string[];
+  review: string; working: readonly string[]; adjust: readonly string[]; retire: readonly string[]; name: string;
+}
+
+/** Family Habit Builder, full sheet: the plan a family can keep and review without the app (format 6). */
+export function builderSheet(b: BuilderPlan): HTMLElement {
+  const sheet = el('article', { class: 'rr-sheet', 'data-format': 'coaching', 'data-plan-sheet': 'sheet', 'aria-label': 'Our habit plan' });
+  const list = (items: readonly string[]) => el('ul', {}, ...items.map((t) => el('li', {}, t)));
+  sheet.append(
+    el('header', { class: 'rr-guide-head' },
+      el('div', {}, el('span', { class: 'rr-kicker' }, 'Family Habit Builder · Organized Mom Collective'), el('h1', { class: 'rr-guide-title' }, 'Our habit plan')),
+      el('span', { class: 'rr-kicker' }, b.name ? `For ${b.name}` : '')),
+    el('div', { class: 'rr-cols' },
+      el('section', { class: 'rr-panel' }, el('h2', { class: 'rr-h' }, 'What keeps happening'), el('p', {}, b.problem)),
+      el('section', { class: 'rr-panel' }, el('h2', { class: 'rr-h' }, 'What gets in the way'), el('p', {}, b.gap))),
+    el('section', { class: 'rr-child-week rr-builder-step' },
+      el('div', {}, el('span', { class: 'rr-label' }, 'Our next step'), el('strong', {}, b.support)),
+      el('p', {}, ...(b.promise ? [el('em', {}, `“${b.promise}” `)] : []), b.why, ...(b.placement ? [el('br'), `Place it: ${b.placement}`] : []))),
+    el('div', { class: 'rr-cols' },
+      el('section', { class: 'rr-panel' }, el('h2', { class: 'rr-h' }, 'When'), el('p', { class: 'rr-builder-big' }, b.cue), el('h2', { class: 'rr-h' }, 'What'), el('p', {}, b.action)),
+      el('section', { class: 'rr-panel' }, el('h2', { class: 'rr-h' }, 'Done when'), el('p', { class: 'rr-builder-big' }, b.done))),
+    el('section', {}, el('h2', { class: 'rr-h' }, 'Teach it, then step back'),
+      el('ol', { class: 'rr-ladder' }, ...b.ladder.map((l, i) => el('li', { class: 'rr-rung' }, el('span', { class: 'rr-rung-n' }, String(i + 1).padStart(2, '0')), el('h3', {}, l.label), el('p', {}, l.text))))),
+    el('div', { class: 'rr-cols' },
+      el('section', { class: 'rr-panel rr-say' }, el('h2', { class: 'rr-h' }, 'Say this instead of reminding'), list(b.say)),
+      el('section', { class: 'rr-panel' }, el('h2', { class: 'rr-h' }, `Review: ${b.review}`), el('p', {}, 'Working if:'), list(b.working.slice(0, 2)), el('p', {}, 'Adjust if:'), list(b.adjust.slice(0, 2)))),
+    el('section', { class: 'rr-next' }, el('span', { class: 'rr-label' }, 'Keep, change or let it go'), el('p', {}, `Keep what works. Make it smaller or move the moment if it doesn’t. ${b.retire[0] ?? ''} A reminder that still helps can stay.`)),
+    el('footer', { class: 'rr-foot' }, el('p', { class: 'rr-foot-caps' }, 'Notice it · Choose the smallest help · Teach it · Review it')),
+  );
+  return sheet;
+}
+
+/** The shared WHEN mark (club-marks.css) with its approved clock. */
+function habitCueMark(text: string) {
+  const cue = el('span', { class: 'hc-cue' }, el('img', { class: 'hc-cue-icon', src: CLOCK_ICON, alt: '', width: 12, height: 12 }), el('span', { class: 'hc-cue-label' }, 'When'), el('span', { class: 'hc-cue-text' }, text));
+  cue.setAttribute('aria-label', `When: ${text}`);
+  return cue;
+}
 
 export { FOCUS_LABEL };

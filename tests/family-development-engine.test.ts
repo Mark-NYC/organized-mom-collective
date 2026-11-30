@@ -88,6 +88,21 @@ describe('development records: family decisions only', () => {
 });
 
 describe('recommendation engine: one useful next step per child', () => {
+  it('never suggests a foundation skill again once a later skill in its progression is handed over or underway (fix 2026-11-30)', () => {
+    const profile: FamilyProfile = { ...emptyProfile(), responsibilities: [resp({ status: 'desired', category: 'school-prep', item: 'pack-school-bag', ownerIds: [NOAH.id] })] };
+    const launched = rec({ memberId: NOAH.id, skillId: 'school-day-prep', stage: 'launch', status: 'launched', lastCheckInOn: '2026-11-01' });
+    const after = rankSkillsFor({ household: household([ANA, NOAH]), profile, records: [launched], today: TODAY }, NOAH.id).map((c) => c.id);
+    expect(after).not.toContain('school-bag');
+    const p = plan({ household: household([ANA, NOAH]), profile, records: [launched] });
+    expect(((stepOf(p, NOAH.id) as SuggestStep | null)?.skill?.id)).not.toBe('school-bag');
+    // Transitive: own laundry owned → sort, fold and load aren't offered either.
+    const own = rec({ memberId: NOAH.id, skillId: 'own-laundry', stage: 'launch', status: 'launched', lastCheckInOn: '2026-11-01' });
+    const ranked = rankSkillsFor({ household: household([ANA, NOAH]), records: [own], today: TODAY }, NOAH.id).map((c) => c.id);
+    for (const f of ['sort', 'fold', 'load']) expect(ranked).not.toContain(f);
+    // Without the later skill, the foundation is still offered as before.
+    expect(rankSkillsFor({ household: household([ANA, NOAH]), profile, records: [], today: TODAY }, NOAH.id).map((c) => c.id)).toContain('school-bag');
+  });
+
   it('works with a minimal profile: a starting idea, honestly labeled, never invented details', () => {
     const p = plan({ household: household([ANA, MIA]), profile: null });
     const s = stepOf(p, MIA.id) as SuggestStep;

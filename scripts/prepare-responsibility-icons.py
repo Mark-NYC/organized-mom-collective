@@ -31,6 +31,17 @@ SOURCES = {
     "evening-reset": LIBRARY / "evening-reset.png",
     "plan-the-week": ROUTINES / "plan-the-week.png",
     "shoes-and-coat-away": ROUTINES / "shoes-and-coat-away.jpg",
+    # Room Reset
+    "clothes-in-hamper": Path("public/images/club/september/clothes-in-hamper.png"),
+    "made-bed": Path("public/images/club/shared-icons/made-bed.png"),
+    "toys-in-toy-basket": LIBRARY / "toys-in-toy-basket.png",
+    "clear-floor": LIBRARY / "clear-floor.png",
+    "stack-of-clothes": LIBRARY / "stack-of-clothes.png",
+    # After-Dinner Kitchen Team
+    "table-after-meal": LIBRARY / "table-after-meal.png",
+    "washing-dishes": LIBRARY / "washing-dishes.png",
+    "spray-bottle-and-cloth": LIBRARY / "spray-bottle-and-cloth.png",
+    "dishes-in-sink": LIBRARY / "dishes-in-sink.png",
 }
 HAZE = 16
 MAX = 480

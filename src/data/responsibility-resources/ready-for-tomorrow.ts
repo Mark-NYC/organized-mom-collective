@@ -15,13 +15,13 @@ import type { ResponsibilityResource } from '../../lib/responsibility-resources/
 
 export const readyForTomorrow: ResponsibilityResource = {
   id: 'ready-for-tomorrow',
-  version: 1,
+  version: 2,
   title: 'Ready for Tomorrow',
   summary: 'School things packed the night before, by the child, with a clear finish line.',
   skills: ['school-bag', 'school-day-prep'],
   transfers: ['remember', 'initiate', 'know-how', 'complete', 'recognize-finished'],
   outcome: 'School mornings without hunting for a folder or reminding anyone to pack.',
-  format: 'visual-routine',
+  format: 'routine-chart',
   coachingGuide: true,
   readiness: {
     typicalAge: { from: 5 },
@@ -46,35 +46,35 @@ export const readyForTomorrow: ResponsibilityResource = {
   steps: [
     {
       id: 'check-tomorrow', icon: 'plan-the-week', chip: 'Checked tomorrow',
-      text: { early: null, middle: 'Find out what tomorrow needs: check our plan or ask.', teen: 'Check tomorrow: anything due, anything different?' },
+      text: { early: null, middle: 'Check what tomorrow needs.', teen: 'Check tomorrow: anything due?' },
     },
     {
       id: 'homework', icon: 'doing-homework', chip: 'Folder', school: true, essential: true,
-      text: { preschool: 'My folder goes in my bag.', early: 'My homework folder goes in my bag.', middle: 'Finished homework and my folder go in my bag.', teen: 'Everything due tomorrow is in my bag.' },
+      text: { preschool: 'Folder in my bag.', early: 'Folder in my bag.', middle: 'Homework and folder in my bag.', teen: 'Everything due tomorrow in my bag.' },
     },
     {
       id: 'water-bottle', icon: 'water-bottle', chip: 'Water bottle',
-      text: { preschool: 'My water bottle goes in.', early: 'My water bottle goes in.', middle: 'Water bottle washed, filled and packed.', teen: 'Water bottle packed.' },
+      text: { preschool: 'Water bottle in.', early: 'Water bottle in.', middle: 'Water bottle filled and in.', teen: 'Water bottle in.' },
     },
     {
       id: 'lunch', icon: 'lunch-box', chip: 'Lunchbox', defaultOff: true,
       offReason: 'Off until you turn it on: we don’t know whether they take a lunch.',
-      text: { early: 'My empty lunchbox goes to the kitchen.', middle: 'Yesterday’s lunchbox emptied in the kitchen.', teen: 'Lunch sorted for tomorrow.' },
+      text: { early: 'Lunchbox to the kitchen.', middle: 'Empty yesterday’s lunchbox.', teen: 'Lunch sorted.' },
     },
     {
       id: 'activity', icon: 'sneakers', chip: '{activity} things', perActivity: ['sports', 'lessons', 'clubs'],
-      text: { early: '{activity} tomorrow? My {activityLower} things go by my bag.', middle: '{activity} tomorrow? Pack my {activityLower} things too.', teen: 'Gear for tomorrow’s {activityLower}.' },
+      text: { early: '{activity} tomorrow? {activity} things by my bag.', middle: '{activity} tomorrow? Pack my {activityLower} things.', teen: 'Gear for {activityLower}.' },
     },
     {
       id: 'by-the-door', icon: 'shoes-and-coat-away', chip: 'By the door', essential: true,
-      text: { preschool: 'My bag goes by the door.', early: 'Zip it. My bag goes by the door.', middle: 'Bag zipped and by the door.', teen: 'Bag by the door.' },
+      text: { preschool: 'Bag by the door.', early: 'Zip my bag. Put it by the door.', middle: 'Bag zipped, by the door.', teen: 'Bag by the door.' },
     },
   ],
   finished: {
-    preschool: 'My bag is by the door.',
-    early: 'My bag is zipped and waiting by the door.',
-    middle: 'Everything tomorrow needs is in my bag, and my bag is by the door.',
-    teen: 'Tomorrow’s bag is packed and by the door. Nobody needs to check it.',
+    preschool: 'Nothing for school is left on the table.',
+    early: 'Nothing for school is left on the table.',
+    middle: 'Nothing tomorrow needs is left behind.',
+    teen: 'Nothing for tomorrow is left behind. Nobody checks.',
   },
   different: [
     'Early start or a field trip? Pack right after school instead.',
@@ -157,12 +157,12 @@ export const readyForTomorrow: ResponsibilityResource = {
     habitCard: {
       title: '{name}’s school bag',
       action: {
-        preschool: 'My bag goes by the door.',
-        early: 'Folder and water bottle in my bag. My bag goes by the door.',
-        middle: 'I pack what tomorrow needs and put my bag by the door.',
-        teen: 'Tomorrow’s bag, packed and by the door.',
+        preschool: 'Folder in. Bag by the door.',
+        early: 'Folder and water bottle in. Bag by the door.',
+        middle: 'Pack what tomorrow needs. Bag by the door.',
+        teen: 'Pack for tomorrow. Bag by the door.',
       },
-      keepIt: 'Where the bag gets packed',
+      icon: 'backpack',
     },
     checkpoint: {
       activityQuestion: '{activity} tomorrow?',
@@ -175,6 +175,45 @@ export const readyForTomorrow: ResponsibilityResource = {
       { icon: 'water-bottle', text: 'Water bottles wait here' },
       { icon: 'shoes-and-coat-away', text: 'Ready for tomorrow' },
     ],
+  },
+
+  intel: {
+    problem: 'Every school morning someone is hunting for a folder, a water bottle or the gear for practice, and I’m the one who remembers.',
+    responsibilities: ['growth:pack-school-bag', 'category:school-prep', 'rhythm:t-bag', 'rhythm:l-bag'],
+    gaps: {
+      skill: { format: 'responsibility-card', with: 'routine-chart', how: 'Card #25 or #27 teaches the steps; a Routine Chart keeps several steps in order for a younger child.' },
+      sequence: { format: 'routine-chart', how: 'Pictures in order, one moment, so the child can follow it without asking.' },
+      habit: { format: 'habit-card', how: 'One cue and one action, where the bag gets packed.' },
+      finish: { format: 'habit-card', how: 'The card’s “Done when” is the check: nothing for tomorrow left behind.' },
+      'one-thing': { format: 'small-reminder', how: 'A checkpoint for the one thing that’s forgotten, usually an activity’s gear on certain nights.' },
+      environment: { format: 'small-reminder', how: 'A spot by the door with a label where the bag lives; a hook at their height.' },
+    },
+    prerequisites: ['Can find their own folder and water bottle.', 'Can zip and carry their bag.'],
+    development: [
+      'Younger children: fewer steps, pictures first, a grown-up nearby at first.',
+      'Older children: add checking what tomorrow needs; the plan, not the parent, is the reminder.',
+      'Teens: they set the moment; nobody checks the bag.',
+      'Age suggests wording, never the support: a 10-year-old can still be learning the steps.',
+    ],
+    triggers: ['After dinner', 'After homework', 'Before bath time', 'Before screens at night'],
+    environment: ['One spot by the door where every bag goes.', 'A hook low enough to reach.', 'Homework goes straight into the folder when it’s done.'],
+    placement: {
+      'routine-chart': 'Where the bag gets packed, at the child’s eye level.',
+      'habit-card': 'Where the bag gets packed.',
+      'small-reminder': 'On the door, or where the bag waits, at the moment it’s needed.',
+    },
+    evidence: {
+      working: ['The bag is by the door at night without anyone asking.', 'Mornings start without a hunt.', 'They notice what’s different about tomorrow.'],
+      adjust: ['The bag is still packed by a grown-up most nights.', 'The same item is missing again and again.', 'Packing turns into an argument at the cue.'],
+    },
+    reduce: ['Two weeks without a reminder: the Routine Chart can become a Habit Card.', 'The order has stuck: drop the chart, keep the card if it helps.'],
+    retire: ['The family has handed it over and nobody uses the support any more.', 'A checkpoint whose item hasn’t been forgotten for several weeks.'],
+    compatible: ['card:25', 'card:27', 'month:8', 'month:9', 'rhythm:t-bag'],
+    conflicts: ['month:8 After-School Routine covers the afternoon, not the night before: don’t repeat its steps.', 'month:9 Habit Cards: one school-bag card, not two.', 'rhythm:t-bag on the Family Rhythm: update that row instead of adding a separate chart.'],
+    question: {
+      text: 'Is {name} still learning what to pack, or does {name} know it and forget to start?',
+      answers: [{ label: 'Still learning what to pack', gap: 'skill' }, { label: 'Knows it, forgets to start', gap: 'habit' }, { label: 'Usually fine, one thing gets forgotten', gap: 'one-thing' }],
+    },
   },
 
   eligibility: {

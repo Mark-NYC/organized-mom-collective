@@ -102,6 +102,12 @@ export const PROGRESSIONS: Readonly<Record<string, string>> = Object.freeze({
 });
 const FOUNDATIONS = new Map<string, string[]>();
 for (const [from, to] of Object.entries(PROGRESSIONS)) FOUNDATIONS.set(to, [...(FOUNDATIONS.get(to) ?? []), from]);
+/** Every later skill a skill leads to ("school-bag" → ["school-day-prep"]; "sort" → fold, load, own-laundry). */
+export function successorsOf(skillId: string): string[] {
+  const out: string[] = [];
+  for (let next = PROGRESSIONS[skillId]; next && !out.includes(next); next = PROGRESSIONS[next]) out.push(next);
+  return out;
+}
 
 /** Skills that assume something about the home. Offered only when the family said so. */
 const NEEDS_FACT: Readonly<Record<string, 'pets' | 'home'>> = {
@@ -352,6 +358,10 @@ function candidatesFor(
   const out: Candidate[] = [];
   skills.forEach((skill: CuratedSkill, index: number) => {
     if (known.has(skill.id) || ownedExact.has(skill.id)) return;
+    // A foundation of something the child already owns or is working on is implied by it: never offered again
+    // (a handed-over "Manage tomorrow's school things" must not bring back "Pack my backpack"). The family can still
+    // start it themselves; this only stops the suggestion.
+    if (successorsOf(skill.id).some((later) => known.has(later) || ownedExact.has(later))) return;
     const from = skill.typicalAge?.from ?? 0;
     // Safety first: a supervised task is never suggested below its typical starting age, or without a known age.
     if (skill.requiresAdultSupervision && (age === null || age < from)) return;

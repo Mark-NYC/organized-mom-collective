@@ -7,9 +7,12 @@
 import { skillById } from '../../lib/family-development/skills';
 import { GROWTH_ITEMS } from '../club/family-profile';
 import type { Band, ResponsibilityResource } from '../../lib/responsibility-resources/types';
+import { DECK } from '../../lib/responsibility-resources/cards';
+import { jobById } from '../../lib/club/engines/family-rhythm';
 import { readyForTomorrow } from './ready-for-tomorrow';
+import { roomReset } from './room-reset';
 
-export const responsibilityResources: readonly ResponsibilityResource[] = [readyForTomorrow];
+export const responsibilityResources: readonly ResponsibilityResource[] = [readyForTomorrow, roomReset];
 
 export const resourceById = (id: string | null | undefined) => responsibilityResources.find((r) => r.id === id) ?? null;
 
@@ -25,7 +28,7 @@ const TEMPLATE = [/^Show how to /, /^Do .+ together, then let the child/, /^Obse
 
 const allText = (r: ResponsibilityResource): string[] => [
   r.title, r.summary, r.outcome, r.childTitle, r.placement, r.motto, r.footCaps, r.doorCard.text,
-  r.supports.habitCard.title, r.supports.habitCard.keepIt, ...Object.values(r.supports.habitCard.action).filter((t): t is string => Boolean(t)),
+  r.supports.habitCard.title, ...Object.values(r.supports.habitCard.action).filter((t): t is string => Boolean(t)),
   r.supports.checkpoint.activityQuestion, r.supports.checkpoint.activityAction, r.supports.checkpoint.stepQuestion, ...r.supports.placeCues.map((c) => c.text),
   ...Object.values(r.subtitle), ...Object.values(r.finished), ...r.different,
   ...r.steps.flatMap((s) => [s.chip, ...Object.values(s.text).filter((t): t is string => Boolean(t))]),
@@ -35,6 +38,15 @@ const allText = (r: ResponsibilityResource): string[] => [
   r.meeting.focus.title, r.meeting.focus.text, ...Object.values(r.meeting.whyByPriority), ...r.meeting.talk,
   r.meeting.talkActivity, r.meeting.partChild, r.meeting.partGrownUps, r.meeting.partOthers, r.meeting.practice, r.meeting.agree,
 ];
+
+const STOP = new Set(['my', 'the', 'a', 'an', 'is', 'in', 'to', 'and', 'i', 'it', 'of', 'on', 'for', 'by', 'what', 'nobody', 'checks']);
+const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
+/** Share of the smaller text's content words that the other repeats. */
+function overlap(a: string, b: string) {
+  const x = words(a), y = words(b);
+  const small = x.size <= y.size ? x : y, big = small === x ? y : x;
+  return small.size ? [...small].filter((w) => big.has(w)).length / small.size : 0;
+}
 
 export function resourceProblems(r: ResponsibilityResource, iconExists: (path: string) => boolean = () => true): string[] {
   const out: string[] = [];
@@ -60,6 +72,25 @@ export function resourceProblems(r: ResponsibilityResource, iconExists: (path: s
     if (!r.finished[band]?.trim()) at(`${band}: no finish line`);
   }
   if (!r.steps.some((s) => s.essential)) at('mark the essential steps ("Make it smaller")');
+  // The intelligence layer: complete enough for the engine to select, adapt and retire.
+  const i = r.intel;
+  if (!i.problem.trim()) at('intel: the problem in a parent’s words');
+  if (!Object.keys(i.gaps).length) at('intel: how each gap is met');
+  if (!i.evidence.working.length || !i.evidence.adjust.length) at('intel: evidence that it works and that it needs adjusting');
+  if (!i.retire.length || !i.reduce.length) at('intel: when to reduce and when to retire');
+  if (i.question.answers.length < 2 || i.question.answers.length > 3) at('intel: the question has two or three answers');
+  if (!/\{name\}/.test(i.question.text)) at('intel: the question names the child');
+  for (const c of i.compatible) {
+    const [kind, ref] = c.split(':');
+    if (kind === 'card' && !DECK.some((d) => String(d.deckId) === ref)) at(`intel: unknown card ${ref}`);
+    if (kind === 'month' && !(Number(ref) >= 1 && Number(ref) <= 12)) at(`intel: unknown month ${ref}`);
+    if (kind === 'rhythm' && !jobById(ref)) at(`intel: unknown Family Rhythm job ${ref}`);
+  }
+  // The card's action and its "Done when" complement each other: they must not say the same thing.
+  for (const band of ['early', 'middle', 'teen'] as Band[]) {
+    const a = r.supports.habitCard.action[band];
+    if (a && overlap(a, r.finished[band]) > 0.5) at(`habit card (${band}): the action and “Done when” repeat each other`);
+  }
   for (const c of r.supports.placeCues) if (!iconExists(`/images/club/responsibility-icons/${c.icon}.png`)) at(`place cue: icon ${c.icon} is not prepared`);
   for (const [band, t] of Object.entries(r.supports.habitCard.action)) if (t && t.length > 70) at(`habit card action (${band}): over 70 characters (quarter sheet)`);
   for (const t of allText(r)) {

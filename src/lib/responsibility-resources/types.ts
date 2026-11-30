@@ -16,7 +16,69 @@ import type { ActivityCategory } from '../../data/club/family-profile';
 /** What part of the job the paper takes off the parent (annotation for authoring and QA, never a score). */
 export type Transfer = 'remember' | 'initiate' | 'know-how' | 'complete' | 'recognize-finished';
 
-export type ResourceFormat = 'visual-routine' | 'habit-card' | 'skill-guide' | 'ownership-chart';
+/**
+ * The six physical formats, locked (owner decision 2026-11-30). Each answers one need in the child's or family's
+ * words. They are not stages: a child can skip one, go back to one, or keep a useful cue indefinitely. A new format
+ * is added only when an important need can't be met by these six.
+ */
+export type Format = 'responsibility-card' | 'routine-chart' | 'habit-card' | 'small-reminder' | 'family-rhythm' | 'habit-builder';
+export const FORMATS: Record<Format, { name: string; promise: string; size: string; perSheet: number | null }> = {
+  'responsibility-card': { name: 'Responsibility Card', promise: 'Teach me how.', size: 'Physical card, 4 × 6 in', perSheet: null },
+  'routine-chart': { name: 'Routine Chart', promise: 'Help me remember the sequence.', size: 'Full sheet', perSheet: 1 },
+  'habit-card': { name: 'Habit Card', promise: 'Help me do it independently.', size: 'Quarter sheet', perSheet: 4 },
+  'small-reminder': { name: 'Checkpoint or Environmental Cue', promise: 'Help me remember one thing.', size: 'Eighth sheet', perSheet: 8 },
+  'family-rhythm': { name: 'Family Rhythm Chart', promise: 'Help us work together.', size: 'Full sheet, or a half-sheet view of one moment', perSheet: 1 },
+  'habit-builder': { name: 'Family Habit Builder', promise: 'Help us establish or repair a habit.', size: 'Full sheet', perSheet: 1 },
+};
+/** Kept for the round-2 field name. */
+export type ResourceFormat = Format;
+
+/**
+ * Why a child isn't doing it yet. These are different problems, not degrees of motivation or compliance:
+ *   skill        doesn't know how                 sequence     several related steps get mixed up
+ *   habit        knows how, doesn't start         one-thing    one particular item is forgotten
+ *   finish       starts, doesn't finish well      environment  no easy place or setup for it
+ *   coordination several people's parts have to fit together
+ */
+export type GapKind = 'skill' | 'sequence' | 'habit' | 'finish' | 'one-thing' | 'environment' | 'coordination';
+
+/**
+ * The resource intelligence layer: machine-readable facts the engine uses to select, personalize, adapt and retire a
+ * resource (blueprint §27). Authored with the resource, reviewed like copy, versioned with it. Child-facing words,
+ * parent teaching and the definition of done live in the resource's own fields; `intel` says how and when to use them.
+ */
+export interface ResourceIntel {
+  /** The recurring problem, in a parent's words. */
+  problem: string;
+  /** Growth items, profile categories and Family Rhythm jobs this resource answers (crosswalk ids). */
+  responsibilities: readonly string[];
+  /** How each gap is met: the format (null = coaching, no printable) and what it does about the gap. */
+  gaps: Partial<Record<GapKind, { format: Format | null; with?: Format; how: string }>>;
+  /** What the child needs to be able to do first (observable; informational, never a gate). */
+  prerequisites: readonly string[];
+  /** What to keep in mind across ages and abilities. Age informs, never decides. */
+  development: readonly string[];
+  /** Natural triggers: existing events the job can follow (the preparer filters them per child). */
+  triggers: readonly string[];
+  /** Environmental setups that make it easier ("a hamper they can reach"). */
+  environment: readonly string[];
+  /** Where each support goes. Parent-facing: shown in the app and the guide, never printed on the child's card. */
+  placement: Partial<Record<Format, string>>;
+  /** What tells the family a support is working, or needs adjusting, from what they already see. */
+  evidence: { working: readonly string[]; adjust: readonly string[] };
+  /** When less help is enough, and when a support can go (only ever offered, never required). */
+  reduce: readonly string[];
+  retire: readonly string[];
+  /** Resources this works with: `resource:<id>`, `card:<deck#>`, `month:<n>`, `rhythm:<job id>`. */
+  compatible: readonly string[];
+  /** Overlaps to avoid: what it would duplicate, and what to update instead. */
+  conflicts: readonly string[];
+  /**
+   * The one natural question asked when the engine needs to know the gap and nothing says it (progressive disclosure).
+   * Two or three answers, each a gap; always skippable. "{name}" is the child.
+   */
+  question: { text: Authored; answers: readonly { label: string; gap: GapKind }[] };
+}
 
 /** Age bands a resource writes for (src/lib/club/meeting-guide/stages.ts). 'child' = age not given. */
 export type Band = 'preschool' | 'early' | 'middle' | 'teen';
@@ -32,7 +94,9 @@ export const FOCUS_LABEL: Record<MawlStage, string> = {
 /** One illustration from the approved collection, prepared for print by scripts/prepare-responsibility-icons.py. */
 export type IconId =
   | 'backpack' | 'water-bottle' | 'lunch-box' | 'doing-homework' | 'putting-on-shoes' | 'sneakers'
-  | 'book-stack' | 'evening-reset' | 'plan-the-week' | 'shoes-and-coat-away';
+  | 'book-stack' | 'evening-reset' | 'plan-the-week' | 'shoes-and-coat-away'
+  | 'clothes-in-hamper' | 'made-bed' | 'toys-in-toy-basket' | 'clear-floor' | 'stack-of-clothes'
+  | 'table-after-meal' | 'washing-dishes' | 'spray-bottle-and-cloth' | 'dishes-in-sink';
 export const iconUrl = (id: IconId) => `/images/club/responsibility-icons/${id}.png`;
 
 /**
@@ -79,7 +143,8 @@ export interface ResponsibilityResource {
   skills: readonly string[];
   transfers: readonly Transfer[];
   outcome: string;
-  format: ResourceFormat;
+  /** The format it reaches for when a child is learning the steps (other gaps: `intel.gaps`). */
+  format: Format;
   /** October's approach: a child-facing front per child plus one parent-facing coaching guide. */
   coachingGuide: true | false;
   /** Readiness is guidance (framework: age suggests, never limits). */
@@ -146,12 +211,14 @@ export interface ResponsibilityResource {
    */
   supports: {
     /** Quarter sheet: one cue, one action, its definition of done. */
-    habitCard: { title: Authored; action: Partial<Record<Band, Authored>>; keepIt: string };
+    /** `action` says what to do; the card's "Done when" is the resource's `finished`, so the two must not repeat. */
+    habitCard: { title: Authored; action: Partial<Record<Band, Authored>>; icon: IconId };
     /** Eighth sheet, for the one thing that gets forgotten: an activity's gear, or one step. */
     checkpoint: { activityQuestion: Authored; activityAction: Authored; stepQuestion: Authored };
     /** Small labels where the action happens (8 per sheet). */
     placeCues: readonly { icon: IconId; text: Authored }[];
   };
+  intel: ResourceIntel;
   safety?: { supervision: string; note: string };
   eligibility: {
     /** Signals that make it worth suggesting (the engine already chose the skill; this decides whether to attach). */

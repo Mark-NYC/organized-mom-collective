@@ -26,6 +26,18 @@ import { FOLLOW_LABEL, followState, sheetAdvice } from './follow-up';
 import { cardSheet, checkpointCard, childSheet, fitSheet, guideSheet, habitCard, meetingSheet, placeCue } from './render';
 import { NEEDS, NEED_QUESTION, SUPPORT_LABEL, chooseSupport, type Need, type SupportChoice, type SupportKind } from './support';
 import { cardForSkill, cardIllustration } from './cards';
+import { roomReset } from '../../data/responsibility-resources/room-reset';
+import { kitchenTeam } from '../../data/responsibility-resources/kitchen-team';
+import { parker, ANDREW } from '../../data/responsibility-resources/lab-families';
+import { SCENARIOS } from '../../data/responsibility-resources/scenarios';
+import { runScenario, type Answer, type FamilyEvent, type WeekInput } from './simulate';
+import { proposeTeam, teamMoment } from './team';
+import { teamSheet } from './render';
+import { questionFor, promiseOf, FORMAT_OF } from './support';
+import { FORMATS } from './types';
+import { rhythmView, type RhythmState } from '../club/engines/family-rhythm';
+import { familySnapshot } from '../club/personalize/family';
+import { MONTH_PAGES } from '../../data/club/month-pages';
 
 const R = readyForTomorrow;
 const KEY = 'omc:lab:ready-for-tomorrow:v1';
@@ -34,7 +46,7 @@ const WEEK_LATER = '2026-12-08';
 const MONTH = TODAY.slice(0, 7);
 const STAGES: MawlStage[] = ['model', 'assist', 'watch', 'launch'];
 
-type View = 'meeting' | 'resource' | 'guide' | 'follow' | 'compare' | 'supports' | 'toolkit';
+type View = 'meeting' | 'resource' | 'guide' | 'follow' | 'compare' | 'supports' | 'toolkit' | 'room' | 'kitchen' | 'weeks' | 'year';
 /** Right-sized supports: one child's situation, as the family describes it (sample, this tab only). */
 interface Situation { stage: MawlStage | null; need: Need | null; step: string | null; existing: SupportKind[] }
 interface Lab {
@@ -48,6 +60,12 @@ interface Lab {
   /** The scenario the follow-up starts from when nothing was agreed in this tab. */
   followDay: string;
   situations?: Record<string, Situation>;
+  /** Kitchen Team: accepted into the family's rhythm (this tab). */
+  kitchenAccepted?: boolean;
+  /** Eight weeks: the scenario and the family's changed answers. */
+  sim?: { id: string; overrides: Record<string, Partial<WeekInput>>[] };
+  /** Room Reset: the answer given to the one natural question, if any. */
+  roomAnswer?: string | null;
   actualSize?: boolean;
   /** Print the grown-ups' guide too. Off by default: many parents won't need it on paper. */
   printGuide?: boolean;
@@ -94,7 +112,7 @@ export async function mountLab(root: HTMLElement) {
 
   // ---------------------------------------------------------------- shell: tabs
 
-  const views: [View, string][] = [['meeting', '1 · In the Family Meeting'], ['resource', '2 · The resource'], ['guide', '3 · Ten-minute meeting'], ['follow', '4 · A week later'], ['compare', '5 · Side by side'], ['supports', '6 · Right-sized supports'], ['toolkit', '7 · The toolkit']];
+  const views: [View, string][] = [['meeting', '1 · In the Family Meeting'], ['resource', '2 · The resource'], ['guide', '3 · Ten-minute meeting'], ['follow', '4 · A week later'], ['compare', '5 · Side by side'], ['supports', '6 · Right-sized supports'], ['toolkit', '7 · The toolkit'], ['room', '8 · Room Reset'], ['kitchen', '9 · Kitchen Team'], ['weeks', '10 · Eight weeks'], ['year', '11 · Through the year']];
   const nav = q('[data-lab-nav]');
   nav.replaceChildren(...views.map(([v, label]) => {
     const b = el('button', { type: 'button', role: 'tab', 'data-view': v }, label);
@@ -660,21 +678,22 @@ export async function mountLab(root: HTMLElement) {
       if (k === 'routine-chart') out.push({ label: 'Routine Chart · full sheet', node: childSheet(p, c), size: 'full' });
       if (k === 'habit-card') out.push({ label: choice.gap === 'finish' ? 'Habit Card with its “Done when” · quarter sheet' : 'Habit Card · quarter sheet', node: habitCard(p, c, { emphasis: choice.gap === 'finish' ? 'done' : undefined }), size: 'quarter' });
       if (k === 'checkpoint') out.push({ label: 'Checkpoint Reminder · eighth sheet', node: checkpointCard(p, c, choice.step), size: 'eighth' });
+      if (k === 'place-cues') out.push({ label: 'Environmental Cue · eighth sheet', node: placeCue(p, c, 0), size: 'eighth' });
       if (k === 'responsibility-card' && choice.card) out.push({ label: `Your Responsibility Card #${choice.card.deckId} (physical, 4 × 6 in)`, node: deckCard(choice.card.deckId, choice.card.title), size: 'card' });
     }
     return out;
   }
   function deckCard(deckId: number, title: string) {
-    const c = cardForSkill(R.skills[0]);
     return el('div', { class: 'lab-deck', role: 'img', 'aria-label': `Responsibility Card: ${title}` },
-      el('img', { src: cardIllustration(c && c.deckId === deckId ? c : { deckId, title, skillId: null }), alt: '' }),
+      el('img', { src: cardIllustration({ deckId, title, skillId: null }), alt: '' }),
       el('strong', {}, title.replace(/ \(.*\)$/, '')),
       el('span', {}, 'The physical card. Its steps aren’t shown here.'));
   }
   /** Draw an item at a common scale (a full sheet 816px wide → `fullW`), so sizes compare honestly. */
   function scaled(node: HTMLElement, size: 'full' | 'quarter' | 'eighth' | 'card', fullW: number) {
     const k = fullW / 816;
-    if (size === 'card') { node.style.width = `${4 * 96 * k}px`; node.style.height = `${6 * 96 * k}px`; return node; }
+    // A physical card stays legible: never drawn smaller than 120px wide (its real size is noted in the caption).
+    if (size === 'card') { const kk = Math.max(k, 120 / 384); node.style.width = `${4 * 96 * kk}px`; node.style.height = `${6 * 96 * kk}px`; return node; }
     const w = size === 'full' ? 816 : 408, h = size === 'full' ? 1056 : size === 'quarter' ? 528 : 264;
     const holder = el('div', { class: 'rr-sheet lab-loose', 'data-format': 'cards' }, node);
     holder.style.cssText = `width:${w}px;height:${h}px;padding:0;display:block`;
@@ -813,6 +832,172 @@ export async function mountLab(root: HTMLElement) {
     fitAll(box);
   }
 
+
+  // ---------------------------------------------------------------- 8. Room Reset: one responsibility, five problems
+
+  function drawRoomView() {
+    const box = q('[data-lab-view="room"]');
+    const plan = prepareResource({ resource: roomReset, household: parker.household, profile: parker.profile ?? null, month: '2027-01', records: [], state: freshState(roomReset, [ANDREW]) });
+    const andrew = plan.children[0];
+    const owned = { id: 'room-owned', memberId: ANDREW, skillId: 'floor', title: 'Room Reset', stage: 'launch' as const, status: 'launched' as const, variationsPracticed: 0, category: 'cleaning', agreementLive: true, libraryVersion: 1, revision: 1, history: [] };
+    const cases: [string, string, Parameters<typeof chooseSupport>[0]][] = [
+      ['Doesn’t know how to tidy the room', 'skill', { resource: roomReset, child: andrew, record: null, need: 'learning-how' }],
+      ['Knows how, forgets to start', 'habit', { resource: roomReset, child: andrew, record: null, need: 'forgets-to-start' }],
+      ['Starts, doesn’t finish', 'finish', { resource: roomReset, child: andrew, record: null, need: 'stops-short' }],
+      ['Always forgets one thing: the hamper', 'one-thing', { resource: roomReset, child: andrew, record: null, need: 'one-thing', forgottenStep: 'hamper' }],
+      ['Does it independently', 'owned', { resource: roomReset, child: andrew, record: owned, need: null, existing: ['habit-card'] }],
+    ];
+    const q1 = questionFor(roomReset, andrew.name);
+    const ask = el('section', { class: 'lab-ask' },
+      el('p', { class: 'lab-eyebrow' }, 'The one question, when it matters'),
+      el('p', { class: 'lab-ask-q' }, q1.text),
+      el('div', { class: 'lab-row' }, ...q1.answers.map((a) => { const b = el('button', { type: 'button', class: 'lab-chip', 'aria-pressed': String(lab.roomAnswer === a.gap) }, a.label); b.addEventListener('click', () => { lab.roomAnswer = a.gap; save(); draw(); }); return b; }),
+        (() => { const b = el('button', { type: 'button', class: 'lab-link' }, 'Skip'); b.addEventListener('click', () => { lab.roomAnswer = null; save(); draw(); }); return b; })()),
+      el('p', { class: 'lab-fine' }, lab.roomAnswer ? 'The matching column is the recommendation. Nothing is printed until you choose to.' : 'Skipped or not asked: no column is chosen, and nothing is printed. The app doesn’t guess.'));
+    const cols = cases.map(([label, gap, input]) => {
+      const choice = chooseSupport(input);
+      const items = itemsFor(plan, andrew, choice);
+      const chosen = lab.roomAnswer === gap;
+      const promise = choice.supports.map(promiseOf).filter(Boolean)[0];
+      return el('section', { class: `lab-case${chosen ? ' is-chosen' : ''}` },
+        el('p', { class: 'lab-eyebrow' }, label),
+        el('p', { class: 'lab-result-title' }, choice.supports.map((k) => (k === 'responsibility-card' && choice.card ? `Card #${choice.card.deckId}` : SUPPORT_LABEL[k].split(' (')[0])).join(' + ')),
+        promise ? el('p', { class: 'lab-promise' }, `“${promise}”`) : '',
+        el('ul', { class: 'lab-why' }, ...choice.why.slice(1).map((w) => el('li', {}, w))),
+        choice.placement ? el('p', { class: 'lab-fine' }, el('strong', {}, 'Place it: '), choice.placement) : '',
+        items.length ? el('div', { class: 'lab-items' }, ...items.map((it) => el('figure', { class: 'lab-fig' }, scaled(it.node, it.size, 190), el('figcaption', {}, it.label)))) : el('p', { class: 'lab-nothing' }, 'Nothing new to print.'));
+    });
+    const print = el('button', { type: 'button', class: 'lab-btn' }, 'Print Andrew’s Habit Card (quarter sheet)');
+    print.addEventListener('click', () => printSheets([cardSheet([habitCard(plan, andrew)], 'quarter', 'Habit Card')]));
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, 'Room Reset · Andrew, 8 · prototype Parker family'),
+      el('h2', { class: 'lab-h2' }, 'One responsibility, five different problems'),
+      el('p', { class: 'lab-lede' }, 'Prepared from the family page: Andrew is 8, Jen would like him to keep his room picked up, mornings start after breakfast. The definition of done is a test Andrew can do himself: “I can walk to my bed without stepping on anything.” Cards are named by the titles we hold; their contents aren’t shown.'),
+      ask, el('div', { class: 'lab-cases' }, ...cols), el('div', { class: 'lab-row' }, print));
+    for (const sh of box.querySelectorAll<HTMLElement>('.rr-sheet')) { const t = sh.style.transform; sh.style.transform = 'none'; fitSheet(sh); sh.style.transform = t; }
+  }
+
+  // ---------------------------------------------------------------- 9. After-Dinner Kitchen Team: an update, not a chart
+
+  function riveraRhythm(): RhythmState { return { v: 3, profile: familySnapshot(profile)!, month: MONTH }; }
+  const rhythmMembers = () => household.members as never;
+  function rhythmList(state: RhythmState, highlight: Set<string>) {
+    const v = rhythmView(state, rhythmMembers(), household.preferences as never);
+    return el('div', { class: 'lab-rhythm' }, ...v.moments.filter((m) => m.enabled).map((m) => el('section', {},
+      el('p', { class: 'lab-rhythm-m' }, m.title, el('span', {}, ` · ${m.cue}`)),
+      el('ul', {}, ...m.parts.map((r) => el('li', { class: highlight.has(`${r.owners[0]?.name}|${r.title}`) ? 'is-new' : '' }, dot(r.owners[0]?.color.hex), `${r.owners.map((o) => o.name).join(', ')} · ${r.title}`))))));
+  }
+  function drawKitchenView() {
+    const box = q('[data-lab-view="kitchen"]');
+    const members = rhythmMembers(), prefs = household.preferences as never;
+    const before = riveraRhythm();
+    const { state: after, changes } = proposeTeam(before, members, prefs, kitchenTeam);
+    const current = lab.kitchenAccepted ? after : before;
+    const added = new Set(changes.filter((c) => c.kind === 'added').map((c) => `${c.who}|${c.title}`));
+    const moment = teamMoment(current, members, prefs, kitchenTeam);
+    const half = moment ? teamSheet(kitchenTeam, moment, 'The Rivera family') : el('p', {}, 'No After Dinner moment yet.');
+    const accept = el('button', { type: 'button', class: 'lab-btn lab-btn-primary', disabled: Boolean(lab.kitchenAccepted) }, lab.kitchenAccepted ? '✓ Added to your Family Rhythm (this tab)' : 'Update our Family Rhythm');
+    accept.addEventListener('click', () => { lab.kitchenAccepted = true; save(); draw(); toast('Your Family Rhythm now has everyone’s part after dinner. The half sheet replaces your old After Dinner card.'); });
+    const undo = el('button', { type: 'button', class: 'lab-link', hidden: !lab.kitchenAccepted }, 'Undo');
+    undo.addEventListener('click', () => { lab.kitchenAccepted = false; save(); draw(); });
+    const print = el('button', { type: 'button', class: 'lab-btn' }, 'Print the half sheet');
+    print.addEventListener('click', () => printSheets([cardSheet([teamSheet(kitchenTeam, teamMoment(current, members, prefs, kitchenTeam)!, 'The Rivera family')], 'half', 'Kitchen team')]));
+    const sheet = el('div', { class: 'rr-sheet rr-cards', 'data-format': 'cards', 'data-size': 'half' }, el('div', { class: 'rr-cell' }, half));
+    sheet.style.cssText = 'width:816px;height:528px;display:block;padding:0';
+    const k = Math.min(1, (box.clientWidth - 32 || 700) / 816);
+    const frame = el('div', { class: 'lab-frame' }, sheet);
+    frame.style.width = `${816 * k}px`; frame.style.height = `${528 * k}px`;
+    sheet.style.transform = `scale(${k})`; sheet.style.transformOrigin = 'top left'; sheet.style.position = 'absolute';
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, 'After-Dinner Kitchen Team · Rivera sample'),
+      el('h2', { class: 'lab-h2' }, 'Everyone’s part, in the rhythm you already have'),
+      el('p', { class: 'lab-lede' }, 'Not a new chart and not new data: the team proposes rows for the After Dinner moment of the Riveras’ existing Family Rhythm (the March and Welcome engine), keeps every part that’s already there, and gives everyone without one a part that fits their age. The half sheet is a view of that one moment for the kitchen.'),
+      el('div', { class: 'lab-two' },
+        el('div', {},
+          el('h3', { class: 'lab-h3' }, 'What changes'),
+          el('ul', { class: 'lab-changes' }, ...changes.map((c) => el('li', { class: `is-${c.kind}` }, el('strong', {}, c.kind === 'added' ? '+ Added ' : c.kind === 'kept' ? 'Kept ' : ''), c.who ? `${c.who} · ${c.title}` : c.title, c.done ? el('em', {}, ` (done when ${c.done})`) : ''))),
+          el('div', { class: 'lab-row' }, accept, undo),
+          el('h3', { class: 'lab-h3' }, lab.kitchenAccepted ? 'Your Family Rhythm, updated' : 'Your Family Rhythm today'),
+          rhythmList(current, lab.kitchenAccepted ? added : new Set()),
+          el('p', { class: 'lab-fine' }, 'Home after this: still one Family Rhythm. The half sheet in the kitchen replaces itself when the rhythm changes; nothing accumulates.')),
+        el('div', {}, frame, el('div', { class: 'lab-row' }, print))));
+  }
+
+  // ---------------------------------------------------------------- 10. Eight weeks
+
+  const ANSWERS: [Answer, string][] = [['none', 'No answer'], ['strong', 'Usually'], ['partial', 'Sometimes'], ['not-yet', 'Rarely']];
+  const EVENTS: [FamilyEvent, string][] = [['none', '—'], ['hand-over', 'Hand it over'], ['step-back', 'Step back'], ['pause', 'Pause the family'], ['resume', 'Resume'], ['schedule-change', 'Schedule changed'], ['disagree', 'We see it differently'], ['decline', 'Not this suggestion'], ['request', 'Asked for help']];
+  function drawWeeksView() {
+    const box = q('[data-lab-view="weeks"]');
+    const sim = (lab.sim ??= { id: SCENARIOS[0].id, overrides: [] });
+    const sc = SCENARIOS.find((s) => s.id === sim.id) ?? SCENARIOS[0];
+    const weeks = runScenario(sc, sim.overrides);
+    const pick = el('div', { class: 'lab-row lab-presets' }, ...SCENARIOS.map((s) => { const b = el('button', { type: 'button', class: 'lab-chip', 'aria-pressed': String(s.id === sc.id) }, s.title); b.addEventListener('click', () => { lab.sim = { id: s.id, overrides: [] }; save(); draw(); }); return b; }));
+    const set = (w: number, member: string, patch: Partial<WeekInput>) => { const o = (sim.overrides[w] ??= {}); o[member] = { ...o[member], ...patch }; save(); draw(); };
+    const rows = weeks.map((wk, wi) => {
+      const controls = wk.children.map((c) => {
+        const ans = el('select', { class: 'lab-mini', 'aria-label': `Week ${wk.week}: how did ${c.name}’s go?` }, ...ANSWERS.map(([v, l]) => el('option', { value: v, selected: c.input.answer === v }, l)));
+        ans.addEventListener('change', () => set(wi, c.memberId, { answer: ans.value as Answer }));
+        const evt = el('select', { class: 'lab-mini', 'aria-label': `Week ${wk.week}: anything happen?` }, ...EVENTS.map(([v, l]) => el('option', { value: v, selected: c.input.event === v }, l)));
+        evt.addEventListener('change', () => set(wi, c.memberId, { event: evt.value as FamilyEvent }));
+        const askEl = c.decision.ask ? el('label', { class: 'lab-fine' }, c.decision.ask.text, (() => {
+          const sel = el('select', { class: 'lab-mini' }, el('option', { value: '' }, 'Skip'), ...c.decision.ask!.answers.map((a) => el('option', { value: a.gap }, a.label)));
+          sel.addEventListener('change', () => { const g = sel.value; set(Math.min(wi + 1, weeks.length - 1), c.memberId, { need: g ? NEEDS.find((n) => n.gap === g)!.id : null }); });
+          return sel;
+        })()) : '';
+        return el('div', { class: 'lab-wk-child' }, el('div', { class: 'lab-person' }, dot(p0colors[c.memberId]), el('strong', {}, c.name), el('span', { class: 'lab-state', 'data-state': c.follow }, c.followLabel)),
+          el('div', { class: 'lab-row lab-wk-controls' }, ans, evt), askEl,
+          el('p', { class: 'lab-wk-decision', 'data-action': c.decision.action }, el('strong', {}, c.decision.headline), ` · ${c.decision.why[0]}`));
+      });
+      const col = (label: string, items: string[], empty: string) => el('div', { class: 'lab-wk-col' }, el('span', { class: 'lab-k' }, label), items.length ? el('ul', {}, ...items.map((t) => el('li', {}, t))) : el('p', { class: 'lab-fine' }, empty));
+      return el('li', { class: `lab-wk${wk.quiet ? ' is-quiet' : ''}${wk.paused ? ' is-paused' : ''}` },
+        el('div', { class: 'lab-wk-head' }, el('strong', {}, `Week ${wk.week}`), el('span', { class: 'lab-fine' }, new Date(`${wk.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })), wk.paused ? el('span', { class: 'lab-state' }, 'Paused') : '', wk.quiet ? el('span', { class: 'lab-quiet' }, 'Nothing new. That’s the system working.') : ''),
+        el('div', { class: 'lab-wk-kids' }, ...controls),
+        el('div', { class: 'lab-wk-cols' },
+          col('Family Meeting', wk.meeting, 'Nothing to discuss.'),
+          col('Today', wk.today, 'Nothing on Today.'),
+          col('Printed', wk.printed, 'Nothing.'),
+          col('Stays up', wk.stays, '—'),
+          col('Comes down', wk.retired, '—')));
+    });
+    const reset = el('button', { type: 'button', class: 'lab-link' }, 'Back to the scenario’s answers');
+    reset.addEventListener('click', () => { sim.overrides = []; save(); draw(); });
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, 'Eight weeks of family development'),
+      el('h2', { class: 'lab-h2' }, 'The engine works itself out of a job'),
+      el('p', { class: 'lab-lede' }, 'Pick a scenario, then change any week’s answer or event and watch the decisions follow. The answers are starting guesses, not a script: they include silence, setbacks and disagreement. Every decision is the real rule set; nothing here is saved.'),
+      pick, el('p', { class: 'lab-honest' }, el('strong', {}, sc.summary), ` ${sc.honest}`), reset,
+      el('ol', { class: 'lab-weeks' }, ...rows));
+  }
+  const p0colors: Record<string, string> = {};
+  for (const h of [household, parker.household]) { const v = prepareResource({ resource: roomReset, household: h, profile: null, month: MONTH, records: [], state: freshState(roomReset, []) }); for (const [id, c] of Object.entries(v.ctx.colors)) p0colors[id] = c.hex; }
+
+  // ---------------------------------------------------------------- 11. Through the year: one living Family Rhythm
+
+  function drawYearView() {
+    const box = q('[data-lab-view="year"]');
+    const rows: [number, string, string, string, string][] = [
+      [3, 'Family Rhythm', 'Sets up the living rhythm: two shared moments, everyone’s part, one new habit.', 'Contributes to the rhythm', 'Same sheet as the Welcome rhythm; March adds the season’s new habit instead of a second chart.'],
+      [9, 'Habit Card', 'Habit formation: one cue, one action, done when.', 'Shared Habit Card component', 'The March habit row becomes a quarter-sheet Habit Card where it happens, from the shared component (prepared from the habit library, not fixed defaults).'],
+      [10, 'Family Rhythm moment', 'Caring for shared spaces daily.', 'Contributes to the rhythm', 'The Daily Reset becomes a moment on the rhythm (the coming-home or bedtime reset), with its picture jobs; its parent back stays as the coaching guide.'],
+      [11, 'Family Rhythm, whole jobs', 'Whole-job ownership, adults included.', 'Contributes to the rhythm', 'Each person’s whole job joins the rhythm with an owner and a finish; no separate ownership chart.'],
+    ];
+    const months = rows.map(([m, fmt, purpose, how, detail]) => el('li', { class: 'lab-year-m' },
+      el('p', { class: 'lab-eyebrow' }, `${MONTH_PAGES.find((x) => x.month === m)!.name} · ${new Date(2027, m - 1, 1).toLocaleString('en-US', { month: 'long' })}`),
+      el('p', { class: 'lab-result-title' }, purpose), el('p', { class: 'lab-promise' }, `${fmt} · ${how}`), el('p', { class: 'lab-fine' }, detail)));
+    const before = ['Welcome Family Rhythm', 'March: Our Family Rhythm', 'October: Daily Reset (front and back)', 'November: Ownership Plan'];
+    const after = ['One living Family Rhythm, updated by March, October and November', 'Half-sheet views of a moment where needed (e.g. the kitchen)', 'Habit Cards from the shared component (September)'];
+    box.replaceChildren(
+      el('p', { class: 'lab-eyebrow' }, 'Seasonal curriculum, consolidated (prototype; live months unchanged)'),
+      el('h2', { class: 'lab-h2' }, 'One living Family Rhythm through the year'),
+      el('p', { class: 'lab-lede' }, 'Each kit keeps its own purpose and season. What changes is where its work lands: March, October and November add to the family’s one rhythm, and September uses the shared Habit Card, instead of four separate “who does what” sheets.'),
+      el('ol', { class: 'lab-year' }, ...months),
+      el('div', { class: 'lab-two' },
+        el('section', {}, el('h3', { class: 'lab-h3' }, 'Today: what accumulates'), el('ul', { class: 'lab-why' }, ...before.map((b) => el('li', {}, b))), el('p', { class: 'lab-fine' }, 'Four overlapping coordination sheets for the same household responsibilities.')),
+        el('section', {}, el('h3', { class: 'lab-h3' }, 'Consolidated: what stays up'), el('ul', { class: 'lab-why' }, ...after.map((b) => el('li', {}, b))), el('p', { class: 'lab-fine' }, 'The Kitchen Team view (9) shows a kit updating the rhythm in place.'))),
+      el('p', { class: 'lab-fine' }, `The six formats: ${Object.values(FORMATS).map((f) => `${f.name}: “${f.promise}”`).join(' · ')}`));
+  }
+
   // ---------------------------------------------------------------- printing: exactly one Letter page per sheet
 
   function printSheets(nodes: HTMLElement[]) {
@@ -833,6 +1018,9 @@ export async function mountLab(root: HTMLElement) {
     const nodes = which === 'meeting' ? [meetingSheet(p, prepareMeeting(p))]
       : kit ? [kit[which.slice(8) as keyof typeof kit]]
       : which === 'recommended' ? recommendedSheets(situationPlan())
+      : which === 'room-habit' ? (() => { const rp = prepareResource({ resource: roomReset, household: parker.household, profile: parker.profile ?? null, month: '2027-01', records: [], state: freshState(roomReset, [ANDREW]) }); const a = rp.children[0]; return [cardSheet([habitCard(rp, a), habitCard(rp, a, { emphasis: 'done' })], 'quarter', 'Room Reset Habit Cards'), cardSheet([checkpointCard(rp, a, 'hamper'), placeCue(rp, a, 0), placeCue(rp, a, 1), placeCue(rp, a, 2)], 'eighth', 'Room Reset reminders')]; })()
+      : which === 'room-chart' ? (() => { const rp = prepareResource({ resource: roomReset, household: parker.household, profile: parker.profile ?? null, month: '2027-01', records: [], state: freshState(roomReset, [ANDREW]) }); return [childSheet(rp, rp.children[0])]; })()
+      : which === 'kitchen' ? (() => { const st = proposeTeam(riveraRhythm(), rhythmMembers(), household.preferences as never, kitchenTeam).state; const m = teamMoment(st, rhythmMembers(), household.preferences as never, kitchenTeam)!; return [cardSheet([teamSheet(kitchenTeam, m, 'The Rivera family'), teamSheet(kitchenTeam, m, 'The Rivera family')], 'half', 'Kitchen team')]; })()
       : which === 'plan-children' ? toPrint(p)
       : sheetsOf(p, false).map((s) => s.node);
     const host = el('div', { id: 'rr-print' }, ...nodes);
@@ -871,6 +1059,10 @@ export async function mountLab(root: HTMLElement) {
     if (lab.view === 'compare') drawCompareView();
     if (lab.view === 'supports') drawSupportsView();
     if (lab.view === 'toolkit') drawToolkitView();
+    if (lab.view === 'room') drawRoomView();
+    if (lab.view === 'kitchen') drawKitchenView();
+    if (lab.view === 'weeks') drawWeeksView();
+    if (lab.view === 'year') drawYearView();
     root.dataset.ready = '';
   }
   let resizeTimer = 0;

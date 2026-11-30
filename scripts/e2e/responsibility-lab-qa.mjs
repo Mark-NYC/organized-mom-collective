@@ -59,7 +59,7 @@ const browser = await chromium.launch();
 
 // 1. Views at three widths.
 for (const width of [390, 768, 1440]) {
-  for (const view of ['meeting', 'resource', 'guide', 'follow', 'compare', 'supports', 'toolkit']) {
+  for (const view of ['meeting', 'resource', 'guide', 'follow', 'compare', 'supports', 'toolkit', 'room', 'kitchen', 'weeks', 'year']) {
     const { page, errors } = await open(browser, width, view, SCENARIOS['two children'].replace('"view":"resource"', `"view":"${view}"`));
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(over <= 0 && !errors.length, `${view} at ${width}px`, over > 0 ? `${over}px horizontal overflow` : errors[0] ?? '');
@@ -76,16 +76,49 @@ for (const width of [390, 768, 1440]) {
   await page.close();
 }
 
+// 1c. The public Family Habit Builder: no account, works at three widths, prints one page per sheet.
+for (const width of [390, 768, 1280]) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${BASE}/family-habit-builder`, { waitUntil: 'networkidle', timeout: 120000 });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Their room is a mess again' }).click();
+  await page.getByLabel('Their first name (stays on this device)').fill('Andrew');
+  await page.getByLabel('Their first name (stays on this device)').press('Tab');
+  await page.getByRole('button', { name: 'They know how, but forget to start' }).click();
+  await page.waitForTimeout(400);
+  const title = await page.locator('.hb2-result-title').innerText();
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(/Habit Card/.test(title) && over <= 0 && !errors.length, `public Habit Builder at ${width}px recommends a Habit Card`, over > 0 ? `${over}px overflow` : errors[0] ?? title);
+  if (width === 1280) {
+    for (const need of ['They’re still learning how to do it', 'One thing keeps getting forgotten', 'There’s no easy place or setup for it', 'Talking it over is enough for now']) {
+      await page.getByRole('button', { name: need }).click();
+      await page.waitForTimeout(250);
+    }
+    ok(/Coaching/.test(await page.locator('.hb2-result-title').innerText()), 'public Habit Builder: “talking is enough” prints nothing');
+    await page.getByRole('button', { name: 'They know how, but forget to start' }).click();
+    const n = await page.evaluate(() => window.__hbPrint());
+    await page.emulateMedia({ media: 'print' });
+    const pdf = join(OUT, 'habit-builder.pdf');
+    await page.pdf({ path: pdf, preferCSSPageSize: true, printBackground: true });
+    const pages = Number(execFileSync('pdfinfo', [pdf]).toString().match(/Pages:\s+(\d+)/)[1]);
+    ok(pages === n, 'public Habit Builder: one Letter page per sheet', `${pages} pages for ${n} sheets`);
+  }
+  await page.close();
+}
+
 // 2. Fit and print.
 let wk = null;
 try { wk = await webkit.launch(); } catch { console.log('SKIP  WebKit print check: WebKit isn’t installed in this environment (Safari not tested here)'); }
 mkdirSync(OUT, { recursive: true });
 for (const [name, state] of Object.entries(SCENARIOS)) {
-  for (const set of name === 'two children' ? ['plan', 'meeting', 'toolkit-habit', 'toolkit-reminders', 'toolkit-routine'] : ['plan', 'meeting']) {
+  for (const set of name === 'two children' ? ['plan', 'meeting', 'toolkit-habit', 'toolkit-reminders', 'toolkit-routine', 'room-habit', 'room-chart', 'kitchen'] : ['plan', 'meeting']) {
     const { page } = await open(browser, 1440, 'resource', state);
     const n = await page.evaluate((s) => window.__rrPrintSet(s), set);
     await page.waitForTimeout(500);
-    const info = await page.evaluate(() => [...document.querySelectorAll('#rr-print .rr-sheet')].map((e) => ({ flag: e.classList.contains('rr-flag'), density: e.dataset.density, font: getComputedStyle(e.querySelector('.rr-title, .rr-guide-title, .rr-qtitle, .rr-equestion, .rr-eplace')).fontFamily, small: [...e.querySelectorAll('.rr-qcard *, .rr-ecard *')].filter((x) => x.childNodes.length && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(x).fontSize) < 9.5).length })));
+    const info = await page.evaluate(() => [...document.querySelectorAll('#rr-print .rr-sheet')].map((e) => ({ flag: e.classList.contains('rr-flag'), density: e.dataset.density, font: getComputedStyle(e.querySelector('.rr-title, .rr-guide-title, .rr-qtitle, .rr-equestion, .rr-eplace, .rr-team-title')).fontFamily, small: [...e.querySelectorAll('.rr-qcard *, .rr-ecard *, .rr-team *')].filter((x) => x.childNodes.length && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(x).fontSize) < 9.5).length })));
     ok(info.every((i) => !i.flag), `${name} · ${set}: every sheet fits`, info.map((i) => `d${i.density}`).join(' '));
     ok(info.every((i) => i.font.startsWith('"OMC Print Serif"')), `${name} · ${set}: bundled print faces`);
     ok(info.every((i) => i.small === 0), `${name} · ${set}: no text on a small card below 9.5px (7pt)`);

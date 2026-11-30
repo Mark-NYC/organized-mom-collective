@@ -298,3 +298,197 @@ describe('Responsibility Card crosswalk', () => {
     expect(cardForSkill('evening-rhythm')).toBeNull();
   });
 });
+
+// ------------------------------------------------------------------ round 4: intelligence, adaptation, simulation, teams
+import { decide, type AdaptInput } from '../src/lib/responsibility-resources/adapt';
+import { runScenario } from '../src/lib/responsibility-resources/simulate';
+import { SCENARIOS } from '../src/data/responsibility-resources/scenarios';
+import { roomReset } from '../src/data/responsibility-resources/room-reset';
+import { kitchenTeam } from '../src/data/responsibility-resources/kitchen-team';
+import { parker, ANDREW } from '../src/data/responsibility-resources/lab-families';
+import { proposeTeam, teamMoment } from '../src/lib/responsibility-resources/team';
+import { questionFor } from '../src/lib/responsibility-resources/support';
+import { FORMATS } from '../src/lib/responsibility-resources/types';
+import { rhythmView } from '../src/lib/club/engines/family-rhythm';
+
+const andrewPlan = (records: DevelopmentRecord[] = [], edits = {}) => prepareResource({ resource: roomReset, household: parker.household, profile: parker.profile, month: '2027-01', records, state: { ...freshState(roomReset, [ANDREW]), edits } });
+const ev = (value: 'strong' | 'partial' | 'not-yet', on: string, stage: 'watch' | 'assist' | 'launch' = 'watch') => ({ decision: 'check-in' as const, fromStage: stage, toStage: stage, fromStatus: (stage === 'launch' ? 'launched' : 'active') as 'active', toStatus: (stage === 'launch' ? 'launched' : 'active') as 'active', signal: 'consistency' as const, value, variationPracticed: false, decidedAt: on });
+
+describe('the six locked formats', () => {
+  it('are exactly six, each with its promise', () => {
+    expect(Object.keys(FORMATS)).toEqual(['responsibility-card', 'routine-chart', 'habit-card', 'small-reminder', 'family-rhythm', 'habit-builder']);
+    expect(Object.values(FORMATS).map((f) => f.promise)).toEqual(['Teach me how.', 'Help me remember the sequence.', 'Help me do it independently.', 'Help me remember one thing.', 'Help us work together.', 'Help us establish or repair a habit.']);
+  });
+});
+
+describe('Room Reset for Andrew, 8: one responsibility, five problems, five supports', () => {
+  const andrew = andrewPlan().children[0];
+  const pick = (need: Parameters<typeof chooseSupport>[0]['need'], over = {}) => chooseSupport({ resource: roomReset, child: andrew, record: null, need, ...over });
+  it('prepares from the family page: 8, younger wording, after breakfast, a concrete finish', () => {
+    expect([andrew.age, andrew.band, andrew.cue]).toEqual([8, 'early', 'After breakfast']);
+    expect(andrew.finished).toBe('I can walk to my bed without stepping on anything.');
+    expect(andrew.notes.join(' ')).toMatch(/You said you’d like Andrew/);
+  });
+  it('doesn’t know how → the cards that cover it (by title only) and a Routine Chart', () => {
+    const c = pick('learning-how');
+    expect(c.supports).toEqual(['responsibility-card', 'routine-chart']);
+    expect([28, 29, 30]).toContain(c.card?.deckId);
+  });
+  it('forgets to start → one Habit Card; starts but doesn’t finish → the same card, done-focused', () => {
+    expect(pick('forgets-to-start').supports).toEqual(['habit-card']);
+    expect(pick('stops-short').supports).toEqual(['habit-card']);
+    expect(pick('stops-short', { existing: ['habit-card'] }).supports).toEqual(['keep-existing']);
+  });
+  it('forgets one thing → a Checkpoint for exactly that step', () => {
+    const c = pick('one-thing', { forgottenStep: 'hamper' });
+    expect(c.supports).toEqual(['checkpoint']);
+    expect(c.step).toBe('hamper');
+  });
+  it('no place for things → set it up first, then cues where things live (not a motivation problem)', () => {
+    const c = pick('no-place');
+    expect(c.supports).toEqual(['place-cues']);
+    expect(c.setup?.length).toBeGreaterThan(0);
+  });
+  it('does it independently → nothing new; a card that helps can stay', () => {
+    const owned = record({ memberId: ANDREW, skillId: 'floor', stage: 'launch', status: 'launched' });
+    expect(pick(null, { record: owned }).supports).toEqual(['nothing-new']);
+    expect(pick(null, { record: owned, existing: ['habit-card'] }).supports).toEqual(['keep-existing']);
+  });
+  it('asks one natural, skippable question with two or three answers', () => {
+    const q = questionFor(roomReset, 'Andrew');
+    expect(q.text).toBe('Is Andrew forgetting to tidy the room, or still learning what a tidy room looks like?');
+    expect(q.answers.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('adaptive rules: the engine knows when to step back', () => {
+  const andrew = andrewPlan().children[0];
+  const base = (over: Partial<AdaptInput> = {}): AdaptInput => ({ resource: roomReset, child: andrew, record: record({ memberId: ANDREW, skillId: 'floor', stage: 'watch', cue: 'After breakfast' }), need: 'forgets-to-start', inPlace: [{ kind: 'habit-card', since: '2026-12-01', purpose: 'ongoing' }], otherFocus: 0, family: { paused: false, changedOn: null }, today: '2027-01-12', ...over });
+  it('silence is not evidence: no answer → nothing changes, nothing in the meeting', () => {
+    const d = decide(base());
+    expect(d.action).toBe('keep');
+    expect(d.meeting).toBeNull();
+    expect(d.print).toEqual([]);
+  });
+  it('never replaces a working support; one hard week isn’t a pattern', () => {
+    const r = record({ memberId: ANDREW, skillId: 'floor', stage: 'watch', history: [ev('strong', '2027-01-05'), ev('partial', '2027-01-12')] });
+    expect(decide(base({ record: r })).action).toBe('keep');
+    const good = record({ memberId: ANDREW, skillId: 'floor', stage: 'watch', history: [ev('strong', '2027-01-05'), ev('strong', '2027-01-12')] });
+    expect(decide(base({ record: good })).print).toEqual([]);
+  });
+  it('adjusts only after two consecutive hard weeks with a support up two weeks, smallest change first', () => {
+    const r = record({ memberId: ANDREW, skillId: 'floor', stage: 'watch', history: [ev('partial', '2027-01-05'), ev('not-yet', '2027-01-12')] });
+    const d = decide(base({ record: r }));
+    expect(d.action).toBe('adjust');
+    expect(d.why.join(' ')).toMatch(/different moment|fewer steps/);
+    const fresh = decide(base({ record: r, inPlace: [{ kind: 'habit-card', since: '2027-01-08', purpose: 'ongoing' }] }));
+    expect(fresh.action).not.toBe('adjust');
+  });
+  it('a pause between hard weeks breaks the pattern', () => {
+    const r = record({ memberId: ANDREW, skillId: 'floor', stage: 'watch', history: [ev('partial', '2026-12-15'), ev('partial', '2027-01-12')] });
+    expect(decide(base({ record: r })).action).toBe('keep');
+  });
+  it('paused family: nothing new, no questions, supports stay', () => {
+    const d = decide(base({ family: { paused: true, changedOn: null } }));
+    expect([d.action, d.meeting, d.today, d.print.length, d.stays.length]).toEqual(['paused', null, null, 0, 1]);
+  });
+  it('owned: nothing and nothing on Today, until meaningful new evidence (offered, never reset)', () => {
+    const owned = record({ memberId: ANDREW, skillId: 'floor', stage: 'launch', status: 'launched', history: [{ decision: 'advance', fromStage: 'watch', toStage: 'launch', fromStatus: 'active', toStatus: 'launched', variationPracticed: false, decidedAt: '2026-12-01' }] });
+    const quiet = decide(base({ record: owned, need: null }));
+    expect([quiet.action, quiet.meeting, quiet.today]).toEqual(['nothing', null, null]);
+    const harder = { ...owned, history: [...owned.history, ev('partial', '2027-01-12', 'launch')] };
+    const d = decide(base({ record: harder, need: null, family: { paused: false, changedOn: '2027-01-05' } }));
+    expect(d.action).toBe('revisit');
+    expect(d.meeting).toMatch(/schedule changed/);
+    expect(harder.status).toBe('launched');
+  });
+  it('one focus per child by default, with a family override', () => {
+    const r = record({ memberId: ANDREW, skillId: 'floor', stage: 'watch', history: [ev('partial', '2027-01-12')] });
+    expect(decide(base({ record: r, inPlace: [], otherFocus: 1 })).action).toBe('wait-focus');
+    expect(decide(base({ record: r, inPlace: [], otherFocus: 1, requested: true })).action).toBe('start');
+  });
+  it('asks the gap only when a decision depends on it, and conflicting views hold', () => {
+    const r = record({ memberId: ANDREW, skillId: 'floor', stage: 'watch', history: [ev('partial', '2027-01-12')] });
+    expect(decide(base({ record: r, inPlace: [], need: null })).action).toBe('ask');
+    expect(decide(base({ record: r, conflicting: true })).action).toBe('hold');
+  });
+});
+
+describe('eight weeks: silence, setbacks and stepping back', () => {
+  const run = (id: string) => runScenario(SCENARIOS.find((s) => s.id === id)!);
+  it('never prints because time passed: all-silent weeks print nothing and say nothing', () => {
+    const sc = { ...SCENARIOS.find((s) => s.id === 'gradual')!, weeks: Array.from({ length: 8 }, () => ({ [ANDREW]: { answer: 'none' as const, event: 'none' as const } })) };
+    const weeks = runScenario(sc);
+    expect(weeks.every((w) => w.quiet && !w.printed.length)).toBe(true);
+  });
+  it('gradual independence: handed over by the family, then quiet, the card stays', () => {
+    const weeks = run('gradual');
+    expect(weeks[5].children[0].followLabel).toBe('Independently owned');
+    expect(weeks.slice(5).every((w) => w.quiet && !w.today.length)).toBe(true);
+    expect(weeks[7].stays).toContain('Andrew: Habit Card');
+  });
+  it('struggling: adjusts after a pattern, prints only after the family names a setup problem, holds on disagreement', () => {
+    const weeks = run('struggling');
+    expect(weeks.some((w) => w.children[0].decision.action === 'adjust')).toBe(true);
+    expect(weeks[5].printed).toContain('Andrew: Environmental Cues');
+    expect(weeks[7].children[0].decision.action).toBe('hold');
+  });
+  it('a permanent cue is never retired', () => {
+    expect(run('cue').every((w) => !w.retired.length && w.children[0].inPlace.some((p) => p.kind === 'checkpoint'))).toBe(true);
+  });
+  it('two children, two supports; Mateo’s chart is swapped only as an offer', () => {
+    const weeks = run('two');
+    expect(weeks[0].children.map((c) => c.inPlace.map((p) => p.kind))).toEqual([['habit-card'], ['responsibility-card', 'routine-chart']]);
+    expect(weeks[2].retired).toEqual(['Mateo: Routine Chart']);
+    const declined = runScenario(SCENARIOS.find((s) => s.id === 'two')!, [{}, {}, { 'sample-rivera-mateo': { event: 'decline' } }]);
+    expect(declined[2].retired).toEqual([]);
+  });
+  it('a pause is respected, and the hard weeks around it aren’t read as a pattern', () => {
+    const weeks = run('pause');
+    expect(weeks.slice(2, 5).every((w) => w.paused && w.quiet && !w.today.length)).toBe(true);
+    expect(weeks[5].children[0].decision.action).toBe('keep');
+  });
+  it('a schedule change brings an owned job back only as an offer, after the family says it’s harder', () => {
+    const weeks = run('change');
+    expect(weeks.slice(0, 3).every((w) => w.quiet)).toBe(true);
+    expect(weeks[3].children[0].decision.action).toBe('revisit');
+    expect(weeks[4].printed).toEqual(['Sofia: Checkpoint']);
+    expect(weeks.every((w) => w.children[0].followLabel === 'Independently owned')).toBe(true);
+  });
+  it('quiet weeks: no new intervention for the whole stretch', () => {
+    expect(run('quiet').every((w) => !w.printed.length)).toBe(true);
+  });
+});
+
+describe('After-Dinner Kitchen Team updates the existing Family Rhythm', () => {
+  const members = rivera.household.members as never;
+  const prefs = rivera.household.preferences as never;
+  const state = { v: 3 as const, profile: familySnapshot(rivera.profile)!, month: '2027-01' };
+  it('keeps every part already there and gives everyone without one a part that fits them', () => {
+    const before = teamMoment(state, members, prefs, kitchenTeam)!;
+    const { state: next, changes } = proposeTeam(state, members, prefs, kitchenTeam);
+    const after = teamMoment(next, members, prefs, kitchenTeam)!;
+    expect(changes.filter((c) => c.kind === 'kept').length).toBe(before.parts.reduce((n, p) => n + p.owners.length, 0));
+    const owners = new Set(after.parts.flatMap((p) => p.owners.map((o) => o.name)));
+    expect(owners.size).toBeGreaterThan(new Set(before.parts.flatMap((p) => p.owners.map((o) => o.name))).size);
+    expect(after.finish).toMatch(/\.$/);
+    for (const c of changes.filter((x) => x.kind === 'added')) expect(c.done).toBeTruthy();
+  });
+  it('is the same data model: one rhythm, one After Dinner moment, no second chart', () => {
+    const { state: next } = proposeTeam(state, members, prefs, kitchenTeam);
+    const v = rhythmView(next, members, prefs);
+    expect(v.moments.filter((m) => m.anchor === 'dinner')).toHaveLength(1);
+    expect(proposeTeam(next, members, prefs, kitchenTeam).changes.filter((c) => c.kind === 'added')).toHaveLength(0);
+  });
+  it('never gives a child an adult job or one below its age', () => {
+    const { state: next } = proposeTeam(state, members, prefs, kitchenTeam);
+    const v = rhythmView(next, members, prefs);
+    const dinner = v.moments.find((m) => m.anchor === 'dinner')!;
+    for (const p of dinner.parts) for (const o of p.owners) {
+      const person = v.people.find((x) => x.id === o.id)!;
+      if (!person.adult && p.job) expect((person.age ?? 0)).toBeGreaterThanOrEqual(jobMin(p.job));
+    }
+  });
+});
+import { jobById } from '../src/lib/club/engines/family-rhythm';
+const jobMin = (id: string) => jobById(id)?.minAge ?? 0;
