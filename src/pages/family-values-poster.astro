@@ -13,7 +13,7 @@ const sizes = Object.entries(SIZES) as [SizeKey, (typeof SIZES)[SizeKey]][];
 /** The owner's room mockups, one per hanger color (public/images/shop/family-values/). */
 const mockup = (hanger: string) => `/images/shop/family-values/family-values-hanging-poster-${hanger}.webp`;
 ---
-<PublicLayout title="Personalized Family Values Poster | Organized Mom Collective" description="Create a beautiful personalized family values hanging poster with your family's name and six meaningful values." width="full">
+<PublicLayout title="Personalized Family Values Poster" description="Create a beautiful personalized family values hanging poster with your family's name and six meaningful values." width="full">
 <Fragment slot="head">
   {(['great-vibes', 'libre-baskerville'] as FontKey[]).map((key) => <link rel="preload" href={`${FONT_PATH}${key}.woff2`} as="font" type="font/woff2" crossorigin />)}
 </Fragment>
