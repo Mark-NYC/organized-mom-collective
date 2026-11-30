@@ -64,8 +64,6 @@ const mockup = (hanger: string) => `/images/shop/family-values/family-values-han
   <p id="order-error" role="alert" class="text-sm text-[#9b4d3f]"></p>
 </div>
 <div id="preview-notice" class="rounded-md bg-[#f4f1e9] p-4 text-sm leading-6 text-warm-soft"><strong class="text-warm-ink">Preview mode.</strong> Ordering opens once our printed samples are approved. No payment is collected here.</div>
-<button type="button" id="save-design" class="w-full rounded-md bg-warm-ink px-6 py-4 font-semibold text-white hover:opacity-90">Download my design details</button>
-<p id="save-status" role="status" class="text-sm text-warm-soft"></p>
 </form>
 </div>
 </div>
@@ -83,7 +81,7 @@ const mockup = (hanger: string) => `/images/shop/family-values/family-values-han
 `}></style>
 <script>
 import {
-  describe, FONTS, HANGER_COLORS, layoutDesign, normalizePersonalization, PAIRINGS, SIZES,
+  FONTS, HANGER_COLORS, layoutDesign, normalizePersonalization, PAIRINGS, SIZES,
   type FontKey, type HangerColor, type Layout, type Measurer, type PairingId, type SizeKey,
 } from '../../supabase/functions/_shared/family-values/design';
 import { loadPosterDesign, loadPosterVariants, savePosterDesign, type PosterVariants } from '../lib/poster-shop';
@@ -246,18 +244,6 @@ function restoreDesign() {
   }
   touched = true;
 }
-
-document.querySelector('#save-design')?.addEventListener('click', () => {
-  if (!form.reportValidity()) return;
-  const text = `Organized Mom Collective | Family Values Poster\n${describe(read())}\n\nDesign details only. Not a print-ready file or an order.\n`;
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-  const a = document.createElement('a');
-  a.href = url; a.download = 'family-values-poster-design.txt';
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  const status = document.querySelector('#save-status');
-  if (status) status.textContent = 'Your design details have been downloaded.';
-});
 
 restoreDesign();
 update();
