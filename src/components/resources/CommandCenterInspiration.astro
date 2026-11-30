@@ -1,12 +1,15 @@
 ---
 interface Props { image: string; alt: string; }
 const {image, alt} = Astro.props;
+const stem = image.replace(/\/([^/]+)\.jpe?g$/i, '/optimized/$1');
+const small = stem + '-600.webp';
+const large = stem + '-1000.webp';
 const url = new URL('/resources/home-command-center/', Astro.site ?? Astro.url.origin).href;
 const media = new URL(image, Astro.site ?? Astro.url.origin).href;
 const pin = 'https://www.pinterest.com/pin/create/button/?' + new URLSearchParams({url, media, description: alt + ' | 39 Family Command Center Ideas | Organized Mom Collective'});
 ---
 <figure class="command-inspiration">
-  <img src={image} alt={alt} width="1000" height="1500" loading="lazy" decoding="async" />
+  <img src={large} srcset={`${small} 600w, ${large} 1000w`} sizes="(max-width: 640px) 100vw, 740px" alt={alt} width="1000" height="1500" loading="lazy" decoding="async" />
   <figcaption><a href={pin} target="_blank" rel="noopener noreferrer" aria-label={'Save ' + alt + ' to Pinterest'}>Save to Pinterest</a></figcaption>
 </figure>
 <style>
