@@ -10,7 +10,7 @@ const pin = 'https://www.pinterest.com/pin/create/button/?' + new URLSearchParam
 ---
 <figure class="command-inspiration">
   <img src={large} srcset={`${small} 600w, ${large} 1000w`} sizes="(max-width: 640px) 100vw, 740px" alt={alt} width="1000" height="1500" loading="lazy" decoding="async" />
-  <figcaption><a class="calendar-link" href="https://www.organizedmomcollective.com/family-schedule-calendar-2027/">Get the Calendar</a><a class="pin-link" href={pin} target="_blank" rel="noopener noreferrer" aria-label={'Save ' + alt + ' to Pinterest'}>Save to Pinterest</a></figcaption>
+  <figcaption><a class="calendar-link" href="https://www.organizedmomcollective.com/family-schedule-calendar-2027/"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 7h12l2 14H4L6 7Z"/><path d="M9 9V5a3 3 0 0 1 6 0v4"/></svg><span>Get the Calendar</span></a><a class="pin-link" href={pin} target="_blank" rel="noopener noreferrer" aria-label={'Save ' + alt + ' to Pinterest'}>Save to Pinterest</a></figcaption>
 </figure>
 <style>
 .command-inspiration { position: relative; margin: .75rem 0 1rem; }
@@ -18,5 +18,7 @@ const pin = 'https://www.pinterest.com/pin/create/button/?' + new URLSearchParam
 .command-inspiration figcaption { margin: .5rem 0 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
 .command-inspiration a { display: inline-block; font-size: .85rem; font-weight: 600; color: inherit; padding: .35rem .65rem; text-decoration: underline; text-underline-offset: 3px; }
 .command-inspiration .pin-link { color: #8b2635; }
-.command-inspiration .calendar-link { padding-left: 0; }
+.command-inspiration .calendar-link { display: inline-flex; align-items: center; gap: .4rem; padding-left: 0; text-decoration: none; }
+.command-inspiration .calendar-link span { text-decoration: underline; text-underline-offset: 3px; }
+.command-inspiration .calendar-link svg { flex-shrink: 0; }
 </style>
