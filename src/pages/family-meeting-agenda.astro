@@ -30,7 +30,7 @@ const prompts = [
           <button type="button" data-meeting-reset>Clear my entries</button>
         </div>
         <p class="fm-small">US Letter · One page. Your edits are saved in this browser.</p>
-        <a href="/resources/family-meeting-agenda/">Read the simple guide</a>
+        <a href="/resources/family-meeting-agenda">Read the simple guide</a>
       </aside>
       <div class="fm-preview">
         <div class="fm-stage"><article class="fm-public-paper" data-meeting-paper aria-label="Editable family meeting agenda">
@@ -96,7 +96,7 @@ const prompts = [
 .fm-edit-hint svg{width:15px;height:15px}
 .fm-exporting .fm-edit-hint{display:none!important}
 .fm-exporting .fm-edit-wrap input{padding-right:0}
-@media print{.fm-edit-hint{display:none!important}.fm-edit-wrap input{padding-right:0!important}.fm-public .fm-stage{position:static!important;width:8.5in!important;height:11in!important}.fm-public .fm-public-paper{position:static!important;transform:none!important;padding:42px 54px 35px!important}.fm-public .fm-step{padding:17px 0!important}}
+@media print{main:has(.fm-public){padding:0!important;margin:0!important;max-width:none!important}.fm-public .fm-layout,.fm-public .fm-preview{margin:0!important;padding:0!important}.fm-edit-hint{display:none!important}.fm-edit-wrap input{padding-right:0!important}.fm-public .fm-stage{position:static!important;width:8.5in!important;height:11in!important}.fm-public .fm-public-paper{position:static!important;transform:none!important;padding:42px 54px 35px!important}.fm-public .fm-step{padding:17px 0!important}}
 </style>
 <script>
   import { autosave, clearFields, downloadPng } from '../lib/printable';

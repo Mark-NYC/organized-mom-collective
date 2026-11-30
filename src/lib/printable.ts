@@ -1,4 +1,5 @@
 import { requireToolEmail } from './tool-email';
+import { toolEvent, toolIdFromPath } from './tool-engagement';
 
 /**
  * Shared browser code for the fill-in printables (/planner, /pantry): every `[data-field]` input inside
@@ -25,6 +26,8 @@ export function autosave(root: HTMLElement, key: string, onRestore?: () => void)
     if (isCheckbox(el)) el.checked = v === true;
     else el.value = String(v);
   }
+  // Saved work restored on a later visit: a returning tool user (counted once per page view, no content sent).
+  if (Object.keys(saved).length) toolEvent('tool_return', toolIdFromPath(location.pathname), 'autosave');
   onRestore?.();
 
   const save = () => {
@@ -57,6 +60,10 @@ export async function downloadPng(
   root: HTMLElement,
   opts: { filename: string; width: number; height?: number; layoutHost: HTMLElement; exportClass: string; button: HTMLButtonElement },
 ) {
+  const tool = toolIdFromPath(location.pathname);
+  // Intent first (before the email gate), so gate drop-off is visible; tools that already report their own click
+  // are de-duplicated in toolEvent. Never the file name: some include a child's name.
+  toolEvent('tool_download_click', tool);
   if (!await requireToolEmail()) return false;
   const { button, layoutHost, exportClass, width } = opts;
   const label = button.textContent;
@@ -92,8 +99,10 @@ export async function downloadPng(
     link.download = opts.filename;
     link.href = dataUrl;
     link.click();
+    toolEvent('tool_download_complete', tool, 'tool_page', { format: 'png' });
     return true;
   } catch (error) {
+    toolEvent('tool_download_error', tool, 'tool_page', { format: 'png' });
     console.error('PNG export failed', error);
     alert('Sorry, the download didn’t work. Please try again.');
     return false;

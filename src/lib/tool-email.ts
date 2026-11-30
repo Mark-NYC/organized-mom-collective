@@ -1,4 +1,5 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase-config';
+import { isInternalTraffic, toolEvent } from './tool-engagement';
 /** Shared consent-aware signup for public printable downloads. No family names or printable contents are submitted. */
 const url = SUPABASE_URL;
 const key = SUPABASE_ANON_KEY;
@@ -43,6 +44,9 @@ function publicDownloadTool(): string | null { return publicDownloadId(window.lo
 function attribution() {
   const qs = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
   const safe = (key: string) => (qs.get(key) || '').slice(0, 160);
+  // The team's own test signups (browser flagged with ?internal=1) are marked in the existing first_utm_source
+  // column, so reports can leave them out without a schema change (docs/operations/ANALYTICS_BASELINE.md).
+  if (isInternalTraffic()) return { p_source: 'omc_internal', p_medium: 'internal', p_campaign: safe('utm_campaign'), p_content: safe('utm_content') };
   return { p_source: safe('utm_source'), p_medium: safe('utm_medium'), p_campaign: safe('utm_campaign'), p_content: safe('utm_content') };
 }
 const DONE = 'omc:tool-download-access:v1';
@@ -202,6 +206,7 @@ function showDialog(tool: string): Promise<boolean> {
     const finish = (ok: boolean) => {
       if (finished) return;
       finished = true;
+      if (!ok) toolEvent('tool_gate_dismiss', tool, 'email_gate');
       dialog.close(); dialog.remove(); previous?.focus(); resolve(ok);
     };
     dialog.querySelector('button')!.addEventListener('click', () => { if (!busy) finish(false); });
@@ -210,10 +215,14 @@ function showDialog(tool: string): Promise<boolean> {
     form.addEventListener('submit', async event => {
       event.preventDefault(); if (busy || !form.reportValidity()) return;
       busy = true; submit.disabled = true; submit.textContent = 'Saving…'; error.textContent = '';
+      toolEvent('tool_gate_submit', tool, 'email_gate');
       try {
         const data = new FormData(form);
-        const result = await collectToolEmail(String(data.get('email') ?? ''), data.get('marketing') === 'on', String(data.get('website') ?? ''), tool);
+        const marketing = data.get('marketing') === 'on';
+        const result = await collectToolEmail(String(data.get('email') ?? ''), marketing, String(data.get('website') ?? ''), tool);
+        if (result !== 'ok') toolEvent('tool_gate_error', tool, 'email_gate', { reason: result });
         if (result === 'ok') {
+          toolEvent('tool_gate_success', tool, 'email_gate', { marketing_opt_in: marketing });
           unlocked = true;
           try { localStorage.setItem(DONE, 'yes'); } catch { /* this visit still works */ }
           try {
@@ -223,10 +232,14 @@ function showDialog(tool: string): Promise<boolean> {
           finish(true); return;
         }
         error.textContent = result === 'rate_limited' ? 'Too many attempts. Please try again later. Your printable is still here.' : result === 'invalid' ? 'Please check your email address.' : 'We couldn’t save your email. Please try again. Your printable is still here.';
-      } catch { error.textContent = 'We couldn’t connect. Please try again. Your printable is still here.'; }
+      } catch {
+        toolEvent('tool_gate_error', tool, 'email_gate', { reason: 'network' });
+        error.textContent = 'We couldn’t connect. Please try again. Your printable is still here.';
+      }
       busy = false; submit.disabled = false; submit.textContent = copy.button;
     });
     dialog.showModal();
+    toolEvent('tool_gate_view', tool, 'email_gate');
     dialog.querySelector<HTMLInputElement>('[type="email"]')!.focus();
   });
 }

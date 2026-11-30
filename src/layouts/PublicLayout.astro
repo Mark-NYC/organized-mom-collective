@@ -134,7 +134,10 @@ const memberInApp = import.meta.env.PUBLIC_APP_SHELL === 'ios' && !chrome && pat
 <script>
   import { installPublicResourceDownloadGate } from '../lib/guide-downloads';
   import { recognizeSubscriberResourceAccess } from '../lib/tool-email';
+  import { toolEvent, toolIdFromPath } from '../lib/tool-engagement';
   // A verified newsletter pass unlocks all public free downloads for this browser.
   void recognizeSubscriberResourceAccess();
   installPublicResourceDownloadGate();
+  // Every print, from a tool's own Print button or the browser's (Ctrl/Cmd+P), counted once per print.
+  window.addEventListener('beforeprint', () => toolEvent('tool_print', toolIdFromPath(location.pathname), 'print'));
 </script>

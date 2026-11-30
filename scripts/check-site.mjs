@@ -47,11 +47,20 @@ const fail = (file, msg) => errors.push(`${file}: ${msg}`);
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const htmlFiles = walk(dist).filter((f) => f.endsWith('.html'));
 
-/** dist file → the URL path it's served at (/resources/x/index.html → /resources/x). */
+/** dist file → the URL path it's served at (/resources/x/index.html or /resources/x.html → /resources/x). Public
+ * pages are written as <path>.html after the build (cloudflare-clean-urls.mjs); the app, Club and admin keep folders. */
 const pagePath = (file) => {
   const p = '/' + relative(dist, file).split(sep).join('/');
-  return p.replace(/\/index\.html$/, '') || '/';
+  return p.replace(/\/index\.html$/, '').replace(/\.html$/, '') || '/';
 };
+
+/** Indexable pages deliberately left out of the sitemap, with the reason. Every other indexable page must be listed. */
+const SITEMAP_EXCLUSIONS = {
+  '/404': 'error page',
+  '/terms': 'legal page with no search value',
+  '/family-chore-chart': 'overlaps /family-responsibility-builder; kept out until the consolidation decision (Phase 2 → K4)',
+};
+const indexablePages = new Set();
 
 /** URL path → built file, or undefined. */
 const resolve = (path) => {
@@ -91,6 +100,12 @@ for (const file of htmlFiles) {
       const clubEntry = ref === '/club/login' || path === '/app/club' || path.startsWith('/app/club/');
       if (/^\/club\/[^?#]/.test(ref) && !clubEntry && !(path === '/club' || path.startsWith('/club/'))) fail(rel, `links to the Club member page ${ref}`);
       const target = resolve(ref);
+      // Public pages are served without a trailing slash; /x/ costs a redirect (cloudflare-clean-urls.mjs).
+      const [refPath] = ref.split(/[?#]/);
+      if (refPath.length > 1 && refPath.endsWith('/') && !/^\/(app|club|admin)(\/|$)/.test(refPath) && resolve(refPath.slice(0, -1))) {
+        fail(rel, `link ${ref} has a trailing slash; use ${refPath.slice(0, -1)} (the slash form redirects)`);
+        continue;
+      }
       if (!target) {
         fail(rel, `broken link ${ref}`);
         continue;
@@ -111,10 +126,13 @@ for (const file of htmlFiles) {
     const h1s = html.match(/<h1\b/g)?.length ?? 0;
     if (h1s !== 1) fail(rel, `expected exactly one <h1>, found ${h1s}`);
     if (!/<title>[^<]+<\/title>/.test(html)) fail(rel, 'missing <title>');
+    const titleText = html.match(/<title>([^<]+)<\/title>/)?.[1] ?? '';
+    if ((titleText.match(/Organized Mom Collective/g)?.length ?? 0) > 1) fail(rel, `title repeats the brand: ${titleText}`);
     if (!/<meta name="description" content="[^"]{20,}"/.test(html)) fail(rel, 'missing meta description');
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
     const expected = SITE + (path === '/' ? '/' : path.replace(/\.html$/, ''));
-    if (path !== '/404.html' && canonical !== expected) fail(rel, `canonical is ${canonical ?? 'missing'}, expected ${expected}`);
+    if (path !== '/404' && canonical !== expected) fail(rel, `canonical is ${canonical ?? 'missing'}, expected ${expected}`);
+    indexablePages.add(path);
   }
 
   // 3b. Admin pages: no third-party script, no manifest or service worker, never indexed.
@@ -287,6 +305,7 @@ for (const a of articles) {
 
 // ---- Sitemap ----
 const sitemap = resolve('/sitemap.xml');
+const listed = new Set();
 if (!sitemap) fail('dist/sitemap.xml', 'not built');
 else {
   for (const m of readFileSync(sitemap, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)) {
@@ -294,6 +313,11 @@ else {
     if (!resolve(path)) fail('dist/sitemap.xml', `lists ${m[1]}, which wasn't built`);
     if (path.startsWith('/admin') || path === '/survey/admin') fail('dist/sitemap.xml', `lists the admin page ${m[1]}`);
     if (path === '/club' || path.startsWith('/club/')) fail('dist/sitemap.xml', `lists the Club page ${m[1]}`);
+    if (resolve(path) && !indexablePages.has(path)) fail('dist/sitemap.xml', `lists ${m[1]}, which is noindex or a redirect`);
+    listed.add(path);
+  }
+  for (const path of indexablePages) {
+    if (!listed.has(path) && !(path in SITEMAP_EXCLUSIONS)) fail('dist/sitemap.xml', `indexable page ${path} is missing (add it to src/pages/sitemap.xml.ts, or to SITEMAP_EXCLUSIONS in scripts/check-site.mjs with a reason)`);
   }
 }
 

@@ -44,8 +44,19 @@ const monthHexes = monthColors.map((m) => m.hex);
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
-
-          gtag('config', 'G-VGJK1B4TJ6');
+          // The team's own visits: open any page once with ?internal=1 to mark this browser (?internal=0 clears it).
+          // Marked visits carry traffic_type=internal, which GA4's internal-traffic filter excludes
+          // (docs/operations/ANALYTICS_BASELINE.md), and skip the Pinterest tag so ad conversions stay clean.
+          var omcInternal = false;
+          try {
+            var omcQ = new URLSearchParams(location.search).get('internal');
+            if (omcQ === '1') localStorage.setItem('omc:internal', '1');
+            else if (omcQ === '0') localStorage.removeItem('omc:internal');
+            omcInternal = localStorage.getItem('omc:internal') === '1';
+          } catch (e) {}
+          window.omcInternal = omcInternal;
+          if (omcInternal) gtag('set', { traffic_type: 'internal' });
+          gtag('config', 'G-VGJK1B4TJ6', omcInternal ? { traffic_type: 'internal' } : {});
         </script>
       </>
     )}
@@ -74,15 +85,17 @@ const monthHexes = monthColors.map((m) => m.hex);
     </script>
     <!-- Pinterest Tag -->
     {tracking && <script is:inline>
-      !function(e){if(!window.pintrk){window.pintrk = function () {
+      if (!window.omcInternal) !function(e){if(!window.pintrk){window.pintrk = function () {
       window.pintrk.queue.push(Array.prototype.slice.call(arguments))};var
         n=window.pintrk;n.queue=[],n.version="3.0";var
         t=document.createElement("script");t.async=!0,t.src=e;var
         r=document.getElementsByTagName("script")[0];
         r.parentNode.insertBefore(t,r)}}("https://s.pinimg.com/ct/core.js");
-      pintrk('load', '2613936771748');
-      pintrk('page');
-      pintrk('track', 'pagevisit');
+      if (window.pintrk) {
+        pintrk('load', '2613936771748');
+        pintrk('page');
+        pintrk('track', 'pagevisit');
+      }
     </script>}
     <!-- end Pinterest Tag -->
     {tracking && <script>

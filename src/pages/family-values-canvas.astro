@@ -7,7 +7,7 @@ const pairings = [
  {id:'welcoming',name:'Welcoming',script:'3',secondary:'12',scriptName:'Dancing Script',secondaryName:'Libre Baskerville'},
 ];
 ---
-<PublicLayout title="Personalized Family Values Canvas | Organized Mom Collective" description="Create a beautiful personalized family values canvas with your family's name and six meaningful values." width="full">
+<PublicLayout title="Personalized Family Values Canvas" indexable={false} description="Create a beautiful personalized family values canvas with your family's name and six meaningful values." width="full">
 <main class="bg-paper text-warm-ink">
 <section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-20">
 <p class="label text-warm-soft">PERSONALIZED WALL ART · ORGANIZED MOM COLLECTIVE</p>
@@ -47,8 +47,6 @@ const pairings = [
 </div></fieldset>
 <div><label for="established" class="mb-2 block text-sm font-semibold">Year established (optional, replaces the closing line)</label><input id="established" name="established" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="" placeholder="e.g. 2020" class="w-full rounded-md border border-warm-rule bg-paper px-4 py-3"/></div><fieldset><legend class="mb-3 text-sm font-semibold">Canvas size</legend><div class="flex flex-wrap gap-3"><label class="cursor-pointer rounded-md border border-warm-rule px-4 py-3 text-sm"><input type="radio" name="size" value="12×16" class="mr-2 accent-[#545454]" />12 × 16 in</label><label class="cursor-pointer rounded-md border border-warm-rule px-4 py-3 text-sm"><input type="radio" name="size" value="16×20" checked class="mr-2 accent-[#545454]" />16 × 20 in</label></div></fieldset>
 <div class="rounded-md bg-[#f4f1e9] p-4 text-sm leading-6 text-warm-soft"><strong class="text-warm-ink">Preview mode.</strong> Ordering will open once print specifications, pricing and Gelato fulfillment are verified. No payment is collected here.</div>
-<button type="button" id="save-design" class="w-full rounded-md bg-warm-ink px-6 py-4 font-semibold text-white hover:opacity-90">Download my design details</button>
-<p id="save-status" role="status" class="text-sm text-warm-soft"></p>
 </form>
 </div>
 </div>
@@ -140,6 +138,5 @@ form?.addEventListener('input',()=>{update();scheduleFit()});
 form?.addEventListener('change',()=>{update();scheduleFit()});
 
 
-document.querySelector('#save-design')?.addEventListener('click',()=>{if(!form?.reportValidity())return;const d=data();const lines=d.values.map((v,i)=>`${i+1}. ${v}: ${d.descriptions[i]}`).join('\n');const blob=new Blob([`Organized Mom Collective | Family Values Canvas\nFamily: ${d.family}\nValues:\n${lines}\nEstablished: ${d.established}\nCanvas size: ${d.size} inches\nFont pairing: ${d.pairing}\nScript font: ${d.scriptName}\nSecondary font: ${d.secondaryName}\n\nDesign details only. Not a print-ready file or order.\n`],{type:'text/plain'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='family-values-canvas-design.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);const status=document.querySelector('#save-status');if(status)status.textContent='Your design details have been downloaded.'});
 update();scheduleFit();
 </script>

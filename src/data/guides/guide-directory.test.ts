@@ -7,7 +7,7 @@ describe('Practical Guide library', () => {
   it('has a unique navigable URL for every registered guide', () => {
     const urls = guides.map(guideUrl);
     expect(new Set(urls).size).toBe(guides.length);
-    expect(urls.every(url => url.startsWith('/guides/') && url.endsWith('/'))).toBe(true);
+    expect(urls.every(url => url.startsWith('/guides/') && !url.endsWith('/'))).toBe(true);
   });
 
   it('can filter every guide by one of the visible topics', () => {

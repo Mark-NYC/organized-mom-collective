@@ -9,6 +9,22 @@ import { pillars } from '../data/pillars';
 import { privacyPublished, routes } from '../routes';
 import { weeklyReset } from '../data/weekly-reset';
 import { mug } from '../data/mug';
+import { guides, guideUrl } from '../data/guides/guide-directory';
+
+/**
+ * Published inspiration galleries (each page decides its own readiness; scripts/check-site.mjs fails the build if one
+ * listed here is noindex, or an indexable one is missing).
+ */
+const GALLERIES = [
+  'small-mudroom-ideas',
+  'mudroom-ideas',
+  'beautiful-toy-storage-ideas-family-living-rooms',
+  'closet-organization-ideas-small-closets',
+  'cozy-living-room-ideas-for-families-with-kids',
+  'outdoor-patio-ideas',
+  'pantry-organization-ideas',
+  'small-laundry-room-organization-ideas',
+];
 
 export const GET: APIRoute = async ({ site }) => {
   const articles = await getArticles();
@@ -49,6 +65,13 @@ export const GET: APIRoute = async ({ site }) => {
     { path: routes.mealPlanner },
     { path: routes.mentalLoad },
     { path: routes.familyMeetingAgenda },
+    { path: routes.familyResponsibilityBuilder },
+    { path: '/quizzes/family-chaos' },
+    { path: routes.scheduler },
+    { path: routes.ourStory },
+    // Practical guides: the hub and every guide in the registry.
+    { path: routes.guides },
+    ...guides.map((g) => ({ path: guideUrl(g) })),
     // Noindex until it can be bought (buyUrl set).
     ...(weeklyReset.buyUrl ? [{ path: routes.weeklyReset }] : []),
     ...(mug.buyUrl ? [{ path: routes.mug }] : []),
@@ -56,6 +79,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...(articles.length ? [{ path: routes.resources, lastmod: latest }] : []),
     ...pillars.filter((p) => used.has(p.id)).map((p) => ({ path: routes.pillar(p.id) })),
     ...articles.map((a) => ({ path: routes.article(a.id), lastmod: isoDate(a.data.updated ?? a.data.published) })),
+    ...GALLERIES.map((slug) => ({ path: `/resources/${slug}` })),
   ];
 
   const body = [

@@ -1,4 +1,5 @@
 import { publicDownloadId, requireToolEmail } from './tool-email';
+import { toolEvent } from './tool-engagement';
 
 /**
  * Intercept actual free PDF/download links on public Guides, Articles and Tools.
@@ -26,9 +27,11 @@ export function installPublicResourceDownloadGate() {
     // Never capture unrelated files or links outside the project's free downloads area.
     if (!downloadPath.startsWith('/downloads/')) return;
     event.preventDefault();
+    toolEvent('tool_download_click', tool, 'pdf_link', { format: 'pdf' });
     const allowed = await requireToolEmail(tool);
     if (!allowed) return;
     unlockedLinks.add(anchor);
+    toolEvent('tool_download_complete', tool, 'pdf_link', { format: 'pdf' });
     try { anchor.click(); }
     finally { unlockedLinks.delete(anchor); }
   }, { capture: true });

@@ -44,6 +44,8 @@ const mobileMessages = clubPrintMobileMessages(new Date(), offer);
 .club-announcement a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; text-align: center; font-size: .76rem; font-weight: 600; line-height: 1.5; letter-spacing: .02em; color: inherit; text-decoration: none; }
 .club-announcement a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .club-announcement :focus-visible { outline: 2px solid #545454; outline-offset: -3px; }
+/* A promotion never prints: printing a tool page must give the sheet alone (the Family Meeting agenda is one page). */
+@media print { .club-announcement { display: none !important; } }
 .club-announcement-mobile { display: none; }
 @media(max-width:600px) { .club-announcement-desktop { display: none; } .club-announcement-mobile { display: inline; } .club-announcement { padding: 0 6px; } .club-announcement a { font-size: .66rem; padding-inline: 4px; } }
 </style>

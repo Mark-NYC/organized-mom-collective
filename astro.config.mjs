@@ -5,12 +5,14 @@ import mdx from '@astrojs/mdx';
 import tailwindcss from '@tailwindcss/vite';
 import offlinePrecache from './offline-precache.mjs';
 import cloudflareRedirects from './cloudflare-redirects.mjs';
+import cloudflareCleanUrls from './cloudflare-clean-urls.mjs';
 
 export default defineConfig({
   // Production host — used for canonical URLs, og:url, JSON-LD and the sitemap. www, because the site is
   // served there (Pinterest's catalog feed uses www too).
   site: 'https://www.organizedmomcollective.com',
-  integrations: [react(), mdx(), offlinePrecache(), cloudflareRedirects()],
+  // cloudflareCleanUrls runs last: it moves public pages to <path>.html after the others have read dist/.
+  integrations: [react(), mdx(), offlinePrecache(), cloudflareRedirects(), cloudflareCleanUrls()],
   // Old WordPress URLs printed in paid PDFs: keep them working (see README → Redirects). On Cloudflare
   // each is also a permanent (301) server redirect, written to dist/_redirects by cloudflare-redirects.mjs.
   redirects: {

@@ -1,7 +1,8 @@
 ---
 /**
- * /chore-chart — a free chore chart by age: pick an age group, get starter daily and weekly chores plus
- * three rewards, edit anything on the chart, then download it as a PNG (US Letter landscape).
+ * /chore-chart — a free chore chart by age: pick an age, start with a few daily and weekly jobs the child can own,
+ * edit anything on the chart, then download it as a PNG (US Letter). No rewards by default (Responsibility Development
+ * Framework); the original chart below keeps its optional reward boxes for people arriving from older Pins.
  * The chart itself (markup, styles, behavior) is src/components/site/ChoreChart.astro with chore-chart.ts,
  * shared with the Organized Family Club's /club/tools/chore-chart. Saves in this browser (`omc:chore-chart:v1`).
  */
@@ -37,8 +38,8 @@ const jsonLd = [
       <p class="label text-warm-soft">Free chore chart</p>
       <h1 id="chore-h" class="serif-hero mt-3">A Chore Chart That Fits Their Age.</h1>
       <p class="lede mt-4 max-w-2xl text-warm-ink">
-        Add their name, choose their age, and start with jobs they can actually own, plus three rewards to work toward. Add illustrated
-        chores to every day or to one day of the week, change anything on the chart, then download it to print and hang where everyone sees it. The chart does the reminding, so you don’t have to.
+        Add their name, choose their age, and start with a few jobs they can actually own. Add illustrated
+        chores to every day or to one day of the week, change anything on the chart, then print it and hang it where they’ll see it. A clear chart means fewer reminders from you.
       </p>
     </div>
   </section>
@@ -50,7 +51,7 @@ const jsonLd = [
     </div>
     <div class="cc-version-notice" data-chart-original>
       <span>You're using the original chore chart.</span>
-      <a href="/chore-chart/">Try the new chore chart →</a>
+      <a href="/chore-chart">Try the new chore chart →</a>
     </div>
     <div data-chart-modern>
       <ChoreChart storageKey="omc:chore-chart:v1">

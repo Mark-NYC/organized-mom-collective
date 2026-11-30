@@ -33,7 +33,7 @@
 - [x] Valid pass verified by deployed endpoint: `{ok:true}`.
 - [x] Invalid pass rejected by deployed endpoint: `{ok:false}`.
 - [x] Email links in Sunday 01–03 and One Small Win 05 updated to pass the personalized fragment.
-- [ ] Confirm the site includes recent `tool-email.ts` / `PublicLayout.astro` changes in the **deployed production build**.
+- [x] Confirm the site includes recent `tool-email.ts` / `PublicLayout.astro` changes in the **deployed production build**. (2026-11-30: the unified gate opens on live tool downloads, e.g. the Family Meeting agenda. Gate events are added in Stage 1; see [ANALYTICS_BASELINE.md](./ANALYTICS_BASELINE.md).)
 - [ ] Follow a real Resend personalized, click-tracked email URL on a clean device and verify a guide PDF and generator can be downloaded without another form.
 - [ ] Test expired pass, unavailable API, subscriber who opted out after earlier access, and access from a new browser.
 - [ ] Test that no `/club`, `/app` or paid feature can be unlocked by the free pass.

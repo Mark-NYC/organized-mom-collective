@@ -93,6 +93,8 @@ With Our Week (2026-11-15) the weekly Family Meeting is free; the Club's paid va
 Focus resources, the Welcome Kit and the printed mailings, for the whole household.
 
 
+**Live-site check (2026-11-30):** the public site now shows the Club offer (`/club`, `/club-2`: "Get My First Month Free", $5.90/month, first charge February 1, 2027), a sitewide "January Family Meeting Kit · Order by Dec 13" banner and "Explore the Club" in the header. The status line below predates that; confirm the launch state and update it.
+
 **Status (2026-10-26): membership infrastructure built and tested in Stripe test mode (launch price $5.90/month, monthly only; owner, 2026-10-29); not for sale, live payments not approved, not to be mentioned in customer copy until launch** ([../club/MEMBERSHIP.md](../club/MEMBERSHIP.md)). Owner proposal, October 22, 2026; architecture and plan in [../club/IMPLEMENTATION_PLAN.md](../club/IMPLEMENTATION_PLAN.md), curriculum in [../club/YEAR_ONE_CALENDAR.md](../club/YEAR_ONE_CALENDAR.md).
 
 - A monthly membership ($5.90/month including the printed mailer and U.S. shipping; owner, 2026-10-29) adding to the calendar business, not replacing it.

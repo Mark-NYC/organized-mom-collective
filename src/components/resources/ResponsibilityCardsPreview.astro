@@ -1,9 +1,9 @@
 ---
 /**
  * IF-03's product section: a preview of the physical Kids' Responsibility Cards using their real illustrations and
- * titles only (never the cards' how-to steps or layouts). No listing yet (src/data/responsibility-cards.ts →
- * pageUrl null), so it says "Coming soon" with no price or buy link; once pageUrl is set the button links there,
- * tracked as a CTA click.
+ * titles only (never the cards' how-to steps or layouts). Renders nothing until the cards have a product page
+ * (src/data/responsibility-cards.ts → pageUrl), so readers never meet a "Coming soon" dead end; once pageUrl is set
+ * the section appears and its button links there, tracked as a CTA click.
  */
 import '@fontsource/kalam/latin-700.css';
 import OfferButton from '../site/OfferButton.astro';
@@ -16,6 +16,7 @@ const preview = ['brush-my-teeth', 'make-my-bed', 'pack-my-backpack', 'clear-the
 const { name, pageUrl } = responsibilityCards;
 ---
 
+{pageUrl && (
 <section class="rcp breakout" aria-labelledby="rcp-h">
   <div class="rcp-copy">
     <p class="label text-warm-soft">From Organized Mom Collective</p>
@@ -26,7 +27,7 @@ const { name, pageUrl } = responsibilityCards;
       without asking you what comes next.
     </p>
     <p class="mt-3">Use them alongside the chart, so “Did you do it?” can become “Check your card.”</p>
-    <OfferButton label={pageUrl ? 'See the Responsibility Cards' : name} href={pageUrl} cta="article-responsibility-cards" class="mt-6" />
+    <OfferButton label="See the Responsibility Cards" href={pageUrl} cta="article-responsibility-cards" class="mt-6" />
   </div>
   <ul class="rcp-cards" aria-label={`A few of the ${name} illustrations`}>
     {
@@ -39,6 +40,7 @@ const { name, pageUrl } = responsibilityCards;
     }
   </ul>
 </section>
+)}
 
 <style>
   .rcp { margin-block: 3rem; padding: 26px 20px; background: var(--color-cream); color: var(--color-warm-ink); }

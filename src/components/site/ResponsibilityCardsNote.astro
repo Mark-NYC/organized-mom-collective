@@ -1,26 +1,43 @@
 ---
 /**
- * The routine chart's one product note, under the finished chart: the chart plans the routine, the physical
- * Responsibility Cards teach each job. Never gates or interrupts the free download. Link or "Coming soon"
- * from src/data/responsibility-cards.ts.
+ * The routine chart's one next step, under the finished chart. While the physical Responsibility Cards have no
+ * product page (src/data/responsibility-cards.ts → pageUrl null) it points to the free handoff worksheet, which
+ * teaches one step until it's the child's own, instead of a "Coming soon" dead end. Once pageUrl is set it becomes
+ * the Cards note: the chart plans the routine, the cards teach how to do each job. Never gates or interrupts the
+ * free download.
  */
 import OfferButton from './OfferButton.astro';
 import { responsibilityCards } from '../../data/responsibility-cards';
+import { guideUrl } from '../../data/guides/guide-directory';
 
 const { pageUrl, name } = responsibilityCards;
+const handoffGuide = guideUrl({ slug: 'kids-chores-without-reminders' });
 ---
 
 <aside class="rc-note" aria-labelledby="rc-note-h">
   <p class="label text-warm-soft">After the chart</p>
   <h2 id="rc-note-h" class="rc-note-title">Your routine is ready. Now help your kids own it.</h2>
-  <p class="rc-note-body">
-    A chart shows your child what needs to happen. Our {name} teach them how to do each task, one simple step at a time.
-  </p>
-  <OfferButton label={pageUrl ? 'Explore Responsibility Cards' : name} href={pageUrl} cta="routine-chart-cards" class="mt-5" />
+  {pageUrl ? (
+    <>
+      <p class="rc-note-body">
+        A chart shows your child what needs to happen. Our {name} teach them how to do each task, one simple step at a time.
+      </p>
+      <OfferButton label="Explore Responsibility Cards" href={pageUrl} cta="routine-chart-cards" class="mt-5" />
+    </>
+  ) : (
+    <>
+      <p class="rc-note-body">
+        A chart shows your child what needs to happen. To make a step truly theirs, show it, do it together, then let
+        them try while you watch. The free handoff worksheet walks you through it, with a two-week check-in.
+      </p>
+      <a href={handoffGuide} data-cta="routine-chart-handoff" class="rc-note-link">Teach one step with the free handoff worksheet →</a>
+    </>
+  )}
 </aside>
 
 <style is:global>
   .rc-note { max-width: 816px; margin: 32px auto 0; padding: 24px 0 0; border-top: 1px solid var(--color-warm-rule); color: var(--color-warm-ink); }
   .rc-note-title { margin-top: 6px; font-family: var(--font-serif); font-size: 1.45rem; line-height: 1.25; }
   .rc-note-body { max-width: 560px; margin-top: 8px; color: var(--color-warm-soft); }
+  .rc-note-link { display: inline-flex; min-height: 44px; align-items: center; margin-top: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 </style>

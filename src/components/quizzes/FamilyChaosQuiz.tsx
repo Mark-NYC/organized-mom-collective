@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { quizQuestions, quizResults, scoreQuiz, type Focus } from '../../data/family-chaos-quiz';
+import { toolEvent } from '../../lib/tool-engagement';
 
 export default function FamilyChaosQuiz() {
   const [step,setStep]=useState(-1);
@@ -11,7 +12,7 @@ export default function FamilyChaosQuiz() {
   const question=quizQuestions[step];
   useEffect(()=>{if(typeof window==='undefined')return;const saved=sessionStorage.getItem('omc-family-chaos-quiz');if(!saved)return;try{const data=JSON.parse(saved);if(Array.isArray(data.answers)&&data.answers.every((x:unknown)=>['routines','spaces','ownership','connection'].includes(String(x)))&&Number.isInteger(data.step)&&data.step>=-1&&data.step<quizQuestions.length){setAnswers(data.answers.slice(0,quizQuestions.length));setStep(data.step);setComplete(Boolean(data.complete)&&data.answers.length===quizQuestions.length)}}catch{}},[]);
   useEffect(()=>{if(typeof window!=='undefined')sessionStorage.setItem('omc-family-chaos-quiz',JSON.stringify({step,answers,complete}));},[step,answers,complete]);
-  function answer(focus:Focus){const next=[...answers.slice(0,step),focus];setAnswers(next);if(step===quizQuestions.length-1){setComplete(true);setChecked([false,false,false]);}else setStep(step+1)}
+  function answer(focus:Focus){const next=[...answers.slice(0,step),focus];setAnswers(next);if(step===quizQuestions.length-1){setComplete(true);setChecked([false,false,false]);toolEvent('tool_complete','family-chaos-quiz','quiz',{result:scoreQuiz(next)});}else setStep(step+1)}
   function restart(){setStep(-1);setAnswers([]);setComplete(false);setChecked([false,false,false]);setCopied(false)}
   async function share(){if(!result)return;const message=`My family organization starting point: ${result.title}. Find yours: https://www.organizedmomcollective.com/quizzes/family-chaos/`;try{if(navigator.share){await navigator.share({title:'My family organization starting point',text:message,url:'https://www.organizedmomcollective.com/quizzes/family-chaos/'});}else{await navigator.clipboard.writeText(message);setCopied(true)}}catch{}}
   const card='rounded-sm border border-[#ded7cf] bg-white p-4 text-left transition-all hover:border-[#545454] hover:bg-[#FBF7F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D6671]';
@@ -25,7 +26,7 @@ export default function FamilyChaosQuiz() {
       </div>
       <div className="px-6 py-7 text-center sm:px-12">
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-[#66615b]"><span>✓ About 90 seconds</span><span>✓ No signup required</span><span>✓ Free action plan</span></div>
-        <button type="button" onClick={()=>setStep(0)} className="mt-6 min-h-14 w-full max-w-sm rounded-sm bg-[#545454] px-7 py-3 text-base font-bold text-white hover:bg-[#3D6671] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D6671]">Find my family's starting point →</button>
+        <button type="button" onClick={()=>{setStep(0);toolEvent('tool_start','family-chaos-quiz','quiz');}} className="mt-6 min-h-14 w-full max-w-sm rounded-sm bg-[#545454] px-7 py-3 text-base font-bold text-white hover:bg-[#3D6671] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3D6671]">Find my family's starting point →</button>
       </div>
     </section>}
     {!complete&&question&&<section className="border-y border-[#e5dbd2] bg-[#FBF7F1] px-5 py-8 sm:border sm:px-10 sm:py-12 sm:px-10 sm:py-10" aria-label="Family organization quiz">

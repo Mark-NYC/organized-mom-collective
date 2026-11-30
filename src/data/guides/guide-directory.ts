@@ -246,4 +246,4 @@ export const guides: Guide[] = [
     pages: 4,
   },
 ];
-export const guideUrl = (guide: Pick<Guide,'slug'>) => '/guides/' + guide.slug + '/';
+export const guideUrl = (guide: Pick<Guide,'slug'>) => '/guides/' + guide.slug;
