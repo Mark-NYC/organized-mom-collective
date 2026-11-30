@@ -16,12 +16,12 @@ export const ROUTINE_ACTIVITY_LIBRARY: readonly RoutineActivity[] = [
       "wake up"
     ],
     "iconSvgPath": null,
-    "iconRasterPath": null,
+    "iconRasterPath": "assets/icons/ofc/v2/masters/wake-up.png",
     "editable": true,
     "posterEnabled": false,
     "cardEnabled": false,
     "appEnabled": false,
-    "status": "missing"
+    "status": "needs-review"
   },
   {
     "id": "make-bed",
@@ -254,12 +254,12 @@ export const ROUTINE_ACTIVITY_LIBRARY: readonly RoutineActivity[] = [
       "put shoes and coat away"
     ],
     "iconSvgPath": null,
-    "iconRasterPath": null,
+    "iconRasterPath": "assets/icons/ofc/v2/masters/png-1024/shoes-and-coat-away.png",
     "editable": true,
     "posterEnabled": false,
     "cardEnabled": false,
     "appEnabled": false,
-    "status": "missing"
+    "status": "needs-review"
   },
   {
     "id": "eat-a-snack",
@@ -342,12 +342,12 @@ export const ROUTINE_ACTIVITY_LIBRARY: readonly RoutineActivity[] = [
       "practice music"
     ],
     "iconSvgPath": null,
-    "iconRasterPath": null,
+    "iconRasterPath": "assets/icons/ofc/v2/masters/png-1024/practice-music.png",
     "editable": true,
     "posterEnabled": false,
     "cardEnabled": false,
     "appEnabled": false,
-    "status": "missing"
+    "status": "needs-review"
   },
   {
     "id": "ride-bike",
@@ -418,12 +418,12 @@ export const ROUTINE_ACTIVITY_LIBRARY: readonly RoutineActivity[] = [
       "take a bath or shower"
     ],
     "iconSvgPath": null,
-    "iconRasterPath": null,
+    "iconRasterPath": "assets/icons/ofc/routines/bath-or-shower.jpg",
     "editable": true,
     "posterEnabled": false,
     "cardEnabled": false,
     "appEnabled": false,
-    "status": "missing"
+    "status": "needs-review"
   },
   {
     "id": "put-on-pajamas",
@@ -490,12 +490,12 @@ export const ROUTINE_ACTIVITY_LIBRARY: readonly RoutineActivity[] = [
       "pray or give thanks"
     ],
     "iconSvgPath": null,
-    "iconRasterPath": null,
+    "iconRasterPath": "assets/icons/ofc/v2/masters/png-1024/prayer-or-gratitude.png",
     "editable": true,
     "posterEnabled": false,
     "cardEnabled": false,
     "appEnabled": false,
-    "status": "missing"
+    "status": "needs-review"
   },
   {
     "id": "screens-off",
@@ -508,12 +508,12 @@ export const ROUTINE_ACTIVITY_LIBRARY: readonly RoutineActivity[] = [
       "turn screens off"
     ],
     "iconSvgPath": null,
-    "iconRasterPath": null,
+    "iconRasterPath": "assets/icons/ofc/v2/masters/png-1024/screens-off.png",
     "editable": true,
     "posterEnabled": false,
     "cardEnabled": false,
     "appEnabled": false,
-    "status": "missing"
+    "status": "needs-review"
   },
   {
     "id": "lights-out",
@@ -831,12 +831,12 @@ export const ROUTINE_ACTIVITY_LIBRARY: readonly RoutineActivity[] = [
       "tidy my room"
     ],
     "iconSvgPath": null,
-    "iconRasterPath": null,
+    "iconRasterPath": "assets/icons/ofc/v2/masters/bedroom.png",
     "editable": true,
     "posterEnabled": false,
     "cardEnabled": false,
     "appEnabled": false,
-    "status": "missing"
+    "status": "needs-review"
   },
   {
     "id": "clear-floor",
