@@ -212,23 +212,22 @@ const jsonLd = [
         <p class="hidden text-sm text-warm-soft sm:block" aria-live="polite" data-shop-count>{listed.length} products</p>
       </div>
 
-      <ul class="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 lg:grid-cols-3" data-shop-grid>
+      <ul class="mt-4 grid grid-cols-1 divide-y divide-warm-rule border-y border-warm-rule sm:mt-6 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:divide-y-0 sm:border-0 lg:grid-cols-3" data-shop-grid>
         {listed.map((p, i) => (
           <li id={p.id} data-categories={p.categories.join(' ')} class="scroll-mt-8">
-            <article class="group relative flex h-full flex-col">
-              <div class="relative aspect-square overflow-hidden bg-white ring-1 ring-warm-rule/60">
-                <img src={p.image} srcset={p.srcset} sizes="(min-width: 1024px) 31vw, 50vw" width="960" height="960" alt={p.alt} loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.025]" />
-                {p.badge && <span class="absolute left-2 top-2 rounded-full bg-paper px-2.5 py-1 text-[.7rem] font-semibold text-warm-ink sm:left-3 sm:top-3 sm:px-3 sm:text-xs">{p.badge}</span>}
+            <article class="group relative flex h-full gap-4 py-5 sm:flex-col sm:gap-0 sm:py-0">
+              <div class="relative aspect-square w-[38%] shrink-0 self-start overflow-hidden bg-white ring-1 ring-warm-rule/60 sm:w-auto sm:self-auto">
+                <img src={p.image} srcset={p.srcset} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 38vw" width="960" height="960" alt={p.alt} loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.025]" />
+                {p.badge && <span class="absolute left-3 top-3 hidden rounded-full bg-paper px-3 py-1 text-xs font-semibold text-warm-ink sm:inline">{p.badge}</span>}
               </div>
-              <div class="flex flex-1 flex-col pt-3 sm:pt-4">
-                <p class="label text-[.62rem] text-warm-soft sm:text-[.7rem]">{p.eyebrow}</p>
-                <h3 class="mt-1.5 font-serif text-[1.08rem] leading-snug text-warm-ink sm:text-[1.4rem]">
+              <div class="flex min-w-0 flex-1 flex-col sm:pt-4">
+                <p class="label hidden text-[.7rem] text-warm-soft sm:block">{p.eyebrow}</p>
+                <h3 class="font-serif text-[1.15rem] leading-snug text-warm-ink sm:mt-1.5 sm:text-[1.4rem]">
                   <a href={p.href} data-cta={`shop-${p.id}`} class="after:absolute after:inset-0 hover:underline">{p.name}</a>
                 </h3>
                 <p class="mt-2 hidden flex-1 text-sm leading-6 text-warm-soft sm:block">{p.description}</p>
-                <p class="mt-2 font-semibold text-warm-ink sm:mt-3">{p.price}</p>
-                <p class="mt-0.5 text-xs text-[#55684b] sm:text-sm">{p.meta}</p>
-                <span aria-hidden="true" class="mt-3 inline-flex min-h-11 items-center justify-center rounded-md bg-warm-ink px-3 text-center text-sm font-semibold text-white group-hover:opacity-90 sm:mt-4 sm:min-h-12">{p.cta}</span>
+                <p class="mt-1.5 text-sm text-warm-ink sm:mt-3 sm:text-base"><strong>{p.price}</strong> <span class="text-[#55684b]">· {p.meta}</span></p>
+                <span aria-hidden="true" class="mt-auto inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-warm-ink px-3 text-sm font-semibold text-white group-hover:opacity-90 max-sm:mt-3 sm:mt-4 sm:min-h-12">{p.cta}</span>
               </div>
             </article>
           </li>
