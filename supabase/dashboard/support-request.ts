@@ -256,6 +256,8 @@ var routes = {
   calendar: "/calendar",
   /** Every product, one card each, linking to its own page. */
   shop: "/shop",
+  /** Personalized Family Values Poster, sold on its own page (was /family-values-canvas). */
+  familyValuesPoster: "/family-values-poster",
   scheduler: "/family-schedule-calendar-2027",
   /** The calendar page's options and Etsy buttons. */
   buy: "/calendar#buy",
