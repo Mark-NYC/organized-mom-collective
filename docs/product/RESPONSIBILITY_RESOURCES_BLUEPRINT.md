@@ -1598,7 +1598,7 @@ table of our own.
 | RC4 Font and color fixes | `src/styles/v21.css`, `src/components/club/plan/ClubPrintStyles.astro`, `src/styles/responsibility-print.css` | 6d3072f, b26f4a5 |
 | RC5 Metadata and selection rules | `types.ts`, `support.ts`, `adapt.ts`, `simulate.ts`, `src/data/responsibility-resources/{index,scenarios,room-reset,kitchen-team,ready-for-tomorrow}.ts` | 6d3072f, a3bbe9c |
 | RC6 Development interface | `src/lib/responsibility-resources/interface.ts` | ca318ca |
-| RC7 Persistence proposal | `docs/product/responsibility-resources-schema-draft.sql` | this commit |
+| RC7 Persistence proposal | `docs/product/responsibility-resources-schema-draft.sql` | fae06f8 (round 4 draft: 6d3072f) |
 
 Each candidate can be reviewed on its own; RC1–RC3 share `render.ts`, so review RC3 first.
 
