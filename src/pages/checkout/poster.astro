@@ -1,0 +1,146 @@
+---
+/**
+ * /checkout/poster: pay for a personalized Family Values Poster (Stripe embedded checkout).
+ * The design comes from the product page in sessionStorage and is validated again by the server
+ * (shop-poster-checkout), which also re-checks Gelato stock before anything is reserved.
+ * Server side and switches: supabase/GELATO.md → Family Values Poster.
+ */
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import CheckoutHeader from '../../components/shop/CheckoutHeader.astro';
+import { DESIGN, FONT_PATH, FONTS, type FontKey } from '../../../supabase/functions/_shared/family-values/design';
+import { routes } from '../../routes';
+
+const fontFaces = (Object.keys(FONTS) as FontKey[])
+  .map((key) => `@font-face{font-family:'${FONTS[key].cssFamily}';src:url('${FONT_PATH}${key}.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}`)
+  .join('\n');
+---
+
+<PublicLayout title="Checkout: Family Values Poster" description="Order your personalized Family Values Poster." indexable={false} chrome={false} width="full">
+  <CheckoutHeader />
+  <div class="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+    <h1 class="page-title">Checkout</h1>
+    <div id="poster-checkout-root" class="mt-6 grid gap-8 sm:mt-8 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
+      <aside id="summary" class="hidden">
+        <div class="summary-room relative mx-auto w-full max-w-[360px] overflow-hidden">
+          <img id="summary-mockup" src="/images/shop/family-values/family-values-hanging-poster-natural-wood.webp" width="896" height="1200" alt="" class="block h-auto w-full" />
+          <svg id="summary-art" class="summary-canvas" viewBox={`0 0 ${DESIGN.width} ${DESIGN.height}`} role="img" aria-label="Your poster design"><g data-art></g></svg>
+        </div>
+        <dl class="mt-5 border-t-2 border-ink">
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Family Values Poster</dt><dd id="summary-variant" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Style</dt><dd id="summary-style" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>US shipping</dt><dd class="text-right">Included</dd></div>
+          <div class="flex justify-between gap-4 py-3 font-bold"><dt>Price</dt><dd id="summary-price" class="text-right"></dd></div>
+        </dl>
+        <p class="mt-2 text-sm text-soft">Printed to order with your family’s words. Sales tax, if any, is added at payment.</p>
+        <button type="button" id="change-design" class="text-link mt-4">Change my design</button>
+      </aside>
+      <section aria-label="Payment">
+        <p id="status" role="status" class="py-10 text-center text-soft">Loading secure checkout…</p>
+        <div id="problem" class="hidden mx-auto max-w-md py-10 text-center">
+          <h2 id="problem-title" class="text-[1.3rem] leading-tight font-bold"></h2>
+          <p id="problem-body" class="mt-3 leading-relaxed"></p>
+          <a href={routes.familyValuesPoster} class="btn-primary mt-6">Back to your poster</a>
+        </div>
+        <div id="stripe-checkout"></div>
+      </section>
+    </div>
+  </div>
+</PublicLayout>
+<style is:global set:html={fontFaces + `
+.summary-canvas{position:absolute;left:19.643%;top:17.917%;width:60.714%;height:58.167%;overflow:hidden}
+`}></style>
+<script>
+import {
+  FONTS, HANGER_COLORS, layoutDesign, normalizePersonalization, PAIRINGS, SIZES,
+  type FontKey, type Layout, type Measurer, type Personalization,
+} from '../../../supabase/functions/_shared/family-values/design';
+import { loadPosterDesign, loadPosterVariants, startPosterCheckout } from '../../lib/poster-shop';
+import { cancelCheckout, loadStripe } from '../../lib/shop';
+import { routes } from '../../routes';
+
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const ctx = document.createElement('canvas').getContext('2d')!;
+const measurer: Measurer = { width(font, text, size) { ctx.font = `${size}px '${FONTS[font].cssFamily}'`; return ctx.measureText(text).width; } };
+const svgNS = 'http://www.w3.org/2000/svg';
+
+function problem(title: string, body: string) {
+  $('#status').classList.add('hidden');
+  $('#problem-title').textContent = title;
+  $('#problem-body').textContent = body;
+  $('#problem').classList.remove('hidden');
+}
+
+function drawArt(layout: Layout) {
+  const g = $<SVGGElement>('#summary-art [data-art]');
+  const rule = document.createElementNS(svgNS, 'path');
+  rule.setAttribute('d', `M${layout.rule.x1} ${layout.rule.y}H${layout.rule.x2}`);
+  rule.setAttribute('stroke', layout.rule.color);
+  g.replaceChildren(rule, ...layout.runs.map((run) => {
+    const t = document.createElementNS(svgNS, 'text');
+    t.setAttribute('x', String(run.x)); t.setAttribute('y', String(run.baseline)); t.setAttribute('fill', layout.color);
+    t.setAttribute('style', `font-family:'${FONTS[run.font].cssFamily}';font-size:${run.size}px;letter-spacing:${run.letterSpacing}em`);
+    t.textContent = run.text;
+    return t;
+  }));
+}
+
+async function showSummary(p: Personalization) {
+  const pair = PAIRINGS.find((x) => x.id === p.pairing)!;
+  const hanger = HANGER_COLORS.find((h) => h.key === p.hanger)!;
+  $<HTMLImageElement>('#summary-mockup').src = `/images/shop/family-values/family-values-hanging-poster-${p.hanger}.webp`;
+  $('#summary-variant').textContent = `${SIZES[p.size].label}, ${hanger.label.toLowerCase()} hanger`;
+  $('#summary-style').textContent = pair.name;
+  $('#summary-price').textContent = usd(SIZES[p.size].priceCents);
+  $('#summary').classList.remove('hidden');
+  drawArt(layoutDesign(p, measurer));
+  const fonts: FontKey[] = [pair.script, pair.secondary];
+  await Promise.all(fonts.map((f) => document.fonts.load(`16px '${FONTS[f].cssFamily}'`))).catch(() => {});
+  drawArt(layoutDesign(p, measurer));
+  // The live price for this size (the server charges this one, whatever the page says).
+  const live = (await loadPosterVariants())?.variants.find((v) => v.size === p.size && v.hanger === p.hanger);
+  if (live) $('#summary-price').textContent = usd(live.price_cents);
+}
+
+let sessionId: string | null = null;
+let destroy: (() => void) | null = null;
+$('#change-design').addEventListener('click', () => {
+  if (sessionId) cancelCheckout(sessionId); // frees the held order slot now instead of when Stripe expires it
+  destroy?.();
+  location.href = routes.familyValuesPoster;
+});
+
+const messages: Record<string, [string, string]> = {
+  sold_out: ['That size and color just sold out', 'Our print partner has just run out of that combination. Please pick another size or hanger color.'],
+  unavailable: ['This poster isn’t available right now', 'Please check back soon.'],
+  checkout_closed: ['Ordering isn’t open right now', 'Please check back soon.'],
+  rate_limited: ['Too many attempts', 'Please wait a few minutes and try again.'],
+  invalid_personalization: ['Please check your words', 'Every field needs text, using letters, numbers and simple punctuation.'],
+};
+
+(async () => {
+  const parsed = normalizePersonalization(loadPosterDesign());
+  if (!parsed.ok) {
+    problem('Start with your design', 'Add your family name and six values on the poster page, then choose Order this poster.');
+    return;
+  }
+  void showSummary(parsed.value);
+  const res = await startPosterCheckout(parsed.value);
+  if ('error' in res) {
+    const [title, body] = messages[res.error] ?? ['We couldn’t open checkout', 'Please try again in a moment.'];
+    problem(title, body);
+    return;
+  }
+  try {
+    const stripe = await loadStripe();
+    const embedded = await stripe.initEmbeddedCheckout({ fetchClientSecret: async () => res.client_secret });
+    sessionId = res.session_id;
+    destroy = () => embedded.destroy();
+    $('#status').classList.add('hidden');
+    embedded.mount('#stripe-checkout');
+  } catch {
+    cancelCheckout(res.session_id);
+    problem('We couldn’t load the secure payment form', 'Check your connection and try again.');
+  }
+})();
+</script>

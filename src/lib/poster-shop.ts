@@ -62,3 +62,12 @@ export async function posterAdmin<T = Record<string, unknown>>(token: string, bo
   if (!res.ok) throw Object.assign(new Error(String(data.error ?? `http_${res.status}`)), { data });
   return data as T;
 }
+
+/** The design being ordered, kept for this browser tab between the product page and /checkout/poster. */
+const DESIGN_KEY = 'omc:poster-design:v1';
+export function savePosterDesign(design: Personalization) {
+  try { sessionStorage.setItem(DESIGN_KEY, JSON.stringify(design)); } catch { /* private mode: checkout says to start again */ }
+}
+export function loadPosterDesign(): unknown {
+  try { return JSON.parse(sessionStorage.getItem(DESIGN_KEY) ?? 'null'); } catch { return null; }
+}

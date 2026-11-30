@@ -64,10 +64,6 @@ const mockup = (hanger: string) => `/images/shop/family-values/family-values-han
   <p id="order-error" role="alert" class="text-sm text-[#9b4d3f]"></p>
 </div>
 <div id="preview-notice" class="rounded-md bg-[#f4f1e9] p-4 text-sm leading-6 text-warm-soft"><strong class="text-warm-ink">Preview mode.</strong> Ordering opens once our printed samples are approved. No payment is collected here.</div>
-<div id="checkout-area" class="hidden space-y-3">
-  <div id="poster-checkout"></div>
-  <button type="button" id="change-design" class="w-full rounded-md border border-warm-ink px-6 py-3 font-semibold">Change my design</button>
-</div>
 <button type="button" id="save-design" class="w-full rounded-md bg-warm-ink px-6 py-4 font-semibold text-white hover:opacity-90">Download my design details</button>
 <p id="save-status" role="status" class="text-sm text-warm-soft"></p>
 </form>
@@ -90,8 +86,9 @@ import {
   describe, FONTS, HANGER_COLORS, layoutDesign, normalizePersonalization, PAIRINGS, SIZES,
   type FontKey, type HangerColor, type Layout, type Measurer, type PairingId, type SizeKey,
 } from '../../supabase/functions/_shared/family-values/design';
-import { loadPosterVariants, startPosterCheckout, type PosterVariants } from '../lib/poster-shop';
-import { cancelCheckout, loadStripe, shopConfigured, shopEnabled } from '../lib/shop';
+import { loadPosterDesign, loadPosterVariants, savePosterDesign, type PosterVariants } from '../lib/poster-shop';
+import { shopConfigured, shopEnabled } from '../lib/shop';
+import { routes } from '../routes';
 
 const form = document.querySelector<HTMLFormElement>('#values-form')!;
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -216,50 +213,39 @@ form.addEventListener('change', (event) => {
   update();
 });
 
-// ------------------------------------------------------------ checkout (only when switched on)
-let session: { id: string; destroy: () => void } | null = null;
-const errorText: Record<string, string> = {
-  sold_out: 'That size and hanger color just sold out. Please choose another.',
-  unavailable: 'This poster isn’t available to order right now.',
-  checkout_closed: 'Ordering isn’t open right now. Please check back soon.',
-  rate_limited: 'Too many attempts. Please wait a few minutes and try again.',
-  invalid_personalization: 'Please check your words: every field needs text, using letters, numbers and simple punctuation.',
-};
-function setPaying(on: boolean) {
-  (document.querySelector('#design-fields') as HTMLFieldSetElement).disabled = on;
-  document.querySelector('#checkout-area')!.classList.toggle('hidden', !on);
-  document.querySelector('#order-area')!.classList.toggle('hidden', on);
-}
-document.querySelector('#order-button')?.addEventListener('click', async () => {
-  const button = document.querySelector<HTMLButtonElement>('#order-button')!;
+// ------------------------------------------------------------ order (only when switched on)
+// The design goes to /checkout/poster (its own page); the server validates it and re-checks stock there.
+document.querySelector('#order-button')?.addEventListener('click', () => {
   const error = document.querySelector('#order-error')!;
   error.textContent = '';
   const parsed = normalizePersonalization(read());
-  if (!parsed.ok) { error.textContent = errorText.invalid_personalization; return; }
-  button.disabled = true;
-  const res = await startPosterCheckout(parsed.value);
-  button.disabled = false;
-  if ('error' in res) {
-    error.textContent = errorText[res.error] ?? 'We couldn’t open checkout. Please try again in a moment.';
-    if (res.error === 'sold_out' || res.error === 'unavailable') { variants = await loadPosterVariants(); applyAvailability(); }
+  if (!parsed.ok) {
+    error.textContent = 'Please check your words: every field needs text, using letters, numbers and simple punctuation.';
     return;
   }
-  try {
-    const stripe = await loadStripe();
-    const embedded = await stripe.initEmbeddedCheckout({ fetchClientSecret: async () => res.client_secret });
-    session = { id: res.session_id, destroy: () => embedded.destroy() };
-    setPaying(true);
-    embedded.mount('#poster-checkout');
-  } catch {
-    cancelCheckout(res.session_id);
-    error.textContent = 'We couldn’t load the secure payment form. Check your connection and try again.';
+  if (!variantFor(parsed.value.size, parsed.value.hanger)?.purchasable) {
+    error.textContent = 'That size and hanger color isn’t available right now. Please choose another.';
+    return;
   }
+  savePosterDesign(parsed.value);
+  location.href = routes.posterCheckout;
 });
-document.querySelector('#change-design')?.addEventListener('click', () => {
-  if (session) { cancelCheckout(session.id); session.destroy(); session = null; }
-  setPaying(false);
-  applyAvailability();
-});
+
+/** Coming back from checkout ("Change my design"): put her words and choices back. */
+function restoreDesign() {
+  const saved = normalizePersonalization(loadPosterDesign());
+  if (!saved.ok) return;
+  const d = saved.value;
+  const set = (sel: string, v: string) => { const el = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(sel); if (el) el.value = v; };
+  set('#family-name', d.family);
+  d.values.forEach((v, i) => set(`#value-${i}`, v));
+  d.descriptions.forEach((v, i) => set(`#desc-${i}`, v));
+  set('#established', d.established);
+  for (const [name, value] of [['fontPairing', d.pairing], ['size', d.size], ['hanger', d.hanger]]) {
+    radios(name).forEach((r) => (r.checked = r.value === value));
+  }
+  touched = true;
+}
 
 document.querySelector('#save-design')?.addEventListener('click', () => {
   if (!form.reportValidity()) return;
@@ -273,6 +259,7 @@ document.querySelector('#save-design')?.addEventListener('click', () => {
   if (status) status.textContent = 'Your design details have been downloaded.';
 });
 
+restoreDesign();
 update();
 loadPosterVariants().then((v) => {
   variants = v;

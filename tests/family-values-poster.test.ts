@@ -441,3 +441,20 @@ describe('paid order drafts', () => {
     expect(log.drafts).toHaveLength(0);
   });
 });
+
+describe('poster checkout page', () => {
+  const product = readFileSync('src/pages/family-values-poster.astro', 'utf8');
+  const checkout = readFileSync('src/pages/checkout/poster.astro', 'utf8');
+  it('sends "Order this poster" to its own checkout page instead of paying inside the product page', () => {
+    expect(product).toContain('location.href = routes.posterCheckout');
+    expect(product).not.toMatch(/initEmbeddedCheckout|startPosterCheckout/);
+    expect(checkout).toMatch(/startPosterCheckout\(parsed\.value\)/);
+    expect(checkout).toContain('initEmbeddedCheckout');
+    expect(checkout).toContain('indexable={false}');
+  });
+  it('validates the carried-over design again and frees the hold when she goes back to change it', () => {
+    expect(checkout).toContain('normalizePersonalization(loadPosterDesign())');
+    expect(checkout).toMatch(/change-design[\s\S]*cancelCheckout\(sessionId\)/);
+    expect(checkout).not.toMatch(/'[^'\n]*Gelato[^'\n]*'/); // no customer-facing string names the printer
+  });
+});
