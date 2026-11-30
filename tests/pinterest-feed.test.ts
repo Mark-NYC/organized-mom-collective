@@ -132,15 +132,21 @@ describe('pinterest feed copy and assets', () => {
     }
   });
 
-  it('ships every image as a JPEG in public/', () => {
+  it('ships every image as a JPEG or WebP in public/', () => {
     for (const copy of Object.values(FEED_PRODUCTS)) {
       expect(copy.images.length).toBeGreaterThan(0);
       expect(copy.images.length).toBeLessThanOrEqual(11);
       for (const src of copy.images) {
-        expect(src).toMatch(/^\/images\/.+\.jpe?g$/);
+        expect(src).toMatch(/^\/images\/.+\.(jpe?g|webp)$/);
         const file = new URL(`../public${src}`, import.meta.url);
         expect(existsSync(file)).toBe(true);
-        expect([...readFileSync(file).subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+        const bytes = readFileSync(file);
+        if (src.endsWith('.webp')) {
+          expect(bytes.toString('ascii', 0, 4)).toBe('RIFF');
+          expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
+        } else {
+          expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+        }
       }
     }
   });

@@ -8,7 +8,7 @@
  * no stock counts, no Stripe or service-role secrets, no admin endpoints.
  *
  * A product is listed when it's active in Dashboard → Inventory (inactive = unpublished or future,
- * never listed) and has an entry in FEED_PRODUCTS below (landing page, Pinterest copy, JPEG images).
+ * never listed) and has an entry in FEED_PRODUCTS below (landing page, Pinterest copy, product images).
  * It's "in stock" only when it can be bought right now: store switch Open (checkout_mode 'live') AND
  * in stock (shop_catalog's `available`). Otherwise it's listed as "out of stock", which Pinterest
  * keeps in the catalog but doesn't show as buyable. Listing it either way keeps the feed from being
@@ -27,7 +27,7 @@ export interface FeedProductCopy {
   path: string;
   title: string;
   description: string;
-  /** JPEG files in public/, primary first (Pinterest takes up to 10 additional images). */
+  /** JPEG or WebP files in public/, primary first (Pinterest takes up to 10 additional images). */
   images: string[];
   /** Variants of one product share a group (e.g. the 26- and 52-week calendar). */
   itemGroupId?: string;
@@ -51,9 +51,11 @@ export const FEED_PRODUCTS: Record<string, FeedProductCopy> = {
     title: '2027 Family Wall Calendar, Large Monthly Family Schedule Planner, 11 × 16.5 Inches, Five Color-Coded Rows & Weekly To-Do Lists',
     description: 'See the whole family’s schedule at a glance. This printed January–December 2027 calendar includes a cover and twelve monthly pages, five color-coded planning rows, a Monday–Sunday layout and a to-do checklist beside each week. Printed on cardstock, with top wire binding and a hanging loop. Ideal for a kitchen or family command center.',
     images: [
-      '/images/pinterest/catalog/family-schedule-2027-cover.jpg',
-      '/images/pinterest/catalog/family-schedule-2027-photo-2.jpg',
-      '/images/pinterest/catalog/family-schedule-2027-photo-3.jpg',
+      '/images/products/family-schedule-calendar-2027/family-wall-calendar-web-cover.webp',
+      '/images/pinterest/family-wall-calendar-2027/OMC-061-family-command-center.jpg',
+      '/images/pinterest/family-wall-calendar-2027/OMC-065-minimalist-family-wall-calendar.jpeg',
+      '/images/pinterest/family-wall-calendar-2027/OMC-077-color-coded-family-calendar.jpg',
+      '/images/pinterest/family-wall-calendar-2027/OMC-070-kids-sports-school-schedule.jpg',
     ],
     size: '11 × 16.5 inches',
     productType: 'Calendars & Planners > Family Wall Calendars',
@@ -72,9 +74,11 @@ export const FEED_PRODUCTS: Record<string, FeedProductCopy> = {
       'Includes free access to the cleaning companion website, which turns each day’s cleaning zone into a short checklist ' +
       '(no account, no subscription). A printed paper calendar for your kitchen or family command center.',
     images: [
-      '/images/pinterest/catalog/family-wall-calendar-in-use.jpg',
-      '/images/pinterest/catalog/family-wall-calendar-on-wall.jpg',
-      '/images/pinterest/catalog/family-wall-calendar-specs.jpg',
+      '/images/site/calendar-on-wall-1280.webp',
+      '/images/site/calendar-mom-son-1254.webp',
+      '/images/site/calendar-filled-in-1254.webp',
+      '/images/site/calendar-held-1254.webp',
+      '/images/site/calendar-specs-1280.webp',
     ],
     itemGroupId: 'family-wall-calendar-2027',
     size: '26 weeks',
