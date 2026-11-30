@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { readdir, mkdir } from 'node:fs/promises';
+import { readdir, mkdir, copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const source = 'public/images/articles/home-command-center';
 const output = join(source, 'optimized');
@@ -14,15 +14,11 @@ for (const file of files) {
 }
 console.log('Prepared 78 responsive command center WebP images');
 
-// Article hero: crop the original uploaded #21 photograph, without generative edits.
-const heroSource = join(source, 'omc-command-center-21-color-coded-family-schedule.jpeg');
+// Use the owner-supplied landscape hero directly, without recropping or recompressing the full-size image.
+const heroSource = join(source, 'command-center-hero.webp');
 const heroOutput = 'public/images/resources';
 await mkdir(heroOutput, {recursive:true});
 const meta = await sharp(heroSource).metadata();
-const cropWidth = Math.min(meta.width, Math.floor(meta.height * 1.5));
-const cropHeight = Math.floor(cropWidth * 2 / 3);
-const left = Math.floor((meta.width - cropWidth) / 2);
-const top = Math.max(0, Math.min(meta.height - cropHeight, Math.round(meta.height * .52 - cropHeight / 2)));
-for (const width of [640, 960]) {
-  await sharp(heroSource).extract({left,top,width:cropWidth,height:cropHeight}).resize(width, Math.round(width*2/3)).webp({quality:86,effort:5}).toFile(join(heroOutput,'fp-03-command-center-hero-'+width+'.webp'));
-}
+if (meta.width !== 960 || meta.height !== 640) throw new Error('Unexpected command center hero dimensions');
+await copyFile(heroSource, join(heroOutput,'fp-03-command-center-hero-960.webp'));
+await sharp(heroSource).resize(640, 427).webp({quality:90}).toFile(join(heroOutput,'fp-03-command-center-hero-640.webp'));
