@@ -105,6 +105,18 @@ for (const width of [390, 768, 1280]) {
     await page.pdf({ path: pdf, preferCSSPageSize: true, printBackground: true });
     const pages = Number(execFileSync('pdfinfo', [pdf]).toString().match(/Pages:\s+(\d+)/)[1]);
     ok(pages === n, 'public Habit Builder: one Letter page per sheet', `${pages} pages for ${n} sheets`);
+    // The one-page habit plan (builderSheet).
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.getByRole('button', { name: 'Print our habit plan (one page)' }).click();
+    await page.waitForTimeout(500);
+    const plan = await page.evaluate(() => [...document.querySelectorAll('#rr-print .rr-sheet[aria-label="Our habit plan"]')].map((e) => ({ flag: e.classList.contains('rr-flag'), font: getComputedStyle(e.querySelector('.rr-guide-title')).fontFamily })));
+    ok(plan.length === 1 && !plan[0].flag && plan[0].font.startsWith('"OMC Print Serif"'), 'public Habit Builder: the habit plan fits one page in the print faces', JSON.stringify(plan));
+    await page.emulateMedia({ media: 'print' });
+    const planPdf = join(OUT, 'habit-plan.pdf');
+    await page.pdf({ path: planPdf, preferCSSPageSize: true, printBackground: true });
+    const planPages = Number(execFileSync('pdfinfo', [planPdf]).toString().match(/Pages:\s+(\d+)/)[1]);
+    ok(planPages === 1, 'public Habit Builder: the habit plan prints on one Letter page', `${planPages} pages`);
   }
   await page.close();
 }

@@ -33,7 +33,7 @@ import { SCENARIOS } from '../../data/responsibility-resources/scenarios';
 import { outcomes, runScenario, type Answer, type FamilyEvent, type WeekInput } from './simulate';
 import { proposeTeam, teamMoment } from './team';
 import { teamSheet, wholeJobsSheet } from './render';
-import { questionFor, promiseOf, FORMAT_OF } from './support';
+import { questionFor, promiseOf } from './support';
 import { FORMATS } from './types';
 import { rhythmView, type RhythmState } from '../club/engines/family-rhythm';
 import { familySnapshot } from '../club/personalize/family';
@@ -635,7 +635,7 @@ export async function mountLab(root: HTMLElement) {
       .map(([label, sheet]) => el('figure', { class: 'lab-fig' }, framed(sheet, W), el('figcaption', {}, label)));
     const [s, m] = both.children;
     const diff = s && m ? el('table', { class: 'lab-diff' },
-      el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, `${s.name}, ${s.age}`), el('th', {}, `${m.name}, ${m.age}`))),
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, el('span', { class: 'sr-only' }, 'What changes')), el('th', {}, `${s.name}, ${s.age}`), el('th', {}, `${m.name}, ${m.age}`))),
       el('tbody', {}, ...([
         ['Wording', 'Ages 9–12: a few more steps', 'Ages 6–8: pictures first, two across'],
         ['Steps', printedSteps(s).map((x) => x.chip).join(' · '), printedSteps(m).map((x) => x.chip).join(' · ')],

@@ -29,7 +29,8 @@
   --rr-ink-soft:#5B5550;     /* secondary text (club-marks done line) */
   --rr-title:#4B6855;        /* display headings (October cue, headings) */
   --rr-accent:#5F7767;       /* labels, numbers, rules that carry meaning (October) */
-  --rr-label:#617D67;        /* small caps labels on washes, >= 4.5:1 on --rr-wash */
+  --rr-num:#5F6654;          /* step numbers: 4.8:1 on mint, 5.4:1 on cream (was #8C937D, 2.6–2.9:1) */
+  --rr-label:#4F6B56;        /* small caps labels on washes: 4.8:1 on the mint wash, 5.4:1 on cream (was #617D67, 3.7:1) */
   --rr-wash:#DFEAE3;         /* the "when" panel (October cue box) */
   --rr-wash-soft:#EDF3EC;    /* chips, quiet panels */
   --rr-panel:#F7F7F2;        /* coaching panels (October back) */
@@ -102,7 +103,7 @@
 .rr-step{display:grid;grid-template-columns:34px var(--rr-step-icon) 1fr;align-items:center;gap:16px;min-height:calc(var(--rr-step-icon) + 12px);padding:6px 18px 6px 14px;border-radius:12px;background:var(--rr-tint-1)}
 .rr-step:nth-child(3n+2){background:var(--rr-tint-2)}
 .rr-step:nth-child(3n){background:var(--rr-tint-3)}
-.rr-step-n{font:italic 400 18px/1 var(--rr-serif);--rr-c:#8C937D;text-align:center}
+.rr-step-n{font:italic 400 18px/1 var(--rr-serif);--rr-c:var(--rr-num);text-align:center}
 .rr-step-icon{width:var(--rr-step-icon);height:var(--rr-step-icon);display:flex;align-items:center;justify-content:center;flex:none}
 .rr-step-icon img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
 .rr-step-text{font:500 var(--rr-step-text)/1.3 var(--rr-sans);--rr-c:var(--rr-ink)}
@@ -127,8 +128,8 @@
 
 /* ---- footer ---- */
 .rr-foot{margin-top:auto!important;text-align:center;border-top:1px solid var(--rr-rule);padding-top:12px}
-.rr-motto{font:italic 400 20px/1.3 var(--rr-serif);--rr-c:#65806C}
-.rr-foot-caps{margin-top:6px!important;font:600 9px/1.2 var(--rr-sans);letter-spacing:.12em;text-transform:uppercase;--rr-c:#8E9A90}
+.rr-motto{font:italic 400 20px/1.3 var(--rr-serif);--rr-c:#5A7462}
+.rr-foot-caps{margin-top:6px!important;font:600 9.5px/1.2 var(--rr-sans);letter-spacing:.12em;text-transform:uppercase;--rr-c:#646E65}
 
 /* ---- the cut-out door card (September's habit-card language) ---- */
 .rr-cut{position:relative;border-top:1.5px dashed #BCBAB0;padding-top:12px}
@@ -146,7 +147,7 @@
 .rr-h{font:400 19px/1.2 var(--rr-serif);--rr-c:var(--rr-title);margin-bottom:6px!important}
 .rr-ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .rr-rung{position:relative;background:var(--rr-panel);border-radius:9px;padding:12px 12px 13px;border-top:3px solid transparent}
-.rr-rung-n{font:italic 400 15px/1 var(--rr-serif);--rr-c:#91A692}
+.rr-rung-n{font:italic 400 15px/1 var(--rr-serif);--rr-c:var(--rr-num)}
 .rr-rung h3{font:400 17px/1.2 var(--rr-serif);--rr-c:#52685A;margin:4px 0 5px!important}
 .rr-rung p{font:400 11.2px/1.5 var(--rr-sans);--rr-c:#4F574F}
 .rr-rung-who{display:flex;flex-wrap:wrap;gap:4px 8px;min-height:15px;margin-bottom:4px!important}
@@ -164,6 +165,7 @@
 .rr-child-week p{font:400 11.8px/1.5 var(--rr-sans);--rr-c:#3F4A42}
 .rr-builder-step{grid-template-columns:200px 1fr}
 .rr-builder-big{font:400 19px/1.3 var(--rr-serif)!important;--rr-c:var(--rr-title)}
+.rr-builder-big + .rr-h{margin-top:12px!important}
 .rr-next{padding:12px 16px;border:1px solid #D6DFD7;border-radius:9px}
 .rr-next p,.rr-next li{font:italic 400 12.5px/1.45 var(--rr-serif);--rr-c:var(--rr-ink)}
 .rr-next-list{display:grid;gap:3px;margin-top:4px!important}
@@ -180,7 +182,7 @@
 .rr-parts{display:grid;gap:14px}
 .rr-part{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:20px 22px;border-radius:10px;background:var(--rr-panel)}
 .rr-part:nth-child(1){background:var(--rr-wash)}
-.rr-part-n{font:italic 400 15px/1 var(--rr-serif);--rr-c:#8C937D}
+.rr-part-n{font:italic 400 15px/1 var(--rr-serif);--rr-c:var(--rr-num)}
 .rr-part-title{display:block;font:400 22px/1.2 var(--rr-serif);--rr-c:var(--rr-title);margin-top:3px}
 .rr-part-min{display:block;margin-top:4px;font:600 10px/1 var(--rr-sans);letter-spacing:.12em;text-transform:uppercase;--rr-c:var(--rr-label)}
 .rr-part p,.rr-part li{font:400 14px/1.55 var(--rr-sans);--rr-c:var(--rr-ink)}

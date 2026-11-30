@@ -60,7 +60,8 @@ import '../../../../styles/responsibility-print.css';
 .lab-btn{min-height:44px;padding:9px 16px;border:1px solid var(--lab-sage);border-radius:4px;background:#fff;color:var(--lab-sage);font:600 .82rem var(--font-sans);cursor:pointer}
 .lab .lab-btn-primary{background:var(--lab-sage);color:#fff}
 /* V21 sets all app text to black !important; the primary action stays white on sage, like .of-btn. */
-.v16.v21 .lab .lab-btn-primary,.v16.v21 .lab .lab-toast{color:#fff!important}
+/* White on sage: the V21 black-text rule is (0,7,1) !important, so this needs an id-weight :not() to win. */
+.v16.v21 .lab :is(.lab-btn-primary,.lab-toast,.lab-nav button[aria-selected="true"]):not(#_){color:#fff!important}
 .lab-btn:disabled{opacity:.55;cursor:default}
 .lab-link{min-height:44px;padding:6px 0;border:0;background:none;color:var(--lab-sage);font:600 .82rem var(--font-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lab-link:disabled{opacity:.45;cursor:default}
