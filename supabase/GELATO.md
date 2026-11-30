@@ -105,78 +105,117 @@ When an authorized admin submits a draft order, the backend should create a limi
 Keep mapping disabled and site product stock zero until private bucket upload, signed URL support, sample validation, and end-to-end tests are complete.
 
 
-## Family Values Poster (personalized, phase 2: prepared, NOT selling)
+## Family Values Poster (personalized): checkout and draft pipeline built, NOT selling
 
-Status 2026-11-30: the preview page is at `/family-values-poster` (301 from `/family-values-canvas`). The product is **inactive with zero stock** and all six variant mappings are **disabled**. Checkout is unchanged: it doesn't handle variants or personalization yet. Nothing submits to Gelato. The calendar mapping and `shop-gelato-draft` are untouched.
+Status 2026-11-30:
 
-### Verified with the Gelato Product Catalog API (2026-11-30, via `shop-gelato-catalog`)
+* The page is `/family-values-poster` (301 from `/family-values-canvas`). It shows the owner's three hanger mockups (`public/images/shop/family-values/family-values-hanging-poster-{natural-wood,black,white}.webp`), swapped by hanger color.
+* **Public purchasing is off.** The product is inactive with stock 0, and all six variants are `enabled = false`. The page shows no Order button until the owner switches the poster on, and only in a shop-enabled build.
+* Every Gelato order the code can create is a **draft**. Calendar fulfillment (`shop-gelato-draft`, the calendar's `shop_gelato_products` row) is untouched.
 
-Product: Classic Matte Paper Poster with Hanger, portrait (`ver`), 170 gsm / 65 lb uncoated (`170-gsm-65lb-uncoated`), color 4-0, wooden hanger (rails 21 mm wide, 18 mm thick). Catalog `poster-hangers`; every variant is `activated` / `published`.
+### Variants (verified with the Gelato Product Catalog API, 2026-11-30)
 
-| Variant | Product UID | Product cost (US, USD) | Cheapest US shipping quote | US stock (US-CA) |
-| --- | --- | --- | --- | --- |
-| 12×16 natural wood | `wall_hanging_poster_310-mm_natural-wood_wood_w14xt20-mm_300x400-mm-12x16-inch_170-gsm-65lb-uncoated_4-0_ver` | 18.78 | none: **out of stock** | out-of-stock |
-| 12×16 black | `wall_hanging_poster_310-mm_black_wood_w14xt20-mm_300x400-mm-12x16-inch_170-gsm-65lb-uncoated_4-0_ver` | 17.84 | none: **out of stock** | out-of-stock |
-| 12×16 white | `wall_hanging_poster_310-mm_white_wood_w14xt20-mm_300x400-mm-12x16-inch_170-gsm-65lb-uncoated_4-0_ver` | 17.84 | USPS Ground Advantage 6.97 (+0.40 surcharge), 8–9 days | in-stock |
-| 18×24 natural wood (page default) | `wall_hanging_poster_450-mm_natural-wood_wood_w14xt20-mm_450x600-mm-18x24-inch_170-gsm-65lb-uncoated_4-0_ver` | 23.24 | USPS Ground Advantage 6.97 (+0.40), 15–16 days | out-of-stock (but a shipping quote was returned) |
-| 18×24 black | `wall_hanging_poster_450-mm_black_wood_w14xt20-mm_450x600-mm-18x24-inch_170-gsm-65lb-uncoated_4-0_ver` | 22.04 | USPS Ground Advantage 6.97 (+0.40), 8–9 days | in-stock |
-| 18×24 white | `wall_hanging_poster_450-mm_white_wood_w14xt20-mm_450x600-mm-18x24-inch_170-gsm-65lb-uncoated_4-0_ver` | 22.04 | none: **out of stock** | out-of-stock |
+Classic Matte Paper Poster with Hanger, portrait, 170 gsm / 65 lb uncoated, 4-0, wooden hanger (rails 21 mm wide). Prices include US shipping.
 
-* **Use the metric-paper UIDs above.** Each size also has a true-inch twin (`..._12x16-inch-300x400-mm_...`, `..._18x24-inch-450x600-mm_...`), but its product record lists the **US as not supported**. The metric UIDs list the US as supported, and their quotes show US production. So the printed sheets are **30 × 40 cm** and **45 × 60 cm** (3:4), sold as 12 × 16 and 18 × 24 in; product copy names both.
-* Owner decision 2026-11-30: the large size is 18×24, not 16×20, because it has the same 3:4 ratio as 12×16.
-* Retail prices include US shipping: $44.99 (12×16) and $49.99 (18×24). Unit cost at today's quote with the cheapest method: 12×16 $26.15, 18×24 $29.41–30.61. That's before Stripe fees and tax.
-* Stock changes daily. Re-run the availability call before enabling a variant. On 2026-11-30 several colors were out of stock in the US, including the default natural wood in 12×16 and white in 18×24.
-* "Classic Matte" isn't a name the API returns. Gelato-powered stores sell this 170 gsm uncoated paper as "Classic Matte Paper Poster" (third-party listing). Confirm the name in the Gelato dashboard.
+| Variant | Product UID | Retail | Gelato cost (US) |
+| --- | --- | --- | --- |
+| 12×16 natural wood | `wall_hanging_poster_310-mm_natural-wood_wood_w14xt20-mm_300x400-mm-12x16-inch_170-gsm-65lb-uncoated_4-0_ver` | $44.99 | 18.78 |
+| 12×16 black | `wall_hanging_poster_310-mm_black_wood_w14xt20-mm_300x400-mm-12x16-inch_170-gsm-65lb-uncoated_4-0_ver` | $44.99 | 17.84 |
+| 12×16 white | `wall_hanging_poster_310-mm_white_wood_w14xt20-mm_300x400-mm-12x16-inch_170-gsm-65lb-uncoated_4-0_ver` | $44.99 | 17.84 |
+| 18×24 natural wood | `wall_hanging_poster_450-mm_natural-wood_wood_w14xt20-mm_450x600-mm-18x24-inch_170-gsm-65lb-uncoated_4-0_ver` | $54.99 | 23.24 |
+| 18×24 black | `wall_hanging_poster_450-mm_black_wood_w14xt20-mm_450x600-mm-18x24-inch_170-gsm-65lb-uncoated_4-0_ver` | $54.99 | 22.04 |
+| 18×24 white | `wall_hanging_poster_450-mm_white_wood_w14xt20-mm_450x600-mm-18x24-inch_170-gsm-65lb-uncoated_4-0_ver` | $54.99 | 22.04 |
 
-### Print file (generated)
+* Cheapest quoted US shipping was $6.97 plus a $0.40 surcharge.
+* **Use these metric-paper UIDs.** The true-inch twins (`..._12x16-inch-300x400-mm_...`, `..._18x24-inch-450x600-mm_...`) list the US as not supported. The sheets are 30 × 40 cm and 45 × 60 cm (3:4), sold as 12 × 16 and 18 × 24 in; product copy names both.
+* The owner chose 18×24 over 16×20 (same 3:4 ratio as 12×16) and set its price to $54.99 (2026-11-30).
+* "Classic Matte" is the name Gelato-powered stores use for this 170 gsm uncoated paper; the API doesn't return it. Confirm it in the Gelato dashboard.
 
-`supabase/functions/_shared/family-values/` is shared by the page preview and the PDF renderer. The output is a one-page vector PDF:
+### Availability (automatic)
 
-* Page = trim + 3 mm bleed on each side (306 × 406 mm / 456 × 606 mm), with TrimBox and BleedBox set.
-* Text is drawn as outlines (no embedded fonts), RGB #545454 on unprinted white paper.
-* Bytes are deterministic; the SHA-256 is recorded.
-* The approved 480 × 630 layout is scaled uniformly into the trim and centered, never stretched.
-* Text stays at least 18.7 mm (12×16) and 28.1 mm (18×24) from the top and bottom edges.
+* `shop-poster-admin` `refresh-availability` checks all six variants with Gelato:
+  * one call to the stock-region endpoint, reading the **US-CA** region;
+  * one product call per variant, for US support.
+* It records the results on `shop_product_variants` (`gelato_stock_status`, `gelato_us_supported`, `availability_checked_at`, `availability_error`).
+* pg_cron job `omc-poster-availability` runs it every 3 hours (`17 */3 * * *`). It authenticates with a 15-minute lookup token minted by `shop_poster_availability_dispatch()`; that token allows nothing but the refresh.
+* **Available** = US-CA `in-stock` AND the product supports the US AND the check is under 6 hours old (`shop_variant_available`).
+  * A shipping quote never counts. On 2026-11-30 Gelato quoted shipping for 18×24 natural wood while reporting it out of stock.
+  * If Gelato can't be reached, the result is `unknown`, which counts as unavailable.
+* Public view: `shop_poster_variants()` (anon) returns size, color, price, available and purchasable. It exposes no UIDs or stock caps.
+* The page shows unavailable choices but disables them, labeled "Out of stock":
+  * a size is disabled only when no color is in stock for it;
+  * colors are disabled per size;
+  * the page starts on an in-stock pair.
+* First automatic run, 2026-11-30 17:52 UTC: in stock = **12×16 white, 18×24 black**. Out of stock: 12×16 natural wood and black, 18×24 natural wood and white.
 
-**Not verified (Gelato's help pages were unreachable from the build environment):**
+### Checkout (built, closed)
 
-* Gelato's required bleed: the 3 mm comes from a third-party summary.
-* Whether Gelato reads the TrimBox or scales the whole page.
-* How much paper each hanger rail covers: about 10 mm, inferred from the API (21 mm rails; the product is 22 mm taller than the sheet).
-* How RGB vs CMYK is handled.
+`shop-poster-checkout` (public, Verify JWT off):
 
-The layout's white margins are wide enough that any of these should land safely, but **check them on the first physical sample** before enabling anything.
+1. Validates the design server-side.
+2. Asks Gelato again about **that exact variant**. Out of stock or unknown → 409 `sold_out`, recorded, nothing reserved.
+3. Calls `shop_create_poster_order`. It applies the same launch gate, tax rule and rate limit as the calendar checkout, then requires:
+   * the product to be active;
+   * the variant to be enabled;
+   * the variant to be marked available;
+   * one unit of the owner's cap. For the poster, `shop_products.stock` is a cap on open orders: print on demand has no shelf stock.
+4. Writes one order line carrying `variant_id` and `personalization`.
+5. Opens Stripe Checkout with the shop's own session builder: the variant price plus a **$0 "US shipping (included)"** rate.
 
-Fonts: Latin-subset, static wght-400 instances of the Google Fonts OFL files, in `public/fonts/family-values/` with their licenses. The browser uses the `.woff2` files and print uses the `.ttf` files; both have the same outlines and metrics. The renderer checks each `.ttf` against the SHA-256 pinned in `design.ts`. Input is limited to characters all seven fonts contain.
+Payment, expiry, refunds and the confirmation email use the existing shop functions unchanged. Before going live, the order email still needs a real product photo at `public/email/family-values-poster.jpg` (open item in `tests/shop.test.ts`).
 
-Local proofs: `node scripts/render-family-values-samples.mts` renders every pairing × size, or one design from a JSON file, into `family-values-samples/` (git-ignored).
+### Print file (Gelato's official specs, checked 2026-11-30)
 
-### Private storage
+Gelato's help center, read through search extracts because direct page reads were blocked from the build environment:
 
-`shop-family-values-artwork` (auth: admin session or lookup token; Verify JWT off):
+* [PDF requirements](https://support.gelato.com/en/articles/8996349-what-are-the-design-requirements-for-pdf-uploads): 4 mm bleed on all sides (300 × 400 mm → 308 × 408 mm file); safe area at least 4 mm inside the trim; fonts embedded or outlined; PDF/X-4 with a GRACoL 2006 output intent recommended; sRGB recommended for posters.
+* [Optimizing posters](https://support.gelato.com/en/articles/9587689-optimizing-print-results-for-posters): pre-converted CMYK for the most accurate color.
+* [Missing bleed](https://support.gelato.com/en/articles/8996583-document-page-dimensions-matched-the-product-size-but-did-not-include-bleeds): files without bleed get a warning.
+* [Frames & hangers](https://support.gelato.com/en/articles/8996216-what-sizes-of-frames-hangers-do-you-offer): hanger rails are 21 mm wide and 2 × 9 mm thick. How much paper they cover is not stated.
+* [Draft orders](https://dashboard.gelato.com/docs/orders/v3/patch/): drafts don't go into production until converted in the dashboard or by PATCH.
 
-* Renders a validated design.
-* Uploads it with `x-upsert: false` to the PRIVATE bucket `gelato-print-files` at `personalized/family-values/<uuid>.pdf`.
-* Records it in `shop_personalized_artwork` (service-role only): path, checksum, size, design version, the personalization, and an optional order item.
-* Returns ids, checksum and dimensions. It never returns a URL or the customer's words, and never calls Gelato.
+What the generator produces (`supabase/functions/_shared/family-values/`):
 
-It reads fonts from `FAMILY_VALUES_FONT_BASE_URL` (default `https://www.organizedmomcollective.com/fonts/family-values/`). **Deploy it only after the site with those fonts is live**, with `supabase functions deploy shop-family-values-artwork` (it imports `_shared/family-values/`). It has not been deployed yet.
+* One-page vector PDF, trim + **4 mm** bleed (308 × 408 / 458 × 608 mm), with TrimBox and BleedBox.
+* The approved 480 × 640 (3:4) preview layout, filling the trim exactly.
+* Text as outlines in **black ink only** (K 72%, rule K 62%), deterministic bytes, SHA-256 recorded.
+* Text stays at least 15.6 mm (12×16) / 23.4 mm (18×24) from the top and bottom. Gelato asks for 4 mm; the extra margin is for the rails, whose coverage is estimated at about 10 mm from the API dimensions.
 
-### Database (`20261217000000_shop_family_values_poster.sql`, applied 2026-11-30)
+Known gaps:
 
-* `shop_products` row `family-values-poster`: inactive, stock 0.
-* `shop_product_variants`: six rows, `enabled=false`, `shipping_included=true`; 18×24 natural wood is `is_default`.
-* `shop_personalized_artwork`.
+* The PDF is **not PDF/X-4** and carries no GRACoL output intent: pdf-lib can't produce one, and the ICC profile isn't available here. Gelato accepts plain PDFs.
+* The K ink values are a judgment for gray on uncoated paper.
 
-All three are service-role only.
+The draft's file preview in Gelato and the physical sample are the check for these.
 
-### Catalog lookups
+### Owner sample workflow (`/admin/poster`, signed-in admins only)
 
-`shop-gelato-catalog` (deployed) is a read-only proxy for Gelato's catalog, product, price, stock, shipment-method and **quote** endpoints. A quote creates no order. Auth: a shop admin session, or an `x-lookup-token` whose SHA-256 is in `shop_gelato_lookup_tokens` and hasn't expired (24 h max). Mint a token in the SQL editor (see the header of `20261216000000_shop_gelato_lookup_tokens.sql`) and delete it after use.
+1. Check availability (the **Check Gelato now** button refreshes it).
+2. Fill in a design, or keep the defaults. **Download proof PDF** renders it with the same code paid orders use and stores it privately. The link works for 10 minutes.
+3. Tick the print-spec acknowledgement and enter the US address to ship to.
+4. **Create sample draft in Gelato**:
+   * re-checks that variant;
+   * renders and stores the PDF (`shop_personalized_artwork`, purpose `sample`);
+   * signs a 7-day link for Gelato only;
+   * creates `orderType: "draft"`, reference `omc-sample-<id>`;
+   * records it in `shop_poster_samples`.
+   Out-of-stock variants are refused.
+5. In Gelato: Orders → Drafts. Check the file preview and the price. **Convert the draft to an order there to buy the sample.** Nothing in this code converts drafts.
 
-### Before selling (in order)
+Paid customer orders appear on the same page. **Create Gelato draft** renders that order's file from the stored personalization, links it to the order line, claims the order (`shop_gelato_claim`, so it happens once) and creates a draft to the customer's address. It refuses calendar or mixed orders. Customer artwork links are never shown, only sent to Gelato.
 
-1. Order one physical sample per size through the Gelato dashboard, using a generated PDF. Check bleed, trim, rail coverage, color and paper.
-2. Build checkout support for variants and personalization (variant key + artwork id on the order line), with $0 shipping for this product.
-3. Teach `shop-gelato-draft` to use the variant UID and the artwork's private path for these lines, still draft-only. Leave the calendar path unchanged.
-4. Re-check stock, then enable the variants and the product.
+**Deployment note:** the print renderer loads fonts from `https://www.organizedmomcollective.com/fonts/family-values/` (override with the `FAMILY_VALUES_FONT_BASE_URL` secret). Fonts are checksum-pinned. Until this branch is live on the site, availability works but proofs and drafts fail with `font_fetch_...`.
+
+### Database
+
+* `20261217000000_shop_family_values_poster.sql`: product, six disabled variants, `shop_personalized_artwork`.
+* `20261218000000_shop_family_values_poster_checkout.sql`: $54.99 for 18×24, availability columns and functions, `shop_poster_variants()`, `shop_create_poster_order()`, order-line columns (`variant_id`, `personalization`, `artwork_id`), `shop_poster_samples`, the cron job.
+
+Both were applied to the live project on 2026-11-30. Deployed functions: `shop-gelato-catalog`, `shop-poster-admin`, `shop-poster-checkout`. The calendar's functions and mappings are unchanged.
+
+### Going live (owner, after approving the samples)
+
+1. Merge and deploy the site, so the fonts and the page are live. Order samples from `/admin/poster` and approve them physically: bleed, trim, rail coverage, ink, paper.
+2. Add the real product photo at `public/email/family-values-poster.jpg` and remove it from the open list in `tests/shop.test.ts`.
+3. Set the variants you want on sale to `enabled = true`. The product then needs `active = true` and a stock cap above 0 (how many open poster orders you'll accept). Checkout must also be open for the shop (`checkout_mode` and `SHOP_LIVE_CHECKOUT`, as for the calendar).
+4. Fulfill each paid order from `/admin/poster` (draft), then convert it in Gelato.

@@ -6,7 +6,7 @@
  * forms), so the PDF needs no embedded fonts and prints exactly the measured geometry.
  */
 import {
-  DESIGN_VERSION, FONTS, layoutDesign, sheetGeometry,
+  DESIGN_VERSION, FONTS, layoutDesign, PRINT_INK, sheetGeometry,
   type FontKey, type Layout, type Measurer, type Personalization,
 } from './design.ts';
 
@@ -23,7 +23,7 @@ export interface Fontkit { create(bytes: Uint8Array): FontkitFont }
 /** The parts of pdf-lib used here. */
 export interface PdfLib {
   PDFDocument: { create(): Promise<any> };
-  rgb(r: number, g: number, b: number): unknown;
+  cmyk(c: number, m: number, y: number, k: number): unknown;
 }
 
 const PT_PER_MM = 72 / 25.4;
@@ -83,10 +83,7 @@ function runPath(f: FontkitFont, run: Layout['runs'][number], originX: number, o
   return parts.join('');
 }
 
-const hexToRgb = (lib: PdfLib, hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return lib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
-};
+const ink = (lib: PdfLib, i: { c: number; m: number; y: number; k: number }) => lib.cmyk(i.c, i.m, i.y, i.k);
 
 export interface RenderedPoster {
   bytes: Uint8Array; sha256: string; designVersion: string;
@@ -94,7 +91,7 @@ export interface RenderedPoster {
   layout: Layout;
 }
 
-/** One-page PDF: page = trim + bleed on every side, TrimBox and BleedBox set. Deterministic output. */
+/** One-page PDF: page = trim + 4 mm bleed on every side, TrimBox and BleedBox set, black-ink (K) text as outlines. Deterministic. */
 export async function renderPosterPdf(lib: PdfLib, fonts: Record<FontKey, FontkitFont>, p: Personalization): Promise<RenderedPoster> {
   const layout = layoutDesign(p, fontkitMeasurer(fonts));
   const g = sheetGeometry(p.size);
@@ -117,7 +114,7 @@ export async function renderPosterPdf(lib: PdfLib, fonts: Record<FontKey, Fontki
   const ptPerUnit = g.scale * PT_PER_MM;
   const originX = bleed + g.artOffsetMm.x * PT_PER_MM;
   const originY = bleed + g.artOffsetMm.y * PT_PER_MM;
-  const color = hexToRgb(lib, layout.color);
+  const color = ink(lib, PRINT_INK.text);
   for (const run of layout.runs) {
     const d = runPath(fonts[run.font], run, originX, originY, ptPerUnit);
     if (d) page.drawSvgPath(d, { x: 0, y: pageH, color, borderWidth: 0 });
@@ -126,7 +123,7 @@ export async function renderPosterPdf(lib: PdfLib, fonts: Record<FontKey, Fontki
   page.drawLine({
     start: { x: originX + r.x1 * ptPerUnit, y: pageH - (originY + r.y * ptPerUnit) },
     end: { x: originX + r.x2 * ptPerUnit, y: pageH - (originY + r.y * ptPerUnit) },
-    thickness: r.strokeWidth * ptPerUnit, color: hexToRgb(lib, r.color),
+    thickness: r.strokeWidth * ptPerUnit, color: ink(lib, PRINT_INK.rule),
   });
   const bytes: Uint8Array = await doc.save({ useObjectStreams: false });
   return { bytes, sha256: await sha256Hex(bytes), designVersion: DESIGN_VERSION, pageMm: g.pageMm, trimMm: g.trimMm, bleedMm: g.bleedMm, layout };

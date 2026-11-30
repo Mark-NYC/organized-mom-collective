@@ -91,7 +91,7 @@ async function create(deps: ShopDeps, cart: { slug: string; quantity: number }[]
 }
 
 /** Manual tax mode: one Stripe tax rate per registered state, created once and cached. */
-async function stripeTaxRates(deps: ShopDeps, order: ReservedOrder): Promise<string[]> {
+export async function stripeTaxRates(deps: ShopDeps, order: ReservedOrder): Promise<string[]> {
   const ids: string[] = [];
   for (const rate of order.tax_rates) {
     let id = rate.stripe_ids?.[deps.stripe.mode];

@@ -12,7 +12,7 @@
  */
 
 /** Bump when anything that changes printed output changes (layout, fonts, page geometry). */
-export const DESIGN_VERSION = 'family-values-poster-v1';
+export const DESIGN_VERSION = 'family-values-poster-v2';
 
 // ---------------------------------------------------------------------------------- fonts
 
@@ -65,14 +65,14 @@ export type HangerColor = 'natural-wood' | 'black' | 'white';
  */
 export const SIZES: Record<SizeKey, { label: string; metricLabel: string; trimMm: { w: number; h: number }; priceCents: number }> = {
   '12x16': { label: '12 × 16 in', metricLabel: '30 × 40 cm', trimMm: { w: 300, h: 400 }, priceCents: 4499 },
-  '18x24': { label: '18 × 24 in', metricLabel: '45 × 60 cm', trimMm: { w: 450, h: 600 }, priceCents: 4999 },
+  '18x24': { label: '18 × 24 in', metricLabel: '45 × 60 cm', trimMm: { w: 450, h: 600 }, priceCents: 5499 },
 };
 export const HANGER_COLORS: { key: HangerColor; label: string; swatch: string }[] = [
   { key: 'natural-wood', label: 'Natural wood', swatch: '#c9a878' },
   { key: 'black', label: 'Black', swatch: '#2b2b2b' },
   { key: 'white', label: 'White', swatch: '#f4f2ee' },
 ];
-export const DEFAULT_SIZE: SizeKey = '18x24';
+export const DEFAULT_SIZE: SizeKey = '12x16';
 export const DEFAULT_HANGER: HangerColor = 'natural-wood';
 
 /** Classic Matte Paper Poster with Hanger: 170 gsm / 65 lb uncoated, portrait, wooden hanger. */
@@ -161,8 +161,14 @@ export interface Layout {
   runs: TextRun[];
 }
 
-/** The design box: the approved preview's 480 × 630 coordinate system. */
-export const DESIGN = { width: 480, height: 630, centerX: 240, color: '#545454' } as const;
+/** The design box: the approved preview's 480 × 640 coordinate system (3:4, like both poster sizes). */
+export const DESIGN = { width: 480, height: 640, centerX: 240, color: '#545454' } as const;
+/**
+ * Print ink. Gray text prints as black ink only (K): a four-color gray would put fine script
+ * strokes at the mercy of plate registration. K values approximate the screen grays on uncoated
+ * matte paper; the physical sample is the judge (supabase/GELATO.md → Family Values Poster).
+ */
+export const PRINT_INK = { text: { c: 0, m: 0, y: 0, k: 0.72 }, rule: { c: 0, m: 0, y: 0, k: 0.62 } } as const;
 const CAPS_SPACING = 0.18;
 const ROW_STEP = (DESIGN.height - 299) / 5;
 
@@ -218,14 +224,15 @@ export function layoutDesign(p: Pick<Personalization, 'family' | 'values' | 'des
 // ------------------------------------------------------------------------------ print sheet
 
 /**
- * Print geometry. The design box is scaled uniformly to fit the trim (never stretched) and centered;
- * the rest of the sheet stays unprinted white paper, so either bleed handling leaves nothing cut.
- * BLEED_MM and HANGER_COVER_MM are NOT confirmed by Gelato documentation (unreachable from the
- * build environment): BLEED_MM follows a third-party summary of Gelato's 3 mm bleed; the hanger
- * cover is inferred from the API dimensions (21 mm rails, product 22 mm taller than the paper, so
- * each rail overlaps about 10 mm). Confirm both on the first printed sample.
+ * Print geometry, per Gelato's official help center (checked 2026-11-30, see supabase/GELATO.md):
+ * 4 mm bleed on every side ("a 300x400 mm print ... 308x408 mm including 4mm bleed"), keep content
+ * at least 4 mm inside the trim, fonts embedded or outlined. Gelato documents the hanger rails as
+ * 21 mm wide (2 × 9 mm thick) but not how much paper they cover, so text keeps a conservative 15 mm
+ * from the top and bottom edges (about 10 mm covered, inferred from the API dimensions, plus margin).
+ * The design box is scaled uniformly into the trim (never stretched) and centered.
  */
-export const BLEED_MM = 3;
+export const BLEED_MM = 4;
+export const GELATO_SAFE_MM = 4;
 export const HANGER_COVER_MM = 10;
 export const SAFE_MARGIN_MM = HANGER_COVER_MM + 5;
 
