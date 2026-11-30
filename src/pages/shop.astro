@@ -32,12 +32,9 @@ type Category = 'calendars' | 'wall-art' | 'digital' | 'gifts';
 interface Product {
   id: string;
   name: string;
-  eyebrow: string;
-  description: string;
   price: string;
   /** One short, verified line under the price: shipping or format. */
   meta: string;
-  cta: string;
   image: string;
   srcset?: string;
   alt: string;
@@ -52,11 +49,8 @@ const products: Product[] = [
   {
     id: 'weekly-calendar',
     name: 'Weekly Family Wall Calendar',
-    eyebrow: 'Printed · 11 × 17 in',
-    description: 'One week per page, with room for schedules, meals, cleaning and who’s doing what. Includes the cleaning companion.',
     price: `From ${formatPrice(calendarFrom)}`,
     meta: 'Free US shipping',
-    cta: 'Choose your calendar',
     image: '/images/reorder/calendar-in-use-960.webp',
     srcset: '/images/reorder/calendar-in-use-640.webp 640w, /images/reorder/calendar-in-use-960.webp 960w, /images/reorder/calendar-in-use-1280.webp 1280w',
     alt: 'Weekly Family Wall Calendar filled in with family plans and responsibilities',
@@ -68,11 +62,8 @@ const products: Product[] = [
   {
     id: 'monthly-calendar',
     name: scheduler.name,
-    eyebrow: 'Printed · Monthly',
-    description: 'Twelve months at a glance, with five color-coded family rows and weekly to-do lists.',
     price: formatPrice(scheduler.price),
     meta: 'Free US shipping',
-    cta: scheduler.buyUrl ? 'View calendar' : 'View details',
     image: '/images/products/family-schedule-calendar-2027/family-wall-calendar-web-cover.webp',
     alt: '2027 Family Schedule Wall Calendar with monthly schedule rows and to-do checklists',
     href: routes.scheduler,
@@ -83,11 +74,8 @@ const products: Product[] = [
   {
     id: 'family-values-poster',
     name: 'Our Family Values Poster',
-    eyebrow: 'Personalized · Made to order',
-    description: 'Add your family name and choose six values in the live preview. Matte print on a wooden hanger.',
     price: 'From $44.99',
     meta: 'Free US shipping',
-    cta: 'Personalize yours',
     image: '/email/family-values-poster.jpg',
     alt: 'Example of the personalized Family Values hanging poster',
     href: routes.familyValuesPoster,
@@ -98,11 +86,8 @@ const products: Product[] = [
   {
     id: 'weekly-reset',
     name: weeklyReset.name,
-    eyebrow: 'Digital download',
-    description: 'A printable planner, tidy guide and coaching audio to help you reset the week together.',
     price: formatPrice(weeklyReset.price),
     meta: 'Instant download',
-    cta: 'View the system',
     image: weeklyResetAssets.bundle.src,
     alt: weeklyResetAssets.bundle.alt,
     href: routes.weeklyReset,
@@ -112,11 +97,8 @@ const products: Product[] = [
   {
     id: 'family-quote-printable',
     name: 'Family Quote Printable Wall Art',
-    eyebrow: 'Digital wall art',
-    description: 'Print at home or at a local print shop in 8 × 10, 11 × 14, 16 × 20 or A4. No physical print is shipped.',
     price: '$3.50',
     meta: 'Instant download on Etsy',
-    cta: 'View printable',
     image: '/images/products/il_1588xN.3248050317_849k.webp',
     alt: 'Family definition printable displayed in a light wood frame',
     href: '/family-quote-printable/',
@@ -126,11 +108,8 @@ const products: Product[] = [
   {
     id: 'motherhood-mug',
     name: mug.name,
-    eyebrow: 'Gift · 15 oz ceramic',
-    description: 'A little reminder to leave other people’s expectations at the door.',
     price: formatPrice(mug.price),
     meta: 'Free US shipping',
-    cta: 'View mug',
     image: `${mugImage.src}-960.webp`,
     alt: mugImage.alt,
     href: routes.mug,
@@ -180,7 +159,7 @@ const jsonLd = [
       <div class="mt-3 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
         <div class="max-w-3xl">
           <h1 class="font-serif text-[clamp(2rem,4.2vw,3.6rem)] leading-[1.08] tracking-[-.02em] text-warm-ink">Family calendars, planners &amp; gifts</h1>
-          <p class="mt-3 max-w-2xl text-[.98rem] leading-[1.6] text-warm-soft sm:text-[1.02rem]">Less for Mom to manage. More for everyone to own. Simple tools that help your family see the plan and share the work.</p>
+          <p class="mt-2 text-[.98rem] text-warm-soft sm:text-[1.02rem]">Less for Mom to manage. More for everyone to own.</p>
         </div>
         <div class="max-w-xs text-sm text-warm-ink">
           <a href="#customer-reviews" class="hover:underline">
@@ -221,13 +200,11 @@ const jsonLd = [
                 {p.badge && <span class="absolute left-3 top-3 hidden rounded-full bg-paper px-3 py-1 text-xs font-semibold text-warm-ink sm:inline">{p.badge}</span>}
               </div>
               <div class="flex min-w-0 flex-1 flex-col sm:pt-4">
-                <p class="label hidden text-[.7rem] text-warm-soft sm:block">{p.eyebrow}</p>
-                <h3 class="font-serif text-[1.15rem] leading-snug text-warm-ink sm:mt-1.5 sm:text-[1.4rem]">
+                <h3 class="font-serif text-[1.15rem] leading-snug text-warm-ink sm:text-[1.3rem]">
                   <a href={p.href} data-cta={`shop-${p.id}`} class="after:absolute after:inset-0 hover:underline">{p.name}</a>
                 </h3>
-                <p class="mt-2 hidden flex-1 text-sm leading-6 text-warm-soft sm:block">{p.description}</p>
-                <p class="mt-1.5 text-sm text-warm-ink sm:mt-3 sm:text-base"><strong>{p.price}</strong> <span class="text-[#55684b]">· {p.meta}</span></p>
-                <span aria-hidden="true" class="mt-auto inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-warm-ink px-3 text-sm font-semibold text-white group-hover:opacity-90 max-sm:mt-3 sm:mt-4 sm:min-h-12">{p.cta}</span>
+                <p class="mt-1.5 text-sm text-warm-ink sm:mb-4 sm:mt-2 sm:text-base"><strong>{p.price}</strong> <span class="text-[#55684b]">· {p.meta}</span></p>
+                <span aria-hidden="true" class="mt-auto inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-warm-ink px-3 text-sm font-semibold text-white group-hover:opacity-90 max-sm:mt-3 sm:min-h-12">Shop now</span>
               </div>
             </article>
           </li>
@@ -236,50 +213,40 @@ const jsonLd = [
       {websiteCheckout && <p class="mt-6 text-xs text-warm-soft">Tax, where it applies, is shown before you pay. The Family Quote Printable is sold and delivered through Etsy.</p>}
     </section>
 
-    <section aria-labelledby="choose-h" class="mx-auto max-w-7xl px-4 pb-16 sm:px-8">
-      <div class="border-t border-warm-rule pt-12">
-        <p class="label text-warm-soft">NOT SURE WHICH CALENDAR?</p>
-        <h2 id="choose-h" class="mt-3 font-serif text-[clamp(1.8rem,3.2vw,2.6rem)] leading-tight text-warm-ink">Weekly detail or the whole month at a glance</h2>
-        <div class="mt-8 grid gap-4 md:grid-cols-2">
-          <div class="bg-cream p-6 sm:p-8">
-            <h3 class="font-serif text-[1.4rem] text-warm-ink">Choose weekly if…</h3>
-            <ul class="mt-4 space-y-2 text-[.97rem] leading-7 text-warm-soft">
-              <li>✓ Your week has a lot moving: practices, meals, chores</li>
-              <li>✓ You want one page per week, Monday to Sunday</li>
-              <li>✓ You'd like the cleaning companion website included</li>
-            </ul>
-            <a href={routes.calendar} data-cta="shop-compare-weekly" class="mt-5 inline-flex min-h-12 items-center rounded-md bg-warm-ink px-6 font-semibold text-white hover:opacity-90">Weekly · from {formatPrice(calendarFrom)} <span class="ml-2" aria-hidden="true">→</span></a>
-          </div>
-          <div class="bg-cream p-6 sm:p-8">
-            <h3 class="font-serif text-[1.4rem] text-warm-ink">Choose monthly if…</h3>
-            <ul class="mt-4 space-y-2 text-[.97rem] leading-7 text-warm-soft">
-              <li>✓ You want to see the whole month at once</li>
-              <li>✓ Each person gets their own color-coded row</li>
-              <li>✓ You'd like weekly to-do lists beside the schedule</li>
-            </ul>
-            <a href={routes.scheduler} data-cta="shop-compare-monthly" class="mt-5 inline-flex min-h-12 items-center rounded-md border border-warm-ink px-6 font-semibold text-warm-ink hover:bg-paper">Monthly · {formatPrice(scheduler.price)} <span class="ml-2" aria-hidden="true">→</span></a>
-          </div>
+    <section aria-labelledby="choose-h" class="mx-auto max-w-7xl px-4 pb-14 sm:px-8">
+      <div class="grid gap-5 border-t border-warm-rule pt-10 md:grid-cols-[1fr_1fr_1fr] md:gap-8">
+        <div>
+          <h2 id="choose-h" class="font-serif text-[1.6rem] leading-tight text-warm-ink">Not sure which calendar?</h2>
+          <p class="mt-2 text-sm text-warm-soft"><a class="text-link" href={routes.article('weekly-vs-monthly-wall-calendar')}>Compare weekly vs. monthly</a></p>
         </div>
-        <p class="mt-5 text-sm text-warm-soft">Still deciding? Read <a class="text-link" href={routes.article('weekly-vs-monthly-wall-calendar')}>weekly vs. monthly wall calendars</a>.</p>
+        <a href={routes.calendar} data-cta="shop-compare-weekly" class="group block bg-cream p-5">
+          <p class="font-semibold text-warm-ink">Weekly · from {formatPrice(calendarFrom)}</p>
+          <p class="mt-1 text-sm leading-6 text-warm-soft">One page per week for busy schedules, meals and chores.</p>
+          <p class="mt-2 text-sm font-semibold text-warm-ink group-hover:underline">Shop now <span aria-hidden="true">→</span></p>
+        </a>
+        <a href={routes.scheduler} data-cta="shop-compare-monthly" class="group block bg-cream p-5">
+          <p class="font-semibold text-warm-ink">Monthly · {formatPrice(scheduler.price)}</p>
+          <p class="mt-1 text-sm leading-6 text-warm-soft">The whole month at a glance, a color-coded row per person.</p>
+          <p class="mt-2 text-sm font-semibold text-warm-ink group-hover:underline">Shop now <span aria-hidden="true">→</span></p>
+        </a>
       </div>
     </section>
 
-    <section id="customer-reviews" aria-labelledby="reviews-h" class="scroll-mt-8 bg-sage-wash px-5 py-14 sm:px-8 sm:py-20">
+    <section id="customer-reviews" aria-labelledby="reviews-h" class="scroll-mt-8 bg-sage-wash px-5 py-12 sm:px-8 sm:py-14">
       <div class="mx-auto max-w-6xl">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p class="label text-warm-soft">FROM OUR ETSY SHOP</p>
-            <h2 id="reviews-h" class="mt-3 font-serif text-[clamp(2rem,3.5vw,3rem)] text-warm-ink">Real families. Real feedback.</h2>
+            <h2 id="reviews-h" class="mt-2 font-serif text-[clamp(1.6rem,2.8vw,2.2rem)] text-warm-ink">Real families. Real feedback.</h2>
           </div>
           <a href={ETSY_SHOP_URL} target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-warm-ink underline underline-offset-4">See our Etsy shop <span aria-hidden="true">↗</span></a>
         </div>
         <p class="mt-4 text-[.97rem] text-warm-ink"><span aria-label={`${shopStats.rating} out of 5 stars`}>★ {shopStats.rating}/5</span> · {shopStats.reviews} shop reviews · {shopStats.sales} sales <span class="text-warm-soft">(as of {shopStats.asOf})</span></p>
-        <ul class="mt-8 grid gap-4 md:grid-cols-3">
+        <ul class="mt-6 grid gap-4 md:grid-cols-3">
           {reviews.map((r) => (
-            <li class="rounded-lg bg-paper p-6">
-              <p class="label text-warm-soft">Customer feedback</p>
-              <blockquote class="mt-4 font-serif text-[1.3rem] leading-relaxed text-warm-ink">“{r.quote}”{r.excerpt ? '…' : ''}</blockquote>
-              <p class="mt-5 text-sm text-warm-soft">{r.name}</p>
+            <li class="rounded-lg bg-paper p-5">
+              <blockquote class="font-serif text-[1.15rem] leading-relaxed text-warm-ink">“{r.quote}”{r.excerpt ? '…' : ''}</blockquote>
+              <p class="mt-3 text-sm text-warm-soft">{r.name}</p>
             </li>
           ))}
         </ul>
@@ -288,46 +255,27 @@ const jsonLd = [
     </section>
 
     {clubOpen && (
-      <section aria-labelledby="club-h" class="mx-auto max-w-7xl px-4 py-16 sm:px-8">
-        <div class="grid items-center gap-6 bg-cream p-6 sm:grid-cols-[auto_1fr_auto] sm:p-9">
-          <img src="/images/club/family-meeting-club-circle-logo.webp" alt="" width="96" height="96" loading="lazy" class="h-20 w-20 sm:h-24 sm:w-24" />
+      <section aria-labelledby="club-h" class="mx-auto max-w-7xl px-4 py-12 sm:px-8">
+        <div class="grid items-center gap-5 bg-cream p-6 sm:grid-cols-[auto_1fr_auto] sm:p-8">
+          <img src="/images/club/family-meeting-club-circle-logo.webp" alt="" width="96" height="96" loading="lazy" class="h-16 w-16 sm:h-20 sm:w-20" />
           <div>
-            <p class="label text-warm-soft">FAMILY MEETING CLUB · MONTHLY MEMBERSHIP</p>
+            <p class="label text-warm-soft">FAMILY MEETING CLUB</p>
             <h2 id="club-h" class="mt-2 font-serif text-[clamp(1.6rem,2.8vw,2.2rem)] leading-tight text-warm-ink">{CLUB_OFFER}</h2>
             <p class="mt-2 max-w-2xl leading-7 text-warm-soft">{CLUB_OFFER_LINE}</p>
           </div>
-          <a href={routes.clubJoin} data-cta="shop-club" class="inline-flex min-h-12 items-center justify-center rounded-md bg-warm-ink px-6 font-semibold text-white hover:opacity-90">See the Club <span class="ml-2" aria-hidden="true">→</span></a>
+          <a href={routes.clubJoin} data-cta="shop-club" class="inline-flex min-h-12 items-center justify-center rounded-md bg-warm-ink px-6 font-semibold text-white hover:opacity-90">Join the Club</a>
         </div>
       </section>
     )}
 
-    <section aria-labelledby="story-h" class="mx-auto grid max-w-7xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-[.6fr_1.4fr] lg:items-center lg:gap-14">
-      <div class="overflow-hidden bg-cream">
-        <img src="/images/site/mark-megan-family-story-1200.webp" srcset="/images/site/mark-megan-family-story-720.webp 720w, /images/site/mark-megan-family-story-1200.webp 1200w" sizes="(min-width: 1024px) 30vw, 100vw" alt="Mark and Megan with their two sons" width="1200" height="1200" loading="lazy" class="aspect-[5/4] w-full object-cover" />
-      </div>
-      <div>
-        <p class="label text-warm-soft">A NOTE FROM OUR FAMILY</p>
-        <h2 id="story-h" class="mt-3 font-serif text-[clamp(1.8rem,3.2vw,2.6rem)] leading-tight text-warm-ink">We made these tools because our family needed them, too.</h2>
-        <p class="mt-4 max-w-xl text-[1.02rem] leading-7 text-warm-soft">We wanted a home where everyone could see what needed doing, and one person didn't have to carry it all. So we started making simple tools our own family could use.</p>
-        <a href={routes.ourStory} class="mt-5 inline-block text-sm font-semibold text-warm-ink underline underline-offset-4">Meet Mark &amp; Megan <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
-
-    <section aria-labelledby="help-h" class="border-t border-warm-rule bg-cream px-5 py-10 sm:px-8">
-      <div class="mx-auto grid max-w-7xl gap-6 md:grid-cols-3">
-        <div>
-          <h2 id="help-h" class="font-semibold text-warm-ink">Free US shipping</h2>
-          <p class="mt-1 text-sm leading-6 text-warm-soft">Free shipping on every printed product to US addresses. Digital downloads are instant.</p>
-        </div>
-        <div>
-          <h3 class="font-semibold text-warm-ink">Returns</h3>
-          <p class="mt-1 text-sm leading-6 text-warm-soft">{POLICY.returnWindowDays}-day returns on unused printed calendars. If an order arrives damaged or incorrect, we'll make it right. <a class="underline underline-offset-4" href={routes.returns}>Returns &amp; refunds</a></p>
-        </div>
-        <div>
-          <h3 class="font-semibold text-warm-ink">Questions before you order?</h3>
-          <p class="mt-1 text-sm leading-6 text-warm-soft">We're happy to help. <a class="underline underline-offset-4" href={routes.support}>Contact us</a></p>
-        </div>
-      </div>
+    <section aria-labelledby="help-h" class="border-t border-warm-rule bg-cream px-5 py-6 sm:px-8">
+      <h2 id="help-h" class="sr-only">Shipping, returns and help</h2>
+      <ul class="mx-auto flex max-w-7xl flex-wrap gap-x-8 gap-y-2 text-sm text-warm-ink">
+        <li>Free US shipping on printed products</li>
+        <li><a class="underline underline-offset-4" href={routes.returns}>{POLICY.returnWindowDays}-day calendar returns</a></li>
+        <li><a class="underline underline-offset-4" href={routes.support}>Questions? Contact us</a></li>
+        <li><a class="underline underline-offset-4" href={routes.ourStory}>Meet Mark &amp; Megan</a></li>
+      </ul>
     </section>
   </main>
 </PublicLayout>
