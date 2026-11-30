@@ -55,7 +55,7 @@ const products: Product[] = [
     eyebrow: 'Printed · 11 × 17 in',
     description: 'One week per page, with room for schedules, meals, cleaning and who’s doing what. Includes the cleaning companion.',
     price: `From ${formatPrice(calendarFrom)}`,
-    meta: 'Ships to US addresses',
+    meta: 'Free US shipping',
     cta: 'Choose your calendar',
     image: '/images/reorder/calendar-in-use-960.webp',
     srcset: '/images/reorder/calendar-in-use-640.webp 640w, /images/reorder/calendar-in-use-960.webp 960w, /images/reorder/calendar-in-use-1280.webp 1280w',
@@ -86,7 +86,7 @@ const products: Product[] = [
     eyebrow: 'Personalized · Made to order',
     description: 'Add your family name and choose six values in the live preview. Matte print on a wooden hanger.',
     price: 'From $44.99',
-    meta: 'US shipping included',
+    meta: 'Free US shipping',
     cta: 'Personalize yours',
     image: '/email/family-values-poster.jpg',
     alt: 'Example of the personalized Family Values hanging poster',
@@ -129,7 +129,7 @@ const products: Product[] = [
     eyebrow: 'Gift · 15 oz ceramic',
     description: 'A little reminder to leave other people’s expectations at the door.',
     price: formatPrice(mug.price),
-    meta: 'Ships to US addresses',
+    meta: 'Free US shipping',
     cta: 'View mug',
     image: `${mugImage.src}-960.webp`,
     alt: mugImage.alt,
@@ -152,7 +152,7 @@ const count = (id: string) => (id === 'all' ? listed.length : listed.filter((p) 
 
 const trust = [
   websiteCheckout ? 'Secure checkout with Apple Pay & Google Pay' : 'Secure checkout',
-  'Ships to US addresses',
+  'Free US shipping',
   `${POLICY.returnWindowDays}-day calendar returns`,
   'Made by a family business',
 ];
@@ -234,7 +234,7 @@ const jsonLd = [
           </li>
         ))}
       </ul>
-      {websiteCheckout && <p class="mt-6 text-xs text-warm-soft">Shipping and tax, where they apply, are shown before you pay. The Family Quote Printable is sold and delivered through Etsy.</p>}
+      {websiteCheckout && <p class="mt-6 text-xs text-warm-soft">Tax, where it applies, is shown before you pay. The Family Quote Printable is sold and delivered through Etsy.</p>}
     </section>
 
     <section aria-labelledby="choose-h" class="mx-auto max-w-7xl px-4 pb-16 sm:px-8">
@@ -317,8 +317,8 @@ const jsonLd = [
     <section aria-labelledby="help-h" class="border-t border-warm-rule bg-cream px-5 py-10 sm:px-8">
       <div class="mx-auto grid max-w-7xl gap-6 md:grid-cols-3">
         <div>
-          <h2 id="help-h" class="font-semibold text-warm-ink">Shipping</h2>
-          <p class="mt-1 text-sm leading-6 text-warm-soft">Printed products ship to US addresses. Shipping costs are shown before you pay. Digital downloads are instant.</p>
+          <h2 id="help-h" class="font-semibold text-warm-ink">Free US shipping</h2>
+          <p class="mt-1 text-sm leading-6 text-warm-soft">Free shipping on every printed product to US addresses. Digital downloads are instant.</p>
         </div>
         <div>
           <h3 class="font-semibold text-warm-ink">Returns</h3>
