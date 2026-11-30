@@ -40,7 +40,7 @@ Deno.serve(async req=>{
   if(body.action==='start'){
    const state=random(), verifier=random();await db('etsy_oauth_states?'+filter,'DELETE');
    await db('etsy_oauth_states','POST',{owner_id:id,state_hash:await digest(state),verifier,expires_at:new Date(Date.now()+600000).toISOString()});
-   const q=new URLSearchParams({response_type:'code',client_id:client,redirect_uri:redirect,scope:'shops_r listings_r transactions_r',state,code_challenge:await digest(verifier),code_challenge_method:'S256'});
+   const q=new URLSearchParams({response_type:'code',client_id:client,redirect_uri:redirect,scope:'shops_r listings_r transactions_r listings_w',state,code_challenge:await digest(verifier),code_challenge_method:'S256'});
    return json({url:'https://www.etsy.com/oauth/connect?'+q});
   }
   if(body.action==='complete'){
@@ -56,7 +56,7 @@ Deno.serve(async req=>{
    await db('etsy_connections?on_conflict=owner_id','POST',{owner_id:id,shop_id:String(shop.shop_id),access_token:t.access_token,refresh_token:t.refresh_token,expires_at:new Date(Date.now()+t.expires_in*1000).toISOString()},'resolution=merge-duplicates,return=minimal');
    return json({connected:true});
   }
-  if(body.action==='sync'){
+  if(body.action==='sync'||body.action==='inventory-preview'){
    const rows=await db('etsy_connections?'+filter);if(rows.length!==1)return json({error:'Connect Etsy first'},409);
    let c=rows[0];if(Date.parse(c.expires_at)<Date.now()+120000){
     const t=await token({grant_type:'refresh_token',refresh_token:c.refresh_token});
@@ -64,6 +64,13 @@ Deno.serve(async req=>{
     await db('etsy_connections?'+filter,'PATCH',patch);c={...c,...patch};
    }
    if(!/^\d+$/.test(c.shop_id))throw new Error('Invalid shop ID');
+   if(body.action==='inventory-preview'){
+    const listing=await etsy('listings/4629213982',c.access_token);
+    if(String(listing.shop_id)!==c.shop_id)throw new Error('Listing ownership mismatch');
+    const inventory=await etsy('listings/4629213982/inventory',c.access_token);
+    const variants=await db('rpc/shop_poster_variants','POST',{});
+    return json({connected:true,snapshot:{listing_id:4629213982,etsy_inventory:inventory,omc_availability:variants,note:'Read-only comparison. No inventory updates performed.'}});
+   }
    const [listings,receipts]=await Promise.all([etsy('shops/'+c.shop_id+'/listings?limit=25',c.access_token),etsy('shops/'+c.shop_id+'/receipts?limit=25',c.access_token)]);
    return json({connected:true,snapshot:{listings,receipts:{count:receipts.count,results:(receipts.results||[]).map((v:Record<string,unknown>)=>({receipt_id:v.receipt_id,status:v.status,is_paid:v.is_paid,is_shipped:v.is_shipped,grandtotal:v.grandtotal,create_timestamp:v.create_timestamp}))},note:'First 25 results per endpoint; read-only preview, not a complete import.'}});
   }
