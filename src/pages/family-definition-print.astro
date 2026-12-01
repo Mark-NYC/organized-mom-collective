@@ -1,5 +1,12 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
+const sizes = [
+  { label: '8 × 10 in', detail: 'Small spaces and shelves', price: 19.99 },
+  { label: '12 × 16 in', detail: 'Entryways and gallery walls', price: 29.99 },
+  { label: '16 × 20 in', detail: 'A classic statement size', price: 34.99 },
+  { label: '18 × 24 in', detail: 'Larger walls', price: 44.99 },
+  { label: '24 × 32 in', detail: 'Oversized statement print', price: 59.99 },
+];
 const base = '/images/products/il_1588xN.';
 const photos = [
  ['3248050317_849k','Family definition print in a light wood frame'],
@@ -10,7 +17,7 @@ const photos = [
  ['3229366075_jw6t','Family print on a bright wall'],
 ].map(([id,alt])=>({src:base+id+'.webp',alt}));
 ---
-<PublicLayout title="Family Definition Wall Art Print" description="A minimalist black-and-white family quote, professionally printed for your home." width="full">
+<PublicLayout title="Family Definition Wall Art Print" description="A minimalist black-and-white family quote, professionally printed for your home." width="full" noindex>
 <main class="bg-paper text-warm-ink">
   <section class="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:py-16">
     <a href="/shop/" class="text-sm font-semibold text-warm-soft hover:underline">← Back to shop</a>
@@ -29,12 +36,12 @@ const photos = [
         <blockquote class="mt-6 border-l-2 border-warm-rule pl-4 font-serif text-lg leading-8">“I have learned that it is not ‘the what’ in my life that makes me rich. It's ‘the who’ and the memories I have with them.”</blockquote>
         <div class="mt-7 border-t border-warm-rule pt-6">
           <h2 class="font-serif text-2xl">Print sizes</h2>
-          <p class="mt-3 text-sm text-warm-soft">Planned sizes, subject to final print and fulfillment checks.</p>
+          <p class="mt-3 text-sm text-warm-soft">Choose the size that fits your home. Planned sizes and estimated prices are shown for preview; final availability and pricing are pending.</p>
           <div class="mt-4 grid grid-cols-2 gap-3">
-            {['6 × 8 in', '8 × 10 in', '9 × 12 in'].map(size => <div class="rounded-md border border-warm-rule bg-white p-3 text-sm font-semibold">{size}</div>)}
+            {sizes.map((size, i) => <label class="cursor-pointer rounded-md border border-warm-rule bg-white p-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><span class="flex items-center gap-2 font-semibold"><input type="radio" name="print-size" value={size.label} checked={i === 0} data-price={size.price.toFixed(2)} class="accent-[#545454]" />{size.label}</span><span class="mt-1 block pl-5 text-warm-soft">{size.detail}</span><span class="mt-1 block pl-5 font-semibold">${size.price.toFixed(2)}</span></label>)}
           </div>
           <p class="mt-5 text-sm leading-6 text-warm-soft">Physical print only. Frames and accessories shown are not included.</p>
-          <p class="mt-4 rounded-md border border-warm-rule bg-cream p-4 text-sm">Online ordering is not available yet.</p>
+          <p class="mt-4 rounded-md border border-warm-rule bg-cream p-4 text-sm">Selected size: <strong id="selected-size">8 × 10 in</strong> · Estimated price <strong id="selected-price">$19.99</strong>. Online ordering is not available yet.</p>
           <a href="/family-quote-printable/" class="mt-4 inline-block text-sm font-semibold underline">Prefer to print it yourself? Get the digital download.</a>
         </div>
       </div>
@@ -47,6 +54,16 @@ const photos = [
       <p class="mt-5 text-sm leading-6 text-warm-soft">Original design attributed to Lifestyle Boss. Personal use only.</p>
     </div>
   </section>
+  <section class="mx-auto max-w-5xl px-5 py-12 sm:px-8">
+    <h2 class="font-serif text-3xl">Good to know</h2>
+    <div class="mt-5 divide-y divide-warm-rule">
+      {[
+        ['Will I receive a physical print?', 'Yes, this product is planned as a professionally printed poster, not a downloadable file.'],
+        ['Is a frame included?', 'No. The frames in our photographs are styling examples only.'],
+        ['Can I print it myself instead?', 'Yes. The original digital download is available separately for $3.50.'],
+      ].map(([q,a]) => <details class="py-4"><summary class="cursor-pointer font-semibold">{q}</summary><p class="mt-3 leading-7 text-warm-soft">{a}</p></details>)}
+    </div>
+  </section>
 </main>
 </PublicLayout>
 <script>
@@ -57,5 +74,12 @@ buttons.forEach(button => button.addEventListener('click', () => {
   main.src = button.dataset.quotePhoto;
   main.alt = button.dataset.alt || '';
   buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+}));
+document.querySelectorAll<HTMLInputElement>('input[name="print-size"]').forEach(input => input.addEventListener('change', () => {
+  const size = document.querySelector('#selected-size');
+  const price = document.querySelector('#selected-price');
+  if (size) size.textContent = input.value;
+  if (price) price.textContent = '
+ + input.dataset.price;
 }));
 </script>
