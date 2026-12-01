@@ -279,6 +279,20 @@ describe('emails', () => {
     expect(renderEmail('confirmation', order, opts).text).toContain('cleaning companion');
   });
 
+  it('a printed-to-order order (house rules, poster) says so instead of "packed by hand", and has no companion', () => {
+    const sign: ServerOrder = {
+      ...order,
+      shop_order_items: [{ id: 'h', product_id: 'ph', product_slug: 'family-house-rules', product_name: 'Personalized Family House Rules (slim canvas, 12 × 36 in)', unit_price_cents: 10900, quantity: 1, restocked: 0 }],
+    };
+    const { text, html } = renderEmail('confirmation', sign, opts);
+    expect(text).toContain('printed to order with your family’s words by our print partner');
+    expect(text).not.toContain('pack each order by hand');
+    expect(text).not.toContain('cleaning companion');
+    expect(html).toContain('/email/family-house-rules.jpg');
+    // A calendar order keeps its wording.
+    expect(renderEmail('confirmation', order, opts).text).toContain('We pack each order by hand');
+  });
+
   it('links carriers’ tracking pages, and only https links', () => {
     expect(trackingLink('USPS', '9400 1118', null)).toBe('https://tools.usps.com/go/TrackConfirmAction?tLabels=94001118');
     expect(trackingLink('UPS', '1Z9', null)).toBe('https://www.ups.com/track?tracknum=1Z9');
@@ -620,6 +634,8 @@ describe('launch guards', () => {
     // Needs the real product photo at public/email/<slug>.jpg (never a generated one). When it's added, the last
     // line fails and this list is emptied: the gap can't stay recorded after it's closed.
     // family-values-poster uses the owner's lifestyle mockup with the default design (owner decision 2026-11-30).
+    // family-house-rules uses the owner's approved slim 12x36 room scene with the default design
+    // (scripts/render-house-rules-room-defaults.cjs).
     const missing = ['family-schedule-calendar-2027'];
     for (const slug of slugs.filter((s) => !missing.includes(s))) expect(emailAssets, slug).toContain(`../public/email/${slug}.jpg`);
     for (const slug of missing) expect(emailAssets, `${slug} now has its picture: remove it from the list above`).not.toContain(`../public/email/${slug}.jpg`);
@@ -641,7 +657,7 @@ describe('launch guards', () => {
 describe('paste-ready dashboard function files', () => {
   const committed = import.meta.glob<string>('../supabase/dashboard/*.ts', { query: '?raw', import: 'default', eager: true });
 
-  it('exist for all five functions and are up to date with the sources (run `npm run build:functions`)', async () => {
+  it('exist for every dashboard function and are up to date with the sources (run `npm run build:functions`)', async () => {
     for (const fn of DASHBOARD_FUNCTIONS as { name: string }[]) {
       const file = committed[`../supabase/dashboard/${fn.name}.ts`];
       expect(file, `${fn.name}.ts missing`).toBeDefined();
@@ -652,10 +668,14 @@ describe('paste-ready dashboard function files', () => {
 
   it('are self-contained: no imports to resolve, no secrets baked in', () => {
     for (const [path, code] of Object.entries(committed)) {
-      expect(code, path).not.toMatch(/^\s*import\s|^\s*export\s.*\sfrom\s|\bimport\(/m);
+      // The PDF functions (house rules, poster admin) keep their npm: packages (pdf-lib, fontkit) as
+      // imports: Deno resolves those itself. Nothing relative is left to resolve.
+      const houseRules = path.includes('shop-house-rules-') || path.includes('shop-poster-admin');
+      const imports = code.split('\n').filter((l) => /^\s*import\s|^\s*export\s.*\sfrom\s|\bimport\(/.test(l));
+      expect(imports.filter((l) => !(houseRules && /^import [^;]+ from "npm:[a-z@/.\-0-9]+";$/.test(l))), path).toEqual([]);
       expect(code, path).not.toMatch(/sk_(live|test)_[A-Za-z0-9]|whsec_[A-Za-z0-9]|re_[A-Za-z0-9]{8}/);
       expect(code, path).toMatch(/Deno\.serve\(/);
-      expect(code, path).toContain('Deno.env.get(key)');
+      expect(code, path).toContain(path.includes('shop-house-rules-admin') || path.includes('shop-poster-admin') ? 'Deno.env.get("GELATO_API_KEY")' : 'Deno.env.get(key)');
     }
   });
 });

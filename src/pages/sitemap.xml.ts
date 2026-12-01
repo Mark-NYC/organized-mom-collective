@@ -9,6 +9,7 @@ import { pillars } from '../data/pillars';
 import { privacyPublished, routes } from '../routes';
 import { weeklyReset } from '../data/weekly-reset';
 import { mug } from '../data/mug';
+import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';
 
 export const GET: APIRoute = async ({ site }) => {
   const articles = await getArticles();
@@ -52,6 +53,8 @@ export const GET: APIRoute = async ({ site }) => {
     // Noindex until it can be bought (buyUrl set).
     ...(weeklyReset.buyUrl ? [{ path: routes.weeklyReset }] : []),
     ...(mug.buyUrl ? [{ path: routes.mug }] : []),
+    // Noindex until the owner activates it (src/data/house-rules.ts).
+    ...(HOUSE_RULES_LAUNCHED ? [{ path: routes.familyHouseRules }] : []),
     // The hub is noindex until it has articles.
     ...(articles.length ? [{ path: routes.resources, lastmod: latest }] : []),
     ...pillars.filter((p) => used.has(p.id)).map((p) => ({ path: routes.pillar(p.id) })),

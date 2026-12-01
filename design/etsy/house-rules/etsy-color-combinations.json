@@ -1,0 +1,119 @@
+{
+  "size": "3000 × 2400 px",
+  "generated_from": "supabase/functions/_shared/house-rules/etsy.ts ETSY_COLOR_COMBINATIONS",
+  "options": [
+    {
+      "option": "01 White / Black",
+      "background": "warm-white",
+      "background_hex": "#F6F2EA",
+      "lettering": "black",
+      "lettering_hex": "#1E1D1B",
+      "contrast": 15.08
+    },
+    {
+      "option": "02 White / Charcoal",
+      "background": "warm-white",
+      "background_hex": "#F6F2EA",
+      "lettering": "charcoal",
+      "lettering_hex": "#3B3936",
+      "contrast": 10.31
+    },
+    {
+      "option": "03 White / Brown",
+      "background": "warm-white",
+      "background_hex": "#F6F2EA",
+      "lettering": "espresso",
+      "lettering_hex": "#4A3B30",
+      "contrast": 9.6
+    },
+    {
+      "option": "04 White / Olive",
+      "background": "warm-white",
+      "background_hex": "#F6F2EA",
+      "lettering": "olive",
+      "lettering_hex": "#4D5843",
+      "contrast": 6.74
+    },
+    {
+      "option": "05 White / Navy",
+      "background": "warm-white",
+      "background_hex": "#F6F2EA",
+      "lettering": "navy",
+      "lettering_hex": "#2D394A",
+      "contrast": 10.47
+    },
+    {
+      "option": "06 Beige / Black",
+      "background": "ivory",
+      "background_hex": "#F0E7D6",
+      "lettering": "black",
+      "lettering_hex": "#1E1D1B",
+      "contrast": 13.72
+    },
+    {
+      "option": "07 Beige / Brown",
+      "background": "ivory",
+      "background_hex": "#F0E7D6",
+      "lettering": "espresso",
+      "lettering_hex": "#4A3B30",
+      "contrast": 8.73
+    },
+    {
+      "option": "08 Linen / Charcoal",
+      "background": "linen",
+      "background_hex": "#E5DDD0",
+      "lettering": "charcoal",
+      "lettering_hex": "#3B3936",
+      "contrast": 8.54
+    },
+    {
+      "option": "09 Sage / Olive",
+      "background": "sage",
+      "background_hex": "#D7DDCD",
+      "lettering": "olive",
+      "lettering_hex": "#4D5843",
+      "contrast": 5.41
+    },
+    {
+      "option": "10 Taupe / Black",
+      "background": "greige",
+      "background_hex": "#CDC4B6",
+      "lettering": "black",
+      "lettering_hex": "#1E1D1B",
+      "contrast": 9.76
+    },
+    {
+      "option": "11 Taupe / Brown",
+      "background": "greige",
+      "background_hex": "#CDC4B6",
+      "lettering": "espresso",
+      "lettering_hex": "#4A3B30",
+      "contrast": 6.21
+    },
+    {
+      "option": "12 Charcoal / White",
+      "background": "charcoal",
+      "background_hex": "#302F2C",
+      "lettering": "white",
+      "lettering_hex": "#FAF7F1",
+      "contrast": 12.52
+    },
+    {
+      "option": "13 Espresso / White",
+      "background": "espresso",
+      "background_hex": "#3A2F28",
+      "lettering": "white",
+      "lettering_hex": "#FAF7F1",
+      "contrast": 12.14
+    },
+    {
+      "option": "14 Charcoal / Beige",
+      "background": "charcoal",
+      "background_hex": "#302F2C",
+      "lettering": "cream",
+      "lettering_hex": "#F1E8D8",
+      "contrast": 11.01
+    }
+  ],
+  "png_sha256": "44834a4d9ba5adfa3b25405aa48afa9b9254ec58663a676129927ee7ae2aa34a"
+}

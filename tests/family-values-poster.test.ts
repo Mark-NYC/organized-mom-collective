@@ -375,6 +375,19 @@ describe('owner sample workflow', () => {
   });
 });
 
+describe('owner page CORS (the live function answered preflights with 405)', () => {
+  it('answers the website’s preflight and refuses other origins', async () => {
+    const h = createPosterAdminHandler({ allowedOrigins: ['https://organizedmomcollective.com'], authorize: async () => null } as never);
+    const ok = await h(new Request('https://fn/shop-poster-admin', { method: 'OPTIONS', headers: { origin: 'https://organizedmomcollective.com' } }));
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get('access-control-allow-origin')).toBe('https://organizedmomcollective.com');
+    expect((await h(new Request('https://fn/shop-poster-admin', { method: 'OPTIONS', headers: { origin: 'https://evil.example' } }))).status).toBe(403);
+    const denied = await h(new Request('https://fn/shop-poster-admin', { method: 'POST', body: '{}', headers: { origin: 'https://organizedmomcollective.com' } }));
+    expect(denied.status).toBe(403);
+    expect(denied.headers.get('access-control-allow-origin')).toBe('https://organizedmomcollective.com');
+  });
+});
+
 describe('signed storage links', () => {
   const base = 'https://abc.supabase.co';
   it('resolves Storage\'s relative sign response under /storage/v1 (the live bug the self-test caught)', () => {

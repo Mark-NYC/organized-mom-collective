@@ -151,6 +151,8 @@ function splitName(name) {
   return m ? [m[1], m[2]] : [name, null];
 }
 var isCalendar = (slug) => slug.startsWith("calendar-");
+var PRINTED_TO_ORDER = /* @__PURE__ */ new Set(["family-values-poster", "family-house-rules"]);
+var allPrintedToOrder = (o) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));
 var hasCalendar = (o) => o.shop_order_items.some((i) => isCalendar(i.product_slug));
 var isPoster = (slug) => slug === "family-values-poster";
 var posterOnly = (o) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isPoster(i.product_slug));
@@ -273,7 +275,7 @@ function renderBody(kind, o, opts) {
           ...posterOnly(o) ? [
             p("Your order is confirmed, and this email is your receipt. Your poster is printed to order with your family’s words, then shipped to you. We’ll email you the tracking number as soon as it ships."),
             small("Because it’s personalized, your poster is final sale. If it arrives damaged, defective or printed incorrectly, reply to this email with your order number and, if you can, a photo, and we’ll send a free replacement or a refund.")
-          ] : [p("Your order is confirmed, and this email is your receipt. We pack each order by hand and will email you the tracking number as soon as it ships.")],
+          ] : [p(allPrintedToOrder(o) ? "Your order is confirmed, and this email is your receipt. It’s printed to order with your family’s words by our print partner, and we’ll email you the tracking number as soon as it ships." : "Your order is confirmed, and this email is your receipt. We pack each order by hand and will email you the tracking number as soon as it ships.")],
           heading("Your order"),
           itemRows(o, opts.siteUrl, true),
           totals(o),

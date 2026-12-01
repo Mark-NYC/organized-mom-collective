@@ -25,6 +25,11 @@ export const DASHBOARD_FUNCTIONS = [
   { name: 'club-billing', handler: 'createClubBillingHandler', module: 'club-billing', club: true },
   { name: 'club-webhook', handler: 'createClubWebhookHandler', module: 'club-webhook', club: true },
   { name: 'club-admin', handler: 'createClubAdminHandler', module: 'club-admin', club: true },
+  // Personalized Family House Rules: bundled from their own entry files (npm: imports stay external).
+  { name: 'shop-house-rules-checkout', entry: 'functions/shop-house-rules-checkout/index.ts' },
+  { name: 'shop-house-rules-admin', entry: 'functions/shop-house-rules-admin/index.ts' },
+  // Family Values Poster owner tools (same entry-file bundling).
+  { name: 'shop-poster-admin', entry: 'functions/shop-poster-admin/index.ts' },
 ];
 
 const header = (name) => `// Supabase Edge Function "${name}" — ONE FILE, ready to paste into the dashboard editor.
@@ -37,6 +42,14 @@ const header = (name) => `// Supabase Edge Function "${name}" — ONE FILE, read
 
 /** Bundles one function to a string (no files written). */
 export async function bundle(fn) {
+  if (fn.entry) {
+    const result = await build({
+      entryPoints: [join(root, 'supabase', fn.entry)],
+      bundle: true, write: false, format: 'esm', platform: 'neutral', target: 'es2022', charset: 'utf8',
+      legalComments: 'none', logLevel: 'silent', external: ['npm:*'],
+    });
+    return header(fn.name) + result.outputFiles[0].text;
+  }
   const result = await build({
     stdin: {
       contents: fn.club

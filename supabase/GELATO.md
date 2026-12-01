@@ -228,3 +228,221 @@ Both were applied to the live project on 2026-11-30. Deployed functions: `shop-g
 1. Watch `/admin/poster` for paid poster orders. For each one, click **Create Gelato draft**, then open the draft in Gelato, check the file preview and convert it to an order.
 2. Raise the order cap in Products & stock when you're ready for more than 10.
 3. Physical samples remain the best check of the open print-spec gaps above. Order them from `/admin/poster` whenever you like.
+
+
+## Family House Rules (personalized tall canvas): BUILT, NOT ON SALE
+
+Status 2026-12-01: everything is built and tested. **Nothing is switched on.**
+
+* Product `family-house-rules`: inactive, with an order cap of 0.
+* All eight variants: disabled.
+* `HOUSE_RULES_LAUNCHED = false`: the page is noindex, out of the sitemap and the shop grid, and has no order button.
+* Fulfillment: Gelato **drafts** only, from `/admin/house-rules`.
+
+Page `/family-house-rules`, checkout `/checkout/house-rules`, owner tools `/admin/house-rules`. Code:
+
+* `supabase/functions/_shared/house-rules/`: design engine, PDF, checkout and admin handlers.
+* Edge Functions `shop-house-rules-checkout` (public) and `shop-house-rules-admin` (owner or lookup token). Both have Verify JWT off and authenticate the caller themselves.
+* Migration `20261220000000_shop_family_house_rules.sql`.
+
+The pipeline is the Family Values Poster's, reused as is:
+
+* the same private bucket, signed links, `shop_personalized_artwork`, `shop_poster_samples`, and `shop_gelato_claim` / `shop_gelato_record`, so each paid order gets exactly one Gelato order, ever;
+* the same Stripe session builder, webhook, emails and refunds;
+* the same lookup tokens and availability columns.
+
+### Verified Gelato products (Product Catalog + Order Quote APIs, 2026-12-01)
+
+Read through the deployed read-only `shop-gelato-catalog` function, via `pg_net` with a lookup token. Catalogs searched: `canvas`, `framed-canvas`, `wood-prints`, `framed-posters`. Portrait formats only.
+
+* **Every candidate reports US-CA stock status `non-stockable`.** They are made to order from raw stock, so there is nothing to run out of. For variants with `made_to_order = true`, `shop_variant_available` therefore accepts `non-stockable`. The poster's variants keep requiring `in-stock`.
+* **US support verified per UID.** The product record lists the US as supported, and a US quote returned `fulfillmentCountry: "US"`.
+
+| Variant | Product UID | US | Gelato product (US$) | Cheapest US ground shipping (quote) | Weight |
+| --- | --- | --- | --- | --- | --- |
+| Slim canvas 8 × 24 in | `canvas_s_product_cf_8x24-inch_cm_canvas_cthck_wood-fsc-slim_cl_4-0_ver` | yes | 24.39 | 15.08 UPS Ground Residential, 9–11 d (11.89 commercial) | 482 g |
+| Slim canvas 12 × 36 in | `canvas_s_product_cf_12x36-inch_cm_canvas_cthck_wood-fsc-slim_cl_4-0_ver` | yes | 42.19 | 18.29 UPS Ground Commercial, 9–10 d* | 771 g |
+| Thick canvas 8 × 24 in | `canvas_s_product_cf_8x24-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver` | yes | 32.69 | 15.08 UPS Ground Residential, 9–11 d | 1527 g |
+| Thick canvas 12 × 36 in | `canvas_s_product_cf_12x36-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver` | yes | 52.49 | 18.29 UPS Ground Commercial, 9–10 d* | 2505 g |
+| Wood 10 mm 20 × 60 cm | `wood_200x600-mm-8x24-inch_lined-plywood_10-mm_hor-grain_4-0_ver` | yes | 39.67 | 29.46 UPS Ground Residential, 7–9 d | 720 g |
+| Wood 10 mm 30 × 90 cm | `wood_300x900-mm-12x36-inch_lined-plywood_10-mm_hor-grain_4-0_ver` | yes | 55.38 | 35.21 UPS Ground Residential, 7–9 d | 1620 g |
+| Wood 20 mm 20 × 60 cm | `wood_200x600-mm-8x24-inch_lined-plywood_20-mm_hor-grain_4-0_ver` | yes | 59.51 | 33.86 UPS Ground Residential, 7–9 d | 1440 g |
+| Wood 20 mm 30 × 90 cm | `wood_300x900-mm-12x36-inch_lined-plywood_20-mm_hor-grain_4-0_ver` | yes | 83.07 | 40.54 UPS Ground Residential, 7–9 d | 3240 g |
+
+\* The quote used the shared function's fixed test address in Springfield, IL. For the 12 × 36 canvas, Gelato returned only a commercial ground rate. Expect residential delivery to cost a few dollars more, and check the first draft's shipping charge.
+
+Found **not** US-fulfillable or not 1:3. These are deliberately not offered:
+
+* **Framed canvas, every 1:3 UID** (8 × 24, 12 × 36 and their metric twins; black, dark wood or natural frames; 32 or 42 mm deep). All 24 UIDs list the US as not supported. So **no frame is offered or drawn**.
+* **Framed posters:** no 1:3 size exists. The tallest are 8 × 20 in (2:5) and 10 × 24 in (5:12).
+* **Canvas 12 × 40 in / 30 × 100 cm:** the US is not supported.
+* **Wood in inch formats** (`wood_8x24-inch-200x600-mm_…`, `wood_12x36-inch-300x900-mm_…`): the US is not supported. The metric wood UIDs are used instead (20 × 60 cm and 30 × 90 cm, still exactly 1:3).
+* The `canvas_product_cf_…_cfrm_wood-fsc-2-cm/4-cm` family duplicates the slim and thick canvas. Its 300 × 900 mm 4 cm UID is not US-supported. Not used.
+
+Canvas thickness: Gelato's help center says slim = 2 cm (0.8 in) and thick = 4 cm (1.6 in). The API's dimension fields read 32 and 38 mm (likely the packed depth). Hanging: "Each canvas comes with a mounting kit." Wood: 10 mm ships with a metal hook and double-sided tape; 20 mm has a groove or milled slots and mounting hangers, with screws or nails not included.
+
+### Prices and margins (owner decision 2026-12-01: canvas only, prices below, wood disabled)
+
+Retail includes US shipping. Payment fee: Stripe 2.9% + $0.30. Sales tax is collected on top and passed through. Etsy fees: 6.5% transaction + 3% + $0.25 processing + $0.20 listing, with no offsite ads.
+
+| Variant | Landed cost | Site price | Site gross margin | Etsy price | Etsy margin |
+| --- | --- | --- | --- | --- | --- |
+| Slim canvas 8 × 24 | 39.47 | **$69** | 27.23 (39.5%) | $79 | 31.58 (40.0%) |
+| Slim canvas 12 × 36 | 60.48 | **$109** | 45.06 (41.3%) | $124 | 51.29 (41.4%) |
+| Thick canvas 8 × 24 | 47.77 | **$89** | 38.35 (43.1%) | $99 | 41.37 (41.8%) |
+| Thick canvas 12 × 36 | 70.78 | **$139** | 63.89 (46.0%) | $154 | 68.14 (44.2%) |
+| Wood 10 mm 8 × 24 | 69.13 | $119 | 46.12 (38.8%) | $134 | 51.69 (38.6%) |
+| Wood 10 mm 12 × 36 | 90.59 | $159 | 63.50 (39.9%) | $179 | 70.96 (39.6%) |
+| Wood 20 mm 8 × 24 | 93.37 | $149 | 51.01 (34.2%) | $169 | 59.12 (35.0%) |
+| Wood 20 mm 12 × 36 | 123.61 | $199 | 69.32 (34.8%) | $224 | 78.66 (35.1%) |
+
+**Decided 2026-12-01:** launch with the four canvas variants at $69 / $109 (slim) and $89 / $139 (thick), US shipping included. Wood stays seeded and disabled for future expansion (hidden on the page until enabled). The product stays inactive until the owner approves designs and samples. Migration `20261220010000_shop_house_rules_canvas_prices.sql` sets the thick prices (applied live 2026-12-01).
+
+### Print file (`renderSignPdf`, checked for every UID in tests/family-house-rules.test.ts)
+
+* **Canvas.** Per Gelato's [canvas upload article](https://support.gelato.com/en/articles/8996347-how-do-i-upload-my-design-for-a-canvas):
+  * page = front + (34 mm × 2) + (15 mm × 2) for slim, 40 mm instead of 34 for thick. That gives 301.2 × 707.6 mm (slim 8 × 24), 402.8 × 1012.4 mm (slim 12 × 36), 313.2 × 719.6 mm (thick 8 × 24) and 414.8 × 1024.4 mm (thick 12 × 36);
+  * the chosen background color fills the whole page, so the edges wrap in color;
+  * no TrimBox: the page is Gelato's wrap template;
+  * every letter and line stays at least 12 mm inside the front. The serif border is the closest element, at 14.7–22 mm.
+* **Wood.** Gelato's general PDF rule (the wood article gives no figure):
+  * page = front + 4 mm bleed on every side (208 × 608 or 308 × 908 mm), with TrimBox and BleedBox set;
+  * lettering at least 6 mm inside.
+* **Common to both.** One page, vector text as outlines (fontkit shaping, no embedded fonts), sRGB fills, deterministic bytes, SHA-256 recorded.
+* **Fit is re-checked when rendering.** A design that doesn't fit, or ink outside the safe area, raises `PrintCheckError`, so no file is produced.
+
+Open spec questions, to settle with the first draft preview and sample:
+
+1. ~~Whether Gelato's API ingests the canvas PDF at the full wrap size.~~ **Settled 2026-12-01 by the four unpaid draft previews** (see "Draft preview results" below): the front is not scaled, and the color reaches every edge.
+2. The extra 15 mm per side: Gelato's flat preview hides it, which fits a production margin. The documented formula stays. Confirm on the first physical sample.
+3. Not PDF/X-4 and no GRACoL intent (same as the poster).
+4. Wood: whether 4 mm bleed is right, and how the grain shows through light backgrounds.
+
+### Customization rules (shared by browser, checkout and print)
+
+* **Content:** three templates (Modern Farmhouse, Timeless Serif, Modern Minimalist); 6 heading presets plus custom (28 characters); optional family name (22); 5–15 rules (44 characters each).
+* **Colors:** 7 backgrounds × 7 lettering colors. Pairs under WCAG 4.5:1 contrast are refused.
+* **Fonts:** all SIL OFL 1.1, so printed merchandise is allowed. Dancing Script, Cormorant Garamond and Libre Baskerville are the poster's approved files, byte for byte. Montserrat is the worksheet font. Barlow Condensed is new, in `public/fonts/house-rules/` with its license.
+* **Character set:** Latin-1 plus typographic quotes and dashes. Every character, and its capital, is verified in every font.
+* **Layout:**
+  * balanced line breaks, and a break after a hyphen in long names;
+  * one line per rule unless wrapping buys over 30% larger type;
+  * the space between rules gives way before the type shrinks;
+  * a readable floor of 8 design units (≈15 pt on 8 × 24, ≈23 pt on 12 × 36);
+  * anything that can't meet it is refused, with a message naming the rule.
+* **The browser fits with 4% extra margin,** so the server (`fitDesign` with the print fonts, in `shop-house-rules-checkout`) always accepts what the page allowed.
+* **Checkout stores the design plus `design_version`.** The line's personalization and variant are then frozen by a trigger (`personalization_immutable`). Fulfillment refuses an order whose `design_version` differs from the renderer's (`design_version_changed`), so it never prints a reinterpreted design.
+
+### Launch (owner only, in this order)
+
+1. **Deploy.**
+   * Merge, so the fonts are live at `https://www.organizedmomcollective.com/fonts/…`. The renderer fetches them and checks their checksums.
+   * Apply the migration.
+   * Deploy `shop-house-rules-checkout` and `shop-house-rules-admin` with Verify JWT off. `GELATO_API_KEY` is already set.
+2. **Test the pipeline.** On `/admin/house-rules`:
+   * press **Check Gelato now**;
+   * call `self-test` (renders 24 files, round-trips storage);
+   * download proofs.
+3. **Order samples.** Create sample drafts (at least slim and thick 12 × 36, and one 8 × 24), check each file preview in Gelato, convert them, and inspect the prints: edges, color, type size and hanging.
+4. **Mockups.** Upload them (docs/shop/HOUSE_RULES_MOCKUPS.md), then set `ready: true` per slot and add `public/email/family-house-rules.jpg`.
+5. **Switch it on.**
+   * Confirm the prices.
+   * In SQL, enable the canvas variants: `update shop_product_variants set enabled = true where variant_key like 'canvas-%' and product_id = (select id from shop_products where slug = 'family-house-rules');`.
+   * Set `active = true` and an order cap (`stock`) on the product.
+   * Set `HOUSE_RULES_LAUNCHED = true`.
+6. **Pinterest and Etsy.** The Pinterest feed then exports the enabled variants automatically. Publish the Etsy listing from docs/shop/HOUSE_RULES_ETSY.md when ready.
+
+
+### Status update 2026-12-01 (second pass)
+
+* **Applied live:** `20261220010000_shop_house_rules_canvas_prices.sql` (thick $89 / $139) and `20261220020000_shop_house_rules_manual_orders.sql` (manual Etsy entry: `shop_poster_samples.channel` and `external_reference`, unique per Etsy order). Product inactive, all variants disabled. Verified with SQL after each step.
+* **Deployed:** `shop-house-rules-admin` (Verify JWT off), from `supabase/dashboard/shop-house-rules-admin.ts`, byte-for-byte (SHA-256 checked against the deployed source).
+  * This fixes the scheduled availability job (`omc-house-rules-availability`), which had been calling a missing function.
+  * Availability, `quote-shipping` and `overview` work now.
+  * `render-proof`, `sample-draft`, `order-draft` and `self-test` also need the fonts at `https://www.organizedmomcollective.com/fonts/house-rules/`, which exist only after this branch is merged.
+* **Not deployed yet: `shop-house-rules-checkout`.** It lays out every design with the print fonts, so it can't work until they're live on the production site. Deploy it after merge (paste `supabase/dashboard/shop-house-rules-checkout.ts`, Verify JWT off). Until then nothing can call it: the page has no order button while `HOUSE_RULES_LAUNCHED` is false.
+* **CORS bug found in the live poster admin.** The Supabase logs show every browser preflight (`OPTIONS`) to `shop-poster-admin` answered **405**. So the owner buttons on `/admin/poster` (Check Gelato now, proofs, sample and order drafts) fail in the browser. Only the server-side scheduled job reaches the function.
+  * Both admin handlers now answer preflights for the website's origins (`SHOP_SITE_URL`, its www twin and `SHOP_ALLOWED_ORIGINS`) and refuse others. Tests cover it.
+  * The house-rules admin is deployed with the fix. **Redeploying `shop-poster-admin` with the fix is the owner's call.** It's a live function, so it was left untouched. Its source is in `supabase/functions/shop-poster-admin/index.ts`. Unlike the shop functions, it has no paste-ready bundle, so deploy it with the Supabase CLI or the MCP.
+
+### Canvas wrap: verification before approving samples
+
+What's verified, from Gelato's [canvas upload article](https://support.gelato.com/en/articles/8996347-how-do-i-upload-my-design-for-a-canvas), read 2026-12-01:
+
+* The formula: file = front + (34 mm × 2) + (15 mm × 2) for slim (2 cm), 40 mm instead of 34 for thick (4 cm).
+* Artwork should "cover the entire template area, including the edges" for a wrapped canvas.
+* A size mismatch is treated as an error the uploader must fix by resizing ([product fit check](https://support.gelato.com/en/articles/8996341-product-fit-check)).
+
+Our files follow the formula exactly. Tests assert these page sizes for every UID:
+
+| UID | Front (mm) | Our page (mm) |
+| --- | --- | --- |
+| slim 8 × 24 | 203.2 × 609.6 | 301.2 × 707.6 |
+| slim 12 × 36 | 304.8 × 914.4 | 402.8 × 1012.4 |
+| thick 8 × 24 | 203.2 × 609.6 | 313.2 × 719.6 |
+| thick 12 × 36 | 304.8 × 914.4 | 414.8 × 1024.4 |
+
+**Not verifiable from public sources:**
+
+* the per-size templates (only downloadable inside the Gelato dashboard);
+* what the 34 / 40 mm and the extra 15 mm represent;
+* how the **API** treats a PDF of another size (Gelato's API docs refuse automated reads).
+
+Two checks settle it, both free and neither creating a paid order:
+
+1. **Templates (2 minutes, owner).** In the Gelato dashboard, go to Product Catalog → Canvas, then Slim, portrait, 8 × 24 in. Click the arrow next to "Add to store" and choose **Download template**. Repeat for slim 12 × 36 and thick 8 × 24 / 12 × 36, and save the files to `design/house-rules/gelato-templates/`. Each template's page size must equal "Our page" above. If one differs, the per-side numbers change in one place (`MATERIALS[*].wrapMm` in `supabase/functions/_shared/house-rules/design.ts`), and the tests and sample PDFs regenerate from it.
+2. **Draft file preview (after merge).** On `/admin/house-rules`, create one sample **draft** per canvas size, and don't convert it. In Gelato → Orders → Drafts, open the file preview and check four things:
+   * the front shows the design unscaled;
+   * the background color reaches all four wrapped edges;
+   * no lettering sits on an edge;
+   * nothing is reported as a size mismatch.
+
+   Delete the drafts if you don't want the samples.
+
+### Draft preview results (2026-12-01)
+
+Four unpaid drafts (`orderType: draft`, never converted) were created with the admin `preview-drafts` action. Their placeholder recipient is "OMC Print Preview / DO NOT SHIP".
+
+| Variant | Design | Gelato draft id | Flat preview (px) |
+| --- | --- | --- | --- |
+| slim 8 × 24 | farmhouse, warm white | `d2d82a8a-225c-4908-9ef1-68e7ab3e4f2b` | 600 × 1500 |
+| thick 8 × 24 | serif, ivory / espresso | `8251bac0-4df9-40fa-af26-f6592aacf9ec` | 616 × 1500 |
+| slim 12 × 36 | minimal, linen / charcoal | `38a3d7fd-d810-4e79-8ee1-1bade4bab874` | 569 × 1500 |
+| thick 12 × 36 | farmhouse, charcoal / cream | `9f0c977a-ee12-410a-ac31-13b533314399` | 580 × 1500 |
+
+Gelato's previews are in `design/house-rules/gelato-draft-previews/`: per-variant `preview_flat` and `preview_default` (3D), plus `all-four-*` side-by-side sheets.
+
+* **Accepted.** Gelato accepted every file (byte sizes match ours) and reported no size mismatch.
+* **What the flat preview shows.** Its aspect ratio is front + 34 mm per side (slim) or front + 40 mm (thick). Gelato's formula adds 15 mm more per side, and the flat view leaves that out.
+* **Centre crop, not a rescale.** The same designs were rendered locally and their ink boxes measured. Ink height ÷ page height is larger in Gelato's preview by exactly our page height ÷ the preview template's height:
+
+  | Variant | Measured | Expected for a centre crop |
+  | --- | --- | --- |
+  | slim 8 × 24 | 1.0446 | 707.6 / 677.6 = 1.0443 |
+  | thick 8 × 24 | 1.0448 | 719.6 / 689.6 = 1.0435 |
+  | slim 12 × 36 | 1.0305 | 1012.4 / 982.4 = 1.0305 |
+  | thick 12 × 36 | 1.0306 | 1024.4 / 994.4 = 1.0302 |
+
+  So the design is printed at its true physical size, and only plain background sits in the hidden 15 mm.
+* **Wrap.** In the 3D previews, the background color covers the front and the wrapped edges (most visible on charcoal). Thick canvases show the deeper profile. No lettering reaches an edge.
+* **Decision.** Keep the documented formula (`wrapMm` 34 + 15 / 40 + 15). Shrinking the file to the preview's template would risk Gelato enlarging the art to fill a margin we can't see. Recheck on the first physical sample: measure the front design's margins and look at the back fold.
+
+### Residential shipping, verified 2026-12-01 (`quote-shipping`, read-only, no orders)
+
+Gelato `orders:quote` was run through the deployed `shop-house-rules-admin` for the four canvas UIDs to six ordinary residential addresses: Scarsdale NY, Marietta GA, Naperville IL, Plano TX, Gilbert AZ and Roseville CA. Every quote was fulfilled in the US. Product prices matched the catalog.
+
+| Size | UPS Ground Residential | Other ground options | Delivery |
+| --- | --- | --- | --- |
+| 8 × 24 (slim and thick) | **$15.08** NY, GA, IL, TX · **$17.69** AZ, CA | UPS Ground Commercial $11.89 | 7–8 d NY · 9–11 GA/IL · 10–14 TX · 11–16 AZ/CA |
+| 12 × 36 (slim and thick) | **$21.91** AZ, CA (the only regions where Gelato offers a residential rate) | NY, GA, IL, TX: only UPS Ground Commercial at **$18.29** | 7–8 d NY · 9–10 GA/IL · 10–11 TX · 11–16 AZ/CA |
+
+For 12 × 36 to the East, Midwest and Texas, Gelato's quote has no residential ground method; the cheapest ground option is "UPS Ground Commercial" at $18.29. The first draft to a home address will show which one Gelato applies. Margins below use the **worst ground case**: $17.69 for 8 × 24 and $21.91 for 12 × 36.
+
+| Variant | Product + worst ground | Site price | Stripe fee | Gross margin |
+| --- | --- | --- | --- | --- |
+| Slim 8 × 24 | 24.39 + 17.69 = 42.08 | $69 | 2.30 | 24.62 (35.7%) |
+| Slim 12 × 36 | 42.19 + 21.91 = 64.10 | $109 | 3.46 | 41.44 (38.0%) |
+| Thick 8 × 24 | 32.69 + 17.69 = 50.38 | $89 | 2.88 | 35.74 (40.2%) |
+| Thick 12 × 36 | 52.49 + 21.91 = 74.40 | $139 | 4.33 | 60.27 (43.4%) |
+
+The page's shipping answer now says "7 to 16 days, depending on where you live", from these quotes.

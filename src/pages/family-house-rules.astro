@@ -1,0 +1,703 @@
+---
+/**
+ * /family-house-rules: the personalized Family House Rules sign. Live 1:3 preview drawn from the same
+ * layout engine as the print file (supabase/functions/_shared/house-rules/design.ts). Ordering opens
+ * only when HOUSE_RULES_LAUNCHED is on AND the database has the product active with variants enabled
+ * and available (supabase/GELATO.md → Family House Rules). No account or membership needed.
+ */
+import PublicLayout from '../layouts/PublicLayout.astro';
+import {
+  BACKGROUNDS, DEFAULT_DESIGN, DESIGN, HEADINGS, LIMITS, MATERIAL_ORDER, MATERIALS, RULE_IDEAS, SIZE_ORDER, SIZES,
+  TEMPLATES, TEXT_COLORS, VARIANTS, FONTS, type FontKey,
+} from '../../supabase/functions/_shared/house-rules/design';
+import { HOUSE_RULES_LAUNCHED, houseRulesBenefits, houseRulesFaq, houseRulesPage, MOCKUP_SIZE, TEMPORARY_SCENE_LABEL } from '../data/house-rules';
+import { routes } from '../routes';
+
+const usd = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+const offered = MATERIAL_ORDER.filter((m) => MATERIALS[m].offeredAtLaunch);
+const fromCents = Math.min(...VARIANTS.filter((v) => offered.includes(v.material)).map((v) => v.priceCents));
+const fontFaces = (Object.keys(FONTS) as FontKey[])
+  .map((k) => `@font-face{font-family:'${FONTS[k].cssFamily}';src:url('${FONTS[k].path}${k}.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}`)
+  .join('\n');
+const site = Astro.site ?? Astro.url;
+const pageUrl = new URL(routes.familyHouseRules, site).href;
+const jsonLd: object[] = [
+  {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: houseRulesFaq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+if (HOUSE_RULES_LAUNCHED) {
+  jsonLd.push({
+    '@context': 'https://schema.org', '@type': 'Product', name: houseRulesPage.title, description: houseRulesPage.description,
+    brand: { '@type': 'Brand', name: 'Organized Mom Collective' }, url: pageUrl,
+    image: [new URL('/images/shop/house-rules/mockups/house-rules-canvas-slim-12x36-default.webp', site).href],
+    offers: {
+      '@type': 'AggregateOffer', priceCurrency: 'USD', offerCount: VARIANTS.filter((v) => offered.includes(v.material)).length,
+      lowPrice: (fromCents / 100).toFixed(2), highPrice: (Math.max(...VARIANTS.filter((v) => offered.includes(v.material)).map((v) => v.priceCents)) / 100).toFixed(2),
+      availability: 'https://schema.org/InStock',
+    },
+  });
+}
+const steps = { design: 1, words: 2, rules: 3, colors: 4, product: 5 };
+---
+<PublicLayout fullTitle={houseRulesPage.seoTitle} description={houseRulesPage.description} width="full" indexable={HOUSE_RULES_LAUNCHED} jsonLd={jsonLd}>
+<Fragment slot="head">
+  {(['barlow-condensed-500', 'dancing-script'] as FontKey[]).map((key) => <link rel="preload" href={`${FONTS[key].path}${key}.woff2`} as="font" type="font/woff2" crossorigin />)}
+</Fragment>
+<main class="bg-paper text-warm-ink">
+<section class="mx-auto max-w-7xl px-4 pb-12 pt-5 sm:px-8 sm:pt-10 lg:py-14">
+<p class="label hidden text-warm-soft sm:block">PERSONALIZED WALL ART · ORGANIZED MOM COLLECTIVE</p>
+<div>
+  <h1 class="lg:sr-only font-serif text-[1.9rem] leading-tight sm:mt-3 sm:text-[2.6rem]">{houseRulesPage.headline}</h1>
+  <p class="mt-1.5 text-[.95rem] lg:hidden"><strong>From {usd(fromCents)}</strong> <span class="text-[#55684b]">· Free US shipping · Made to order</span></p>
+</div>
+<div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 sm:mt-8 lg:mt-0 lg:grid-cols-[1fr_1fr] lg:items-start lg:gap-12">
+
+<!-- Preview -->
+<div id="preview-panel" class="hr-preview-panel">
+  <div class="hr-stage" data-view="art">
+    <div class="hr-wall" id="art-view">
+      <div class="hr-canvas" id="art-canvas">
+        <svg id="art" viewBox={`0 0 ${DESIGN.width} ${DESIGN.height}`} role="img" aria-label="Live preview of your house rules sign"><g data-art></g></svg>
+      </div>
+    </div>
+    <div class="hr-room hidden" id="room-view" aria-hidden="true">
+      <div class="hr-room-frame" id="room-frame">
+        <img id="room-photo" class="hidden" alt="" width={MOCKUP_SIZE.width} height={MOCKUP_SIZE.height} />
+        <div id="room-temp" class="hr-temp-scene hidden"><span class="hr-temp-label">{TEMPORARY_SCENE_LABEL}</span><div class="hr-temp-console"></div></div>
+        <div id="room-canvas" class="hr-room-canvas">
+          <div class="hr-room-face" id="room-face"><svg viewBox={`0 0 ${DESIGN.width} ${DESIGN.height}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g data-art></g></svg></div>
+          <img class="hr-room-shade" id="room-shade" alt="" aria-hidden="true" />
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-3 flex items-center justify-center gap-2" id="view-tabs" role="tablist" aria-label="Preview">
+    <button type="button" role="tab" aria-selected="true" data-tab="art" class="hr-tab">Your artwork</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="room" class="hr-tab hidden">In a room</button>
+  </div>
+  <p class="mt-2 text-center text-xs text-warm-soft" id="preview-caption">Live preview at the exact 1:3 proportion of your sign.</p>
+</div>
+
+<!-- Customizer -->
+<div class="min-w-0 lg:border lg:border-warm-rule lg:bg-white lg:p-8">
+  <div class="hidden lg:block">
+    <p aria-hidden="true" class="font-serif text-[clamp(2.1rem,3.2vw,2.8rem)] leading-tight">{houseRulesPage.headline}</p>
+    <p class="mt-2"><strong>From {usd(fromCents)}</strong> <span class="text-[#55684b]">· Free US shipping · Made to order</span></p>
+    <p class="mt-4 text-[.95rem] leading-7 text-warm-soft">{houseRulesPage.intro}</p>
+  </div>
+  <form id="hr-form" class="space-y-7 lg:mt-7" novalidate>
+    <fieldset>
+      <legend class="mb-3 text-sm font-semibold"><span class="step">{steps.design}</span>Design</legend>
+      <div class="grid grid-cols-3 gap-2" id="template-options">
+        {TEMPLATES.map((t) => (
+          <label class="hr-option cursor-pointer border border-warm-rule bg-white p-2 text-center has-[:checked]:border-warm-ink has-[:checked]:bg-cream">
+            <input type="radio" name="template" value={t.id} class="sr-only" checked={t.id === DEFAULT_DESIGN.template} />
+            <svg class="mx-auto block h-auto w-full max-w-[64px]" viewBox={`0 0 ${DESIGN.width} ${DESIGN.height}`} aria-hidden="true" data-thumb={t.id}><g data-art></g></svg>
+            <span class="mt-2 block text-xs font-semibold leading-tight">{t.name}</span>
+          </label>
+        ))}
+      </div>
+      <p id="template-blurb" class="mt-2 text-xs leading-5 text-warm-soft">{TEMPLATES[0].blurb}</p>
+    </fieldset>
+
+    <fieldset class="space-y-3">
+      <legend class="mb-3 text-sm font-semibold"><span class="step">{steps.words}</span>Heading and family name</legend>
+      <div>
+        <label for="heading" class="mb-1.5 block text-xs font-semibold">Heading</label>
+        <select id="heading" name="heading" class="hr-input">
+          {HEADINGS.map((h) => <option value={h.id} selected={h.id === DEFAULT_DESIGN.heading}>{h.label}</option>)}
+        </select>
+      </div>
+      <div id="custom-heading-row" class="hidden">
+        <label for="custom-heading" class="mb-1.5 block text-xs font-semibold">Your heading <span class="font-normal text-warm-soft" data-count-for="custom-heading"></span></label>
+        <input id="custom-heading" name="customHeading" maxlength={LIMITS.heading} class="hr-input" placeholder="e.g. Rules of the Nest" />
+      </div>
+      <div>
+        <label for="family" class="mb-1.5 block text-xs font-semibold">Family name <span class="font-normal text-warm-soft" id="family-hint">(printed as “The ___ Family”; leave blank to skip)</span></label>
+        <input id="family" name="family" maxlength={LIMITS.family} value={DEFAULT_DESIGN.family} autocomplete="family-name" class="hr-input" />
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="mb-1 text-sm font-semibold"><span class="step">{steps.rules}</span>Your house rules <span id="rule-count" class="font-normal text-warm-soft"></span></legend>
+      <p class="mb-3 text-xs leading-5 text-warm-soft">Edit, remove or drag to reorder. We started you with ten we love.</p>
+      <ol id="rules" class="space-y-2"></ol>
+      <div class="mt-3 flex gap-2">
+        <label for="new-rule" class="sr-only">Add a rule</label>
+        <input id="new-rule" maxlength={LIMITS.rule} class="hr-input" placeholder="Add a rule" />
+        <button type="button" id="add-rule" class="shrink-0 border border-warm-ink px-4 text-sm font-semibold disabled:opacity-40">Add</button>
+      </div>
+      <div class="mt-3">
+        <p class="mb-1.5 text-xs font-semibold">Ideas</p>
+        <div id="rule-ideas" class="flex flex-wrap gap-1.5">
+          {RULE_IDEAS.map((idea) => <button type="button" class="hr-chip" data-idea={idea}>+ {idea}</button>)}
+        </div>
+      </div>
+      <button type="button" id="reset-rules" class="mt-3 text-xs font-semibold underline underline-offset-4">Start over with our ten</button>
+    </fieldset>
+
+    <fieldset>
+      <legend class="mb-3 text-sm font-semibold"><span class="step">{steps.colors}</span>Colors</legend>
+      <p class="mb-1.5 text-xs font-semibold">Background</p>
+      <div class="flex flex-wrap gap-2" id="bg-options">
+        {BACKGROUNDS.map((c) => <label class="hr-swatch" title={c.label}><input type="radio" name="background" value={c.key} class="sr-only" checked={c.key === DEFAULT_DESIGN.background} /><span style={`background:${c.hex}`}></span><span class="sr-only">{c.label}</span></label>)}
+      </div>
+      <p class="mb-1.5 mt-3 text-xs font-semibold">Lettering</p>
+      <div class="flex flex-wrap gap-2" id="text-options">
+        {TEXT_COLORS.map((c) => <label class="hr-swatch" title={c.label}><input type="radio" name="text" value={c.key} class="sr-only" checked={c.key === DEFAULT_DESIGN.text} /><span style={`background:${c.hex}`}></span><span class="sr-only">{c.label}</span></label>)}
+      </div>
+      <p id="color-names" class="mt-2 text-xs text-warm-soft"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend class="mb-3 text-sm font-semibold"><span class="step">{steps.product}</span>Material and size</legend>
+      <div class="grid gap-2" id="material-options">
+        {MATERIAL_ORDER.map((m) => (
+          <label class:list={['hr-option cursor-pointer border border-warm-rule bg-white px-3 py-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream', !MATERIALS[m].offeredAtLaunch && 'hidden']} data-material={m}>
+            <span class="flex items-center gap-2 font-semibold"><input type="radio" name="material" value={m} checked={m === DEFAULT_DESIGN.material} class="accent-[#545454]" />{MATERIALS[m].label}<span class="ml-auto font-normal text-warm-soft" data-material-from={m}></span></span>
+            <span class="mt-1 block pl-6 text-xs leading-5 text-warm-soft">{MATERIALS[m].detail}</span>
+          </label>
+        ))}
+      </div>
+      <div class="mt-3 grid grid-cols-2 gap-2" id="size-options">
+        {SIZE_ORDER.map((s) => (
+          <label class="hr-option cursor-pointer border border-warm-rule bg-white px-3 py-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream">
+            <span class="flex items-center gap-2 font-semibold"><input type="radio" name="size" value={s} checked={s === DEFAULT_DESIGN.size} class="accent-[#545454]" />{SIZES[s].label}</span>
+            <span class="mt-0.5 block pl-6 text-warm-soft"><span data-size-price={s}></span><span data-stock class="ml-1 hidden text-xs">· Unavailable</span></span>
+            <span class="mt-1 block pl-6 text-xs leading-5 text-warm-soft">{SIZES[s].note}</span>
+          </label>
+        ))}
+      </div>
+      <p class="mt-2 text-xs text-warm-soft" id="no-frame-note">Gallery-wrapped and ready to hang. No frame needed. <a class="underline underline-offset-4" href="#size-guide">Compare sizes</a></p>
+    </fieldset>
+
+    <div id="order-summary" class="space-y-3 border-t border-warm-rule pt-5">
+      <p class="text-lg font-semibold">Your sign: <span id="price"></span> <span class="text-sm font-normal text-[#55684b]">· Free US shipping</span></p>
+      <p id="variant-line" class="text-sm text-warm-soft"></p>
+      <ul id="issues" role="alert" class="hidden list-disc space-y-1 pl-5 text-sm text-[#9b4d3f]"></ul>
+      <p id="stock-note" role="status" class="hidden text-sm text-warm-soft">This material and size isn’t available right now. Please choose another.</p>
+      <div id="order-area" class="hidden space-y-3">
+        <button type="button" id="order-button" class="w-full bg-warm-ink px-6 py-4 font-semibold text-white hover:opacity-90 disabled:opacity-50">Order this sign</button>
+        <p id="order-error" role="alert" class="text-sm text-[#9b4d3f]"></p>
+      </div>
+      <div id="preview-notice" class="bg-[#f4f1e9] p-4 text-sm leading-6 text-warm-soft"><strong class="text-warm-ink">Preview mode.</strong> Design yours now; ordering opens once our printed samples are approved. No payment is collected here. Your design is saved in this browser.</div>
+      <p class="text-xs text-warm-soft" id="saved-note" aria-live="polite"></p>
+    </div>
+  </form>
+</div>
+</div>
+<div id="form-end" aria-hidden="true"></div>
+</section>
+
+<div id="sticky-bar" class="fixed inset-x-0 bottom-0 z-40 translate-y-full border-t border-warm-rule bg-white/95 px-4 pb-[calc(.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-200 lg:hidden" aria-hidden="true">
+  <div class="mx-auto flex max-w-xl items-center gap-3">
+    <p class="min-w-0 flex-1 text-sm leading-5"><strong id="sticky-price"></strong><span class="block text-xs text-[#55684b]">Free US shipping</span></p>
+    <button type="button" id="sticky-preview" tabindex="-1" class="min-h-11 border border-warm-ink px-4 text-sm font-semibold">See preview</button>
+    <button type="button" id="sticky-order" tabindex="-1" class="hidden min-h-11 bg-warm-ink px-5 text-sm font-semibold text-white">Order now</button>
+  </div>
+</div>
+
+<section class="public-panel bg-sage-wash py-12 sm:py-14" aria-labelledby="meeting-h">
+  <div class="mx-auto max-w-5xl">
+    <p class="label text-warm-soft">MORE THAN WALL ART</p>
+    <h2 id="meeting-h" class="mt-3 font-serif text-3xl">Write your rules together.</h2>
+    <p class="mt-4 max-w-2xl leading-7">House rules stick when everyone helped write them. Bring this to your next weekly family meeting: ask each person for one rule they think matters, talk about what each one looks like on a busy Tuesday, and agree on the list together. Kids are far more likely to keep a promise they helped make.</p>
+    <ul class="mt-5 max-w-2xl list-disc space-y-1.5 pl-5 leading-7">
+      <li>Keep each rule short and positive: what to do, not only what not to do.</li>
+      <li>Let the youngest choose one rule in their own words.</li>
+      <li>Revisit the list after a month and change what isn’t working. A new design is easy to make.</li>
+    </ul>
+    <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+      <a class="text-link" href={routes.familyMeetingAgenda} data-cta="house-rules-meeting-agenda">Free family meeting agenda</a>
+      <a class="text-link" href={routes.article('family-meeting-agenda')} data-cta="house-rules-meeting-article">How to run a family meeting</a>
+      <a class="text-link" href={routes.familyResponsibilityBuilder} data-cta="house-rules-responsibility">Family responsibility builder</a>
+    </p>
+  </div>
+</section>
+
+<section class="mx-auto max-w-6xl px-5 py-12 sm:px-8" aria-labelledby="benefits-h">
+  <h2 id="benefits-h" class="font-serif text-3xl">A daily reminder of how you want to live together</h2>
+  <div class="mt-8 grid gap-8 sm:grid-cols-3">
+    {houseRulesBenefits.map((b) => <div><h3 class="font-semibold">{b.title}</h3><p class="mt-2 leading-7 text-warm-soft">{b.body}</p></div>)}
+  </div>
+</section>
+
+<section class="mx-auto max-w-6xl px-5 pb-12 sm:px-8" aria-labelledby="sizes-h" id="size-guide">
+  <h2 id="sizes-h" class="font-serif text-2xl">Which size?</h2>
+  <p class="mt-2 max-w-2xl leading-7 text-warm-soft">Both sizes drawn to the same scale, hung at gallery height (centre 57 in from the floor) beside a standard 36 × 80 in interior door.</p>
+  <figure class="mt-6">
+    <svg viewBox="-6 -8 132 100" class="block h-auto w-full max-w-3xl" role="img" aria-labelledby="size-guide-title size-guide-desc">
+      <title id="size-guide-title">Size comparison: 8 × 24 in and 12 × 36 in</title>
+      <desc id="size-guide-desc">An 8 by 24 inch canvas and a 12 by 36 inch canvas drawn to scale on a wall next to a 36 by 80 inch door. The 12 by 36 is one and a half times as wide and tall as the 8 by 24.</desc>
+      <!-- Units are inches. Floor at y = 80 (wall shown up to 88 in above the floor). -->
+      <g transform="translate(0 0)">
+        <rect x="-6" y="-8" width="132" height="88" fill="#f4f1ec" />
+        <line x1="-6" y1="80" x2="126" y2="80" stroke="#8a837a" stroke-width=".4" />
+        <!-- door 36 x 80 -->
+        <rect x="0" y="0" width="36" height="80" fill="#fbfaf8" stroke="#b9b2a8" stroke-width=".5" />
+        <circle cx="31" cy="44" r="1.2" fill="#8a837a" />
+        <text x="18" y="86.5" text-anchor="middle" font-size="3.2" fill="#6b655d">Door 36 × 80 in</text>
+        <!-- 8 x 24: centre 57 in above the floor -> top = 80 - 57 - 12 = 11 -->
+        <rect x="52" y="11" width="8" height="24" fill="#ffffff" stroke="#2f2f2f" stroke-width=".5" />
+        <text x="56" y="40" text-anchor="middle" font-size="3.2" fill="#2f2f2f">8 × 24 in</text>
+        <text x="56" y="44" text-anchor="middle" font-size="2.6" fill="#6b655d">20 × 61 cm</text>
+        <!-- 12 x 36: top = 80 - 57 - 18 = 5 -->
+        <rect x="80" y="5" width="12" height="36" fill="#ffffff" stroke="#2f2f2f" stroke-width=".5" />
+        <text x="86" y="46" text-anchor="middle" font-size="3.2" fill="#2f2f2f">12 × 36 in</text>
+        <text x="86" y="50" text-anchor="middle" font-size="2.6" fill="#6b655d">30 × 91 cm</text>
+        <!-- centre line 57 in -->
+        <line x1="44" y1="23" x2="104" y2="23" stroke="#8ca69a" stroke-width=".3" stroke-dasharray="1.2 1" />
+        <text x="105" y="24" font-size="2.6" fill="#55684b">57 in</text>
+        <!-- 12 in scale bar -->
+        <line x1="104" y1="74" x2="116" y2="74" stroke="#2f2f2f" stroke-width=".5" />
+        <line x1="104" y1="72.8" x2="104" y2="75.2" stroke="#2f2f2f" stroke-width=".5" />
+        <line x1="116" y1="72.8" x2="116" y2="75.2" stroke="#2f2f2f" stroke-width=".5" />
+        <text x="110" y="78" text-anchor="middle" font-size="2.6" fill="#2f2f2f">12 in</text>
+      </g>
+    </svg>
+    <figcaption class="mt-3 grid max-w-3xl gap-2 text-sm leading-6 text-warm-soft sm:grid-cols-2">
+      <span><strong class="text-warm-ink">8 × 24 in</strong> fits beside a door, on a narrow hallway wall or next to a family calendar.</span>
+      <span><strong class="text-warm-ink">12 × 36 in</strong> is 1.5× as wide and tall: a statement piece above an entry bench or console.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="mx-auto max-w-6xl px-5 pb-12 sm:px-8" aria-labelledby="specs-h">
+  <div class="grid gap-10 lg:grid-cols-2">
+    <div>
+      <h2 id="specs-h" class="font-serif text-2xl">Specifications</h2>
+      <dl class="mt-4 border-t-2 border-warm-ink text-[.95rem]">
+        <div class="flex justify-between gap-4 border-b border-warm-rule py-3"><dt>Sizes</dt><dd class="text-right">8 × 24 in or 12 × 36 in, portrait</dd></div>
+        <div class="flex justify-between gap-4 border-b border-warm-rule py-3"><dt>Canvas</dt><dd class="text-right">Gallery-wrapped on an FSC wood stretcher frame</dd></div>
+        <div class="flex justify-between gap-4 border-b border-warm-rule py-3"><dt>Frame depth</dt><dd class="text-right">Slim 0.8 in (2 cm) · Thick 1.6 in (4 cm)</dd></div>
+        <div class="flex justify-between gap-4 border-b border-warm-rule py-3"><dt>Edges</dt><dd class="text-right">Your background color wraps around the sides</dd></div>
+        <div class="flex justify-between gap-4 border-b border-warm-rule py-3"><dt>Hanging</dt><dd class="text-right">Mounting kit included</dd></div>
+        <div class="flex justify-between gap-4 border-b border-warm-rule py-3"><dt>Rules</dt><dd class="text-right">5 to 15, up to 44 characters each</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h2 class="font-serif text-2xl">Shipping</h2>
+      <p class="mt-4 leading-7">Each sign is printed to order by our print partner in the US and shipped to you directly. US shipping is included in the price. We email you when your sign is on its way.</p>
+      <p class="mt-3 leading-7 text-warm-soft">We ship to US addresses only. Questions about an order? <a class="text-link" href="/support">Contact us</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="mx-auto max-w-3xl px-5 pb-14 sm:px-8" aria-labelledby="faq-h">
+  <h2 id="faq-h" class="font-serif text-2xl">Questions</h2>
+  <div class="mt-4 border-t border-warm-rule">
+    {houseRulesFaq.map((f) => <details class="border-b border-warm-rule py-4"><summary class="cursor-pointer font-semibold">{f.q}</summary><p class="mt-2 leading-7 text-warm-soft">{f.a}</p></details>)}
+  </div>
+</section>
+
+<section class="public-panel public-intro py-12" aria-labelledby="related-h">
+  <div class="mx-auto max-w-5xl">
+    <h2 id="related-h" class="font-serif text-2xl">More for your family wall</h2>
+    <ul class="mt-6 grid gap-6 sm:grid-cols-3">
+      <li><a class="group block" href={routes.familyValuesPoster} data-cta="house-rules-related-values"><img src="/images/shop/family-values/Personalized-Family-Poster.webp" alt="Personalized family values poster on a wooden hanger" class="aspect-[4/5] w-full object-cover" loading="lazy" /><span class="mt-2 block font-semibold group-hover:underline">Family Values Poster</span><span class="text-sm text-warm-soft">Six values and what they mean to you</span></a></li>
+      <li><a class="group block" href={routes.calendar} data-cta="house-rules-related-calendar"><img src="/images/reorder/calendar-in-use-640.webp" alt="Weekly family wall calendar filled in" class="aspect-[4/5] w-full object-cover" loading="lazy" /><span class="mt-2 block font-semibold group-hover:underline">Weekly Family Wall Calendar</span><span class="text-sm text-warm-soft">Everyone sees the plan</span></a></li>
+      <li><a class="group block" href={routes.familyMeetingAgenda} data-cta="house-rules-related-agenda"><span class="flex aspect-[4/5] w-full items-center justify-center bg-white p-6 text-center font-serif text-2xl">Family Meeting Agenda</span><span class="mt-2 block font-semibold group-hover:underline">Free family meeting agenda</span><span class="text-sm text-warm-soft">Plan the week together</span></a></li>
+    </ul>
+  </div>
+</section>
+</main>
+</PublicLayout>
+
+<style is:global set:html={fontFaces + `
+#hr-form .step{display:inline-flex;align-items:center;justify-content:center;width:1.35rem;height:1.35rem;margin-right:.5rem;border-radius:999px;background:#e7ece5;color:#55684b;font-size:.72rem;font-weight:700}
+#hr-form fieldset{min-width:0}
+.hr-input{width:100%;border:1px solid #d9d3c9;background:#fff;padding:.6rem .75rem;font-size:1rem;line-height:1.4}
+.hr-input:focus{outline:2px solid #8ca69a;outline-offset:0}
+.hr-input[aria-invalid=true]{border-color:#9b4d3f;background:#fbf3f1}
+.hr-option:has(input:focus-visible){outline:2px solid #545454;outline-offset:3px}
+.hr-option:has(input:disabled){cursor:not-allowed;opacity:.5}
+.hr-chip{border:1px solid #d9d3c9;background:#fff;padding:.3rem .6rem;font-size:.78rem;line-height:1.2}
+.hr-chip:hover{border-color:#545454}
+.hr-chip:disabled{opacity:.4;cursor:not-allowed}
+.hr-swatch{position:relative;cursor:pointer}
+.hr-swatch span:first-of-type{display:block;width:2.25rem;height:2.25rem;border:1px solid rgba(0,0,0,.18)}
+.hr-swatch:has(input:checked) span:first-of-type{outline:2px solid #2f2f2f;outline-offset:2px}
+.hr-swatch:has(input:focus-visible) span:first-of-type{outline:3px solid #8ca69a;outline-offset:2px}
+.hr-swatch:has(input:disabled){cursor:not-allowed;opacity:.35}
+.hr-swatch:has(input:disabled) span:first-of-type{background-image:linear-gradient(to top right,transparent 47%,#9b4d3f 48%,#9b4d3f 52%,transparent 53%)!important}
+.hr-rule{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.4rem;background:#fff}
+.hr-rule.dragging{opacity:.5}
+.hr-rule.drop-before{box-shadow:0 -3px 0 #545454}
+.hr-handle{cursor:grab;touch-action:none;padding:.35rem .25rem;color:#8a837a;font-size:1.05rem;line-height:1}
+.hr-rule-tools{display:flex;gap:.15rem}
+.hr-rule-tools button{width:2rem;height:2.4rem;border:1px solid #e3ddd3;background:#fff;font-size:.85rem;line-height:1}
+.hr-rule-tools button:disabled{opacity:.3}
+.hr-rule-tools button:hover:not(:disabled){border-color:#545454}
+.hr-preview-panel{min-width:0;width:100%}
+.hr-stage{position:relative;background:#f1f2f2;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.hr-wall{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.hr-canvas{height:86%;aspect-ratio:1/3;box-shadow:var(--hr-depth,3px) var(--hr-depth,3px) 0 rgba(0,0,0,.08),0 18px 30px -12px rgba(0,0,0,.28);transition:box-shadow .2s}
+.hr-canvas svg{display:block;width:100%;height:100%}
+.hr-room{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.hr-room-frame{position:relative;width:100%;aspect-ratio:1122/1402}
+.hr-room-frame>img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.hr-room-canvas{position:absolute;isolation:isolate;overflow:hidden}
+.hr-room-face{position:absolute}
+.hr-room-face svg{display:block;width:100%;height:100%}
+.hr-room-shade{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
+.hr-temp-scene{position:absolute;inset:0;background:linear-gradient(#ece7df 0 78%,#cdbfae 78% 100%)}
+.hr-temp-console{position:absolute;left:24%;right:24%;top:74%;height:4%;background:#a68b6d}
+.hr-temp-label{position:absolute;left:8px;top:8px;right:8px;background:#9b4d3f;color:#fff;font:600 11px/1.3 system-ui,sans-serif;padding:4px 6px;text-transform:uppercase;letter-spacing:.04em;z-index:2}
+.hr-tab{border-bottom:2px solid transparent;padding:.35rem .6rem;font-size:.85rem;font-weight:600;color:#6b655d}
+.hr-tab[aria-selected=true]{border-color:#2f2f2f;color:#2f2f2f}
+#sticky-bar.is-shown{translate:0 0}
+@media(min-width:1024px){.hr-preview-panel{position:sticky;top:24px}.hr-stage{aspect-ratio:auto;height:calc(100dvh - 140px);min-height:560px;max-height:900px}}
+`}></style>
+
+<script>
+import {
+  BACKGROUNDS, contrast, DEFAULT_DESIGN, DEFAULT_RULES, describe, fitDesign, issueMessage, LIMITS, MATERIAL_ORDER,
+  MATERIALS, MIN_CONTRAST, normalizePersonalization, SIZE_ORDER, TEMPLATES, TEXT_COLORS, unsupportedCharacters, variantFor,
+  type HeadingId, type MaterialKey, type Personalization, type SizeKey, type TemplateId,
+} from '../../supabase/functions/_shared/house-rules/design';
+import { HOUSE_RULES_LAUNCHED, mockupFor, ROOM_CAPTION } from '../data/house-rules';
+import { canvasMeasurer, drawLayout, fontsReady } from '../lib/house-rules-render';
+import { loadDraft, loadHouseRulesVariants, saveDraft, saveOrderDesign, type HouseRulesVariants } from '../lib/house-rules-shop';
+import { ctaEvent, send } from '../lib/analytics';
+import { shopConfigured, shopEnabled } from '../lib/shop';
+import { routes } from '../routes';
+
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const form = $<HTMLFormElement>('#hr-form');
+const measurer = canvasMeasurer();
+const usd = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
+/** The browser fits with 4% less width than print allows, so the server never disagrees. */
+const SLACK = 1.04;
+
+let state: Personalization = structuredClone(loadDraft() ?? DEFAULT_DESIGN);
+let variants: HouseRulesVariants | null = null;
+const restored = Boolean(loadDraft());
+
+// ------------------------------------------------------------------ form <-> state
+const radios = (name: string) => [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
+function syncControls() {
+  for (const name of ['template', 'background', 'text', 'material', 'size'] as const) radios(name).forEach((r) => (r.checked = r.value === state[name]));
+  $<HTMLSelectElement>('#heading').value = state.heading;
+  $<HTMLInputElement>('#family').value = state.family;
+  $<HTMLInputElement>('#custom-heading').value = state.customHeading;
+  renderRules();
+}
+
+// ------------------------------------------------------------------ rules list
+const list = $<HTMLOListElement>('#rules');
+function renderRules() {
+  list.replaceChildren(...state.rules.map((rule, i) => {
+    const li = document.createElement('li');
+    li.className = 'hr-rule';
+    li.draggable = true;
+    li.dataset.index = String(i);
+    li.innerHTML = `<span class="hr-handle" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
+      <span><label class="sr-only" for="rule-${i}">Rule ${i + 1}</label><input id="rule-${i}" class="hr-input" maxlength="${LIMITS.rule}" data-rule="${i}" /></span>
+      <span class="hr-rule-tools"><button type="button" data-move="-1" aria-label="Move rule ${i + 1} up">↑</button><button type="button" data-move="1" aria-label="Move rule ${i + 1} down">↓</button><button type="button" data-remove aria-label="Remove rule ${i + 1}">✕</button></span>`;
+    const input = li.querySelector('input')!;
+    input.value = rule;
+    (li.querySelector('[data-move="-1"]') as HTMLButtonElement).disabled = i === 0;
+    (li.querySelector('[data-move="1"]') as HTMLButtonElement).disabled = i === state.rules.length - 1;
+    (li.querySelector('[data-remove]') as HTMLButtonElement).disabled = state.rules.length <= LIMITS.minRules;
+    return li;
+  }));
+}
+function moveRule(from: number, to: number, focus = false) {
+  if (to < 0 || to >= state.rules.length || from === to) return;
+  const [r] = state.rules.splice(from, 1);
+  state.rules.splice(to, 0, r);
+  renderRules();
+  if (focus) list.querySelector<HTMLButtonElement>(`li[data-index="${to}"] [data-move="${to > from ? 1 : -1}"]`)?.focus();
+  update();
+}
+list.addEventListener('input', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.dataset.rule) { state.rules[Number(t.dataset.rule)] = t.value; update(); }
+});
+list.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button');
+  const li = btn?.closest<HTMLLIElement>('li');
+  if (!btn || !li) return;
+  const i = Number(li.dataset.index);
+  if (btn.dataset.move) moveRule(i, i + Number(btn.dataset.move), true);
+  else if (btn.hasAttribute('data-remove') && state.rules.length > LIMITS.minRules) {
+    state.rules.splice(i, 1); renderRules(); update();
+    list.querySelector<HTMLInputElement>(`#rule-${Math.min(i, state.rules.length - 1)}`)?.focus();
+  }
+});
+// Drag to reorder: HTML5 drag on desktop, the handle with pointer events on touch.
+let dragFrom = -1;
+list.addEventListener('dragstart', (e) => {
+  const li = (e.target as HTMLElement).closest<HTMLLIElement>('li');
+  if (!li || (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); return; }
+  dragFrom = Number(li.dataset.index); li.classList.add('dragging');
+  e.dataTransfer?.setData('text/plain', String(dragFrom));
+});
+const dropTarget = (y: number) => {
+  const rows = [...list.children] as HTMLLIElement[];
+  const idx = rows.findIndex((r) => y < r.getBoundingClientRect().top + r.offsetHeight / 2);
+  return idx === -1 ? rows.length : idx;
+};
+const markDrop = (to: number) => [...list.children].forEach((r, i) => r.classList.toggle('drop-before', i === to));
+list.addEventListener('dragover', (e) => { if (dragFrom < 0) return; e.preventDefault(); markDrop(dropTarget(e.clientY)); });
+list.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const to = dropTarget(e.clientY);
+  if (dragFrom >= 0) moveRule(dragFrom, to > dragFrom ? to - 1 : to);
+  dragFrom = -1; markDrop(-1);
+});
+list.addEventListener('dragend', () => { dragFrom = -1; markDrop(-1); list.querySelectorAll('.dragging').forEach((r) => r.classList.remove('dragging')); });
+list.addEventListener('pointerdown', (e) => {
+  const handle = (e.target as HTMLElement).closest('.hr-handle');
+  if (!handle || e.pointerType === 'mouse') return;
+  e.preventDefault();
+  const from = Number(handle.closest<HTMLLIElement>('li')!.dataset.index);
+  handle.closest('li')!.classList.add('dragging');
+  const move = (ev: PointerEvent) => markDrop(dropTarget(ev.clientY));
+  const up = (ev: PointerEvent) => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    const to = dropTarget(ev.clientY); markDrop(-1);
+    moveRule(from, to > from ? to - 1 : to);
+    renderRules();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
+
+function addRule(text: string) {
+  const t = text.trim();
+  if (!t || state.rules.length >= LIMITS.maxRules) return false;
+  state.rules.push(t.slice(0, LIMITS.rule)); renderRules(); update();
+  return true;
+}
+$('#add-rule').addEventListener('click', () => { const i = $<HTMLInputElement>('#new-rule'); if (addRule(i.value)) i.value = ''; i.focus(); });
+$('#new-rule').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); $('#add-rule').click(); } });
+$('#rule-ideas').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-idea]'); if (b) addRule(b.dataset.idea!); });
+$('#reset-rules').addEventListener('click', () => { state.rules = [...DEFAULT_RULES]; renderRules(); update(); });
+
+form.addEventListener('submit', (e) => e.preventDefault());
+form.addEventListener('input', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.id === 'family') state.family = t.value;
+  else if (t.id === 'custom-heading') state.customHeading = t.value;
+  else return;
+  update();
+});
+form.addEventListener('change', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.name === 'template') {
+    state.template = t.value as TemplateId;
+    // Each design has its own palette; switching applies it (colors stay changeable afterwards).
+    const tpl = TEMPLATES.find((x) => x.id === state.template)!;
+    state.background = tpl.background; state.text = tpl.text;
+    syncControls();
+  } else if (t.name === 'heading') state.heading = t.value as HeadingId;
+  else if (t.name === 'background') state.background = t.value;
+  else if (t.name === 'text') state.text = t.value;
+  else if (t.name === 'material') state.material = t.value as MaterialKey;
+  else if (t.name === 'size') state.size = t.value as SizeKey;
+  else return;
+  update();
+});
+
+// ------------------------------------------------------------------ variants and price
+const dbVariant = (key: string) => variants?.variants.find((v) => v.key === key);
+const priceOf = (material: MaterialKey, size: SizeKey) => {
+  const v = variantFor(material, size);
+  return dbVariant(v.key)?.price_cents ?? v.priceCents;
+};
+/** A material is shown if it's offered at launch or the owner has enabled any of its variants. */
+const materialShown = (m: MaterialKey) => MATERIALS[m].offeredAtLaunch || Boolean(variants?.variants.some((v) => v.material === m && v.enabled));
+const canOrderAt = (key: string) => HOUSE_RULES_LAUNCHED && shopEnabled() && shopConfigured() && Boolean(dbVariant(key)?.purchasable);
+
+function applyProduct() {
+  for (const m of MATERIAL_ORDER) {
+    const label = form.querySelector<HTMLElement>(`[data-material="${m}"]`)!;
+    label.classList.toggle('hidden', !materialShown(m));
+    label.querySelector('[data-material-from]')!.textContent = `from ${usd(Math.min(...SIZE_ORDER.map((s) => priceOf(m, s))))}`;
+  }
+  if (!materialShown(state.material)) { state.material = MATERIAL_ORDER.find(materialShown)!; radios('material').forEach((r) => (r.checked = r.value === state.material)); }
+  const live = Boolean(variants?.product_active);
+  for (const input of radios('size')) {
+    const key = variantFor(state.material, input.value as SizeKey).key;
+    const off = live && !dbVariant(key)?.purchasable;
+    input.closest('label')!.querySelector('[data-size-price]')!.textContent = usd(priceOf(state.material, input.value as SizeKey));
+    input.closest('label')!.querySelector('[data-stock]')!.classList.toggle('hidden', !off);
+  }
+  const v = variantFor(state.material, state.size);
+  const price = usd(priceOf(state.material, state.size));
+  $('#price').textContent = price; $('#sticky-price').textContent = price;
+  $('#variant-line').textContent = `${MATERIALS[state.material].label}, ${v.sizeLabel}`;
+  $('#stock-note').classList.toggle('hidden', !live || Boolean(dbVariant(v.key)?.purchasable));
+  const depth = state.material === 'canvas-thick' ? 7 : state.material === 'canvas-slim' ? 4 : state.material === 'wood-20' ? 5 : 3;
+  $('#art-canvas').style.setProperty('--hr-depth', `${depth}px`);
+  return canOrderAt(v.key);
+}
+
+// ------------------------------------------------------------------ colors: refuse unreadable pairs
+function applyColors() {
+  const bg = BACKGROUNDS.find((c) => c.key === state.background)!;
+  for (const input of radios('text')) {
+    const c = TEXT_COLORS.find((x) => x.key === input.value)!;
+    input.disabled = contrast(bg.hex, c.hex) < MIN_CONTRAST;
+  }
+  if (radios('text').find((r) => r.value === state.text)?.disabled) {
+    // Pick the readable lettering closest to what she had: the first one that works.
+    state.text = TEXT_COLORS.find((c) => contrast(bg.hex, c.hex) >= MIN_CONTRAST)!.key;
+    radios('text').forEach((r) => (r.checked = r.value === state.text));
+  }
+  $('#color-names').textContent = `${bg.label} with ${TEXT_COLORS.find((c) => c.key === state.text)!.label.toLowerCase()} lettering`;
+}
+
+// ------------------------------------------------------------------ preview + validation
+let lastFit: ReturnType<typeof fitDesign> | null = null;
+function validate(): string[] {
+  const problems: string[] = [];
+  const fields: [HTMLInputElement | null, string, string][] = [
+    [$<HTMLInputElement>('#family'), state.family, 'Family name'],
+    [$<HTMLInputElement>('#custom-heading'), state.heading === 'custom' ? state.customHeading : '', 'Heading'],
+    ...state.rules.map((r, i) => [list.querySelector<HTMLInputElement>(`#rule-${i}`), r, `Rule ${i + 1}`] as [HTMLInputElement | null, string, string]),
+  ];
+  for (const [el, value, label] of fields) {
+    const bad = unsupportedCharacters(value);
+    const empty = label.startsWith('Rule') && !value.trim();
+    el?.setAttribute('aria-invalid', String(bad.length > 0 || empty));
+    if (bad.length) problems.push(`${label}: we can’t print ${bad.map((c) => `“${c}”`).join(' ')}. Please use letters, numbers and simple punctuation.`);
+    else if (empty) problems.push(`${label} is empty. Type a rule or remove it.`);
+  }
+  if (state.heading === 'family-name' && !state.family.trim()) problems.push('Add your family name for this heading.');
+  if (state.heading === 'custom' && !state.customHeading.trim()) problems.push('Type your heading, or pick one of ours.');
+  if (lastFit) {
+    for (const issue of lastFit.issues) {
+      problems.push(issueMessage(issue));
+      if (issue.code === 'rule_too_long') list.querySelector(`#rule-${issue.index}`)?.setAttribute('aria-invalid', 'true');
+    }
+  }
+  return [...new Set(problems)];
+}
+
+const artGroups = () => [...document.querySelectorAll<SVGGElement>('#art [data-art], #room-face [data-art]')];
+let revision = 0;
+function render() {
+  $('#custom-heading-row').classList.toggle('hidden', state.heading !== 'custom');
+  $('#family-hint').textContent = state.heading === 'family-name' ? '(used in your heading)' : '(printed as “The ___ Family”; leave blank to skip)';
+  $('#template-blurb').textContent = TEMPLATES.find((t) => t.id === state.template)!.blurb;
+  $('#rule-count').textContent = `(${state.rules.length} of ${LIMITS.maxRules})`;
+  $<HTMLButtonElement>('#add-rule').disabled = state.rules.length >= LIMITS.maxRules;
+  document.querySelectorAll<HTMLButtonElement>('[data-idea]').forEach((b) => (b.disabled = state.rules.length >= LIMITS.maxRules || state.rules.includes(b.dataset.idea!)));
+  applyColors();
+  // Draw with placeholders for empty fields so the preview never collapses mid-edit.
+  const drawable: Personalization = { ...state, rules: state.rules.map((r) => r.trim() || '…'), family: state.family.replace(/[^\p{L}\p{N} '’.&-]/gu, '') };
+  lastFit = fitDesign(drawable, measurer, SLACK);
+  for (const g of artGroups()) drawLayout(g, lastFit.layout);
+  for (const t of TEMPLATES) {
+    const thumb = document.querySelector<SVGGElement>(`[data-thumb="${t.id}"] [data-art]`);
+    if (thumb) drawLayout(thumb, fitDesign({ ...drawable, template: t.id, background: t.id === state.template ? state.background : t.background, text: t.id === state.template ? state.text : t.text }, measurer).layout);
+  }
+  const canOrder = applyProduct();
+  placeRoom();
+  const problems = validate();
+  const issues = $('#issues');
+  issues.replaceChildren(...problems.map((p) => Object.assign(document.createElement('li'), { textContent: p })));
+  issues.classList.toggle('hidden', !problems.length);
+  $('#order-area').classList.toggle('hidden', !canOrder);
+  $('#sticky-order').classList.toggle('hidden', !canOrder);
+  $<HTMLButtonElement>('#order-button').disabled = problems.length > 0;
+  $('#preview-notice').classList.toggle('hidden', canOrder);
+}
+let edited = false;
+form.addEventListener('input', () => (edited = true), { capture: true });
+form.addEventListener('click', () => (edited = true), { capture: true });
+function update() {
+  const current = ++revision;
+  render();
+  saveDraft(state);
+  if (edited) $('#saved-note').textContent = 'Saved in this browser.';
+  const fonts = [...new Set(TEMPLATES.flatMap((t) => t.fonts))];
+  fontsReady(fonts).then(() => { if (current === revision) render(); });
+}
+
+// ------------------------------------------------------------------ lifestyle view
+const params = new URLSearchParams(location.search);
+const tempAllowed = import.meta.env.DEV || params.get('mockups') === 'temp';
+function placeRoom() {
+  const slot = mockupFor(state.material, state.size);
+  const usable = slot.ready || tempAllowed;
+  document.querySelector<HTMLElement>('[data-tab="room"]')!.classList.toggle('hidden', !usable);
+  if (!usable && currentTab === 'room') showTab('art');
+  const photo = $<HTMLImageElement>('#room-photo');
+  photo.classList.toggle('hidden', !slot.ready);
+  $('#room-temp').classList.toggle('hidden', slot.ready);
+  if (slot.ready && photo.getAttribute('src') !== slot.src) { photo.src = slot.src; photo.alt = slot.alt; }
+  const shade = $<HTMLImageElement>('#room-shade');
+  shade.classList.toggle('hidden', !slot.shade);
+  if (slot.shade && shade.getAttribute('src') !== slot.shade) shade.src = slot.shade;
+  Object.assign($('#room-canvas').style, { left: `${slot.box.left}%`, top: `${slot.box.top}%`, width: `${slot.box.width}%`, height: `${slot.box.height}%` });
+  // Face and wrapped side edge take the background color; the design sits on the face at exactly 1:3.
+  // The whole visible canvas (face, rim, wrapped side and bottom edges) takes the background color;
+  // the design sits on the face at exactly 1:3 (any leftover face is the same background).
+  const bg = BACKGROUNDS.find((c) => c.key === state.background)!.hex;
+  $('#room-canvas').style.background = bg;
+  Object.assign($('#room-face').style, { left: `${slot.face.left}%`, top: `${slot.face.top}%`, width: `${slot.face.width}%`, height: `${slot.face.height}%`, background: bg });
+  fitRoomFrame();
+}
+/** Keep the photo's exact aspect inside the stage (no cropping), so the overlay stays on the canvas face. */
+function fitRoomFrame() {
+  const stage = $('#room-view'), frame = $('#room-frame');
+  const slot = mockupFor(state.material, state.size);
+  const ar = slot.image.w / slot.image.h;
+  const { width, height } = stage.getBoundingClientRect();
+  if (!width || !height) return;
+  const w = Math.min(width, height * ar);
+  frame.style.width = `${w}px`;
+}
+addEventListener('resize', fitRoomFrame);
+let currentTab: 'art' | 'room' = 'art';
+function showTab(tab: 'art' | 'room') {
+  currentTab = tab;
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  $('#art-view').classList.toggle('hidden', tab !== 'art');
+  $('#room-view').classList.toggle('hidden', tab !== 'room');
+  $('#room-view').setAttribute('aria-hidden', String(tab !== 'room'));
+  if (tab === 'room') fitRoomFrame();
+  $('#preview-caption').textContent = tab === 'art' ? 'Live preview at the exact 1:3 proportion of your sign.' : (mockupFor(state.material, state.size).ready ? ROOM_CAPTION : 'Temporary development scene. Final room photos coming.');
+}
+$('#view-tabs').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]'); if (b) showTab(b.dataset.tab as 'art' | 'room'); });
+
+// ------------------------------------------------------------------ order
+$('#order-button').addEventListener('click', () => {
+  const error = $('#order-error');
+  error.textContent = '';
+  const parsed = normalizePersonalization(state);
+  if (!parsed.ok || !lastFit?.ok || validate().length) { error.textContent = 'Please fix the notes above first.'; return; }
+  const v = variantFor(parsed.value.material, parsed.value.size);
+  if (!canOrderAt(v.key)) { error.textContent = 'That material and size isn’t available right now. Please choose another.'; return; }
+  saveOrderDesign(parsed.value);
+  send(ctaEvent({ placement: 'house-rules-order', label: `Order ${v.key}`, href: routes.houseRulesCheckout }, { origin: location.origin, path: location.pathname, width: innerWidth }));
+  location.href = routes.houseRulesCheckout;
+});
+
+// ------------------------------------------------------------------ phone: sticky price bar
+const bar = $('#sticky-bar'), panel = $('#preview-panel'), summary = $('#order-summary'), formEnd = $('#form-end');
+let queued = false;
+function placeBar() {
+  queued = false;
+  const show = panel.getBoundingClientRect().bottom < 80 && summary.getBoundingClientRect().top > innerHeight - 40 && formEnd.getBoundingClientRect().top > 0;
+  bar.classList.toggle('is-shown', show);
+  bar.setAttribute('aria-hidden', String(!show));
+  bar.querySelectorAll('button').forEach((b) => (b.tabIndex = show ? 0 : -1));
+}
+const queue = () => { if (!queued) { queued = true; requestAnimationFrame(placeBar); } };
+addEventListener('scroll', queue, { passive: true });
+addEventListener('resize', queue);
+$('#sticky-preview').addEventListener('click', () => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+$('#sticky-order').addEventListener('click', () => { $('#order-button').click(); if ($('#order-error').textContent) summary.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+
+syncControls();
+update();
+if (restored) $('#saved-note').textContent = 'Welcome back: we restored the design you were working on.';
+loadHouseRulesVariants().then((v) => { variants = v; update(); });
+// Expose a read-only summary for support screenshots and tests.
+(window as unknown as { houseRulesSummary: () => string }).houseRulesSummary = () => describe(state);
+</script>

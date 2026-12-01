@@ -181,6 +181,9 @@ function splitName(name: string): [string, string | null] {
  */
 /** Calendars come with the cleaning companion; other physical items (the mug) don't. */
 const isCalendar = (slug: string) => slug.startsWith('calendar-');
+/** Personalized wall art printed to order by the print partner (not packed by hand). */
+const PRINTED_TO_ORDER = new Set(['family-values-poster', 'family-house-rules']);
+const allPrintedToOrder = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));
 const hasCalendar = (o: OrderRow) => o.shop_order_items.some((i) => isCalendar(i.product_slug));
 /** The personalized Family Values Poster: printed to order by our print partner, final sale unless something's wrong with it. */
 const isPoster = (slug: string) => slug === 'family-values-poster';
@@ -362,7 +365,9 @@ function renderBody(kind: EmailKind, o: OrderRow, opts: RenderOpts): Body {
                 p('Your order is confirmed, and this email is your receipt. Your poster is printed to order with your family’s words, then shipped to you. We’ll email you the tracking number as soon as it ships.'),
                 small('Because it’s personalized, your poster is final sale. If it arrives damaged, defective or printed incorrectly, reply to this email with your order number and, if you can, a photo, and we’ll send a free replacement or a refund.'),
               ]
-            : [p('Your order is confirmed, and this email is your receipt. We pack each order by hand and will email you the tracking number as soon as it ships.')]),
+            : [p(allPrintedToOrder(o)
+                ? 'Your order is confirmed, and this email is your receipt. It’s printed to order with your family’s words by our print partner, and we’ll email you the tracking number as soon as it ships.'
+                : 'Your order is confirmed, and this email is your receipt. We pack each order by hand and will email you the tracking number as soon as it ships.')]),
           heading('Your order'),
           itemRows(o, opts.siteUrl, true),
           totals(o),

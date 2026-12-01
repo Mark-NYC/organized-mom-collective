@@ -1,0 +1,98 @@
+[
+  {
+    "slot": "canvas-slim-8x24",
+    "current": {
+      "x": 468,
+      "y": 358,
+      "w": 181,
+      "h": 550,
+      "inches": [
+        12.8,
+        39.0
+      ]
+    },
+    "target": {
+      "x": 502,
+      "y": 339,
+      "w": 113,
+      "h": 338
+    },
+    "ppi": 14.1,
+    "reference": "door knob 36 in",
+    "floorY": 1312,
+    "visibleSidePx": 2,
+    "fullDepthPx": 11
+  },
+  {
+    "slot": "canvas-thick-8x24",
+    "current": {
+      "x": 464,
+      "y": 231,
+      "w": 183,
+      "h": 555,
+      "inches": [
+        13.4,
+        40.5
+      ]
+    },
+    "target": {
+      "x": 500,
+      "y": 390,
+      "w": 110,
+      "h": 329
+    },
+    "ppi": 13.7,
+    "reference": "door knob + counter 36 in",
+    "floorY": 1335,
+    "visibleSidePx": 10,
+    "fullDepthPx": 22
+  },
+  {
+    "slot": "canvas-slim-12x36",
+    "current": {
+      "x": 438,
+      "y": 76,
+      "w": 246,
+      "h": 751,
+      "inches": [
+        18.9,
+        57.8
+      ]
+    },
+    "target": {
+      "x": 483,
+      "y": 278,
+      "w": 156,
+      "h": 468
+    },
+    "ppi": 13.0,
+    "reference": "bench seat 18 in",
+    "floorY": 1253,
+    "visibleSidePx": 1,
+    "fullDepthPx": 10
+  },
+  {
+    "slot": "canvas-thick-12x36",
+    "current": {
+      "x": 428,
+      "y": 58,
+      "w": 262,
+      "h": 785,
+      "inches": [
+        23.8,
+        71.4
+      ]
+    },
+    "target": {
+      "x": 493,
+      "y": 450,
+      "w": 132,
+      "h": 396
+    },
+    "ppi": 11.0,
+    "reference": "console top 30 in",
+    "floorY": 1275,
+    "visibleSidePx": 6,
+    "fullDepthPx": 18
+  }
+]
