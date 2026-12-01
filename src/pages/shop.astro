@@ -14,6 +14,7 @@ import { calendarOptions, formatPrice } from '../lib/reorder';
 import { shopConfigured, shopEnabled } from '../lib/shop';
 import { weeklyReset, weeklyResetAssets } from '../data/weekly-reset';
 import { mug, mugImage } from '../data/mug';
+import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';
 import { scheduler } from '../data/scheduler';
 import { POLICY } from '../data/support';
 import { clubEnabled, CLUB_OFFER, CLUB_OFFER_LINE } from '../data/club/config';
@@ -82,6 +83,19 @@ const products: Product[] = [
     badge: 'Personalized',
     categories: ['wall-art', 'gifts'],
     listed: true,
+  },
+  {
+    id: 'family-house-rules',
+    name: 'Personalized Family House Rules',
+    price: 'From $69',
+    meta: 'Free US shipping',
+    // Final lifestyle mockup (docs/shop/HOUSE_RULES_MOCKUPS.md); listed only once launched.
+    image: '/images/shop/house-rules/mockups/house-rules-canvas-slim-12x36-default.webp',
+    alt: 'Personalized family house rules canvas on an entryway wall',
+    href: routes.familyHouseRules,
+    badge: 'Personalized',
+    categories: ['wall-art', 'gifts'],
+    listed: HOUSE_RULES_LAUNCHED,
   },
   {
     id: 'weekly-reset',

@@ -18,10 +18,11 @@ export interface VariantAvailability {
 /**
  * Available only when the US stock region says in-stock AND the product supports US delivery.
  * A shipping quote is deliberately not part of this: Gelato quotes shipping for products it
- * reports out of stock, so a quote proves nothing about availability.
+ * reports out of stock, so a quote proves nothing about availability. Made-to-order products
+ * (canvas, wood: Gelato says `non-stockable`, i.e. no inventory to run out of) pass `madeToOrder`.
  */
-export const isAvailable = (a: Pick<VariantAvailability, 'stock_status' | 'us_supported'>) =>
-  a.stock_status === 'in-stock' && a.us_supported;
+export const isAvailable = (a: Pick<VariantAvailability, 'stock_status' | 'us_supported'>, madeToOrder = false) =>
+  (a.stock_status === 'in-stock' || (madeToOrder && a.stock_status === 'non-stockable')) && a.us_supported;
 
 /** US support from a product record: listed as supported (or no allow-list) and not excluded. */
 export function supportsUS(product: { supportedCountries?: unknown; notSupportedCountries?: unknown }): boolean {

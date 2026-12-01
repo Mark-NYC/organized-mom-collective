@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2000" viewBox="0 0 1600 2000">
+  <!-- Family House Rules lifestyle mockup guide, 12x36 in. Export the photo at 1600 × 2000 px.
+       The canvas FRONT must sit exactly in the magenta rectangle, square-on (no perspective), 1:3. -->
+  <rect width="1600" height="2000" fill="#eeeae4"/>
+  <rect x="600" y="240" width="400" height="1200" fill="#ffffff" stroke="#d0006f" stroke-width="4"/>
+  <text x="800" y="840" font-family="sans-serif" font-size="36" text-anchor="middle" fill="#d0006f">FRONT 400 × 1200 px</text>
+  <text x="800" y="890" font-family="sans-serif" font-size="28" text-anchor="middle" fill="#d0006f">x=600 y=240</text>
+  <text x="40" y="1960" font-family="sans-serif" font-size="28" fill="#555">house-rules-{material}-12x36.webp · 1600 × 2000 · artwork drawn live into the rectangle</text>
+</svg>

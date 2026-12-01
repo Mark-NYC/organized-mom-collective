@@ -1,0 +1,233 @@
+[
+  {
+    "name": "canvas-slim-12x36-farmhouse-default",
+    "variant": "canvas-slim-12x36",
+    "pageMm": {
+      "w": 402.8,
+      "h": 1012.4
+    },
+    "frontMm": {
+      "w": 304.8,
+      "h": 914.4
+    },
+    "extraMm": 49,
+    "clearanceMm": {
+      "left": 31.3,
+      "top": 75.8,
+      "right": 31.3,
+      "bottom": 74.4
+    },
+    "sha256": "3e13605b8a79bd1f7c3b2c46fb136aeb78ef06b4970a8660916f3c2e2d62b6bb",
+    "bytes": 40969
+  },
+  {
+    "name": "canvas-slim-8x24-serif",
+    "variant": "canvas-slim-8x24",
+    "pageMm": {
+      "w": 301.2,
+      "h": 707.6
+    },
+    "frontMm": {
+      "w": 203.2,
+      "h": 609.6
+    },
+    "extraMm": 49,
+    "clearanceMm": {
+      "left": 14.9,
+      "top": 14.9,
+      "right": 14.9,
+      "bottom": 14.9
+    },
+    "sha256": "a8bd538e125b1ed2d77afbad85fb05ace43bf15ee469f3b65a2f24491f9ffa2a",
+    "bytes": 61047
+  },
+  {
+    "name": "canvas-thick-12x36-minimal",
+    "variant": "canvas-thick-12x36",
+    "pageMm": {
+      "w": 414.8,
+      "h": 1024.4
+    },
+    "frontMm": {
+      "w": 304.8,
+      "h": 914.4
+    },
+    "extraMm": 55,
+    "clearanceMm": {
+      "left": 36.6,
+      "top": 64.5,
+      "right": 39.7,
+      "bottom": 63.4
+    },
+    "sha256": "fbd7fff45b8fe5c7504411bbe2a9d3bf3c88b644b3a61d3fb5be417a22afa670",
+    "bytes": 39898
+  },
+  {
+    "name": "canvas-thick-8x24-farmhouse-charcoal",
+    "variant": "canvas-thick-8x24",
+    "pageMm": {
+      "w": 313.2,
+      "h": 719.6
+    },
+    "frontMm": {
+      "w": 203.2,
+      "h": 609.6
+    },
+    "extraMm": 55,
+    "clearanceMm": {
+      "left": 20.7,
+      "top": 49.5,
+      "right": 20.7,
+      "bottom": 129.7
+    },
+    "sha256": "0fdde0b6cda733c5a275333869dd5f3ddc443c4c894e508c622ffbc31e6076a7",
+    "bytes": 28866
+  },
+  {
+    "name": "wood-10-12x36-serif-sage-custom",
+    "variant": "wood-10-12x36",
+    "pageMm": {
+      "w": 308,
+      "h": 908
+    },
+    "frontMm": {
+      "w": 300,
+      "h": 900
+    },
+    "extraMm": 4,
+    "clearanceMm": {
+      "left": 22,
+      "top": 22,
+      "right": 22,
+      "bottom": 22
+    },
+    "sha256": "22bfd70d5869cf18c0dcb4d2e955549b17f64f495e88c85c9883da0843ace7f8",
+    "bytes": 65755
+  },
+  {
+    "name": "wood-10-8x24-minimal-navy",
+    "variant": "wood-10-8x24",
+    "pageMm": {
+      "w": 208,
+      "h": 608
+    },
+    "frontMm": {
+      "w": 200,
+      "h": 600
+    },
+    "extraMm": 4,
+    "clearanceMm": {
+      "left": 24,
+      "top": 42.3,
+      "right": 26,
+      "bottom": 41.6
+    },
+    "sha256": "73d52fe90e63043541f6be44c4f4e68d52f71fcf49380d98eda5a4a94677bb0e",
+    "bytes": 38975
+  },
+  {
+    "name": "wood-20-12x36-farmhouse-agreements",
+    "variant": "wood-20-12x36",
+    "pageMm": {
+      "w": 308,
+      "h": 908
+    },
+    "frontMm": {
+      "w": 300,
+      "h": 900
+    },
+    "extraMm": 4,
+    "clearanceMm": {
+      "left": 30.8,
+      "top": 74.6,
+      "right": 30.8,
+      "bottom": 73.2
+    },
+    "sha256": "7722cab46b6f069efa1155f283231ed2d8fa90369d83e7a4193b06e91a155390",
+    "bytes": 41119
+  },
+  {
+    "name": "wood-20-8x24-serif-espresso",
+    "variant": "wood-20-8x24",
+    "pageMm": {
+      "w": 208,
+      "h": 608
+    },
+    "frontMm": {
+      "w": 200,
+      "h": 600
+    },
+    "extraMm": 4,
+    "clearanceMm": {
+      "left": 14.7,
+      "top": 14.7,
+      "right": 14.7,
+      "bottom": 14.7
+    },
+    "sha256": "5e197832d2d558d1472671f44c02e303b3a3f8a3bcdaf314af63038fa1ae7ce1",
+    "bytes": 60250
+  },
+  {
+    "name": "edge-minimal-8x24-15-rules",
+    "variant": "canvas-slim-8x24",
+    "pageMm": {
+      "w": 301.2,
+      "h": 707.6
+    },
+    "frontMm": {
+      "w": 203.2,
+      "h": 609.6
+    },
+    "extraMm": 49,
+    "clearanceMm": {
+      "left": 24.4,
+      "top": 43,
+      "right": 30.3,
+      "bottom": 42.2
+    },
+    "sha256": "06283605ce3e4026a32c3c9fa9ee0202f98f5981e192f581f952151eac1d0d9e",
+    "bytes": 53314
+  },
+  {
+    "name": "edge-farmhouse-8x24-15-max-length-rules",
+    "variant": "canvas-slim-8x24",
+    "pageMm": {
+      "w": 301.2,
+      "h": 707.6
+    },
+    "frontMm": {
+      "w": 203.2,
+      "h": 609.6
+    },
+    "extraMm": 49,
+    "clearanceMm": {
+      "left": 20.9,
+      "top": 50.5,
+      "right": 20.9,
+      "bottom": 49.6
+    },
+    "sha256": "50efc5a04edad337c6af109d27d8060689ebf5153c07fbea5be5095d52ed56dc",
+    "bytes": 101421
+  },
+  {
+    "name": "edge-serif-12x36-5-rules-special-characters",
+    "variant": "canvas-slim-12x36",
+    "pageMm": {
+      "w": 402.8,
+      "h": 1012.4
+    },
+    "frontMm": {
+      "w": 304.8,
+      "h": 914.4
+    },
+    "extraMm": 49,
+    "clearanceMm": {
+      "left": 22.4,
+      "top": 22.4,
+      "right": 22.4,
+      "bottom": 22.4
+    },
+    "sha256": "6876bc41753534561322f1ca1328c1f506346f7013b224cd1e084e88c7512f78",
+    "bytes": 47713
+  }
+]

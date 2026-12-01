@@ -51,6 +51,8 @@ export interface VariantRow { id: string; product_id: string; variant_key: strin
 
 export interface PosterAdminDeps {
   authorize(req: Request): Promise<Caller | null>;
+  /** Browser origins allowed to call (the website); the owner pages call cross-origin with a bearer token. */
+  allowedOrigins?: string[];
   db: Db;
   /** Service-role row writes (PostgREST). */
   insert(table: string, row: Record<string, unknown>): Promise<void>;
@@ -241,7 +243,15 @@ export function createPosterAdminHandler(deps: PosterAdminDeps) {
     return json({ variants, samples, orders, claims });
   }
 
-  return async (req: Request): Promise<Response> => {
+  // CORS: the owner pages (/admin/...) run on the website and call this function cross-origin with an
+  // Authorization header, so the browser sends a preflight first. Without an answer, every click fails.
+  const cors = (req: Request): Record<string, string> => {
+    const origin = req.headers.get('origin')?.replace(/\/$/, '');
+    return origin && (deps.allowedOrigins ?? []).includes(origin)
+      ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Max-Age': '600', Vary: 'Origin' }
+      : {};
+  };
+  const handle = async (req: Request): Promise<Response> => {
     if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
     try {
       const caller = await deps.authorize(req);
@@ -268,6 +278,13 @@ export function createPosterAdminHandler(deps: PosterAdminDeps) {
       console.error('shop-poster-admin failed', (e as Error).message);
       return json({ error: 'server_error' }, 500);
     }
+  };
+  return async (req: Request): Promise<Response> => {
+    const headers = cors(req);
+    if (req.method === 'OPTIONS') return new Response(null, { status: headers['Access-Control-Allow-Origin'] ? 204 : 403, headers });
+    const res = await handle(req);
+    for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
+    return res;
   };
 }
 

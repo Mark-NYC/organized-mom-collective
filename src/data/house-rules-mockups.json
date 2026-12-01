@@ -1,0 +1,161 @@
+{
+  "generatedBy": "scripts/house-rules-mockup-shades.py",
+  "slots": [
+    {
+      "material": "canvas-slim",
+      "size": "8x24",
+      "scene": "Entry hallway with a hook rail and basket",
+      "src": "/images/shop/house-rules/mockups/house-rules-canvas-slim-8x24.webp",
+      "shade": "/images/shop/house-rules/mockups/house-rules-canvas-slim-8x24-shade.png",
+      "image": {
+        "w": 1122,
+        "h": 1402
+      },
+      "facePx": {
+        "x": 488,
+        "y": 328,
+        "w": 162,
+        "h": 492,
+        "ratio": 3.037
+      },
+      "sidePx": 1,
+      "bottomEdgePx": 2,
+      "rimPx": 1,
+      "boxPx": {
+        "x": 487,
+        "y": 327,
+        "w": 165,
+        "h": 496
+      },
+      "box": {
+        "left": 43.4046,
+        "top": 23.3238,
+        "width": 14.7059,
+        "height": 35.378
+      },
+      "faceInBox": {
+        "left": 0.6061,
+        "top": 0.2016,
+        "width": 98.1818,
+        "height": 99.1935
+      }
+    },
+    {
+      "material": "canvas-thick",
+      "size": "8x24",
+      "scene": "Kitchen corner by a window and pantry door",
+      "src": "/images/shop/house-rules/mockups/house-rules-canvas-thick-8x24.webp",
+      "shade": "/images/shop/house-rules/mockups/house-rules-canvas-thick-8x24-shade.png",
+      "image": {
+        "w": 1122,
+        "h": 1402
+      },
+      "facePx": {
+        "x": 547,
+        "y": 284,
+        "w": 140,
+        "h": 434,
+        "ratio": 3.1
+      },
+      "sidePx": 9,
+      "bottomEdgePx": 2,
+      "rimPx": 1,
+      "boxPx": {
+        "x": 546,
+        "y": 283,
+        "w": 151,
+        "h": 438
+      },
+      "box": {
+        "left": 48.6631,
+        "top": 20.1854,
+        "width": 13.4581,
+        "height": 31.2411
+      },
+      "faceInBox": {
+        "left": 0.6623,
+        "top": 0.2283,
+        "width": 92.7152,
+        "height": 99.0868
+      }
+    },
+    {
+      "material": "canvas-slim",
+      "size": "12x36",
+      "scene": "Entry bench under a window",
+      "src": "/images/shop/house-rules/mockups/house-rules-canvas-slim-12x36.webp",
+      "shade": "/images/shop/house-rules/mockups/house-rules-canvas-slim-12x36-shade.png",
+      "image": {
+        "w": 1122,
+        "h": 1402
+      },
+      "facePx": {
+        "x": 454,
+        "y": 213,
+        "w": 206,
+        "h": 630,
+        "ratio": 3.058
+      },
+      "sidePx": 1,
+      "bottomEdgePx": 0,
+      "rimPx": 1,
+      "boxPx": {
+        "x": 453,
+        "y": 212,
+        "w": 209,
+        "h": 632
+      },
+      "box": {
+        "left": 40.3743,
+        "top": 15.1213,
+        "width": 18.6275,
+        "height": 45.0785
+      },
+      "faceInBox": {
+        "left": 0.4785,
+        "top": 0.1582,
+        "width": 98.5646,
+        "height": 99.6835
+      }
+    },
+    {
+      "material": "canvas-thick",
+      "size": "12x36",
+      "scene": "Hallway console with a plant and books",
+      "src": "/images/shop/house-rules/mockups/house-rules-canvas-thick-12x36.webp",
+      "shade": "/images/shop/house-rules/mockups/house-rules-canvas-thick-12x36-shade.png",
+      "image": {
+        "w": 1122,
+        "h": 1402
+      },
+      "facePx": {
+        "x": 438,
+        "y": 280,
+        "w": 180,
+        "h": 555,
+        "ratio": 3.083
+      },
+      "sidePx": 8,
+      "bottomEdgePx": 0,
+      "rimPx": 1,
+      "boxPx": {
+        "x": 437,
+        "y": 279,
+        "w": 190,
+        "h": 557
+      },
+      "box": {
+        "left": 38.9483,
+        "top": 19.9001,
+        "width": 16.934,
+        "height": 39.729
+      },
+      "faceInBox": {
+        "left": 0.5263,
+        "top": 0.1795,
+        "width": 94.7368,
+        "height": 99.6409
+      }
+    }
+  ]
+}

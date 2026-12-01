@@ -1,0 +1,129 @@
+---
+/**
+ * /checkout/house-rules: pay for a personalized Family House Rules sign (Stripe embedded checkout).
+ * The design comes from the product page in sessionStorage. The server (shop-house-rules-checkout)
+ * validates and lays it out again with the print fonts, re-checks Gelato, and stores the exact design.
+ * "Change my design" goes back to the product page with the design restored from this browser.
+ */
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import CheckoutHeader from '../../components/shop/CheckoutHeader.astro';
+import { DESIGN, FONTS, type FontKey } from '../../../supabase/functions/_shared/house-rules/design';
+import { routes } from '../../routes';
+
+const fontFaces = (Object.keys(FONTS) as FontKey[])
+  .map((k) => `@font-face{font-family:'${FONTS[k].cssFamily}';src:url('${FONTS[k].path}${k}.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}`)
+  .join('\n');
+---
+<PublicLayout title="Checkout: Family House Rules" description="Order your personalized Family House Rules sign." indexable={false} chrome={false} width="full">
+  <CheckoutHeader />
+  <div class="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+    <h1 class="page-title">Checkout</h1>
+    <div class="mt-6 grid gap-8 sm:mt-8 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
+      <aside id="summary" class="hidden">
+        <div class="flex justify-center bg-[#f1f2f2] py-6">
+          <svg id="summary-art" class="h-[420px] w-auto shadow-lg" viewBox={`0 0 ${DESIGN.width} ${DESIGN.height}`} role="img" aria-label="Your house rules design"><g data-art></g></svg>
+        </div>
+        <p class="mt-2 text-center text-xs text-soft">This is the design we’ll print.</p>
+        <dl class="mt-5 border-t-2 border-ink">
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Family House Rules</dt><dd id="summary-variant" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Design</dt><dd id="summary-style" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>US shipping</dt><dd class="text-right">Included</dd></div>
+          <div class="flex justify-between gap-4 py-3 font-bold"><dt>Price</dt><dd id="summary-price" class="text-right"></dd></div>
+        </dl>
+        <p class="mt-2 text-sm text-soft">Printed to order with your family’s words. Sales tax, if any, is added at payment.</p>
+        <button type="button" id="change-design" class="text-link mt-4">Change my design</button>
+      </aside>
+      <section aria-label="Payment">
+        <p id="status" role="status" class="py-10 text-center text-soft">Loading secure checkout…</p>
+        <div id="problem" class="mx-auto hidden max-w-md py-10 text-center">
+          <h2 id="problem-title" class="text-[1.3rem] font-bold leading-tight"></h2>
+          <p id="problem-body" class="mt-3 leading-relaxed"></p>
+          <a href={routes.familyHouseRules} class="btn-primary mt-6">Back to your design</a>
+        </div>
+        <div id="stripe-checkout"></div>
+      </section>
+    </div>
+  </div>
+</PublicLayout>
+<style is:global set:html={fontFaces}></style>
+<script>
+import {
+  fitDesign, MATERIALS, normalizePersonalization, TEMPLATES, variantFor, type Personalization,
+} from '../../../supabase/functions/_shared/house-rules/design';
+import { canvasMeasurer, drawLayout, fontsReady } from '../../lib/house-rules-render';
+import { loadHouseRulesVariants, loadOrderDesign, saveDraft, startHouseRulesCheckout } from '../../lib/house-rules-shop';
+import { cancelCheckout, loadStripe } from '../../lib/shop';
+import { routes } from '../../routes';
+
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+const measurer = canvasMeasurer();
+
+function problem(title: string, body: string) {
+  $('#status').classList.add('hidden');
+  $('#problem-title').textContent = title;
+  $('#problem-body').textContent = body;
+  $('#problem').classList.remove('hidden');
+}
+
+async function showSummary(p: Personalization) {
+  const v = variantFor(p.material, p.size);
+  const tpl = TEMPLATES.find((t) => t.id === p.template)!;
+  $('#summary-variant').textContent = `${MATERIALS[p.material].label}, ${v.sizeLabel}`;
+  $('#summary-style').textContent = tpl.name;
+  $('#summary-price').textContent = usd(v.priceCents);
+  $('#summary').classList.remove('hidden');
+  const draw = () => drawLayout($<SVGGElement>('#summary-art [data-art]'), fitDesign(p, measurer).layout);
+  draw();
+  await fontsReady(tpl.fonts);
+  draw();
+  const live = (await loadHouseRulesVariants())?.variants.find((x) => x.key === v.key);
+  if (live) $('#summary-price').textContent = usd(live.price_cents); // the server charges this one
+}
+
+let sessionId: string | null = null;
+let destroy: (() => void) | null = null;
+let design: Personalization | null = null;
+$('#change-design').addEventListener('click', () => {
+  if (sessionId) cancelCheckout(sessionId); // frees the held order slot now instead of when Stripe expires it
+  destroy?.();
+  if (design) saveDraft(design); // the product page restores it
+  location.href = routes.familyHouseRules;
+});
+
+const messages: Record<string, [string, string]> = {
+  sold_out: ['That material and size just became unavailable', 'Our print partner can’t make that combination right now. Please pick another size or material.'],
+  unavailable: ['This sign isn’t available right now', 'Please check back soon.'],
+  checkout_closed: ['Ordering isn’t open right now', 'Please check back soon.'],
+  rate_limited: ['Too many attempts', 'Please wait a few minutes and try again.'],
+  invalid_personalization: ['Please check your words', 'Every rule needs text, using letters, numbers and simple punctuation.'],
+  design_does_not_fit: ['Your design needs a small change', 'Some text doesn’t fit at a readable size. Go back, shorten a rule or remove one, and try again.'],
+};
+
+(async () => {
+  const parsed = normalizePersonalization(loadOrderDesign());
+  if (!parsed.ok) {
+    problem('Start with your design', 'Choose your design, heading and rules on the house rules page, then choose Order this sign.');
+    return;
+  }
+  design = parsed.value;
+  void showSummary(parsed.value);
+  const res = await startHouseRulesCheckout(parsed.value);
+  if ('error' in res) {
+    const [title, body] = messages[res.error] ?? ['We couldn’t open checkout', 'Please try again in a moment.'];
+    problem(title, res.details?.length && res.error === 'design_does_not_fit' ? `${body} ${res.details.join(' ')}` : body);
+    return;
+  }
+  try {
+    const stripe = await loadStripe();
+    const embedded = await stripe.initEmbeddedCheckout({ fetchClientSecret: async () => res.client_secret });
+    sessionId = res.session_id;
+    destroy = () => embedded.destroy();
+    $('#status').classList.add('hidden');
+    embedded.mount('#stripe-checkout');
+  } catch {
+    cancelCheckout(res.session_id);
+    problem('We couldn’t load the secure payment form', 'Check your connection and try again.');
+  }
+})();
+</script>
