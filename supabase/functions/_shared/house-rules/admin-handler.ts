@@ -11,6 +11,11 @@
  *   { action: "order-draft", order_id }                 paid house-rules order → artwork → Gelato DRAFT
  *   { action: "self-test" }                             renders every design on every variant with the live
  *                                                       fonts, proves private storage round-trips. No Gelato.
+ *   { action: "preview-drafts" }                         one unpaid Gelato DRAFT per canvas variant with a fixed
+ *                                                       sample design, to a "DO NOT SHIP" placeholder address,
+ *                                                       for checking Gelato's own file previews; once per variant
+ *   { action: "gelato-order", gelato_order_id }          read-only status, file processing and previews of a
+ *                                                       draft this tool created (no address fields)
  *   { action: "quote-shipping", variant_keys?, addresses? }
  *                                                       read-only Gelato quotes (no order) to sample US
  *                                                       residential addresses; canvas variants by default
@@ -58,6 +63,8 @@ export interface HouseRulesAdminDeps {
     draft(payload: ReturnType<typeof draftPayload>): Promise<DraftResult>;
     /** Read-only price quote for one product to one address (creates no order). */
     quote(productUid: string, address: QuoteAddress): Promise<QuoteResult>;
+    /** Read-only: an order or draft's status, file processing and previews (no address fields). */
+    order(id: string): Promise<Record<string, unknown> | { error: string }>;
   };
   pdfLib: PdfLib;
   fontkit: Fontkit;
@@ -259,6 +266,60 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
     return json({ ok: true, quotes });
   }
 
+  /** Fixed sample designs: every template, a light and a dark background, both canvas depths and sizes. */
+  const PREVIEW_DESIGNS: Personalization[] = [
+    { ...DEFAULT_DESIGN, material: 'canvas-slim', size: '8x24' },
+    { ...DEFAULT_DESIGN, template: 'serif', background: 'ivory', text: 'espresso', material: 'canvas-thick', size: '8x24' },
+    { ...DEFAULT_DESIGN, template: 'minimal', background: 'linen', text: 'charcoal', material: 'canvas-slim', size: '12x36' },
+    { ...DEFAULT_DESIGN, background: 'charcoal', text: 'cream', material: 'canvas-thick', size: '12x36' },
+  ];
+  /** Placeholder recipient: Gelato needs one on a draft. Edit it in Gelato before converting, or delete the draft. */
+  const PREVIEW_RECIPIENT = {
+    firstName: 'OMC Print Preview', lastName: 'DO NOT SHIP', addressLine1: '1 Main Street', city: 'Springfield', state: 'IL',
+    postCode: '62701', country: 'US' as const, email: 'quote@example.com',
+  };
+
+  async function previewDrafts(caller: Caller) {
+    const rows = await variantRows();
+    const out: Record<string, unknown>[] = [];
+    for (const design of PREVIEW_DESIGNS) {
+      const variant = rowFor(rows, design);
+      const key = variantFor(design.material, design.size).key;
+      if (!variant) { out.push({ variant_key: key, error: 'unmapped_variant' }); continue; }
+      const reference = `preview-${key}`;
+      const existing = await deps.db.select<{ id: string; gelato_order_id: string | null; status: string }>('shop_poster_samples',
+        `select=id,gelato_order_id,status&channel=eq.sample&external_reference=eq.${reference}`);
+      if (existing.length) { out.push({ variant_key: key, skipped: 'already_created', gelato_order_id: existing[0].gelato_order_id, status: existing[0].status }); continue; }
+      const art = await renderAndStore(design, variant, 'sample', null);
+      const fileUrl = await deps.storage.sign(art.path, DRAFT_FILE_URL_SECONDS);
+      const sampleId = deps.newId();
+      try {
+        await deps.insert('shop_poster_samples', { id: sampleId, artwork_id: art.id, variant_id: variant.id, created_by: caller.kind === 'admin' ? caller.userId : null, channel: 'sample', external_reference: reference });
+      } catch (e) {
+        if (/_409$/.test((e as Error).message)) { out.push({ variant_key: key, skipped: 'already_created' }); continue; }
+        throw e;
+      }
+      const result = await deps.gelato.draft(draftPayload(`omc-${reference}-${sampleId.slice(0, 8)}`, 'omc-print-preview',
+        [{ itemReferenceId: art.id, productUid: variant.gelato_product_uid, quantity: 1, fileUrl }], PREVIEW_RECIPIENT));
+      await deps.update('shop_poster_samples', `id=eq.${sampleId}`, result.ok
+        ? { status: 'draft', gelato_order_id: result.id, updated_at: new Date().toISOString() }
+        : { status: result.uncertain ? 'needs_review' : 'failed', error_code: result.code, updated_at: new Date().toISOString() });
+      out.push({ variant_key: key, template: design.template, background: design.background, ...(result.ok ? { gelato_order_id: result.id } : { error: result.code }),
+        artwork: { page_mm: art.page_mm, front_mm: art.front_mm, extra_mm: art.extra_mm, ink_clearance_mm: art.ink_clearance_mm, sha256: art.sha256 } });
+    }
+    return json({ ok: out.every((x) => !('error' in x)), order_type: 'draft', drafts: out });
+  }
+
+  async function gelatoOrder(body: Record<string, unknown>) {
+    const id = typeof body.gelato_order_id === 'string' ? body.gelato_order_id : '';
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ error: 'invalid_gelato_order_id' }, 400);
+    // Only drafts this tool created (samples, previews, Etsy entries) or claimed shop orders.
+    const known = (await deps.db.select('shop_poster_samples', `select=id&gelato_order_id=eq.${id}`)).length
+      || (await deps.db.select('shop_gelato_orders', `select=order_id&gelato_order_id=eq.${id}`)).length;
+    if (!known) return json({ error: 'unknown_gelato_order' }, 404);
+    return json({ ok: true, order: await deps.gelato.order(id) });
+  }
+
   async function overview() {
     const variants = await deps.db.select<Record<string, unknown>>('shop_product_variants',
       `select=variant_key,material,size,label,price_cents,enabled,gelato_product_uid,gelato_stock_status,gelato_us_supported,availability_checked_at,availability_error,shop_products!inner(slug,active,stock)&shop_products.slug=eq.${PRODUCT_SLUG}&order=sort`);
@@ -290,6 +351,9 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
       if (action === 'refresh-availability') return json({ ok: true, variants: await refresh() });
       if (action === 'self-test') return await selfTest();
       if (action === 'quote-shipping') return await quoteShipping(body!);
+      if (action === 'gelato-order') return await gelatoOrder(body!);
+      // Owner-requested print-preview drafts (2026-12-01): unpaid drafts only, once per variant.
+      if (action === 'preview-drafts') return await previewDrafts(caller);
       if (caller.kind !== 'admin') return json({ error: 'unauthorized_or_forbidden' }, 403);
       if (action === 'overview') return await overview();
       if (action === 'sample-draft') return await sampleDraft(body!, caller);

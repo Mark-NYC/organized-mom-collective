@@ -877,6 +877,23 @@ async function quoteShipping(fetchFn, key, productUid, a, newId) {
     return { ...base, ok: false, error: e.message.slice(0, 80) };
   }
 }
+async function getGelatoOrder(fetchFn, key, id) {
+  try {
+    const r = await fetchFn(`https://order.gelatoapis.com/v4/orders/${encodeURIComponent(id)}`, {
+      headers: { "X-API-KEY": key, Accept: "application/json" },
+      signal: AbortSignal.timeout(2e4)
+    });
+    if (!r.ok) return { error: `http_${r.status}` };
+    const o = await r.json();
+    const pick = (x, keys) => Object.fromEntries(keys.filter((k) => k in x).map((k) => [k, x[k]]));
+    return {
+      ...pick(o, ["id", "orderType", "orderReferenceId", "fulfillmentStatus", "financialStatus", "currency", "createdAt", "updatedAt"]),
+      items: (o.items ?? []).map((i) => pick(i, ["id", "itemReferenceId", "productUid", "quantity", "fulfillmentStatus", "files", "processedFileUrl", "previews", "options", "pageCount"]))
+    };
+  } catch (e) {
+    return { error: e.message.slice(0, 80) };
+  }
+}
 
 // supabase/functions/_shared/house-rules/admin-handler.ts
 var ARTWORK_BUCKET = "gelato-print-files";
@@ -1081,6 +1098,77 @@ function createHouseRulesAdminHandler(deps) {
     }
     return json({ ok: true, quotes });
   }
+  const PREVIEW_DESIGNS = [
+    { ...DEFAULT_DESIGN, material: "canvas-slim", size: "8x24" },
+    { ...DEFAULT_DESIGN, template: "serif", background: "ivory", text: "espresso", material: "canvas-thick", size: "8x24" },
+    { ...DEFAULT_DESIGN, template: "minimal", background: "linen", text: "charcoal", material: "canvas-slim", size: "12x36" },
+    { ...DEFAULT_DESIGN, background: "charcoal", text: "cream", material: "canvas-thick", size: "12x36" }
+  ];
+  const PREVIEW_RECIPIENT = {
+    firstName: "OMC Print Preview",
+    lastName: "DO NOT SHIP",
+    addressLine1: "1 Main Street",
+    city: "Springfield",
+    state: "IL",
+    postCode: "62701",
+    country: "US",
+    email: "quote@example.com"
+  };
+  async function previewDrafts(caller) {
+    const rows = await variantRows();
+    const out = [];
+    for (const design of PREVIEW_DESIGNS) {
+      const variant = rowFor(rows, design);
+      const key = variantFor(design.material, design.size).key;
+      if (!variant) {
+        out.push({ variant_key: key, error: "unmapped_variant" });
+        continue;
+      }
+      const reference = `preview-${key}`;
+      const existing = await deps.db.select(
+        "shop_poster_samples",
+        `select=id,gelato_order_id,status&channel=eq.sample&external_reference=eq.${reference}`
+      );
+      if (existing.length) {
+        out.push({ variant_key: key, skipped: "already_created", gelato_order_id: existing[0].gelato_order_id, status: existing[0].status });
+        continue;
+      }
+      const art = await renderAndStore(design, variant, "sample", null);
+      const fileUrl = await deps.storage.sign(art.path, DRAFT_FILE_URL_SECONDS2);
+      const sampleId = deps.newId();
+      try {
+        await deps.insert("shop_poster_samples", { id: sampleId, artwork_id: art.id, variant_id: variant.id, created_by: caller.kind === "admin" ? caller.userId : null, channel: "sample", external_reference: reference });
+      } catch (e) {
+        if (/_409$/.test(e.message)) {
+          out.push({ variant_key: key, skipped: "already_created" });
+          continue;
+        }
+        throw e;
+      }
+      const result = await deps.gelato.draft(draftPayload(
+        `omc-${reference}-${sampleId.slice(0, 8)}`,
+        "omc-print-preview",
+        [{ itemReferenceId: art.id, productUid: variant.gelato_product_uid, quantity: 1, fileUrl }],
+        PREVIEW_RECIPIENT
+      ));
+      await deps.update("shop_poster_samples", `id=eq.${sampleId}`, result.ok ? { status: "draft", gelato_order_id: result.id, updated_at: (/* @__PURE__ */ new Date()).toISOString() } : { status: result.uncertain ? "needs_review" : "failed", error_code: result.code, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+      out.push({
+        variant_key: key,
+        template: design.template,
+        background: design.background,
+        ...result.ok ? { gelato_order_id: result.id } : { error: result.code },
+        artwork: { page_mm: art.page_mm, front_mm: art.front_mm, extra_mm: art.extra_mm, ink_clearance_mm: art.ink_clearance_mm, sha256: art.sha256 }
+      });
+    }
+    return json({ ok: out.every((x) => !("error" in x)), order_type: "draft", drafts: out });
+  }
+  async function gelatoOrder(body) {
+    const id = typeof body.gelato_order_id === "string" ? body.gelato_order_id : "";
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ error: "invalid_gelato_order_id" }, 400);
+    const known = (await deps.db.select("shop_poster_samples", `select=id&gelato_order_id=eq.${id}`)).length || (await deps.db.select("shop_gelato_orders", `select=order_id&gelato_order_id=eq.${id}`)).length;
+    if (!known) return json({ error: "unknown_gelato_order" }, 404);
+    return json({ ok: true, order: await deps.gelato.order(id) });
+  }
   async function overview() {
     const variants = await deps.db.select(
       "shop_product_variants",
@@ -1111,6 +1199,8 @@ function createHouseRulesAdminHandler(deps) {
       if (action === "refresh-availability") return json({ ok: true, variants: await refresh() });
       if (action === "self-test") return await selfTest();
       if (action === "quote-shipping") return await quoteShipping2(body);
+      if (action === "gelato-order") return await gelatoOrder(body);
+      if (action === "preview-drafts") return await previewDrafts(caller);
       if (caller.kind !== "admin") return json({ error: "unauthorized_or_forbidden" }, 403);
       if (action === "overview") return await overview();
       if (action === "sample-draft") return await sampleDraft(body, caller);
@@ -1220,7 +1310,8 @@ Deno.serve(createHouseRulesAdminHandler({
   gelato: {
     check: (uids) => gelatoKey ? liveGelato(fetch, gelatoKey).check(uids) : Promise.reject(new Error("gelato_not_configured")),
     draft: (payload) => gelatoKey ? liveGelato(fetch, gelatoKey).draft(payload) : Promise.resolve({ ok: false, uncertain: false, code: "gelato_not_configured" }),
-    quote: (uid, address) => quoteShipping(fetch, gelatoKey, uid, address, () => crypto.randomUUID())
+    quote: (uid, address) => quoteShipping(fetch, gelatoKey, uid, address, () => crypto.randomUUID()),
+    order: (id) => gelatoKey ? getGelatoOrder(fetch, gelatoKey, id) : Promise.resolve({ error: "gelato_not_configured" })
   },
   pdfLib: PDFLib,
   fontkit,

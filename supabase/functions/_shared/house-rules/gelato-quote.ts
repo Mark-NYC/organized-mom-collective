@@ -67,3 +67,25 @@ export async function quoteShipping(fetchFn: typeof fetch, key: string, productU
     return { ...base, ok: false, error: (e as Error).message.slice(0, 80) };
   }
 }
+
+/**
+ * Read-only: one Gelato order (or draft) by id, reduced to what the owner needs to check a print file:
+ * status, and per item the product, Gelato's file processing and preview images. No address or
+ * customer fields are returned.
+ */
+export async function getGelatoOrder(fetchFn: typeof fetch, key: string, id: string): Promise<Record<string, unknown> | { error: string }> {
+  try {
+    const r = await fetchFn(`https://order.gelatoapis.com/v4/orders/${encodeURIComponent(id)}`, {
+      headers: { 'X-API-KEY': key, Accept: 'application/json' }, signal: AbortSignal.timeout(20000),
+    });
+    if (!r.ok) return { error: `http_${r.status}` };
+    const o = await r.json() as Record<string, unknown> & { items?: Record<string, unknown>[] };
+    const pick = (x: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter((k) => k in x).map((k) => [k, x[k]]));
+    return {
+      ...pick(o, ['id', 'orderType', 'orderReferenceId', 'fulfillmentStatus', 'financialStatus', 'currency', 'createdAt', 'updatedAt']),
+      items: (o.items ?? []).map((i) => pick(i, ['id', 'itemReferenceId', 'productUid', 'quantity', 'fulfillmentStatus', 'files', 'processedFileUrl', 'previews', 'options', 'pageCount'])),
+    };
+  } catch (e) {
+    return { error: (e as Error).message.slice(0, 80) };
+  }
+}

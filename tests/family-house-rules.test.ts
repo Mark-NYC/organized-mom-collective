@@ -369,6 +369,7 @@ function adminSetup(opts: { caller?: typeof ADMIN | { kind: 'token' } | null; or
     gelato: {
       check: async (uids) => uids.map((u) => ({ product_uid: u, ...(opts.check ?? NS) })),
       draft: async (payload) => { log.drafts.push(payload); return { ok: true, id: `gelato-draft-${log.drafts.length}` }; },
+      order: async (id) => ({ id, orderType: 'draft', items: [] }),
       quote: async (uid, a) => ({ address: a.label, product_uid: uid, ok: true, error: null, product_price: 24.39, fulfillment_country: 'US', methods: [{ name: 'UPS Ground Residential', uid: 'ups_ground_residential', price: 15.08, min_days: 9, max_days: 11 }] }),
     },
     pdfLib: lib, fontkit: fontkit as unknown as Fontkit, fontBytes: async (k) => fontFile(k),
@@ -452,6 +453,30 @@ describe('fulfillment (Gelato drafts only)', () => {
     expect((await adminSetup().call({ action: 'sample-draft', personalization: base, recipient, etsy_order: 'x y' })).status).toBe(422);
     const sql = readFileSync('supabase/migrations/20261220020000_shop_house_rules_manual_orders.sql', 'utf8');
     expect(sql).toMatch(/create unique index if not exists shop_poster_samples_external_reference/);
+  });
+  it('prepares one unpaid print-preview draft per canvas variant, to a DO NOT SHIP placeholder, once', async () => {
+    const first = adminSetup({ caller: { kind: 'token' } });
+    const r = await first.call({ action: 'preview-drafts' });
+    expect(r.status).toBe(200);
+    const body = await r.json();
+    expect(body.drafts.map((d: { variant_key: string }) => d.variant_key)).toEqual(['canvas-slim-8x24', 'canvas-thick-8x24', 'canvas-slim-12x36', 'canvas-thick-12x36']);
+    expect(first.log.drafts).toHaveLength(4);
+    for (const d of first.log.drafts) {
+      expect(d.orderType).toBe('draft');
+      expect(d.shippingAddress).toMatchObject({ lastName: 'DO NOT SHIP' });
+    }
+    expect(first.log.drafts.map((d) => d.items[0].productUid)).toEqual(['canvas-slim-8x24', 'canvas-thick-8x24', 'canvas-slim-12x36', 'canvas-thick-12x36'].map((k) => VARIANTS.find((v) => v.key === k)!.productUid));
+    expect(body.drafts.find((d: { variant_key: string }) => d.variant_key === 'canvas-thick-12x36').artwork.page_mm).toEqual({ w: 414.8, h: 1024.4 });
+    // A second run creates nothing new.
+    const again = adminSetup({ caller: { kind: 'token' }, etsyTaken: ['preview-canvas-slim-8x24', 'preview-canvas-thick-8x24', 'preview-canvas-slim-12x36', 'preview-canvas-thick-12x36'] });
+    const r2 = await (await again.call({ action: 'preview-drafts' })).json();
+    expect(again.log.drafts).toHaveLength(0);
+    expect(r2.drafts.every((d: { skipped?: string }) => d.skipped === 'already_created')).toBe(true);
+  });
+  it('reads back only drafts it created', async () => {
+    const { call } = adminSetup({ caller: { kind: 'token' } });
+    expect((await call({ action: 'gelato-order', gelato_order_id: 'abc' })).status).toBe(400);
+    expect((await call({ action: 'gelato-order', gelato_order_id: '11111111-2222-3333-4444-555555555555' })).status).toBe(404);
   });
   it('quotes residential shipping for the four canvas variants by default, read-only', async () => {
     const { call, log } = adminSetup({ caller: { kind: 'token' } });

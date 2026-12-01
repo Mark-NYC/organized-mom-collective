@@ -260,6 +260,20 @@ describe('emails', () => {
     expect(renderEmail('confirmation', order, opts).text).toContain('cleaning companion');
   });
 
+  it('a printed-to-order order (house rules, poster) says so instead of "packed by hand", and has no companion', () => {
+    const sign: ServerOrder = {
+      ...order,
+      shop_order_items: [{ id: 'h', product_id: 'ph', product_slug: 'family-house-rules', product_name: 'Personalized Family House Rules (slim canvas, 12 × 36 in)', unit_price_cents: 10900, quantity: 1, restocked: 0 }],
+    };
+    const { text, html } = renderEmail('confirmation', sign, opts);
+    expect(text).toContain('printed to order with your family’s words by our print partner');
+    expect(text).not.toContain('pack each order by hand');
+    expect(text).not.toContain('cleaning companion');
+    expect(html).toContain('/email/family-house-rules.jpg');
+    // A calendar order keeps its wording.
+    expect(renderEmail('confirmation', order, opts).text).toContain('We pack each order by hand');
+  });
+
   it('links carriers’ tracking pages, and only https links', () => {
     expect(trackingLink('USPS', '9400 1118', null)).toBe('https://tools.usps.com/go/TrackConfirmAction?tLabels=94001118');
     expect(trackingLink('UPS', '1Z9', null)).toBe('https://www.ups.com/track?tracknum=1Z9');
