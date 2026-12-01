@@ -11,7 +11,7 @@ import type { MaterialKey, SizeKey } from '../../supabase/functions/_shared/hous
  * Product offers in structured data, and shows "Preview mode" instead of an order button. Purchasing
  * additionally needs the product active and variants enabled in the database, whatever this says.
  */
-export const HOUSE_RULES_LAUNCHED = false;
+export const HOUSE_RULES_LAUNCHED = true;
 
 export const houseRulesPage = {
   title: 'Personalized Family House Rules Sign',
