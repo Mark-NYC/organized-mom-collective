@@ -152,7 +152,9 @@ function splitName(name) {
 }
 var isCalendar = (slug) => slug.startsWith("calendar-");
 var PRINTED_TO_ORDER = /* @__PURE__ */ new Set(["family-values-poster", "family-house-rules"]);
+var isFramedArt = (slug) => /^family-definition-wood-/.test(slug);
 var allPrintedToOrder = (o) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));
+var allFramedArt = (o) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isFramedArt(i.product_slug));
 var hasCalendar = (o) => o.shop_order_items.some((i) => isCalendar(i.product_slug));
 var thumb = (slug, siteUrl) => `${siteUrl}/email/${/^[a-z0-9-]{1,60}$/.test(slug) ? slug : "calendar-26-week"}.jpg`;
 function itemRows(o, siteUrl, withPrices) {
@@ -270,7 +272,7 @@ function renderBody(kind, o, opts) {
         eyebrow: `Order ${n} confirmed`,
         title: hi ? `Thank you, ${hi}.` : "Thank you for your order.",
         blocks: [
-          p(allPrintedToOrder(o) ? "Your order is confirmed, and this email is your receipt. It’s printed to order with your family’s words by our print partner, and we’ll email you the tracking number as soon as it ships." : "Your order is confirmed, and this email is your receipt. We pack each order by hand and will email you the tracking number as soon as it ships."),
+          p(allPrintedToOrder(o) ? "Your order is confirmed, and this email is your receipt. It’s printed to order with your family’s words by our print partner, and we’ll email you the tracking number as soon as it ships." : allFramedArt(o) ? "Your order is confirmed, and this email is your receipt. Your print is made and framed to order by our print partner, and we’ll email you the tracking number as soon as it ships." : "Your order is confirmed, and this email is your receipt. We pack each order by hand and will email you the tracking number as soon as it ships."),
           heading("Your order"),
           itemRows(o, opts.siteUrl, true),
           totals(o),

@@ -1,61 +1,58 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
-const sizes = [
-  { label: '8 × 10 in', detail: 'Small spaces and shelves', price: 19.99 },
-  { label: '12 × 16 in', detail: 'Entryways and gallery walls', price: 29.99 },
-  { label: '16 × 20 in', detail: 'A classic statement size', price: 34.99 },
-  { label: '18 × 24 in', detail: 'Larger walls', price: 44.99 },
-  { label: '24 × 32 in', detail: 'Oversized statement print', price: 59.99 },
+import { FRAMED_PHOTOS, FRAMED_SIZES, framedCheckoutUrl, fromPrice } from '../data/family-definition';
+import { money } from '../lib/shop';
+
+// The framed print sells through the website's own checkout. Without it (local builds), the page still
+// shows the product but offers no button.
+const first = FRAMED_SIZES[0];
+const firstCheckout = framedCheckoutUrl(first.slug);
+const faqs: [string, string][] = [
+  ['What exactly will I receive?', 'A printed poster, already framed: 200 gsm matte paper behind a protective plexiglass front, in a natural wood frame 12 mm (about ½ in) wide. It isn’t a download, and there’s no mat.'],
+  ['Which frame colors are available?', 'Natural wood only, for now. Some of our older photos of this design show other frames; those frames aren’t sold.'],
+  ['How big is it?', 'Each size is a metric print named by its nearest inch size: 12 × 16 in is 30 × 40 cm, 16 × 20 in is 40 × 50 cm, 18 × 24 in is 45 × 60 cm and 24 × 32 in is 60 × 80 cm. The frame adds about ½ in on every side.'],
+  ['How long does it take?', 'Each print is made to order by our US print partner and usually arrives within one to two weeks. Shipping within the US is included in the price.'],
+  ['What if it arrives damaged?', 'Tell us and send a photo. We’ll replace it or refund you, and you won’t need to send it back.'],
+  ['Can I print it myself instead?', 'Yes. The digital download is a separate product, sold on Etsy for $3.50. It contains files only: no print or frame is shipped.'],
 ];
-const framedSizes = [{"label":"12 × 16 in","price":79.99,"slug":"family-definition-wood-12x16"},{"label":"16 × 20 in","price":99.99,"slug":"family-definition-wood-16x20"},{"label":"18 × 24 in","price":119.99,"slug":"family-definition-wood-18x24"},{"label":"24 × 32 in","price":159.99,"slug":"family-definition-wood-24x32"}];
-const base = '/images/products/il_1588xN.';
-const photos = [
- ['3248050317_849k','Family definition print in a light wood frame'],
- ['3229366247_hpz0','Framed print beside a green plant'],
- ['3280924025_rlbz','Family artwork in a black frame above a console'],
- ['3233233910_czh4','White framed family print beside a chair'],
- ['3233244460_j1pz','Close-up of the typography and clean design'],
- ['3229366075_jw6t','Family print on a bright wall'],
-].map(([id,alt])=>({src:base+id+'.webp',alt}));
 ---
-<PublicLayout title="Family Definition Wall Art Print" description="A minimalist black-and-white family quote, professionally printed for your home." width="full" indexable={true} ogImage={photos[0].src} ogImageAlt={photos[0].alt}>
+<PublicLayout title="Family Definition Framed Wall Art" description="Our black-and-white family definition print, framed in natural wood with a plexiglass front. Four sizes, printed to order, free US shipping." width="full" indexable={true} ogImage={FRAMED_PHOTOS[0].src} ogImageAlt={FRAMED_PHOTOS[0].alt}>
 <div class="bg-paper text-warm-ink">
   <section class="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:py-16">
     <a href="/shop/" class="text-sm font-semibold text-warm-soft hover:underline">← Back to shop</a>
     <div class="mt-7 grid gap-9 lg:grid-cols-2 lg:items-start lg:gap-14">
       <div>
-        <img id="quote-main-photo" src={photos[0].src} alt={photos[0].alt} width="1588" height="1588" fetchpriority="high" class="aspect-square w-full rounded-lg bg-white object-contain"/>
-        <div class="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-7" aria-label="Product photos">
-          {photos.map((p,i)=><button type="button" data-quote-photo={p.src} data-alt={p.alt} aria-label={p.alt} aria-pressed={i===0?'true':'false'} class="overflow-hidden rounded-md border border-warm-rule bg-white focus-visible:outline-2 aria-pressed:border-warm-ink aria-pressed:ring-1 aria-pressed:ring-warm-ink"><img src={p.src} alt="" width="1588" height="1588" loading="lazy" class="aspect-square w-full object-cover"/></button>)}
+        <img id="quote-main-photo" src={FRAMED_PHOTOS[0].src} alt={FRAMED_PHOTOS[0].alt} width="1588" height="1588" fetchpriority="high" class="aspect-square w-full bg-white object-contain"/>
+        <p id="quote-main-caption" class="mt-2 text-sm text-warm-soft">{FRAMED_PHOTOS[0].caption}</p>
+        <div class="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6" aria-label="Product photos">
+          {FRAMED_PHOTOS.map((p,i)=><button type="button" data-quote-photo={p.src} data-alt={p.alt} data-caption={p.caption} aria-label={p.caption} aria-pressed={i===0?'true':'false'} class="overflow-hidden border border-warm-rule bg-white focus-visible:outline-2 aria-pressed:border-warm-ink aria-pressed:ring-1 aria-pressed:ring-warm-ink"><img src={p.src} alt="" width="1588" height="1588" loading="lazy" class="aspect-square w-full object-cover"/></button>)}
         </div>
       </div>
       <div class="lg:pt-3">
-        <p class="label text-warm-soft">PHYSICAL WALL ART · FRAMED OR UNFRAMED</p>
-        <h1 class="mt-3 font-serif text-[clamp(2.3rem,4vw,3.7rem)] leading-tight">Family Definition Wall Art Print</h1>
-        <p class="mt-5 text-sm font-semibold text-warm-soft">Physical print · Made to order</p>
-        <p class="mt-5 text-lg leading-8 text-warm-soft">A beautiful reminder that the richest parts of life are the people we share it with. Celebrate your family with simple black-and-white typography that fits naturally into your home.</p>
-        <blockquote class="mt-6 border-l-2 border-warm-rule pl-4 font-serif text-lg leading-8">“I have learned that it is not ‘the what’ in my life that makes me rich. It's ‘the who’ and the memories I have with them.”</blockquote>
+        <p class="label text-warm-soft">FRAMED WALL ART · NATURAL WOOD</p>
+        <h1 class="mt-3 font-serif text-[clamp(2.3rem,4vw,3.7rem)] leading-tight">Family Definition Framed Wall Art</h1>
+        <p class="mt-5 text-sm font-semibold text-warm-soft">From {money(fromPrice)} · Printed to order · Free US shipping</p>
+        <p class="mt-5 text-lg leading-8 text-warm-soft">A reminder that the richest parts of life are the people we share it with, in simple black-and-white lettering that fits naturally into your home.</p>
+        <blockquote class="mt-6 border-l-2 border-warm-rule pl-4 font-serif text-lg leading-8">“I have learned that it is not ‘the what’ in my life that makes me rich. It’s ‘the who’ and the memories I have with them.”</blockquote>
         <div class="mt-7 border-t border-warm-rule pt-6">
           <fieldset>
-            <legend class="font-serif text-2xl">Choose your finish</legend>
+            <legend class="font-serif text-2xl">Choose a size</legend>
+            <p class="mt-2 text-sm text-warm-soft">Every size comes framed in natural wood.</p>
             <div class="mt-4 grid grid-cols-2 gap-3">
-              <label class="cursor-pointer rounded-md border border-warm-rule bg-white p-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><input type="radio" name="print-finish" value="wood" checked class="accent-[#545454]" /> <strong>Natural wood frame</strong><span class="mt-2 block text-warm-soft">Premium matte print with wood frame and protective plexiglass.</span></label>
-              <label class="cursor-pointer rounded-md border border-warm-rule bg-white p-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><input type="radio" name="print-finish" value="paper" class="accent-[#545454]" /> <strong>Unframed print</strong><span class="mt-2 block text-warm-soft">Premium matte paper, frame not included. Coming soon.</span></label>
+              {FRAMED_SIZES.map((size,i)=><label data-size-option={size.slug} data-checkout={framedCheckoutUrl(size.slug) ?? undefined} class="cursor-pointer border border-warm-rule bg-white p-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"><span class="flex items-center gap-2 font-semibold"><input type="radio" name="wood-size" value={size.label} data-slug={size.slug} data-price={size.priceCents} checked={i===0} class="accent-[#545454]" />{size.label}</span><span class="mt-1 block pl-5 text-warm-soft">{size.paper} · {size.room}</span><span class="mt-1 block pl-5 font-semibold" data-size-price>{money(size.priceCents)}</span></label>)}
             </div>
           </fieldset>
-          <fieldset class="mt-6">
-            <legend class="font-serif text-2xl">Print size</legend>
-            <div id="wood-sizes" class="mt-4 grid grid-cols-2 gap-3">
-              {framedSizes.map((size,i)=><label class="cursor-pointer rounded-md border border-warm-rule bg-white p-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><input type="radio" name="wood-size" value={size.label} data-slug={size.slug} data-price={size.price.toFixed(2)} checked={i===0} class="accent-[#545454]" /> {size.label}</label>)}
-            </div>
-            <div id="paper-sizes" class="mt-4 grid-cols-2 gap-3" hidden>
-              {sizes.map((size,i)=><label class="cursor-pointer rounded-md border border-warm-rule bg-white p-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><input type="radio" name="paper-size" value={size.label} checked={i===0} data-price={size.price.toFixed(2)} class="accent-[#545454]" /> {size.label}</label>)}
-            </div>
-          </fieldset>
-          <p id="finish-details" class="mt-5 text-sm leading-6 text-warm-soft">200 gsm matte paper, natural wood frame and protective plexiglass. Decorative accessories not included.</p>
-          <p class="mt-4 rounded-md border border-warm-rule bg-cream p-4 text-sm" aria-live="polite">Selected: <strong id="selected-size">Natural wood · 12 × 16 in</strong>. <span id="selected-price"> $79.99</span> · Free US shipping.</p>
-          <a id="print-buy" href="/checkout?product=family-definition-wood-12x16" class="mt-4 flex min-h-14 items-center justify-center rounded-md bg-warm-ink px-6 font-semibold text-white">Buy now</a>
-          <a href="/family-quote-printable/" class="mt-4 inline-block text-sm font-semibold underline">Prefer to print it yourself? Get the digital download.</a>
+          <p class="mt-5 text-sm leading-6 text-warm-soft">200 gsm matte paper · Plexiglass front · Natural wood frame, 12 mm wide · Portrait. Plants and decor in photos aren’t included.</p>
+          <p class="mt-4 border border-warm-rule bg-cream p-4 text-sm" aria-live="polite">Selected: <strong id="selected-size">Natural wood frame, {first.label}</strong> · <span id="selected-price">{money(first.priceCents)}</span> · Free US shipping</p>
+          {firstCheckout ? (
+            <>
+              <a id="print-buy" href={firstCheckout} class="mt-4 flex min-h-14 items-center justify-center bg-warm-ink px-6 font-semibold text-white hover:opacity-90">Buy now</a>
+              <p id="print-unavailable" class="mt-4 text-sm text-warm-soft" hidden>This size isn’t available right now. Please choose another size or check back soon.</p>
+            </>
+          ) : (
+            <p class="mt-4 text-sm text-warm-soft">Online ordering isn’t open on this site right now.</p>
+          )}
+          <a href="/family-quote-printable/" class="mt-5 inline-block text-sm font-semibold underline">Prefer to print it yourself? See the digital download ($3.50, files only).</a>
         </div>
       </div>
     </div>
@@ -63,47 +60,68 @@ const photos = [
   <section class="bg-cream px-5 py-12 sm:px-8">
     <div class="mx-auto max-w-5xl">
       <h2 class="font-serif text-3xl">A little reminder of what matters most</h2>
-      <p class="mt-4 max-w-2xl leading-7 text-warm-soft">Elegant handwritten lettering and a simple white background make this family quote at home in an entryway, living room or gallery wall. A meaningful gift for parents, grandparents or a new home.</p>
-      <p class="mt-5 text-sm leading-6 text-warm-soft">Original design attributed to Lifestyle Boss. Personal use only.</p>
+      <p class="mt-4 max-w-2xl leading-7 text-warm-soft">Handwritten lettering on a clean white background, at home in an entryway, living room or gallery wall. A meaningful gift for parents, grandparents or a new home.</p>
+      <p class="mt-5 text-sm leading-6 text-warm-soft">Original design attributed to Lifestyle Boss.</p>
     </div>
   </section>
   <section class="mx-auto max-w-5xl px-5 py-12 sm:px-8">
     <h2 class="font-serif text-3xl">Good to know</h2>
     <div class="mt-5 divide-y divide-warm-rule">
-      {[
-        ['Will I receive a physical print?', 'Yes, both finishes are physical printed products, not downloadable files.'],
-        ['Is a frame included?', 'The natural wood option includes a wooden frame and protective plexiglass. The unframed option includes only the printed poster and is not yet available to order. Black and white frames in photographs are styling examples.'],
-        ['Can I print it myself instead?', 'Yes. The original digital download is available separately for $3.50.'],
-      ].map(([q,a]) => <details class="py-4"><summary class="cursor-pointer font-semibold">{q}</summary><p class="mt-3 leading-7 text-warm-soft">{a}</p></details>)}
+      {faqs.map(([q,a]) => <details class="py-4"><summary class="cursor-pointer font-semibold">{q}</summary><p class="mt-3 leading-7 text-warm-soft">{a}</p></details>)}
     </div>
   </section>
 </div>
 </PublicLayout>
 <script>
+import { loadCatalog, money } from '../lib/shop';
+
 const main = document.querySelector<HTMLImageElement>('#quote-main-photo');
+const caption = document.querySelector<HTMLElement>('#quote-main-caption');
 const buttons = document.querySelectorAll<HTMLButtonElement>('[data-quote-photo]');
-buttons.forEach(button => button.addEventListener('click', () => {
+buttons.forEach((button) => button.addEventListener('click', () => {
   if (!main || !button.dataset.quotePhoto) return;
   main.src = button.dataset.quotePhoto;
   main.alt = button.dataset.alt || '';
-  buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  if (caption) caption.textContent = button.dataset.caption || '';
+  buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
 }));
+
+const inputs = [...document.querySelectorAll<HTMLInputElement>('input[name="wood-size"]')];
 function updateSelection() {
-  const wood = document.querySelector<HTMLInputElement>('input[name="print-finish"]:checked')?.value === 'wood';
-  const woodSizes = document.querySelector<HTMLElement>('#wood-sizes');
-  const paperSizes = document.querySelector<HTMLElement>('#paper-sizes');
-  if (woodSizes) { woodSizes.hidden = !wood; woodSizes.style.display = wood ? 'grid' : 'none'; }
-  if (paperSizes) { paperSizes.hidden = wood; paperSizes.style.display = wood ? 'none' : 'grid'; }
-  const chosen = document.querySelector<HTMLInputElement>(wood ? 'input[name="wood-size"]:checked' : 'input[name="paper-size"]:checked');
-  const size = document.querySelector('#selected-size');
-  const price = document.querySelector('#selected-price');
-  const details = document.querySelector('#finish-details');
-  if (size && chosen) size.textContent = (wood ? 'Natural wood · ' : 'Unframed · ') + chosen.value;
-  if (price) price.textContent = wood ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(chosen?.dataset.price)) : 'Not yet available';
+  const chosen = inputs.find((i) => i.checked);
   const buy = document.querySelector<HTMLAnchorElement>('#print-buy');
-  if (buy) { buy.style.display = wood && chosen?.dataset.slug ? 'flex' : 'none'; if (wood && chosen?.dataset.slug) buy.href = '/checkout?product=' + encodeURIComponent(chosen.dataset.slug); }
-  if (details) details.textContent = wood ? '200 gsm matte paper, natural wood frame and protective plexiglass. Decorative accessories not included.' : '200 gsm matte paper. Frame and decorative accessories not included.';
+  const unavailable = document.querySelector<HTMLElement>('#print-unavailable');
+  if (!chosen) return;
+  document.querySelector('#selected-size')!.textContent = `Natural wood frame, ${chosen.value}`;
+  document.querySelector('#selected-price')!.textContent = money(Number(chosen.dataset.price));
+  if (buy) {
+    const url = chosen.closest('label')?.dataset.checkout;
+    if (url) buy.href = url;
+    buy.hidden = chosen.disabled;
+    buy.style.display = chosen.disabled ? 'none' : '';
+  }
+  if (unavailable) unavailable.hidden = !chosen.disabled;
 }
-document.querySelectorAll<HTMLInputElement>('input[name="print-finish"], input[name="wood-size"], input[name="paper-size"]').forEach(input => input.addEventListener('change', updateSelection));
+inputs.forEach((input) => input.addEventListener('change', updateSelection));
+
+// Live availability: a size is buyable only while it's active with stock in the shop catalog (the order cap,
+// and the automatic pause when our print partner can't fulfill it). Prices shown are the checkout's prices.
+loadCatalog().then((catalog) => {
+  const live = new Map(catalog.products.map((p) => [p.slug, p]));
+  for (const input of inputs) {
+    const p = live.get(input.dataset.slug!);
+    const available = Boolean(p && (p as { available?: boolean }).available !== false);
+    input.disabled = !available;
+    const label = input.closest('label');
+    const price = label?.querySelector<HTMLElement>('[data-size-price]');
+    if (p && price) { price.textContent = money(p.price_cents); input.dataset.price = String(p.price_cents); }
+    if (!available && price) price.textContent = 'Sold out for now';
+  }
+  if (inputs.find((i) => i.checked)?.disabled) {
+    const next = inputs.find((i) => !i.disabled);
+    if (next) next.checked = true;
+  }
+  updateSelection();
+}).catch(() => { /* Catalog unreachable: keep the page as rendered; checkout re-checks everything. */ });
 updateSelection();
 </script>

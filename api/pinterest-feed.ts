@@ -36,6 +36,23 @@ export interface FeedProductCopy {
   googleProductCategory: string;
 }
 
+/** Family Definition framed wall art, one feed item per size (fixed design; natural wood frame only). */
+function familyDefinitionFeed(size: string, paper: string): FeedProductCopy {
+  return {
+    path: '/family-definition-print',
+    title: `Family Definition Framed Wall Art, Natural Wood Frame, ${size}, Black and White Family Quote Print`,
+    description:
+      'A framed reminder that the richest parts of life are the people we share it with: our black-and-white family definition ' +
+      `print with handwritten “Family” lettering. Printed on 200 gsm matte paper (${paper}) behind a plexiglass front, in a natural wood frame. ` +
+      'Portrait. Made to order and shipped free within the US. A meaningful gift for parents, grandparents or a new home.',
+    images: ['/images/products/family-definition/framed-natural-wood.jpg', '/images/products/family-definition/design-detail.jpg'],
+    itemGroupId: 'family-definition-framed',
+    size,
+    productType: 'Home Decor > Wall Art > Framed Quote Prints',
+    googleProductCategory: 'Home & Garden > Decor > Artwork > Posters, Prints, & Visual Artwork',
+  };
+}
+
 /**
  * Products that may appear in the feed, by shop slug. A slug not listed here is never exported.
  *
@@ -87,6 +104,11 @@ export const FEED_PRODUCTS: Record<string, FeedProductCopy> = {
     productType: 'Calendars & Planners > Family Wall Calendars',
     googleProductCategory: 'Office Supplies > Filing & Organization > Calendars, Organizers & Planners',
   },
+  // Family Definition framed wall art: one item per size, grouped (natural wood is the only frame sold).
+  'family-definition-wood-12x16': familyDefinitionFeed('12 × 16 in', '30 × 40 cm'),
+  'family-definition-wood-16x20': familyDefinitionFeed('16 × 20 in', '40 × 50 cm'),
+  'family-definition-wood-18x24': familyDefinitionFeed('18 × 24 in', '45 × 60 cm'),
+  'family-definition-wood-24x32': familyDefinitionFeed('24 × 32 in', '60 × 80 cm'),
 };
 
 /** What shop_catalog() returns (supabase/migrations/…_shop_digital.sql), the fields the feed reads. */

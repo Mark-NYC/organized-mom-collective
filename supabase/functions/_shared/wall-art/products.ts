@@ -49,7 +49,7 @@ export const WALL_ART_VARIANTS: readonly WallArtVariant[] = [
     slug: 'family-definition-wood-16x20', size: '16x20', label: '16 × 20 in', trimMm: { w: 400, h: 500 },
     productUid: uid('400x500-mm-16x20-inch'), masterPath: `${MASTER_PREFIX}Family-16x20.pdf`,
     productionPath: `${PRODUCTION_PREFIX}family-definition-wood-16x20-v1.pdf`, sku: 'OMC-FD-WOOD-16X20', etsySize: '16 x 20 in',
-    websitePriceCents: 9999, etsyPriceCents: 10999,
+    websitePriceCents: 9999, etsyPriceCents: 11499,
   },
   {
     slug: 'family-definition-wood-18x24', size: '18x24', label: '18 × 24 in', trimMm: { w: 450, h: 600 },

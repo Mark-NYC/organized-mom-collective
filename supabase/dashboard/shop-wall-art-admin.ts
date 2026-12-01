@@ -387,7 +387,7 @@ var WALL_ART_VARIANTS = [
     sku: "OMC-FD-WOOD-16X20",
     etsySize: "16 x 20 in",
     websitePriceCents: 9999,
-    etsyPriceCents: 10999
+    etsyPriceCents: 11499
   },
   {
     slug: "family-definition-wood-18x24",
@@ -501,6 +501,7 @@ var LINK_SECONDS = 600;
 var MAX_QUANTITY = 5;
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var NUM = /^\d{1,20}$/;
+var DIGITAL_LISTING_ID = "1045453719";
 var json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 var liveGelato = (fetchFn, key) => ({
   check: (uids) => checkAvailability(fetchFn, key, uids),
@@ -519,13 +520,13 @@ var PREVIEW_RECIPIENT = {
 function parseEtsyWallArt(t) {
   const problems = [];
   const bySku = t.sku ? variantBySku(t.sku) : null;
-  const sizeText = (t.variations ?? []).map((v) => `${v.formatted_name ?? ""}: ${v.formatted_value ?? ""}`).find((s) => /size/i.test(s)) ?? "";
+  const sizeText = (t.variations ?? []).map((v) => decodeEtsyText(`${v.formatted_name ?? ""}: ${v.formatted_value ?? ""}`)).find((s) => /size/i.test(s)) ?? "";
   const bySize = sizeText ? variantBySizeText(sizeText.split(":").slice(1).join(":")) : null;
   if (bySku && bySize && bySku !== bySize) problems.push(`SKU ${t.sku} and the Size variation (${sizeText}) disagree`);
   const variant = bySku ?? bySize;
   if (!variant) problems.push(`Size not recognized (SKU ${t.sku || "none"}, variation "${sizeText || "none"}")`);
   const frame = (t.variations ?? []).find((v) => /frame|finish|color|colour/i.test(v.formatted_name ?? ""));
-  if (frame && !/natural|wood|oak/i.test(frame.formatted_value ?? "")) problems.push(`Frame "${frame.formatted_value}" is not offered (natural wood only)`);
+  if (frame && !/natural|wood|oak/i.test(decodeEtsyText(frame.formatted_value ?? ""))) problems.push(`Frame "${decodeEtsyText(frame.formatted_value ?? "")}" is not offered (natural wood only)`);
   const quantity = Number.isInteger(t.quantity) && t.quantity > 0 ? t.quantity : 1;
   if (quantity > MAX_QUANTITY) problems.push(`Quantity ${quantity} is above ${MAX_QUANTITY}: check with the buyer first`);
   return { variant, quantity, problems };
@@ -736,7 +737,7 @@ function createWallArtAdminHandler(deps) {
     if (!deps.etsy) return json({ error: "etsy_not_configured" }, 503);
     const listing = await deps.etsy.get(`listings/${id}`);
     if (String(listing.shop_id) !== await deps.etsy.shopId()) return json({ error: "listing_not_in_shop" }, 422);
-    if (listing.type && listing.type !== "physical") return json({ error: "not_a_physical_listing", type: listing.type, detail: "The digital download listing must stay separate." }, 422);
+    if (id === DIGITAL_LISTING_ID || listing.type && listing.type !== "physical") return json({ error: "not_a_physical_listing", type: listing.type ?? null, detail: "The digital download listing must stay separate." }, 422);
     const inv = await deps.etsy.get(`listings/${id}/inventory`);
     const problems = [];
     const warnings = [];
@@ -758,12 +759,13 @@ function createWallArtAdminHandler(deps) {
     for (const v of WALL_ART_VARIANTS) if (!seen.has(v.slug)) warnings.push(`${v.label} is not offered on this listing`);
     if (listing.is_personalizable) warnings.push("Personalization is on; this design has none");
     const check = { problems, warnings, listing: { state: listing.state, title: listing.title, url: listing.url ?? null, tags: listing.tags ?? [], who_made: listing.who_made ?? null, production_partners: listing.production_partners ?? [] } };
+    if (problems.length || !seen.size) return json({ ok: false, registered: false, listing_id: id, check }, 422);
     const [existing] = await deps.db.select("shop_etsy_listings", `select=product_slug&listing_id=eq.${id}`);
     if (existing && existing.product_slug !== PRODUCT_GROUP) return json({ error: "listing_registered_to_other_product", product_slug: existing.product_slug }, 409);
     const row = { last_check: check, last_checked_at: (/* @__PURE__ */ new Date()).toISOString() };
     if (existing) await deps.update("shop_etsy_listings", `listing_id=eq.${id}`, row);
     else await deps.insert("shop_etsy_listings", { listing_id: id, product_slug: PRODUCT_GROUP, registered_by: caller.kind === "admin" ? caller.userId : null, ...row });
-    return json({ ok: !problems.length, listing_id: id, check });
+    return json({ ok: true, registered: true, listing_id: id, check });
   }
   async function etsyImport() {
     if (!deps.etsy) return json({ error: "etsy_not_configured" }, 503);
@@ -887,7 +889,7 @@ function createWallArtAdminHandler(deps) {
       deps.db.select("shop_wall_art_status", "select=*"),
       deps.db.select("shop_wall_art_print_files", "select=storage_object_path,product_slug,sha256,master_sha256,page_mm,trim_mm,approved,created_at&order=created_at"),
       deps.db.select("shop_wall_art_drafts", "select=*&order=created_at.desc&limit=50"),
-      deps.db.select("shop_orders", `select=id,order_number,created_at,payment_status,fulfillment_status,shipping_name,shipping_address,refunded_cents,shop_order_items!inner(product_slug,quantity),shop_gelato_orders(status,gelato_order_id,error)&shop_order_items.product_slug=in.${inSlugs}&payment_status=neq.pending&payment_status=neq.expired&order=created_at.desc&limit=50`),
+      deps.db.select("shop_orders", `select=id,order_number,created_at,payment_status,fulfillment_status,shipping_name,shipping_address,refunded_cents,shop_order_items!inner(product_slug,quantity),shop_gelato_orders(status,gelato_order_id,error_code)&shop_order_items.product_slug=in.${inSlugs}&payment_status=neq.pending&payment_status=neq.expired&order=created_at.desc&limit=50`),
       deps.db.select("shop_etsy_wall_art_orders", "select=*&order=imported_at.desc&limit=100"),
       deps.db.select("shop_etsy_listings", `select=*&product_slug=eq.${PRODUCT_GROUP}`)
     ]);
