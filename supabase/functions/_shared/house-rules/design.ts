@@ -117,8 +117,8 @@ export interface Variant {
 export const VARIANTS: Variant[] = [
   { key: 'canvas-slim-8x24', material: 'canvas-slim', size: '8x24', productUid: 'canvas_s_product_cf_8x24-inch_cm_canvas_cthck_wood-fsc-slim_cl_4-0_ver', priceCents: 6900, frontMm: { w: 203.2, h: 609.6 }, sizeLabel: '8 × 24 in' },
   { key: 'canvas-slim-12x36', material: 'canvas-slim', size: '12x36', productUid: 'canvas_s_product_cf_12x36-inch_cm_canvas_cthck_wood-fsc-slim_cl_4-0_ver', priceCents: 10900, frontMm: { w: 304.8, h: 914.4 }, sizeLabel: '12 × 36 in' },
-  { key: 'canvas-thick-8x24', material: 'canvas-thick', size: '8x24', productUid: 'canvas_s_product_cf_8x24-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver', priceCents: 7900, frontMm: { w: 203.2, h: 609.6 }, sizeLabel: '8 × 24 in' },
-  { key: 'canvas-thick-12x36', material: 'canvas-thick', size: '12x36', productUid: 'canvas_s_product_cf_12x36-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver', priceCents: 12400, frontMm: { w: 304.8, h: 914.4 }, sizeLabel: '12 × 36 in' },
+  { key: 'canvas-thick-8x24', material: 'canvas-thick', size: '8x24', productUid: 'canvas_s_product_cf_8x24-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver', priceCents: 8900, frontMm: { w: 203.2, h: 609.6 }, sizeLabel: '8 × 24 in' },
+  { key: 'canvas-thick-12x36', material: 'canvas-thick', size: '12x36', productUid: 'canvas_s_product_cf_12x36-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver', priceCents: 13900, frontMm: { w: 304.8, h: 914.4 }, sizeLabel: '12 × 36 in' },
   { key: 'wood-10-8x24', material: 'wood-10', size: '8x24', productUid: 'wood_200x600-mm-8x24-inch_lined-plywood_10-mm_hor-grain_4-0_ver', priceCents: 11900, frontMm: { w: 200, h: 600 }, sizeLabel: '8 × 24 in (20 × 60 cm)' },
   { key: 'wood-10-12x36', material: 'wood-10', size: '12x36', productUid: 'wood_300x900-mm-12x36-inch_lined-plywood_10-mm_hor-grain_4-0_ver', priceCents: 15900, frontMm: { w: 300, h: 900 }, sizeLabel: '12 × 36 in (30 × 90 cm)' },
   { key: 'wood-20-8x24', material: 'wood-20', size: '8x24', productUid: 'wood_200x600-mm-8x24-inch_lined-plywood_20-mm_hor-grain_4-0_ver', priceCents: 14900, frontMm: { w: 200, h: 600 }, sizeLabel: '8 × 24 in (20 × 60 cm)' },
@@ -567,11 +567,29 @@ export const colorsFor = (p: Pick<Personalization, 'background' | 'text'>) => {
 };
 
 /**
+ * Width is linear in size (outlines scale; spacing is em-based), so each string is measured once,
+ * at 100 units, and scaled. Fitting tries dozens of sizes per rule; this keeps a 15-rule layout fast
+ * in the browser and the checkout function alike, with identical results in both.
+ */
+export function linearMeasurer(m: Measurer): Measurer {
+  const cache = new Map<string, number>();
+  return {
+    width(font, text, size, spacing) {
+      const key = `${font}|${spacing}|${text}`;
+      let at100 = cache.get(key);
+      if (at100 === undefined) { at100 = m.width(font, text, 100, spacing); cache.set(key, at100); }
+      return (at100 * size) / 100;
+    },
+  };
+}
+
+/**
  * Lays out the sign and reports anything that doesn't fit. `slack` > 1 narrows the text box
  * (the browser uses 1.04) so the server, measuring with fontkit, always agrees it fits.
  * Afterwards every run is checked against the design box with the side margins, as a backstop.
  */
-export function fitDesign(p: Personalization, m: Measurer, slack = 1): Fit {
+export function fitDesign(p: Personalization, measurer: Measurer, slack = 1): Fit {
+  const m = linearMeasurer(measurer);
   const { bg, fg, accent } = colorsFor(p);
   const out = LAYOUTS[p.template]({ m, p, bg, fg, accent, slack });
   out.layout.background = bg;

@@ -32,8 +32,8 @@ describe('Gelato variants (verified 2026-12-01)', () => {
     expect(VARIANTS.map((v) => [v.key, v.productUid, v.priceCents])).toEqual([
       ['canvas-slim-8x24', 'canvas_s_product_cf_8x24-inch_cm_canvas_cthck_wood-fsc-slim_cl_4-0_ver', 6900],
       ['canvas-slim-12x36', 'canvas_s_product_cf_12x36-inch_cm_canvas_cthck_wood-fsc-slim_cl_4-0_ver', 10900],
-      ['canvas-thick-8x24', 'canvas_s_product_cf_8x24-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver', 7900],
-      ['canvas-thick-12x36', 'canvas_s_product_cf_12x36-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver', 12400],
+      ['canvas-thick-8x24', 'canvas_s_product_cf_8x24-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver', 8900],
+      ['canvas-thick-12x36', 'canvas_s_product_cf_12x36-inch_cm_canvas_cthck_wood-fsc-thick_cl_4-0_ver', 13900],
       ['wood-10-8x24', 'wood_200x600-mm-8x24-inch_lined-plywood_10-mm_hor-grain_4-0_ver', 11900],
       ['wood-10-12x36', 'wood_300x900-mm-12x36-inch_lined-plywood_10-mm_hor-grain_4-0_ver', 15900],
       ['wood-20-8x24', 'wood_200x600-mm-8x24-inch_lined-plywood_20-mm_hor-grain_4-0_ver', 14900],
@@ -54,6 +54,12 @@ describe('Gelato variants (verified 2026-12-01)', () => {
     expect(migration).not.toContain('family-schedule-calendar-2027');
     expect(migration).not.toMatch(/update public\.shop_(products|product_variants)[^;]*family-values-poster/);
     expect(migration).not.toMatch(/function public\.shop_(create_poster_order|create_order|mark_paid|gelato_claim|gelato_record)\b/);
+  });
+  it('applies the owner’s canvas prices in a follow-up migration that changes nothing else', () => {
+    const prices = readFileSync('supabase/migrations/20261220010000_shop_house_rules_canvas_prices.sql', 'utf8');
+    expect(prices).toContain("('canvas-thick-8x24', 8900), ('canvas-thick-12x36', 13900)");
+    expect(prices).not.toMatch(/(enabled|active|stock)\s*=/i);
+    expect(prices).toContain("p.slug = 'family-house-rules'");
   });
   it('treats Gelato’s non-stockable as available only for made-to-order variants', () => {
     expect(isAvailable({ stock_status: 'non-stockable', us_supported: true }, true)).toBe(true);
@@ -331,12 +337,13 @@ const paidOrder = (over: Record<string, unknown> = {}, item: Record<string, unkn
   ...over,
 });
 
-function adminSetup(opts: { caller?: typeof ADMIN | { kind: 'token' } | null; order?: Record<string, unknown>; claim?: boolean; check?: Omit<VariantAvailability, 'product_uid'> } = {}) {
+function adminSetup(opts: { caller?: typeof ADMIN | { kind: 'token' } | null; order?: Record<string, unknown>; claim?: boolean; check?: Omit<VariantAvailability, 'product_uid'>; etsyTaken?: string[] } = {}) {
   const log = { uploads: [] as string[], inserts: [] as { table: string; row: Record<string, unknown> }[], updates: [] as { table: string; patch: Record<string, unknown> }[], drafts: [] as ReturnType<typeof draftPayload>[], rpcs: [] as { name: string; body: unknown }[] };
   const stored = new Map<string, number>();
   let n = 0;
   let claimed = false;
   const handler = createHouseRulesAdminHandler({
+    allowedOrigins: ['https://organizedmomcollective.com'],
     authorize: async () => (opts.caller === undefined ? ADMIN : opts.caller),
     db: {
       rpc: async <T,>(name: string, body: unknown) => {
@@ -344,7 +351,8 @@ function adminSetup(opts: { caller?: typeof ADMIN | { kind: 'token' } | null; or
         if (name === 'shop_gelato_claim') { const first = !claimed && (opts.claim ?? true); claimed = true; return first as T; }
         return null as T;
       },
-      select: async <T,>(table: string) => (table === 'shop_product_variants' ? rows : table === 'shop_orders' ? (opts.order ? [opts.order] : []) : []) as T[],
+      select: async <T,>(table: string, query: string) => (table === 'shop_product_variants' ? rows : table === 'shop_orders' ? (opts.order ? [opts.order] : [])
+        : table === 'shop_poster_samples' && (opts.etsyTaken ?? []).some((r) => query.includes(`external_reference=eq.${r}`)) ? [{ id: 'x' }] : []) as T[],
     },
     insert: async (table, row) => { log.inserts.push({ table, row }); },
     update: async (table, _f, patch) => { log.updates.push({ table, patch }); },
@@ -361,6 +369,7 @@ function adminSetup(opts: { caller?: typeof ADMIN | { kind: 'token' } | null; or
     gelato: {
       check: async (uids) => uids.map((u) => ({ product_uid: u, ...(opts.check ?? NS) })),
       draft: async (payload) => { log.drafts.push(payload); return { ok: true, id: `gelato-draft-${log.drafts.length}` }; },
+      quote: async (uid, a) => ({ address: a.label, product_uid: uid, ok: true, error: null, product_price: 24.39, fulfillment_country: 'US', methods: [{ name: 'UPS Ground Residential', uid: 'ups_ground_residential', price: 15.08, min_days: 9, max_days: 11 }] }),
     },
     pdfLib: lib, fontkit: fontkit as unknown as Fontkit, fontBytes: async (k) => fontFile(k),
     newId: () => `6666666${n++}-6666-4666-8666-666666666666`,
@@ -414,6 +423,46 @@ describe('fulfillment (Gelato drafts only)', () => {
     const blocked = adminSetup({ check: { ...NS, us_supported: false } });
     expect((await blocked.call({ action: 'sample-draft', personalization: base, recipient })).status).toBe(409);
     expect(blocked.log.drafts).toHaveLength(0);
+  });
+  it('answers the admin page’s CORS preflight for the website only, and tags responses', async () => {
+    const h = createHouseRulesAdminHandler({ allowedOrigins: ['https://organizedmomcollective.com'], authorize: async () => ADMIN } as never);
+    const pre = await h(new Request('https://fn/x', { method: 'OPTIONS', headers: { origin: 'https://organizedmomcollective.com' } }));
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get('access-control-allow-origin')).toBe('https://organizedmomcollective.com');
+    expect(pre.headers.get('access-control-allow-headers')).toContain('authorization');
+    const evil = await h(new Request('https://fn/x', { method: 'OPTIONS', headers: { origin: 'https://evil.example' } }));
+    expect(evil.status).toBe(403);
+    expect(evil.headers.get('access-control-allow-origin')).toBeNull();
+    const { call } = adminSetup();
+    const r = await call({ action: 'nope' });
+    expect(r.status).toBe(400);
+    expect(r.headers.get('access-control-allow-origin')).toBe(null); // no Origin header sent: no CORS headers
+  });
+  it('enters an Etsy order manually once, and refuses the same Etsy order number twice', async () => {
+    const first = adminSetup();
+    const r = await first.call({ action: 'sample-draft', personalization: base, recipient, etsy_order: '3412345678' });
+    expect(r.status).toBe(200);
+    expect(first.log.drafts[0]).toMatchObject({ orderType: 'draft', orderReferenceId: 'omc-etsy-3412345678', customerReferenceId: 'omc-etsy' });
+    expect(first.log.inserts.find((x) => x.table === 'shop_poster_samples')!.row).toMatchObject({ channel: 'etsy', external_reference: '3412345678' });
+    const again = adminSetup({ etsyTaken: ['3412345678'] });
+    const dup = await again.call({ action: 'sample-draft', personalization: base, recipient, etsy_order: '3412345678' });
+    expect(dup.status).toBe(409);
+    expect((await dup.json()).error).toBe('duplicate_etsy_order');
+    expect(again.log.drafts).toHaveLength(0);
+    expect((await adminSetup().call({ action: 'sample-draft', personalization: base, recipient, etsy_order: 'x y' })).status).toBe(422);
+    const sql = readFileSync('supabase/migrations/20261220020000_shop_house_rules_manual_orders.sql', 'utf8');
+    expect(sql).toMatch(/create unique index if not exists shop_poster_samples_external_reference/);
+  });
+  it('quotes residential shipping for the four canvas variants by default, read-only', async () => {
+    const { call, log } = adminSetup({ caller: { kind: 'token' } });
+    const r = await call({ action: 'quote-shipping' });
+    const body = await r.json();
+    expect(r.status).toBe(200);
+    expect(new Set(body.quotes.map((q: { variant_key: string }) => q.variant_key))).toEqual(new Set(['canvas-slim-8x24', 'canvas-slim-12x36', 'canvas-thick-8x24', 'canvas-thick-12x36']));
+    expect(body.quotes).toHaveLength(4 * 6);
+    expect(log.drafts).toHaveLength(0);
+    expect((await call({ action: 'quote-shipping', variant_keys: ['framed-canvas'] })).status).toBe(400);
+    expect((await call({ action: 'quote-shipping', addresses: [{ addressLine1: '1 A St', city: 'X', state: 'ZZZ', postCode: '1' }] })).status).toBe(400);
   });
   it('lets the scheduled token refresh availability and self-test, nothing else', async () => {
     const token = adminSetup({ caller: { kind: 'token' } });

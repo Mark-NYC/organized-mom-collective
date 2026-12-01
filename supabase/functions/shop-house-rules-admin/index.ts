@@ -1,14 +1,16 @@
 // Supabase Edge Function "shop-house-rules-admin": owner-only Family House Rules tools (availability,
 // proofs, sample and order DRAFTS in Gelato; never production orders). Verify JWT OFF: it checks the
 // caller itself (signed-in shop admin; the scheduled availability job uses a 15-minute lookup token
-// that only allows refresh-availability and self-test). Logic: ../_shared/house-rules/admin-handler.ts.
+// that only allows refresh-availability, self-test and quote-shipping). Logic: ../_shared/house-rules/admin-handler.ts.
 // Storage and auth plumbing mirror shop-poster-admin/index.ts.
 import * as PDFLib from 'npm:pdf-lib@1.17.1';
 import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 import { createDb } from '../_shared/db.ts';
+import { readEnv } from '../_shared/env.ts';
 import { signedStorageUrl } from '../_shared/family-values/admin-handler.ts';
 import { ARTWORK_BUCKET, createHouseRulesAdminHandler, liveGelato } from '../_shared/house-rules/admin-handler.ts';
 import { FONTS, type FontKey } from '../_shared/house-rules/design.ts';
+import { quoteShipping } from '../_shared/house-rules/gelato-quote.ts';
 
 const supabaseUrl = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -28,6 +30,7 @@ async function sha256(text: string) {
 }
 
 Deno.serve(createHouseRulesAdminHandler({
+  allowedOrigins: readEnv((k) => Deno.env.get(k)).allowedOrigins,
   async authorize(req) {
     if (!supabaseUrl || !serviceKey) return null;
     const token = req.headers.get('x-lookup-token') || '';
@@ -83,6 +86,7 @@ Deno.serve(createHouseRulesAdminHandler({
   gelato: {
     check: (uids) => (gelatoKey ? liveGelato(fetch, gelatoKey).check(uids) : Promise.reject(new Error('gelato_not_configured'))),
     draft: (payload) => (gelatoKey ? liveGelato(fetch, gelatoKey).draft(payload) : Promise.resolve({ ok: false, uncertain: false, code: 'gelato_not_configured' })),
+    quote: (uid, address) => quoteShipping(fetch, gelatoKey, uid, address, () => crypto.randomUUID()),
   },
   pdfLib: PDFLib,
   fontkit,

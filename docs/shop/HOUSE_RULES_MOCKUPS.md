@@ -20,8 +20,9 @@ Folder: `public/images/shop/house-rules/mockups/`
 | `house-rules-wood-20-12x36.webp` | Wood 20 mm, 30 × 90 cm | x 600, y 240, 400 × 1200 px |
 
 * **Image size:** 1600 × 2000 px (4:5 portrait), WebP, quality about 82, under 350 KB each.
-* **Placement guides:** `design/house-rules/mockup-guides/house-rules-8x24-guide.svg` and `house-rules-12x36-guide.svg`. Lay one over your mockup file and align the front of the sign with the magenta rectangle.
-* **What the rectangle holds:** a blank front in any color; the site covers it completely with the live design. Leave the canvas **side edge** visible (to the right or below, from lighting or a slight shadow), because that is where the depth of slim (0.8 in) or thick (1.6 in) canvas shows. Keep wood edges natural plywood.
+* **Placement guides:** `design/house-rules/mockup-guides/house-rules-8x24-guide.svg` / `.png` and `house-rules-12x36-guide.svg` / `.png`. The PNGs are for attaching to Gemini. Lay one over your mockup file and align the front of the sign with the magenta rectangle.
+* **What the rectangle holds:** a blank, flat, light gray front (`#E6E6E6`); the site covers it completely with the live design. Shoot square-on. Depth shows as a hairline of the right side edge and a shadow offset by about the canvas depth: ≈30 / 60 px (slim / thick) on 8 × 24, ≈27 / 53 px on 12 × 36. Ready-to-paste Gemini prompts: [HOUSE_RULES_MOCKUP_PROMPTS.md](HOUSE_RULES_MOCKUP_PROMPTS.md).
+* **Check before upload:** `node scripts/check-house-rules-mockup.mjs <image> <8x24|12x36>` measures the real front rectangle and prints the `front` line for the slot.
 * **Scale:** the two sizes use different scenes on purpose. Show the 8 × 24 beside a door or in a hallway, and the 12 × 36 above an entry bench or console. Keep furniture true to scale, so the sign isn't shown bigger than it is.
 * **No frame:** don't add a frame. None is sold in this size in the US.
 * **Hero and shop card:** `house-rules-canvas-slim-12x36.webp` is also the shop card, the Product structured-data image and the Pinterest feed image (per variant).

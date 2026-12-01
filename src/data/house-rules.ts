@@ -56,7 +56,7 @@ export const houseRulesFaq = [
   },
   {
     q: 'How long does shipping take?',
-    a: 'Each sign is printed to order in the US. Most orders arrive within about two weeks of ordering; you’ll get an email when it ships. US shipping is included in the price.',
+    a: 'Each sign is printed to order in the US and shipped by UPS Ground. Delivery usually takes 7 to 16 days from ordering, depending on where you live, and you’ll get an email when it ships. US shipping is included in the price.',
   },
 ];
 

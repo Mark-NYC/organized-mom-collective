@@ -623,7 +623,7 @@ describe('launch guards', () => {
 describe('paste-ready dashboard function files', () => {
   const committed = import.meta.glob<string>('../supabase/dashboard/*.ts', { query: '?raw', import: 'default', eager: true });
 
-  it('exist for all five functions and are up to date with the sources (run `npm run build:functions`)', async () => {
+  it('exist for every dashboard function and are up to date with the sources (run `npm run build:functions`)', async () => {
     for (const fn of DASHBOARD_FUNCTIONS as { name: string }[]) {
       const file = committed[`../supabase/dashboard/${fn.name}.ts`];
       expect(file, `${fn.name}.ts missing`).toBeDefined();
@@ -634,10 +634,14 @@ describe('paste-ready dashboard function files', () => {
 
   it('are self-contained: no imports to resolve, no secrets baked in', () => {
     for (const [path, code] of Object.entries(committed)) {
-      expect(code, path).not.toMatch(/^\s*import\s|^\s*export\s.*\sfrom\s|\bimport\(/m);
+      // The house-rules functions keep their npm: packages (pdf-lib, fontkit) as imports: Deno resolves
+      // those itself, like the poster's functions. Nothing relative is left to resolve.
+      const houseRules = path.includes('shop-house-rules-');
+      const imports = code.split('\n').filter((l) => /^\s*import\s|^\s*export\s.*\sfrom\s|\bimport\(/.test(l));
+      expect(imports.filter((l) => !(houseRules && /^import [^;]+ from "npm:[a-z@/.\-0-9]+";$/.test(l))), path).toEqual([]);
       expect(code, path).not.toMatch(/sk_(live|test)_[A-Za-z0-9]|whsec_[A-Za-z0-9]|re_[A-Za-z0-9]{8}/);
       expect(code, path).toMatch(/Deno\.serve\(/);
-      expect(code, path).toContain('Deno.env.get(key)');
+      expect(code, path).toContain(path.includes('shop-house-rules-admin') ? 'Deno.env.get("GELATO_API_KEY")' : 'Deno.env.get(key)');
     }
   });
 });

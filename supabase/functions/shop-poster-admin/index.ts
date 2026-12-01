@@ -5,6 +5,7 @@
 import * as PDFLib from 'npm:pdf-lib@1.17.1';
 import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 import { createDb } from '../_shared/db.ts';
+import { readEnv } from '../_shared/env.ts';
 import { ARTWORK_BUCKET, createPosterAdminHandler, liveGelato, signedStorageUrl } from '../_shared/family-values/admin-handler.ts';
 import type { FontKey } from '../_shared/family-values/design.ts';
 
@@ -26,6 +27,7 @@ async function sha256(text: string) {
 }
 
 Deno.serve(createPosterAdminHandler({
+  allowedOrigins: readEnv((k) => Deno.env.get(k)).allowedOrigins,
   async authorize(req) {
     if (!supabaseUrl || !serviceKey) return null;
     const token = req.headers.get('x-lookup-token') || '';

@@ -591,7 +591,7 @@ function showTab(tab: 'art' | 'room') {
   $('#art-view').classList.toggle('hidden', tab !== 'art');
   $('#room-view').classList.toggle('hidden', tab !== 'room');
   $('#room-view').setAttribute('aria-hidden', String(tab !== 'room'));
-  $('#preview-caption').textContent = tab === 'art' ? 'Live preview at the exact 1:3 proportion of your sign.' : (mockupFor(state.material, state.size).ready ? 'Your design in a room, to scale for the size you chose.' : 'Temporary development scene. Final room photos coming.');
+  $('#preview-caption').textContent = tab === 'art' ? 'Live preview at the exact 1:3 proportion of your sign.' : (mockupFor(state.material, state.size).ready ? 'Illustrated room. Your sign shows your live design, to scale.' : 'Temporary development scene. Final room photos coming.');
 }
 $('#view-tabs').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]'); if (b) showTab(b.dataset.tab as 'art' | 'room'); });
 

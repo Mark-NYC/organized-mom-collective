@@ -9,9 +9,11 @@ Etsy allows two variation axes: **Material** and **Size**.
 | Material | 8 × 24 in | 12 × 36 in |
 | --- | --- | --- |
 | Slim canvas (0.8 in) | $79 | $124 |
-| Thick gallery canvas (1.6 in) | $89 | $139 |
+| Thick gallery canvas (1.6 in) | $99 | $154 |
 
-Hold wood prints back. With shipping, Gelato's wood costs $69 to $124, and the margin on the 20 mm board drops to about 35%. Add wood later, once canvas sells: 10 mm at $134 / $179, 20 mm at $169 / $224.
+Website prices (owner decision 2026-12-01): slim $69 / $109, thick $89 / $139, US shipping included. Etsy runs about $10–15 higher to cover Etsy's fees.
+
+Wood prints stay disabled for future expansion (owner decision 2026-12-01).
 
 ## Listing 1: main listing (canvas)
 
@@ -61,7 +63,7 @@ The "digital proof" line is a **decision for the owner**: keep it only if you wi
 
 **Category:** Home & Living › Home Décor › Wall Décor › Wall Hangings (or Art & Collectibles › Prints › Giclée, whichever Etsy suggests for canvas)
 **Attributes:** Orientation: Vertical · Room: Entryway, Living room, Kitchen · Personalization: Yes (character limit 1024) · Made to order · Materials: canvas, wood
-**Processing time:** 3–5 business days. Shipping: about 7–11 days by UPS Ground (Gelato US quotes, 2026-12-01). Shown to buyers as 1–2 weeks.
+**Processing time:** 3–5 business days. Shipping: 7–16 days total by UPS Ground, depending on the destination (Gelato residential quotes to six US regions, 2026-12-01). Set Etsy's delivery estimate to 2–3 weeks.
 
 **Photos (10):** the eight lifestyle mockups (canvas first), a flat render of each design, and a detail of the canvas edge with the background wrap. Use real mockups only (docs/shop/HOUSE_RULES_MOCKUPS.md), never a generated "photo".
 
@@ -69,6 +71,20 @@ The "digital proof" line is a **decision for the owner**: keep it only if you wi
 
 personalized family house rules sign · custom family rules canvas · family rules wall art · personalized family values sign · family agreements wall art · family command center decor · custom family name wall art · family mission statement sign
 
-## Fulfilling Etsy orders
+## Fulfilling Etsy orders (manual entry, owner decision 2026-12-01)
 
-Etsy orders don't reach the website checkout. Until an Etsy integration exists, enter the buyer's design and address on `/admin/house-rules` and create the Gelato draft there. It records the draft as a sample, and the file is identical to a website order. The owner needs to decide whether this manual path is acceptable or whether to build an Etsy order import (the read-only Etsy connection is at `/admin/etsy`).
+There's no Etsy import. For each Etsy order:
+
+1. Open `/admin/house-rules` → **Proof, sample or Etsy order**.
+2. Enter the buyer's design: design, heading, family name, rules one per line, colors, material and size.
+3. **Download proof PDF** and check it. If the listing promises a proof, send the PDF to the buyer through Etsy messages.
+4. Enter the **Etsy order number** and the buyer's US shipping address, tick the print-spec box, and choose **Create Etsy order draft in Gelato**.
+5. Open the draft in Gelato, check the file preview and convert it to an order.
+
+Guards:
+
+* Each Etsy order number can create **one** Gelato draft only. A second attempt is refused (`duplicate_etsy_order`), and a unique database index backs this up, even for simultaneous clicks.
+* The Gelato reference is `omc-etsy-<order number>`, so you can find it in Gelato.
+* Etsy orders are listed under "Samples and Etsy orders" with their number and status.
+
+The file is produced by the same renderer and checks as website orders. Etsy collects the payment; nothing on the website charges the buyer.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import AdminGate, { adminInput, type AdminContext } from './AdminGate';
 import {
-  BACKGROUNDS, DEFAULT_DESIGN, HEADINGS, LIMITS, MATERIAL_ORDER, MATERIALS, SIZE_ORDER, SIZES, TEMPLATES, TEXT_COLORS,
+  BACKGROUNDS, DEFAULT_DESIGN, describe, HEADINGS, normalizePersonalization, LIMITS, MATERIAL_ORDER, MATERIALS, SIZE_ORDER, SIZES, TEMPLATES, TEXT_COLORS,
   type HeadingId, type MaterialKey, type Personalization, type SizeKey, type TemplateId,
 } from '../../../supabase/functions/_shared/house-rules/design';
 import { houseRulesAdmin } from '../../lib/house-rules-shop';
@@ -13,8 +13,8 @@ export default function HouseRulesAdmin() {
 
 interface Overview {
   variants: { variant_key: string; label: string | null; price_cents: number; enabled: boolean; gelato_stock_status: string | null; gelato_us_supported: boolean | null; availability_checked_at: string | null; availability_error: string | null; shop_products: { active: boolean; stock: number } }[];
-  samples: { id: string; status: string; gelato_order_id: string | null; error_code: string | null; created_at: string; shop_product_variants: { variant_key: string } | null }[];
-  orders: { order_id: string; product_name: string; artwork_id: string | null; shop_orders: { order_number: number | null; fulfillment_status: string; paid_at: string | null } }[];
+  samples: { id: string; status: string; gelato_order_id: string | null; error_code: string | null; created_at: string; channel: string; external_reference: string | null; shop_product_variants: { variant_key: string } | null }[];
+  orders: { order_id: string; product_name: string; artwork_id: string | null; personalization: unknown; shop_orders: { order_number: number | null; fulfillment_status: string; paid_at: string | null } }[];
   claims: { order_id: string; status: string; gelato_order_id: string | null; error_code: string | null }[];
 }
 interface Artwork { page_mm: { w: number; h: number }; front_mm: { w: number; h: number }; extra_mm: number; ink_clearance_mm: { left: number; top: number; right: number; bottom: number } }
@@ -36,6 +36,7 @@ function Tools({ ctx }: { ctx: AdminContext }) {
   const [rulesText, setRulesText] = useState(DEFAULT_DESIGN.rules.join('\n'));
   const [to, setTo] = useState({ firstName: '', lastName: '', addressLine1: '', addressLine2: '', city: '', state: '', postCode: '', email: '', phone: '' });
   const [specsChecked, setSpecsChecked] = useState(false);
+  const [etsyOrder, setEtsyOrder] = useState('');
   const set = <K extends keyof Personalization>(k: K, v: Personalization[K]) => setDesign({ ...design, [k]: v });
   const personalization = (): Personalization => ({ ...design, rules: rulesText.split('\n').map((r) => r.trim()).filter(Boolean) });
 
@@ -88,8 +89,8 @@ function Tools({ ctx }: { ctx: AdminContext }) {
       </section>
 
       <section aria-labelledby="sample-h" className="max-w-3xl">
-        <h2 id="sample-h" className="text-[1.3rem] font-semibold">Proof or sample (as a Gelato draft)</h2>
-        <p className="mt-1 text-[0.9rem] text-soft">Uses the same print-file generator paid orders use. Easiest: design it on the product page, then copy the words here.</p>
+        <h2 id="sample-h" className="text-[1.3rem] font-semibold">Proof, sample or Etsy order (as a Gelato draft)</h2>
+        <p className="mt-1 text-[0.9rem] text-soft">Uses the same print-file generator paid orders use. Easiest: design it on the product page, then copy the words here. For an Etsy order, enter the buyer’s design and address and the Etsy order number: each Etsy order number can create one draft only.</p>
         <div className="mt-4 grid gap-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className={label}>Design<select className={adminInput} value={design.template} onChange={(e) => { const t = TEMPLATES.find((x) => x.id === e.target.value)!; setDesign({ ...design, template: t.id as TemplateId, background: t.background, text: t.text }); }}>{TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
@@ -104,7 +105,8 @@ function Tools({ ctx }: { ctx: AdminContext }) {
             <label className={label}>Material<select className={adminInput} value={design.material} onChange={(e) => set('material', e.target.value as MaterialKey)}>{MATERIAL_ORDER.map((m) => <option key={m} value={m}>{MATERIALS[m].label}</option>)}</select></label>
             <label className={label}>Size<select className={adminInput} value={design.size} onChange={(e) => set('size', e.target.value as SizeKey)}>{SIZE_ORDER.map((s) => <option key={s} value={s}>{SIZES[s].label}</option>)}</select></label>
           </div>
-          <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-1 font-semibold">Ship the sample to (US)</legend>
+          <label className={label}>Etsy order number (only for Etsy orders)<input className={adminInput} maxLength={40} value={etsyOrder} onChange={(e) => setEtsyOrder(e.target.value)} placeholder="e.g. 3412345678" /></label>
+          <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-1 font-semibold">Ship to (US)</legend>
             {(['firstName', 'lastName', 'addressLine1', 'addressLine2', 'city', 'state', 'postCode', 'email', 'phone'] as const).map((k) => (
               <label key={k} className={label}>{({ firstName: 'First name', lastName: 'Last name', addressLine1: 'Address', addressLine2: 'Apt / suite (optional)', city: 'City', state: 'State (2 letters)', postCode: 'ZIP', email: 'Email', phone: 'Phone (optional)' })[k]}
                 <input className={adminInput} value={to[k]} onChange={(e) => setTo({ ...to, [k]: e.target.value })} /></label>))}
@@ -116,18 +118,18 @@ function Tools({ ctx }: { ctx: AdminContext }) {
               setMessage(`Proof PDF ready: ${artworkNote(r.artwork)}. The link works for 10 minutes.`);
             })}>{busy === 'proof' ? 'Rendering…' : 'Download proof PDF'}</button>
             <button className={button} disabled={!!busy || !specsChecked} onClick={() => run('sample', async () => {
-              if (!confirm('Create a Gelato DRAFT for this sample? Nothing is printed or charged until you convert it in Gelato.')) return;
-              const r = await houseRulesAdmin<{ gelato_order_id: string }>(token(), { action: 'sample-draft', personalization: personalization(), recipient: to });
+              if (!confirm(etsyOrder ? `Create the Gelato DRAFT for Etsy order ${etsyOrder}? Nothing is printed or charged until you convert it in Gelato.` : 'Create a Gelato DRAFT for this sample? Nothing is printed or charged until you convert it in Gelato.')) return;
+              const r = await houseRulesAdmin<{ gelato_order_id: string }>(token(), { action: 'sample-draft', personalization: personalization(), recipient: to, ...(etsyOrder ? { etsy_order: etsyOrder.trim() } : {}) });
               setMessage(`Gelato draft created: ${r.gelato_order_id}. Open Gelato → Orders → Drafts, check the file preview, then convert it to order the sample.`);
               setData(await houseRulesAdmin<Overview>(token(), { action: 'overview' }));
-            })}>{busy === 'sample' ? 'Creating draft…' : 'Create sample draft in Gelato'}</button>
+            })}>{busy === 'sample' ? 'Creating draft…' : etsyOrder ? 'Create Etsy order draft in Gelato' : 'Create sample draft in Gelato'}</button>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="samples-h">
-        <h2 id="samples-h" className="text-[1.3rem] font-semibold">Samples</h2>
-        {data?.samples.length ? <ul className="mt-2 space-y-1">{data.samples.map((s) => <li key={s.id}>{when(s.created_at)} · {s.shop_product_variants?.variant_key} · {s.status}{s.gelato_order_id ? ` · Gelato ${s.gelato_order_id}` : ''}{s.error_code ? ` · ${s.error_code}` : ''}</li>)}</ul> : <p className="mt-2 text-soft">None yet.</p>}
+        <h2 id="samples-h" className="text-[1.3rem] font-semibold">Samples and Etsy orders</h2>
+        {data?.samples.length ? <ul className="mt-2 space-y-1">{data.samples.map((s) => <li key={s.id}>{when(s.created_at)} · {s.channel === 'etsy' ? `Etsy #${s.external_reference}` : 'sample'} · {s.shop_product_variants?.variant_key} · {s.status}{s.gelato_order_id ? ` · Gelato ${s.gelato_order_id}` : ''}{s.error_code ? ` · ${s.error_code}` : ''}</li>)}</ul> : <p className="mt-2 text-soft">None yet.</p>}
       </section>
 
       <section aria-labelledby="orders-h">
@@ -137,6 +139,7 @@ function Tools({ ctx }: { ctx: AdminContext }) {
           const claim = data.claims.find((c) => c.order_id === o.order_id);
           return <li key={o.order_id + o.product_name} className="flex flex-wrap items-center gap-3">
             <span>#{o.shop_orders.order_number} · {o.product_name} · {o.shop_orders.fulfillment_status}</span>
+            {(() => { const d = normalizePersonalization(o.personalization); return d.ok ? <details className="w-full"><summary className="cursor-pointer text-[0.9rem]">Design</summary><pre className="whitespace-pre-wrap text-[0.85rem]">{describe(d.value)}</pre></details> : null; })()}
             {claim ? <span>Gelato: {claim.status}{claim.gelato_order_id ? ` ${claim.gelato_order_id}` : ''}{claim.error_code ? ` (${claim.error_code})` : ''}</span>
               : <button className={ghost} disabled={!!busy || !specsChecked} onClick={() => run('order', async () => {
                 if (!confirm('Create the Gelato DRAFT for this paid order?')) return;

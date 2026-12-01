@@ -5,11 +5,15 @@
  *   { action: "refresh-availability" }                  re-check all eight variants with Gelato (also the
  *                                                       scheduled job, via a 15-minute lookup token)
  *   { action: "render-proof", personalization }         store a print PDF, return a 10-minute proof link
- *   { action: "sample-draft", personalization, recipient }
- *                                                       store the PDF and create a Gelato DRAFT to the owner
+ *   { action: "sample-draft", personalization, recipient, etsy_order? }
+ *                                                       store the PDF and create a Gelato DRAFT to the owner,
+ *                                                       or to an Etsy buyer (manual entry; one draft per Etsy order)
  *   { action: "order-draft", order_id }                 paid house-rules order → artwork → Gelato DRAFT
  *   { action: "self-test" }                             renders every design on every variant with the live
  *                                                       fonts, proves private storage round-trips. No Gelato.
+ *   { action: "quote-shipping", variant_keys?, addresses? }
+ *                                                       read-only Gelato quotes (no order) to sample US
+ *                                                       residential addresses; canvas variants by default
  *
  * The same pipeline as the Family Values Poster (shop-poster-admin), reusing its storage signing,
  * Gelato calls, draft payload, recipient parsing, claim (shop_gelato_claim: one Gelato order per
@@ -24,6 +28,7 @@ import {
   type FontKey, type Personalization,
 } from './design.ts';
 import { fontsFor, loadFonts, PrintCheckError, renderSignPdf, type PdfLib } from './pdf.ts';
+import { parseAddresses, type QuoteAddress, type QuoteResult } from './gelato-quote.ts';
 
 export const ARTWORK_BUCKET = 'gelato-print-files';
 export const artworkPath = (id: string) => `personalized/house-rules/${id}.pdf`;
@@ -36,6 +41,8 @@ export interface VariantRow { id: string; product_id: string; variant_key: strin
 
 export interface HouseRulesAdminDeps {
   authorize(req: Request): Promise<Caller | null>;
+  /** Browser origins allowed to call (the website); the owner pages call cross-origin with a bearer token. */
+  allowedOrigins?: string[];
   db: Db;
   insert(table: string, row: Record<string, unknown>): Promise<void>;
   update(table: string, filter: string, patch: Record<string, unknown>): Promise<void>;
@@ -46,7 +53,12 @@ export interface HouseRulesAdminDeps {
     probe(url: string): Promise<{ status: number; bytes: number }>;
     publicUrl(path: string): string;
   };
-  gelato: { check(uids: string[]): Promise<VariantAvailability[]>; draft(payload: ReturnType<typeof draftPayload>): Promise<DraftResult> };
+  gelato: {
+    check(uids: string[]): Promise<VariantAvailability[]>;
+    draft(payload: ReturnType<typeof draftPayload>): Promise<DraftResult>;
+    /** Read-only price quote for one product to one address (creates no order). */
+    quote(productUid: string, address: QuoteAddress): Promise<QuoteResult>;
+  };
   pdfLib: PdfLib;
   fontkit: Fontkit;
   fontBytes(key: FontKey): Promise<Uint8Array>;
@@ -105,6 +117,13 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
     if (!parsed.ok) return json({ error: 'invalid_personalization', details: parsed.errors }, 422);
     const recipient = parseRecipient(body.recipient);
     if (!recipient) return json({ error: 'invalid_recipient' }, 422);
+    // Manual Etsy orders (owner decision 2026-12-01): an Etsy order number, unique per channel.
+    const etsy = body.etsy_order === undefined || body.etsy_order === '' ? null : String(body.etsy_order).trim();
+    if (etsy !== null && !/^[A-Za-z0-9-]{1,40}$/.test(etsy)) return json({ error: 'invalid_etsy_order' }, 422);
+    if (etsy !== null) {
+      const existing = await deps.db.select<{ id: string }>('shop_poster_samples', `select=id&channel=eq.etsy&external_reference=eq.${etsy}`);
+      if (existing.length) return json({ error: 'duplicate_etsy_order', detail: `Etsy order ${etsy} already has a Gelato draft. Check Gelato before anything else.` }, 409);
+    }
     const variant = rowFor(await variantRows(), parsed.value);
     if (!variant) return json({ error: 'unmapped_variant' }, 422);
 
@@ -115,8 +134,17 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
     const art = await renderAndStore(parsed.value, variant, 'sample', null);
     const fileUrl = await deps.storage.sign(art.path, DRAFT_FILE_URL_SECONDS);
     const sampleId = deps.newId();
-    await deps.insert('shop_poster_samples', { id: sampleId, artwork_id: art.id, variant_id: variant.id, created_by: caller.kind === 'admin' ? caller.userId : null });
-    const result = await deps.gelato.draft(draftPayload(`omc-sample-${sampleId}`, 'omc-owner-sample',
+    try {
+      await deps.insert('shop_poster_samples', {
+        id: sampleId, artwork_id: art.id, variant_id: variant.id, created_by: caller.kind === 'admin' ? caller.userId : null,
+        ...(etsy !== null ? { channel: 'etsy', external_reference: etsy } : {}),
+      });
+    } catch (e) {
+      // The unique index is the real guard: two clicks at once can't both get past it.
+      if (etsy !== null && /_409$/.test((e as Error).message)) return json({ error: 'duplicate_etsy_order' }, 409);
+      throw e;
+    }
+    const result = await deps.gelato.draft(draftPayload(etsy !== null ? `omc-etsy-${etsy}` : `omc-sample-${sampleId}`, etsy !== null ? 'omc-etsy' : 'omc-owner-sample',
       [{ itemReferenceId: art.id, productUid: variant.gelato_product_uid, quantity: 1, fileUrl }], recipient));
     await deps.update('shop_poster_samples', `id=eq.${sampleId}`, result.ok
       ? { status: 'draft', gelato_order_id: result.id, updated_at: new Date().toISOString() }
@@ -215,20 +243,44 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
     return json({ ok, design_version: DESIGN_VERSION, fonts_verified: Object.keys(fonts).length, renders, storage });
   }
 
+  async function quoteShipping(body: Record<string, unknown>) {
+    const keys = body.variant_keys === undefined
+      ? VARIANTS.filter((v) => v.material.startsWith('canvas')).map((v) => v.key)
+      : body.variant_keys;
+    if (!Array.isArray(keys) || !keys.length || keys.length > 8 || keys.some((k) => !VARIANTS.some((v) => v.key === k))) return json({ error: 'invalid_variant_keys' }, 400);
+    const addresses = parseAddresses(body.addresses);
+    if (!addresses) return json({ error: 'invalid_addresses' }, 400);
+    const quotes: (QuoteResult & { variant_key: string })[] = [];
+    for (const key of keys as string[]) {
+      const v = VARIANTS.find((x) => x.key === key)!;
+      const results = await Promise.all(addresses.map((a) => deps.gelato.quote(v.productUid, a)));
+      quotes.push(...results.map((r) => ({ ...r, variant_key: key })));
+    }
+    return json({ ok: true, quotes });
+  }
+
   async function overview() {
     const variants = await deps.db.select<Record<string, unknown>>('shop_product_variants',
       `select=variant_key,material,size,label,price_cents,enabled,gelato_product_uid,gelato_stock_status,gelato_us_supported,availability_checked_at,availability_error,shop_products!inner(slug,active,stock)&shop_products.slug=eq.${PRODUCT_SLUG}&order=sort`);
     const samples = await deps.db.select<Record<string, unknown>>('shop_poster_samples',
-      `select=id,status,gelato_order_id,error_code,created_at,shop_product_variants!inner(variant_key,shop_products!inner(slug))&shop_product_variants.shop_products.slug=eq.${PRODUCT_SLUG}&order=created_at.desc&limit=20`);
+      `select=id,status,gelato_order_id,error_code,created_at,channel,external_reference,shop_product_variants!inner(variant_key,shop_products!inner(slug))&shop_product_variants.shop_products.slug=eq.${PRODUCT_SLUG}&order=created_at.desc&limit=20`);
     const orders = await deps.db.select<Record<string, unknown>>('shop_order_items',
-      `select=order_id,product_name,artwork_id,shop_orders!inner(order_number,payment_status,fulfillment_status,paid_at)&product_slug=eq.${PRODUCT_SLUG}&shop_orders.payment_status=eq.paid&order=order_id&limit=50`);
+      `select=order_id,product_name,artwork_id,personalization,shop_orders!inner(order_number,payment_status,fulfillment_status,paid_at)&product_slug=eq.${PRODUCT_SLUG}&shop_orders.payment_status=eq.paid&order=order_id&limit=50`);
     const claims = orders.length
       ? await deps.db.select<Record<string, unknown>>('shop_gelato_orders', `select=order_id,status,gelato_order_id,error_code&order_id=in.(${[...new Set(orders.map((o) => o.order_id))].join(',')})`)
       : [];
     return json({ variants, samples, orders, claims });
   }
 
-  return async (req: Request): Promise<Response> => {
+  // CORS: the owner pages (/admin/...) run on the website and call this function cross-origin with an
+  // Authorization header, so the browser sends a preflight first. Without an answer, every click fails.
+  const cors = (req: Request): Record<string, string> => {
+    const origin = req.headers.get('origin')?.replace(/\/$/, '');
+    return origin && (deps.allowedOrigins ?? []).includes(origin)
+      ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Max-Age': '600', Vary: 'Origin' }
+      : {};
+  };
+  const handle = async (req: Request): Promise<Response> => {
     if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
     try {
       const caller = await deps.authorize(req);
@@ -237,6 +289,7 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
       const action = body?.action;
       if (action === 'refresh-availability') return json({ ok: true, variants: await refresh() });
       if (action === 'self-test') return await selfTest();
+      if (action === 'quote-shipping') return await quoteShipping(body!);
       if (caller.kind !== 'admin') return json({ error: 'unauthorized_or_forbidden' }, 403);
       if (action === 'overview') return await overview();
       if (action === 'sample-draft') return await sampleDraft(body!, caller);
@@ -255,5 +308,12 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
       console.error('shop-house-rules-admin failed', (e as Error).message);
       return json({ error: 'server_error' }, 500);
     }
+  };
+  return async (req: Request): Promise<Response> => {
+    const headers = cors(req);
+    if (req.method === 'OPTIONS') return new Response(null, { status: headers['Access-Control-Allow-Origin'] ? 204 : 403, headers });
+    const res = await handle(req);
+    for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
+    return res;
   };
 }

@@ -38,7 +38,7 @@ for (const [name, p] of samples) {
     const px = 30 / 25.4, e = r.extraMm, safe = e + (p.material.startsWith('canvas') ? 12 : 6);
     const rect = (inset, w, h) => `rectangle ${(inset * px).toFixed(1)},${(inset * px).toFixed(1)} ${((w - inset) * px).toFixed(1)},${((h - inset) * px).toFixed(1)}`;
     execFileSync('convert', [`${out}/${name}.png`, '-fill', 'none', '-stroke', '#d0006f', '-strokewidth', '1', '-draw', rect(e, r.pageMm.w, r.pageMm.h),
-      '-stroke', '#0077cc', '-draw', `stroke-dasharray 4 3 ${rect(safe, r.pageMm.w, r.pageMm.h)}`, `${out}/${name}-guides.png`]);
+      '-stroke', '#0077cc', '-draw', `stroke-dasharray 4 3 ${rect(safe, r.pageMm.w, r.pageMm.h)}`, '-define', 'png:exclude-chunks=date,time', `${out}/${name}-guides.png`]);
   } catch { /* pdftoppm / ImageMagick optional */ }
 }
 writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2) + '\n');
