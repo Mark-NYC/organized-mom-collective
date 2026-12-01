@@ -909,6 +909,7 @@ function matchDepth(value) {
   const thick = /\bthick\b|\bgallery\b|\bdeep\b|1\.6|1\.5|\b4\s*cm\b/.test(v);
   return slim && !thick ? "canvas-slim" : thick && !slim ? "canvas-thick" : null;
 }
+var SIZE_AND_DEPTH = ["Size & Thickness", "Size and Thickness", "Size & Depth", "Size and Depth", "Size & Canvas Depth"];
 var MARKER = /^\s*(?:\d{1,2}\s*[.)\-:]|[-–—•*·])\s+/;
 function parseEtsyTransaction(t) {
   const problems = [];
@@ -919,8 +920,10 @@ function parseEtsyTransaction(t) {
     heading: findValue(t, ["Custom Heading", "Heading"]),
     family: findValue(t, ["Family Name"]),
     rules: findValue(t, ["Family Rules", "Rules"]),
-    size: findValue(t, ["Size"]),
-    depth: findValue(t, ["Canvas Depth", "Depth"])
+    // Separate Size / Canvas Depth variations, or one combined "Size & Thickness" (the owner's listing
+    // 4629785672: values like 8" x 24" Slim).
+    size: findValue(t, ["Size"]) ?? findValue(t, SIZE_AND_DEPTH),
+    depth: findValue(t, ["Canvas Depth", "Depth", "Thickness"]) ?? findValue(t, SIZE_AND_DEPTH)
   };
   const quantity = Number.isInteger(t.quantity) && t.quantity > 0 ? t.quantity : 1;
   const out = (extra = {}) => ({
@@ -1030,73 +1033,100 @@ var ETSY_TEXT_LIMITS = { heading: LIMITS.heading, family: LIMITS.family, rules: 
 function checkEtsyListing(questions, products) {
   const problems = [];
   const warnings = [];
-  const q = (name) => questions.find((x) => key(x.question_text) === key(name));
-  const labels = (x) => (x?.options ?? []).map((o) => o.label);
-  const color = q("Color Combination");
-  if (!color) problems.push('No "Color Combination" question');
-  else {
-    if (color.question_type !== "dropdown") problems.push('"Color Combination" should be a dropdown');
-    if (!color.required) problems.push('"Color Combination" should be required');
-    const want = ETSY_COLOR_COMBINATIONS.map(etsyColorOption);
-    const have = labels(color);
+  const q = (names) => questions.find((x) => names.some((n) => key(x.question_text) === key(n)));
+  const enabled = products.filter((p) => !p.offerings.every((o) => o.is_enabled === false));
+  const prop = (p, names) => {
+    const v = p.property_values.find((x) => names.some((n) => key(x.property_name ?? "") === key(n)));
+    return v ? decodeEtsyText(v.values.join(" ")) : null;
+  };
+  const variationValues = (names) => [...new Set(enabled.map((p) => prop(p, names)).filter((x) => x !== null))];
+  const choice = (label, names, want) => {
+    const question = q(names);
+    const values = variationValues(names);
+    let have;
+    if (question) {
+      if (question.question_type !== "dropdown") problems.push(`"${question.question_text}" should be a dropdown`);
+      if (!question.required) problems.push(`"${question.question_text}" should be required`);
+      have = (question.options ?? []).map((o) => decodeEtsyText(o.label));
+    } else if (values.length) have = values;
+    else {
+      problems.push(`No "${label}" question or variation`);
+      return "missing";
+    }
     const missing = want.filter((w) => !have.includes(w));
     const extra = have.filter((h) => !want.includes(h));
-    if (missing.length) problems.push(`Color options missing or spelled differently: ${missing.join(", ")}`);
-    if (extra.length) problems.push(`Color options we don't map: ${extra.join(", ")}`);
-    if (!missing.length && !extra.length && have.join("|") !== want.join("|")) warnings.push("Color options are in a different order than the color chart");
-  }
-  const style = q("Design Style");
-  if (!style) problems.push('No "Design Style" question');
-  else {
-    if (style.question_type !== "dropdown") problems.push('"Design Style" should be a dropdown');
-    if (!style.required) problems.push('"Design Style" should be required');
-    const want = ETSY_STYLES.map((s) => s.name);
-    const have = labels(style);
-    const off = [...want.filter((w) => !have.includes(w)).map((w) => `missing ${w}`), ...have.filter((h) => !want.includes(h)).map((h) => `unmapped ${h}`)];
-    if (off.length) problems.push(`Design Style options: ${off.join(", ")}`);
-  }
+    if (missing.length) problems.push(`${label} options missing or spelled differently: ${missing.join(", ")}`);
+    if (extra.length) problems.push(`${label} options we don't map: ${extra.join(", ")}`);
+    return question ? "personalization" : "variation";
+  };
+  const colorWhere = choice("Color Combination", ["Color Combination", "Color"], ETSY_COLOR_COMBINATIONS.map(etsyColorOption));
+  const styleWhere = choice("Design Style", ["Design Style", "Style"], ETSY_STYLES.map((s) => s.name));
   const text = (name, limit, required) => {
-    const x = q(name);
+    const x = q([name]);
     if (!x) {
-      (required ? problems : warnings).push(`No "${name}" question${required ? "" : " (orders will use the default)"}`);
-      return;
+      (required ? problems : warnings).push(`No "${name}" personalization question${required ? "" : " (orders will use the default)"}`);
+      return null;
     }
     if (x.question_type !== "text_input") problems.push(`"${name}" should be a text question`);
     if (x.required !== required) warnings.push(`"${name}" is ${x.required ? "required" : "optional"}; the plan was ${required ? "required" : "optional"}`);
     const max = x.max_allowed_characters ?? 0;
     if (max > limit) warnings.push(`"${name}" allows ${max} characters; the sign takes ${limit}, so longer answers will be held for review. Set it to ${limit}`);
     if (max && max < limit) warnings.push(`"${name}" allows only ${max} characters; the sign takes up to ${limit}`);
+    return max || null;
   };
-  text("Custom Heading", ETSY_TEXT_LIMITS.heading, false);
-  text("Family Name", ETSY_TEXT_LIMITS.family, false);
-  text("Family Rules", ETSY_TEXT_LIMITS.rules, true);
-  const ours = new Set(ETSY_QUESTIONS.map((x) => key(x.name)));
-  for (const x of questions) if (!ours.has(key(x.question_text))) warnings.push(`Extra question "${x.question_text}" isn't used by the order import`);
-  const seen = /* @__PURE__ */ new Map();
-  for (const p of products) {
-    if (p.offerings.every((o) => o.is_enabled === false)) continue;
-    const joined = p.property_values.map((v2) => ({ name: v2.property_name ?? "", value: v2.values.join(" ") }));
-    const size = joined.find((v2) => key(v2.name) === "size");
-    const depth = joined.find((v2) => ["canvasdepth", "depth"].includes(key(v2.name)));
-    const s = size ? matchSize(size.value) : null;
-    const d = depth ? matchDepth(depth.value) : null;
+  const limits = { heading: text("Custom Heading", ETSY_TEXT_LIMITS.heading, false), family: text("Family Name", ETSY_TEXT_LIMITS.family, false), rules: text("Family Rules", ETSY_TEXT_LIMITS.rules, true) };
+  const known = /* @__PURE__ */ new Set([...ETSY_QUESTIONS.map((x) => key(x.name)), "color", "style"]);
+  for (const x of questions) if (!known.has(key(x.question_text))) warnings.push(`Personalization question "${x.question_text}" isn't read by the order import`);
+  const byVariant = /* @__PURE__ */ new Map();
+  const unmapped = /* @__PURE__ */ new Set();
+  for (const p of enabled) {
+    const combined = prop(p, SIZE_AND_DEPTH);
+    const sizeText = prop(p, ["Size"]) ?? combined;
+    const depthText = prop(p, ["Canvas Depth", "Depth", "Thickness"]) ?? combined;
+    const s = sizeText ? matchSize(sizeText) : null;
+    const d = depthText ? matchDepth(depthText) : null;
     if (!s || !d) {
-      problems.push(`Variation "${joined.map((v2) => `${v2.name}: ${v2.value}`).join(", ")}" doesn't map to a canvas variant`);
+      unmapped.add([sizeText, depthText].filter(Boolean).join(" / ") || "no size or depth");
       continue;
     }
     const v = variantFor(d, s);
-    if (seen.has(v.key)) problems.push(`${v.key} appears twice`);
     const price = p.offerings[0]?.price;
     const cents = typeof price === "number" ? Math.round(price * 100) : price ? Math.round(price.amount * 100 / price.divisor) : 0;
-    seen.set(v.key, { price: cents, sku: p.sku ?? null });
+    const e = byVariant.get(v.key) ?? { prices: /* @__PURE__ */ new Set(), skus: /* @__PURE__ */ new Set(), products: 0 };
+    e.prices.add(cents);
+    if (p.sku) e.skus.add(p.sku);
+    e.products++;
+    byVariant.set(v.key, e);
   }
+  for (const u of unmapped) problems.push(`Size/depth "${u}" doesn't map to a canvas variant`);
   const canvas = VARIANTS2.filter((v) => v.material.startsWith("canvas"));
-  for (const v of canvas) if (!seen.has(v.key)) problems.push(`No enabled variation for ${v.key}`);
+  const perVariant = (colorWhere === "variation" ? ETSY_COLOR_COMBINATIONS.length : 1) * (styleWhere === "variation" ? ETSY_STYLES.length : 1);
+  for (const v of canvas) {
+    const e = byVariant.get(v.key);
+    if (!e) {
+      problems.push(`No enabled variation for ${v.key}`);
+      continue;
+    }
+    if (e.prices.size > 1) warnings.push(`${v.key} has ${e.prices.size} different prices across colors/styles: ${[...e.prices].map((c) => `$${(c / 100).toFixed(2)}`).join(", ")}`);
+    if (e.products !== perVariant) warnings.push(`${v.key} has ${e.products} enabled products; expected ${perVariant} (every color and style)`);
+  }
   return {
     ok: problems.length === 0,
     problems,
     warnings,
-    variants: canvas.map((v) => ({ variant_key: v.key, gelato_uid: v.productUid, website_price_cents: v.priceCents, etsy_price_cents: seen.get(v.key)?.price ?? null, sku: seen.get(v.key)?.sku ?? null }))
+    structure: { color: colorWhere, style: styleWhere, text_limits: limits, enabled_products: enabled.length },
+    variants: canvas.map((v) => {
+      const e = byVariant.get(v.key);
+      return {
+        variant_key: v.key,
+        gelato_uid: v.productUid,
+        website_price_cents: v.priceCents,
+        etsy_price_cents: e ? Math.min(...e.prices) : null,
+        etsy_prices: e ? [...e.prices] : [],
+        products: e?.products ?? 0,
+        skus: e ? [...e.skus].slice(0, 3) : []
+      };
+    })
   };
 }
 
@@ -1547,12 +1577,49 @@ function createHouseRulesAdminHandler(deps) {
     if (!TX.test(id)) return json({ error: "invalid_listing_id" }, 400);
     if (!deps.etsy?.get || !deps.etsy.shopId) return json({ error: "etsy_not_configured" }, 503);
     const listing = await deps.etsy.get(`listings/${id}`);
-    if (String(listing.shop_id) !== await deps.etsy.shopId()) return json({ error: "listing_not_in_shop" }, 422);
+    const shopId = await deps.etsy.shopId();
+    if (String(listing.shop_id) !== shopId) return json({ error: "listing_not_in_shop" }, 422);
     const [pers, inv] = await Promise.all([
       deps.etsy.get(`listings/${id}/personalization`),
       deps.etsy.get(`listings/${id}/inventory`)
     ]);
-    const check = { ...checkEtsyListing(pers.personalization_questions ?? [], inv.products ?? []), listing: { state: listing.state, title: listing.title, url: listing.url ?? null } };
+    const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
+    const settled = (p) => p.then((v) => v, (e) => ({ error: e.message, detail: e.body?.slice(0, 200) }));
+    const shippingId = Number(listing.shipping_profile_id);
+    const readinessId = Number(listing.readiness_state_id);
+    const [shipping, readiness] = await Promise.all([
+      Number.isSafeInteger(shippingId) && shippingId > 0 ? settled(deps.etsy.get(`shops/${shopId}/shipping-profiles/${shippingId}`)) : Promise.resolve(null),
+      Number.isSafeInteger(readinessId) && readinessId > 0 ? settled(deps.etsy.get(`shops/${shopId}/readiness-state-definitions/${readinessId}`)) : Promise.resolve(null)
+    ]);
+    const settings = {
+      listing: pick(listing, [
+        "state",
+        "title",
+        "url",
+        "quantity",
+        "price",
+        "who_made",
+        "when_made",
+        "is_supply",
+        "taxonomy_id",
+        "is_personalizable",
+        "has_variations",
+        "shipping_profile_id",
+        "return_policy_id",
+        "processing_min",
+        "processing_max",
+        "readiness_state_id",
+        "production_partners",
+        "should_auto_renew",
+        "item_dimensions_unit",
+        "tags",
+        "materials"
+      ]),
+      personalization_questions: (pers.personalization_questions ?? []).map((x) => ({ question_text: x.question_text, question_type: x.question_type, required: x.required, max_allowed_characters: x.max_allowed_characters ?? null, options: (x.options ?? []).length || null })),
+      shipping_profile: shipping && !("error" in shipping) ? pick(shipping, ["title", "origin_country_iso", "origin_postal_code", "min_processing_days", "max_processing_days", "processing_days_display_label", "profile_type", "shipping_profile_destinations", "shipping_profile_upgrades"]) : shipping,
+      processing_profile: readiness && !("error" in readiness) ? pick(readiness, ["readiness_state", "min_processing_time", "max_processing_time", "processing_time_unit"]) : readiness
+    };
+    const check = { ...checkEtsyListing(pers.personalization_questions ?? [], inv.products ?? []), listing: { state: listing.state, title: listing.title, url: listing.url ?? null }, settings };
     const row = { last_check: check, last_checked_at: (/* @__PURE__ */ new Date()).toISOString() };
     const [existing] = await deps.db.select("shop_etsy_listings", `select=product_slug&listing_id=eq.${id}`);
     if (existing && existing.product_slug !== PRODUCT_SLUG) return json({ error: "listing_registered_to_other_product", product_slug: existing.product_slug }, 409);

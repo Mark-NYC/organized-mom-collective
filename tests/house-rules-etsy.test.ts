@@ -261,10 +261,45 @@ describe('checking the owner’s Etsy listing against the mapping', () => {
     expect(c.ok).toBe(false);
     expect(c.problems.join(' | ')).toMatch(/missing or spelled differently: 06 Beige \/ Black/);
     expect(c.problems.join(' | ')).toMatch(/we don't map: 06 Beige\/Black/);
-    expect(c.problems.join(' | ')).toMatch(/missing Timeless Serif.*unmapped Boho/);
+    expect(c.problems.join(' | ')).toMatch(/Design Style options missing or spelled differently: Timeless Serif, Modern Minimalist/);
+    expect(c.problems.join(' | ')).toMatch(/Design Style options we don't map: Boho/);
     expect(c.problems.join(' | ')).toMatch(/"Family Rules" should be a text question/);
     expect(c.problems.join(' | ')).toMatch(/No enabled variation for canvas-slim-8x24/);
   });
+  it('accepts the owner’s listing structure: Color Combination and Style as variations, one Size & Thickness', () => {
+    // Listing 4629785672 (read 2026-12-01): 3 variations, 4 × 14 × 3 = 168 products; text questions only.
+    const sizes = ['8&quot; x 24&quot; Slim', '12&quot; x 36&quot; Slim', '8&quot; x 24&quot; Thick', '12&quot; x 36&quot; Thick'];
+    const price: Record<string, number> = { [sizes[0]]: 6900, [sizes[1]]: 10900, [sizes[2]]: 8900, [sizes[3]]: 13900 };
+    const products: EtsyListingProduct[] = sizes.flatMap((z) => OWNER_LIST.flatMap((c) => ETSY_STYLES.map((s) => ({
+      sku: null, offerings: [{ price: { amount: price[z], divisor: 100 }, is_enabled: true }],
+      property_values: [{ property_name: 'Size & Thickness', values: [z] }, { property_name: 'Color Combination', values: [c] }, { property_name: 'Style', values: [s.name] }],
+    }))));
+    const textOnly = goodQuestions().slice(2);
+    const c = checkEtsyListing(textOnly, products);
+    expect(c.problems).toEqual([]);
+    expect(c.structure).toMatchObject({ color: 'variation', style: 'variation', enabled_products: 168 });
+    expect(c.variants.map((v) => [v.variant_key, v.etsy_price_cents, v.products])).toEqual([
+      ['canvas-slim-8x24', 6900, 42], ['canvas-slim-12x36', 10900, 42], ['canvas-thick-8x24', 8900, 42], ['canvas-thick-12x36', 13900, 42],
+    ]);
+    // Without the text questions the listing can't be fulfilled from Etsy data alone.
+    expect(checkEtsyListing([], products).problems).toEqual(['No "Family Rules" personalization question']);
+  });
+
+  it('parses an order from that listing: variations for size/depth, color and style; text answers from personalization', () => {
+    const t: EtsyTransaction = { transaction_id: 4100000099, listing_id: 4629785672, quantity: 1, variations: [
+      { property_id: 513, formatted_name: 'Size &amp; Thickness', formatted_value: '12&quot; x 36&quot; Thick' },
+      { property_id: 514, formatted_name: 'Color Combination', formatted_value: '14 Charcoal / Beige' },
+      { property_id: 516, formatted_name: 'Style', formatted_value: 'Timeless Serif' },
+      { property_id: 54, formatted_name: 'Custom Heading', formatted_value: 'In This Home' },
+      { property_id: 54, formatted_name: 'Family Name', formatted_value: 'Rivera' },
+      { property_id: 54, formatted_name: 'Family Rules', formatted_value: DEFAULT_RULES.join('\n') },
+    ] };
+    const p = parseEtsyTransaction(t);
+    expect(p.status).toBe('ready');
+    expect(p.personalization).toMatchObject({ template: 'serif', background: 'charcoal', text: 'cream', material: 'canvas-thick', size: '12x36', heading: 'in-this-home', family: 'Rivera' });
+    expect(p.productUid).toBe(variantFor('canvas-thick', '12x36').productUid);
+  });
+
   it('warns when Etsy allows longer answers than the sign takes', () => {
     const qs = goodQuestions();
     qs[2] = { ...qs[2], max_allowed_characters: 256 };

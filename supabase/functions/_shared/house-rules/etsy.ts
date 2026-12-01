@@ -205,6 +205,9 @@ function matchDepth(value: string): MaterialKey | null {
   return slim && !thick ? 'canvas-slim' : thick && !slim ? 'canvas-thick' : null;
 }
 
+/** Names of a single variation that carries both size and depth. */
+const SIZE_AND_DEPTH = ['Size & Thickness', 'Size and Thickness', 'Size & Depth', 'Size and Depth', 'Size & Canvas Depth'];
+
 /** Leading list markers a buyer may type ("1.", "2)", "-", "•", "*"): the Minimalist style numbers rules itself. */
 const MARKER = /^\s*(?:\d{1,2}\s*[.)\-:]|[-–—•*·])\s+/;
 
@@ -217,8 +220,10 @@ export function parseEtsyTransaction(t: EtsyTransaction): ParsedEtsy {
     heading: findValue(t, ['Custom Heading', 'Heading']),
     family: findValue(t, ['Family Name']),
     rules: findValue(t, ['Family Rules', 'Rules']),
-    size: findValue(t, ['Size']),
-    depth: findValue(t, ['Canvas Depth', 'Depth']),
+    // Separate Size / Canvas Depth variations, or one combined "Size & Thickness" (the owner's listing
+    // 4629785672: values like 8" x 24" Slim).
+    size: findValue(t, ['Size']) ?? findValue(t, SIZE_AND_DEPTH),
+    depth: findValue(t, ['Canvas Depth', 'Depth', 'Thickness']) ?? findValue(t, SIZE_AND_DEPTH),
   };
   const quantity = Number.isInteger(t.quantity) && t.quantity! > 0 ? t.quantity! : 1;
   const out = (extra: Partial<ParsedEtsy> = {}): ParsedEtsy => ({
@@ -321,73 +326,94 @@ export interface EtsyListingQuestion { question_text: string; question_type: str
 export interface EtsyListingProduct { sku?: string | null; property_values: { property_name?: string; values: string[] }[]; offerings: { price: { amount: number; divisor: number } | number; is_enabled?: boolean }[] }
 
 /**
- * Compares a listing the owner built by hand in Etsy with the central mapping. Problems would make orders
- * fail to map (they'd all be held); warnings are worth fixing but orders still map.
+ * Compares a listing the owner built by hand in Etsy with the central mapping. Color Combination and Design
+ * Style may be personalization dropdowns or variations (both reach us as named transaction entries); size
+ * and depth may be two variations or one combined "Size & Thickness". Problems would make orders fail to
+ * map (they'd be held); warnings are worth fixing but orders still map.
  */
 export function checkEtsyListing(questions: EtsyListingQuestion[], products: EtsyListingProduct[]) {
   const problems: string[] = [];
   const warnings: string[] = [];
-  const q = (name: string) => questions.find((x) => key(x.question_text) === key(name));
-  const labels = (x?: EtsyListingQuestion) => (x?.options ?? []).map((o) => o.label);
+  const q = (names: string[]) => questions.find((x) => names.some((n) => key(x.question_text) === key(n)));
+  const enabled = products.filter((p) => !p.offerings.every((o) => o.is_enabled === false));
+  const prop = (p: EtsyListingProduct, names: string[]) => {
+    const v = p.property_values.find((x) => names.some((n) => key(x.property_name ?? '') === key(n)));
+    return v ? decodeEtsyText(v.values.join(' ')) : null;
+  };
+  const variationValues = (names: string[]) => [...new Set(enabled.map((p) => prop(p, names)).filter((x): x is string => x !== null))];
 
-  const color = q('Color Combination');
-  if (!color) problems.push('No "Color Combination" question');
-  else {
-    if (color.question_type !== 'dropdown') problems.push('"Color Combination" should be a dropdown');
-    if (!color.required) problems.push('"Color Combination" should be required');
-    const want = ETSY_COLOR_COMBINATIONS.map(etsyColorOption);
-    const have = labels(color);
+  // Color Combination and Design Style: a dropdown question, or a variation.
+  const choice = (label: string, names: string[], want: string[]) => {
+    const question = q(names);
+    const values = variationValues(names);
+    let have: string[];
+    if (question) {
+      if (question.question_type !== 'dropdown') problems.push(`"${question.question_text}" should be a dropdown`);
+      if (!question.required) problems.push(`"${question.question_text}" should be required`);
+      have = (question.options ?? []).map((o) => decodeEtsyText(o.label));
+    } else if (values.length) have = values;
+    else { problems.push(`No "${label}" question or variation`); return 'missing'; }
     const missing = want.filter((w) => !have.includes(w));
     const extra = have.filter((h) => !want.includes(h));
-    if (missing.length) problems.push(`Color options missing or spelled differently: ${missing.join(', ')}`);
-    if (extra.length) problems.push(`Color options we don't map: ${extra.join(', ')}`);
-    if (!missing.length && !extra.length && have.join('|') !== want.join('|')) warnings.push('Color options are in a different order than the color chart');
-  }
-  const style = q('Design Style');
-  if (!style) problems.push('No "Design Style" question');
-  else {
-    if (style.question_type !== 'dropdown') problems.push('"Design Style" should be a dropdown');
-    if (!style.required) problems.push('"Design Style" should be required');
-    const want = ETSY_STYLES.map((s) => s.name);
-    const have = labels(style);
-    const off = [...want.filter((w) => !have.includes(w)).map((w) => `missing ${w}`), ...have.filter((h) => !want.includes(h)).map((h) => `unmapped ${h}`)];
-    if (off.length) problems.push(`Design Style options: ${off.join(', ')}`);
-  }
+    if (missing.length) problems.push(`${label} options missing or spelled differently: ${missing.join(', ')}`);
+    if (extra.length) problems.push(`${label} options we don't map: ${extra.join(', ')}`);
+    return question ? 'personalization' : 'variation';
+  };
+  const colorWhere = choice('Color Combination', ['Color Combination', 'Color'], ETSY_COLOR_COMBINATIONS.map(etsyColorOption));
+  const styleWhere = choice('Design Style', ['Design Style', 'Style'], ETSY_STYLES.map((s) => s.name));
+
+  // The three text questions, with the builder's own limits.
   const text = (name: string, limit: number, required: boolean) => {
-    const x = q(name);
-    if (!x) { (required ? problems : warnings).push(`No "${name}" question${required ? '' : ' (orders will use the default)'}`); return; }
+    const x = q([name]);
+    if (!x) { (required ? problems : warnings).push(`No "${name}" personalization question${required ? '' : ' (orders will use the default)'}`); return null; }
     if (x.question_type !== 'text_input') problems.push(`"${name}" should be a text question`);
     if (x.required !== required) warnings.push(`"${name}" is ${x.required ? 'required' : 'optional'}; the plan was ${required ? 'required' : 'optional'}`);
     const max = x.max_allowed_characters ?? 0;
     if (max > limit) warnings.push(`"${name}" allows ${max} characters; the sign takes ${limit}, so longer answers will be held for review. Set it to ${limit}`);
     if (max && max < limit) warnings.push(`"${name}" allows only ${max} characters; the sign takes up to ${limit}`);
+    return max || null;
   };
-  text('Custom Heading', ETSY_TEXT_LIMITS.heading, false);
-  text('Family Name', ETSY_TEXT_LIMITS.family, false);
-  text('Family Rules', ETSY_TEXT_LIMITS.rules, true);
-  const ours = new Set(ETSY_QUESTIONS.map((x) => key(x.name)));
-  for (const x of questions) if (!ours.has(key(x.question_text))) warnings.push(`Extra question "${x.question_text}" isn't used by the order import`);
+  const limits = { heading: text('Custom Heading', ETSY_TEXT_LIMITS.heading, false), family: text('Family Name', ETSY_TEXT_LIMITS.family, false), rules: text('Family Rules', ETSY_TEXT_LIMITS.rules, true) };
+  const known = new Set([...ETSY_QUESTIONS.map((x) => key(x.name)), 'color', 'style']);
+  for (const x of questions) if (!known.has(key(x.question_text))) warnings.push(`Personalization question "${x.question_text}" isn't read by the order import`);
 
-  // Variations: every enabled product must be one of the four canvas variants, each exactly once.
-  const seen = new Map<string, { price: number; sku: string | null }>();
-  for (const p of products) {
-    if (p.offerings.every((o) => o.is_enabled === false)) continue;
-    const joined = p.property_values.map((v) => ({ name: v.property_name ?? '', value: v.values.join(' ') }));
-    const size = joined.find((v) => key(v.name) === 'size');
-    const depth = joined.find((v) => ['canvasdepth', 'depth'].includes(key(v.name)));
-    const s = size ? matchSize(size.value) : null;
-    const d = depth ? matchDepth(depth.value) : null;
-    if (!s || !d) { problems.push(`Variation "${joined.map((v) => `${v.name}: ${v.value}`).join(', ')}" doesn't map to a canvas variant`); continue; }
+  // Physical variants: every enabled product maps to one of the four canvas variants; prices per variant.
+  const byVariant = new Map<string, { prices: Set<number>; skus: Set<string>; products: number }>();
+  const unmapped = new Set<string>();
+  for (const p of enabled) {
+    const combined = prop(p, SIZE_AND_DEPTH);
+    const sizeText = prop(p, ['Size']) ?? combined;
+    const depthText = prop(p, ['Canvas Depth', 'Depth', 'Thickness']) ?? combined;
+    const s = sizeText ? matchSize(sizeText) : null;
+    const d = depthText ? matchDepth(depthText) : null;
+    if (!s || !d) { unmapped.add([sizeText, depthText].filter(Boolean).join(' / ') || 'no size or depth'); continue; }
     const v = variantFor(d, s);
-    if (seen.has(v.key)) problems.push(`${v.key} appears twice`);
     const price = p.offerings[0]?.price;
     const cents = typeof price === 'number' ? Math.round(price * 100) : price ? Math.round(price.amount * 100 / price.divisor) : 0;
-    seen.set(v.key, { price: cents, sku: p.sku ?? null });
+    const e = byVariant.get(v.key) ?? { prices: new Set<number>(), skus: new Set<string>(), products: 0 };
+    e.prices.add(cents);
+    if (p.sku) e.skus.add(p.sku);
+    e.products++;
+    byVariant.set(v.key, e);
   }
+  for (const u of unmapped) problems.push(`Size/depth "${u}" doesn't map to a canvas variant`);
   const canvas = VARIANTS.filter((v) => v.material.startsWith('canvas'));
-  for (const v of canvas) if (!seen.has(v.key)) problems.push(`No enabled variation for ${v.key}`);
+  const perVariant = (colorWhere === 'variation' ? ETSY_COLOR_COMBINATIONS.length : 1) * (styleWhere === 'variation' ? ETSY_STYLES.length : 1);
+  for (const v of canvas) {
+    const e = byVariant.get(v.key);
+    if (!e) { problems.push(`No enabled variation for ${v.key}`); continue; }
+    if (e.prices.size > 1) warnings.push(`${v.key} has ${e.prices.size} different prices across colors/styles: ${[...e.prices].map((c) => `$${(c / 100).toFixed(2)}`).join(', ')}`);
+    if (e.products !== perVariant) warnings.push(`${v.key} has ${e.products} enabled products; expected ${perVariant} (every color and style)`);
+  }
   return {
     ok: problems.length === 0, problems, warnings,
-    variants: canvas.map((v) => ({ variant_key: v.key, gelato_uid: v.productUid, website_price_cents: v.priceCents, etsy_price_cents: seen.get(v.key)?.price ?? null, sku: seen.get(v.key)?.sku ?? null })),
+    structure: { color: colorWhere, style: styleWhere, text_limits: limits, enabled_products: enabled.length },
+    variants: canvas.map((v) => {
+      const e = byVariant.get(v.key);
+      return {
+        variant_key: v.key, gelato_uid: v.productUid, website_price_cents: v.priceCents,
+        etsy_price_cents: e ? Math.min(...e.prices) : null, etsy_prices: e ? [...e.prices] : [], products: e?.products ?? 0, skus: e ? [...e.skus].slice(0, 3) : [],
+      };
+    }),
   };
 }

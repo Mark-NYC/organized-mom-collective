@@ -394,13 +394,30 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
     const id = typeof body.listing_id === 'string' || typeof body.listing_id === 'number' ? String(body.listing_id).trim() : '';
     if (!TX.test(id)) return json({ error: 'invalid_listing_id' }, 400);
     if (!deps.etsy?.get || !deps.etsy.shopId) return json({ error: 'etsy_not_configured' }, 503);
-    const listing = await deps.etsy.get<{ listing_id: number; shop_id: number; state: string; title: string; url?: string; is_personalizable?: boolean }>(`listings/${id}`);
-    if (String(listing.shop_id) !== await deps.etsy.shopId()) return json({ error: 'listing_not_in_shop' }, 422);
+    const listing = await deps.etsy.get<Record<string, unknown> & { listing_id: number; shop_id: number; state: string; title: string; url?: string }>(`listings/${id}`);
+    const shopId = await deps.etsy.shopId();
+    if (String(listing.shop_id) !== shopId) return json({ error: 'listing_not_in_shop' }, 422);
     const [pers, inv] = await Promise.all([
       deps.etsy.get<{ personalization_questions?: EtsyListingQuestion[] }>(`listings/${id}/personalization`),
       deps.etsy.get<{ products?: EtsyListingProduct[] }>(`listings/${id}/inventory`),
     ]);
-    const check = { ...checkEtsyListing(pers.personalization_questions ?? [], inv.products ?? []), listing: { state: listing.state, title: listing.title, url: listing.url ?? null } };
+    // Read-only facts for the owner: the listing's own settings and its shipping and processing profiles.
+    const pick = (o: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
+    const settled = <T,>(p: Promise<T>) => p.then((v) => v, (e) => ({ error: (e as Error).message, detail: (e as { body?: string }).body?.slice(0, 200) }));
+    const shippingId = Number(listing.shipping_profile_id);
+    const readinessId = Number((listing as { readiness_state_id?: number }).readiness_state_id);
+    const [shipping, readiness] = await Promise.all([
+      Number.isSafeInteger(shippingId) && shippingId > 0 ? settled(deps.etsy.get<Record<string, unknown>>(`shops/${shopId}/shipping-profiles/${shippingId}`)) : Promise.resolve(null),
+      Number.isSafeInteger(readinessId) && readinessId > 0 ? settled(deps.etsy.get<Record<string, unknown>>(`shops/${shopId}/readiness-state-definitions/${readinessId}`)) : Promise.resolve(null),
+    ]);
+    const settings = {
+      listing: pick(listing, ['state', 'title', 'url', 'quantity', 'price', 'who_made', 'when_made', 'is_supply', 'taxonomy_id', 'is_personalizable', 'has_variations',
+        'shipping_profile_id', 'return_policy_id', 'processing_min', 'processing_max', 'readiness_state_id', 'production_partners', 'should_auto_renew', 'item_dimensions_unit', 'tags', 'materials']),
+      personalization_questions: (pers.personalization_questions ?? []).map((x) => ({ question_text: x.question_text, question_type: x.question_type, required: x.required, max_allowed_characters: x.max_allowed_characters ?? null, options: (x.options ?? []).length || null })),
+      shipping_profile: shipping && !('error' in shipping) ? pick(shipping, ['title', 'origin_country_iso', 'origin_postal_code', 'min_processing_days', 'max_processing_days', 'processing_days_display_label', 'profile_type', 'shipping_profile_destinations', 'shipping_profile_upgrades']) : shipping,
+      processing_profile: readiness && !('error' in readiness) ? pick(readiness, ['readiness_state', 'min_processing_time', 'max_processing_time', 'processing_time_unit']) : readiness,
+    };
+    const check = { ...checkEtsyListing(pers.personalization_questions ?? [], inv.products ?? []), listing: { state: listing.state, title: listing.title, url: listing.url ?? null }, settings };
     const row = { last_check: check, last_checked_at: new Date().toISOString() };
     const [existing] = await deps.db.select<{ product_slug: string }>('shop_etsy_listings', `select=product_slug&listing_id=eq.${id}`);
     if (existing && existing.product_slug !== PRODUCT_SLUG) return json({ error: 'listing_registered_to_other_product', product_slug: existing.product_slug }, 409);
