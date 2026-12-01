@@ -79,7 +79,6 @@ document.querySelectorAll<HTMLInputElement>('input[name="print-size"]').forEach(
   const size = document.querySelector('#selected-size');
   const price = document.querySelector('#selected-price');
   if (size) size.textContent = input.value;
-  if (price) price.textContent = '
- + input.dataset.price;
+  if (price) price.textContent = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(input.dataset.price));
 }));
 </script>
