@@ -35,7 +35,7 @@
  *   { action: "etsy-listing-register", listing_id }     register the owner's hand-made listing for this product and
  *                                                       check it (read-only) against the central mapping
  *   { action: "etsy-listings" }                         registered listings with their last check
- *   { action: "etsy-render-check" }                     synthetic Etsy orders (14 colors × 3 styles, 4 variants,
+ *   { action: "etsy-render-check", offset?, limit? }    synthetic Etsy orders (14 colors × 3 styles, 4 variants,
  *                                                       blank fields) parsed and rendered with the live fonts:
  *                                                       PDF hashes, Etsy path vs builder path. Writes nothing.
  *
@@ -410,10 +410,14 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
   }
 
   /** Every synthetic case rendered twice, from the Etsy transaction and from the builder configuration. */
-  async function etsyRenderCheck() {
+  async function etsyRenderCheck(body: Record<string, unknown>) {
+    // In pages: 47 cases × 2 renders is more CPU than one Edge Function request allows.
+    const all = etsySelfTestCases();
+    const offset = Number.isInteger(body.offset) && (body.offset as number) >= 0 ? body.offset as number : 0;
+    const limit = Number.isInteger(body.limit) && (body.limit as number) >= 1 && (body.limit as number) <= 12 ? body.limit as number : 6;
     const fonts = await loadFonts(deps.fontkit, deps.fontBytes, Object.keys(FONTS) as FontKey[]);
     const out = [];
-    for (const c of etsySelfTestCases()) {
+    for (const c of all.slice(offset, offset + limit)) {
       const parsed = parseEtsyTransaction(c.tx);
       if (!parsed.personalization) { out.push({ name: c.name, ok: false, problems: parsed.problems }); continue; }
       const builder = normalizePersonalization(c.builder);
@@ -425,7 +429,7 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
         min_clearance_mm: Math.round(Math.min(...Object.values(a.inkClearanceMm)) * 10) / 10,
       });
     }
-    return json({ ok: out.every((x) => x.ok), design_version: DESIGN_VERSION, cases: out.length, results: out });
+    return json({ ok: out.every((x) => x.ok), design_version: DESIGN_VERSION, total: all.length, offset, next: offset + limit < all.length ? offset + limit : null, results: out });
   }
 
   async function etsyImport() {
@@ -563,7 +567,7 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
       if (action === 'preview-drafts') return await previewDrafts(caller);
       // Etsy, read-only: connection check and registering the owner's hand-made listing (writes only our table).
       if (action === 'etsy-auth') return await etsyAuth();
-      if (action === 'etsy-render-check') return await etsyRenderCheck();
+      if (action === 'etsy-render-check') return await etsyRenderCheck(body!);
       if (action === 'etsy-listing-register') return await etsyListingRegister(body!, caller);
       if (action === 'etsy-listings') return json({ ok: true, listings: await deps.db.select('shop_etsy_listings', `select=*&product_slug=eq.${PRODUCT_SLUG}&order=registered_at`) });
       if (caller.kind !== 'admin') return json({ error: 'unauthorized_or_forbidden' }, 403);

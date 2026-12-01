@@ -1560,10 +1560,13 @@ function createHouseRulesAdminHandler(deps) {
     else await deps.insert("shop_etsy_listings", { listing_id: id, product_slug: PRODUCT_SLUG, registered_by: caller.kind === "admin" ? caller.userId : null, ...row });
     return json({ ok: true, listing_id: id, registered: true, check });
   }
-  async function etsyRenderCheck() {
+  async function etsyRenderCheck(body) {
+    const all = etsySelfTestCases();
+    const offset = Number.isInteger(body.offset) && body.offset >= 0 ? body.offset : 0;
+    const limit = Number.isInteger(body.limit) && body.limit >= 1 && body.limit <= 12 ? body.limit : 6;
     const fonts = await loadFonts2(deps.fontkit, deps.fontBytes, Object.keys(FONTS2));
     const out = [];
-    for (const c of etsySelfTestCases()) {
+    for (const c of all.slice(offset, offset + limit)) {
       const parsed = parseEtsyTransaction(c.tx);
       if (!parsed.personalization) {
         out.push({ name: c.name, ok: false, problems: parsed.problems });
@@ -1587,7 +1590,7 @@ function createHouseRulesAdminHandler(deps) {
         min_clearance_mm: Math.round(Math.min(...Object.values(a.inkClearanceMm)) * 10) / 10
       });
     }
-    return json({ ok: out.every((x) => x.ok), design_version: DESIGN_VERSION2, cases: out.length, results: out });
+    return json({ ok: out.every((x) => x.ok), design_version: DESIGN_VERSION2, total: all.length, offset, next: offset + limit < all.length ? offset + limit : null, results: out });
   }
   async function etsyImport() {
     if (!deps.etsy) return json({ error: "etsy_not_configured" }, 503);
@@ -1738,7 +1741,7 @@ function createHouseRulesAdminHandler(deps) {
       if (action === "gelato-order") return await gelatoOrder(body);
       if (action === "preview-drafts") return await previewDrafts(caller);
       if (action === "etsy-auth") return await etsyAuth();
-      if (action === "etsy-render-check") return await etsyRenderCheck();
+      if (action === "etsy-render-check") return await etsyRenderCheck(body);
       if (action === "etsy-listing-register") return await etsyListingRegister(body, caller);
       if (action === "etsy-listings") return json({ ok: true, listings: await deps.db.select("shop_etsy_listings", `select=*&product_slug=eq.${PRODUCT_SLUG}&order=registered_at`) });
       if (caller.kind !== "admin") return json({ error: "unauthorized_or_forbidden" }, 403);

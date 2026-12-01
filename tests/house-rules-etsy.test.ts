@@ -522,6 +522,21 @@ describe('Etsy order queue: import, review, approval (synthetic orders, fake Gel
     expect((await other.call({ action: 'etsy-listing-register', listing_id: '5' })).body.error).toBe('listing_not_in_shop');
   });
 
+  it('runs the render check in pages, every case identical through both paths, writing nothing', async () => {
+    const q = queue([]);
+    let offset: number | null = 0;
+    const names: string[] = [];
+    while (offset !== null) {
+      const r = await q.call({ action: 'etsy-render-check', offset, limit: 12 });
+      expect(r.body.ok).toBe(true);
+      names.push(...r.body.results.map((x: { name: string }) => x.name));
+      offset = r.body.next;
+    }
+    expect(names).toEqual(etsySelfTestCases().map((c) => c.name));
+    expect(q.artwork).toHaveLength(0);
+    expect(q.drafts).toHaveLength(0);
+  }, 120_000);
+
   it('has a migration with the guards the handler relies on', () => {
     const sql = readFileSync('supabase/migrations/20261220030000_shop_house_rules_etsy_orders.sql', 'utf8');
     expect(sql).toMatch(/transaction_id text primary key/);
