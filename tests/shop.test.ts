@@ -245,6 +245,25 @@ describe('emails', () => {
     expect(renderEmail('confirmation', order, opts).text).toContain('No account, no subscription');
   });
 
+  it('a poster order says it is printed to order and final sale, while calendar emails keep their wording', () => {
+    const posterOrder: ServerOrder = {
+      ...order,
+      shop_order_items: [{ id: 'f', product_id: 'pf', product_slug: 'family-values-poster', product_name: 'Personalized Family Values Poster (12 × 16 in, white hanger)', unit_price_cents: 4499, quantity: 1, restocked: 0 }],
+    };
+    const c = renderEmail('confirmation', posterOrder, opts);
+    expect(c.text).toContain('Your poster is printed to order with your family’s words');
+    expect(c.text).toContain('final sale');
+    expect(c.text).toMatch(/damaged, defective or printed incorrectly.*free replacement or a refund/);
+    expect(`${c.text}\n${c.html}`.toLowerCase()).not.toMatch(/by hand|companion|calendar/);
+    expect(c.html).toContain('/email/family-values-poster.jpg');
+    expect(renderEmail('shipped', posterOrder, opts).text).toContain('your poster has shipped');
+    // Calendar orders are unchanged.
+    const cal = renderEmail('confirmation', order, opts).text;
+    expect(cal).toContain('We pack each order by hand and will email you the tracking number as soon as it ships.');
+    expect(cal).not.toContain('final sale');
+    expect(renderEmail('shipped', order, opts).text).toContain('your calendar has shipped');
+  });
+
   it('a mug-only order never mentions the calendar or the cleaning companion', () => {
     const mugOrder: ServerOrder = {
       ...order,

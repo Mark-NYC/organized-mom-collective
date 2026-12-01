@@ -471,3 +471,33 @@ describe('poster checkout page', () => {
     expect(checkout).not.toMatch(/'[^'\n]*Gelato[^'\n]*'/); // no customer-facing string names the printer
   });
 });
+
+describe('personalized final-sale policy (owner decision 2026-11-30)', () => {
+  const product = readFileSync('src/pages/family-values-poster.astro', 'utf8');
+  const checkout = readFileSync('src/pages/checkout/poster.astro', 'utf8');
+  const returns = readFileSync('src/pages/returns.astro', 'utf8');
+  it('shows a short final-sale notice by the Order button and before the payment form', () => {
+    for (const page of [product, checkout]) {
+      expect(page).toContain('{PERSONALIZED_LINE}');
+      expect(page).toContain('${routes.returns}#personalized');
+    }
+    expect(product.indexOf('id="final-sale"')).toBeGreaterThan(product.indexOf('id="order-button"'));
+    expect(product.indexOf('id="final-sale"')).toBeLessThan(product.indexOf('id="preview-notice"'));
+    expect(checkout.indexOf('id="final-sale"')).toBeLessThan(checkout.indexOf('id="stripe-checkout"'));
+  });
+  it('publishes its own section on /returns and leaves the calendar terms untouched', async () => {
+    const { PERSONALIZED_LINE, POLICY, RETURNS_LINE } = await import('../src/data/support');
+    expect(PERSONALIZED_LINE).toMatch(/final sale/);
+    expect(PERSONALIZED_LINE).toMatch(/damaged, defective or printed incorrectly/);
+    expect(POLICY).toEqual({ effective: '2026-10-16', returnWindowDays: 14, refundStartBusinessDays: 5 });
+    expect(RETURNS_LINE).toBe('14-day returns on unused calendars. If your order arrives damaged or incorrect, we’ll make it right.');
+    const section = returns.slice(returns.indexOf('id="personalized"'), returns.indexOf('id="downloads" class'));
+    expect(section).toMatch(/final sale/);
+    expect(section).toMatch(/damaged/);
+    expect(section).toMatch(/printing defect/);
+    expect(section).toMatch(/wasn’t produced as you ordered/);
+    expect(section).toMatch(/rights you have under the law/);
+    expect(section).toContain('routes.supportContact');
+    expect(section).toContain('SUPPORT_EMAIL');
+  });
+});

@@ -188,6 +188,9 @@ const isFramedArt = (slug: string) => /^family-definition-wood-/.test(slug);
 const allPrintedToOrder = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));
 const allFramedArt = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isFramedArt(i.product_slug));
 const hasCalendar = (o: OrderRow) => o.shop_order_items.some((i) => isCalendar(i.product_slug));
+/** The personalized Family Values Poster: printed to order by our print partner, final sale unless something's wrong with it. */
+const isPoster = (slug: string) => slug === 'family-values-poster';
+const posterOnly = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isPoster(i.product_slug));
 
 const thumb = (slug: string, siteUrl: string) => `${siteUrl}/email/${/^[a-z0-9-]{1,60}$/.test(slug) ? slug : 'calendar-26-week'}.jpg`;
 
@@ -360,11 +363,16 @@ function renderBody(kind: EmailKind, o: OrderRow, opts: RenderOpts): Body {
         eyebrow: `Order ${n} confirmed`,
         title: hi ? `Thank you, ${hi}.` : 'Thank you for your order.',
         blocks: [
-          p(allPrintedToOrder(o)
-            ? 'Your order is confirmed, and this email is your receipt. It’s printed to order with your family’s words by our print partner, and we’ll email you the tracking number as soon as it ships.'
-            : allFramedArt(o)
-              ? 'Your order is confirmed, and this email is your receipt. Your print is made and framed to order by our print partner, and we’ll email you the tracking number as soon as it ships.'
-              : 'Your order is confirmed, and this email is your receipt. We pack each order by hand and will email you the tracking number as soon as it ships.'),
+          ...(posterOnly(o)
+            ? [
+                p('Your order is confirmed, and this email is your receipt. Your poster is printed to order with your family’s words, then shipped to you. We’ll email you the tracking number as soon as it ships.'),
+                small('Because it’s personalized, your poster is final sale. If it arrives damaged, defective or printed incorrectly, reply to this email with your order number and, if you can, a photo, and we’ll send a free replacement or a refund.'),
+              ]
+            : [p(allPrintedToOrder(o)
+                ? 'Your order is confirmed, and this email is your receipt. It’s printed to order with your family’s words by our print partner, and we’ll email you the tracking number as soon as it ships.'
+                : allFramedArt(o)
+                  ? 'Your order is confirmed, and this email is your receipt. Your print is made and framed to order by our print partner, and we’ll email you the tracking number as soon as it ships.'
+                  : 'Your order is confirmed, and this email is your receipt. We pack each order by hand and will email you the tracking number as soon as it ships.')]),
           heading('Your order'),
           itemRows(o, opts.siteUrl, true),
           totals(o),
@@ -373,7 +381,7 @@ function renderBody(kind: EmailKind, o: OrderRow, opts: RenderOpts): Body {
         ],
       };
     case 'shipped': {
-      const what = o.shop_order_items.every((i) => isCalendar(i.product_slug)) ? 'calendar' : 'order';
+      const what = o.shop_order_items.every((i) => isCalendar(i.product_slug)) ? 'calendar' : posterOnly(o) ? 'poster' : 'order';
       const url = trackingLink(o.carrier, o.tracking_number, o.tracking_url);
       return {
         subject: `Your order ${n} has shipped`,
