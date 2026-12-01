@@ -1,0 +1,12 @@
+---
+/**
+ * Family House Rules owner tools (admins only): Gelato availability for the eight variants, proof
+ * PDFs, sample orders and paid-order drafts. Everything sent to Gelato is a DRAFT; nothing is produced
+ * or charged until it's converted in the Gelato dashboard. Setup: supabase/GELATO.md → Family House Rules.
+ */
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import HouseRulesAdmin from '../../components/admin/HouseRulesAdmin';
+---
+<AdminLayout title="House rules" section="house-rules">
+  <HouseRulesAdmin client:only="react" />
+</AdminLayout>

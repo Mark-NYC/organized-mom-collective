@@ -117,8 +117,10 @@ export default function CheckoutComplete() {
   const sessionId = params.get('session_id') ?? '';
   const offerUpsell = Boolean(status.digital) && params.get('done') !== '1' && status.items.some((i) => i.name === weeklyReset.name);
 
-  // Personalized posters are printed to order by our print partner; only calendars come with the companion.
-  const posterOnly = status.items.length > 0 && status.items.every((i) => i.name.startsWith('Personalized Family Values Poster'));
+  // Personalized wall art (poster, house rules) is printed to order by our print partner; only calendars come with the companion.
+  const printedToOrder = (name: string) => name.startsWith('Personalized Family Values Poster') || name.startsWith('Personalized Family House Rules');
+  const posterOnly = status.items.length > 0 && status.items.every((i) => printedToOrder(i.name));
+  const signOnly = posterOnly && status.items.every((i) => i.name.startsWith('Personalized Family House Rules'));
   const hasCalendar = status.items.some((i) => /calendar/i.test(i.name));
   return (
     <div className="py-6">
@@ -136,7 +138,7 @@ export default function CheckoutComplete() {
         </p>
       ) : posterOnly ? (
         <p className="lede mt-4">
-          {status.email_hint ? `We’ve emailed your receipt to ${status.email_hint}.` : 'Your receipt is on its way to your email.'} Your poster is printed to
+          {status.email_hint ? `We’ve emailed your receipt to ${status.email_hint}.` : 'Your receipt is on its way to your email.'} Your {signOnly ? 'sign' : 'poster'} is printed to
           order with your family’s words, and we’ll email you the tracking number when it ships.
         </p>
       ) : (

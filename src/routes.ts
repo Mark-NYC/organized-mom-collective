@@ -105,6 +105,9 @@ export const routes = {
   familyValuesPoster: '/family-values-poster',
   /** The poster's own checkout page (its design travels in sessionStorage from the product page). */
   posterCheckout: '/checkout/poster',
+  /** Personalized Family House Rules sign (tall canvas), with its own checkout page. */
+  familyHouseRules: '/family-house-rules',
+  houseRulesCheckout: '/checkout/house-rules',
   scheduler: '/family-schedule-calendar-2027',
   /** The calendar page's options and Etsy buttons. */
   buy: '/calendar#buy',

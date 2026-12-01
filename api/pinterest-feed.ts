@@ -111,7 +111,36 @@ export interface Catalog {
   shipping_rates: CatalogShippingRate[];
   /** The personalized poster's variants from shop_poster_variants() (public RPC); absent if it couldn't be read. */
   poster?: PosterVariants | null;
+  /** The house rules sign's variants from shop_house_rules_variants() (public RPC); absent if it couldn't be read. */
+  houseRules?: HouseRulesVariants | null;
 }
+
+/** What shop_house_rules_variants() returns. */
+export interface HouseRulesVariants {
+  product_active: boolean;
+  variants: { key: string; material: string; size: string; price_cents: number; enabled: boolean; available: boolean; purchasable: boolean }[];
+}
+
+/**
+ * The personalized Family House Rules sign: one item per ENABLED material and size, grouped as one
+ * product. Like the poster, it appears only once the product is active (shop_catalog lists active
+ * products only), a variant the owner hasn't switched on is never exported, and an item is "in stock"
+ * only while the store is Open and that variant is purchasable. Prices include US shipping.
+ */
+export const HOUSE_RULES_SLUG = 'family-house-rules';
+export const HOUSE_RULES_FEED = {
+  path: '/family-house-rules',
+  sizes: { '8x24': '8 × 24 in', '12x36': '12 × 36 in' } as Record<string, string>,
+  materials: { 'canvas-slim': 'Slim Canvas', 'canvas-thick': 'Thick Gallery Canvas', 'wood-10': 'Wood Print', 'wood-20': 'Thick Wood Print' } as Record<string, string>,
+  title: (material: string, size: string) => `Personalized Family House Rules Sign, ${material}, ${size}, Custom Family Rules Wall Art`,
+  description:
+    'Design your own family house rules sign: choose a heading, add your family name and 5 to 15 rules you agree on together, ' +
+    'and see it in a live preview before you order. Three designs (Modern Farmhouse, Timeless Serif, Modern Minimalist) and ' +
+    'colors you choose. Tall portrait canvas for entryways, hallways and family command centers. US shipping included. Made to order.',
+  image: (material: string, size: string) => `/images/shop/house-rules/mockups/house-rules-${material}-${size}.webp`,
+  productType: 'Home Decor > Wall Art > Personalized Family Signs',
+  googleProductCategory: 'Home & Garden > Decor > Artwork > Posters, Prints, & Visual Artwork',
+};
 
 /** What shop_poster_variants() returns: per variant, its price and whether it can be bought right now. */
 export interface PosterVariants {
@@ -231,6 +260,31 @@ export function feedRows(catalog: Catalog): FeedRow[] {
       });
     }
   }
+  const houseRules = catalog.products.find((p) => p.slug === HOUSE_RULES_SLUG);
+  if (houseRules && catalog.houseRules && /^[a-z]{3}$/i.test(houseRules.currency)) {
+    for (const v of catalog.houseRules.variants) {
+      const size = HOUSE_RULES_FEED.sizes[v.size];
+      const material = HOUSE_RULES_FEED.materials[v.material];
+      if (!v.enabled || !size || !material || !Number.isInteger(v.price_cents) || v.price_cents <= 0) continue;
+      rows.push({
+        id: `${HOUSE_RULES_SLUG}-${v.key}`,
+        title: HOUSE_RULES_FEED.title(material, size),
+        description: HOUSE_RULES_FEED.description,
+        link: absolute(HOUSE_RULES_FEED.path),
+        image_link: absolute(HOUSE_RULES_FEED.image(v.material, v.size)),
+        price: feedPrice(v.price_cents, houseRules.currency),
+        availability: open && catalog.houseRules.product_active && v.purchasable ? 'in stock' : 'out of stock',
+        brand: BRAND,
+        condition: 'new',
+        additional_image_link: '',
+        item_group_id: HOUSE_RULES_SLUG,
+        size,
+        product_type: HOUSE_RULES_FEED.productType,
+        google_product_category: HOUSE_RULES_FEED.googleProductCategory,
+        shipping: `US::US shipping included:${feedPrice(0, houseRules.currency)}`,
+      });
+    }
+  }
   return rows;
 }
 
@@ -264,6 +318,20 @@ export async function loadCatalog(supabaseUrl: string, anonKey: string): Promise
       catalog.poster = poster && Array.isArray(poster.variants) ? poster : null;
     } catch {
       catalog.poster = null;
+    }
+  }
+  if (catalog.products.some((p) => p.slug === HOUSE_RULES_SLUG)) {
+    try {
+      const r = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/shop_house_rules_variants`, {
+        method: 'POST',
+        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' },
+        body: '{}',
+        signal: AbortSignal.timeout(8000),
+      });
+      const hr = r.ok ? ((await r.json()) as HouseRulesVariants | null) : null;
+      catalog.houseRules = hr && Array.isArray(hr.variants) ? hr : null;
+    } catch {
+      catalog.houseRules = null;
     }
   }
   return catalog;

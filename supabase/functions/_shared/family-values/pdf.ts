@@ -57,7 +57,7 @@ export async function loadFonts(fontkit: Fontkit, load: (key: FontKey) => Promis
 }
 
 /** SVG path data for one text run, in page points with a top-left origin. */
-function runPath(f: FontkitFont, run: Layout['runs'][number], originX: number, originY: number, ptPerUnit: number) {
+export function runPath(f: FontkitFont, run: Pick<Layout['runs'][number], 'text' | 'size' | 'x' | 'baseline' | 'letterSpacing'>, originX: number, originY: number, ptPerUnit: number) {
   const k = (run.size * ptPerUnit) / f.unitsPerEm;
   const spacingUnits = (run.letterSpacing * f.unitsPerEm);
   const shaped = f.layout(run.text, features(run.letterSpacing));
