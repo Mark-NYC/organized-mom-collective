@@ -262,9 +262,11 @@ await ipad.close();
   const suggested = (await agree.locator('xpath=..').locator('.fm-item-text').innerText()).trim();
   await agree.click();
   await page.waitForSelector(`[data-fm-screen] [data-fm-undo="${who}"]`, { timeout: 10000 });
-  const card = page.locator('[data-fm-screen] .fm-item[data-status="confirmed"]').filter({ hasText: suggested });
+  // Match on the person as well as the words: a kit can suggest the same part to two people (December does), and the
+  // other person's copy rightly stays suggested.
+  const card = page.locator('[data-fm-screen] .fm-item[data-status="confirmed"]').filter({ hasText: suggested }).filter({ has: page.locator(`[data-fm-undo="${who}"]`) });
   if (!(await card.count())) fail('meeting: the agreed part isn\'t shown as agreed');
-  else if (await page.locator('[data-fm-screen] .fm-item[data-status="suggested"]').filter({ hasText: suggested }).count()) fail('meeting: still suggested after agreeing');
+  else if (await page.locator('[data-fm-screen] .fm-item[data-status="suggested"]').filter({ hasText: suggested }).filter({ has: page.locator(`[data-fm-agree="${who}"]`) }).count()) fail('meeting: still suggested after agreeing');
   else console.log(`  ✓ meeting: "We agreed" saves ${who}'s part as agreed (four parts unchanged, not on the print)`);
   await card.first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(OUT, '15-meeting-we-agreed.png') });
