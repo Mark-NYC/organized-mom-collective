@@ -516,3 +516,64 @@ describe('site wiring before launch', () => {
     expect(read('src/data/house-rules.ts')).toContain('Temporary development mockup: not a product photo');
   });
 });
+
+// ------------------------------------------------------------------------------- room mockups
+
+describe('room mockups (owner-approved 2026-12-01)', () => {
+  const read = (p: string) => readFileSync(p, 'utf8');
+  const measured = JSON.parse(read('src/data/house-rules-mockups.json')) as { slots: {
+    material: string; size: string; src: string; shade: string; image: { w: number; h: number };
+    facePx: { x: number; y: number; w: number; h: number; ratio: number }; boxPx: { x: number; y: number; w: number; h: number };
+    sidePx: number; box: Record<string, number>; faceInBox: Record<string, number>;
+  }[] };
+  it('uses the four approved files exactly as uploaded (never resized or regenerated)', () => {
+    const approved: Record<string, string> = {
+      'canvas-slim-8x24': '696ed52e3df1a3e65ef84ea36566730f962af9918afd110393730b6754d01f37',
+      'canvas-thick-8x24': 'fe738afa6205f0188efd628dffbfdf0b4a6344198fa96ec083aaa4df8f0239c7',
+      'canvas-slim-12x36': 'fa6e81f6c9b78f8cecbd6c155d787d32bb87ab3bc9b7975fe4eb259ffd2786de',
+      'canvas-thick-12x36': '3a2281fe1b3865af1fb6126df9755611bb30e5a076946eaa85df551be63de3e0',
+    };
+    for (const [slot, hash] of Object.entries(approved)) {
+      expect(createHash('sha256').update(readFileSync(`public/images/shop/house-rules/mockups/house-rules-${slot}.webp`)).digest('hex'), slot).toBe(hash);
+    }
+  });
+  it('has one measured scene per canvas variant, with a near-1:3 face and the colored box around it', () => {
+    expect(measured.slots.map((s) => `${s.material}-${s.size}`).sort()).toEqual(['canvas-slim-12x36', 'canvas-slim-8x24', 'canvas-thick-12x36', 'canvas-thick-8x24']);
+    for (const s of measured.slots) {
+      expect(s.image).toEqual({ w: 1122, h: 1402 });
+      expect(s.facePx.h / s.facePx.w).toBeGreaterThan(2.95);
+      expect(s.facePx.h / s.facePx.w).toBeLessThan(3.15);
+      // the box holds the face plus its rim and wrapped side edge
+      expect(s.boxPx.x).toBeLessThanOrEqual(s.facePx.x);
+      expect(s.boxPx.x + s.boxPx.w).toBeGreaterThanOrEqual(s.facePx.x + s.facePx.w + s.sidePx);
+      // shade map matches the box pixel for pixel
+      const png = readFileSync(`public${s.shade}`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([s.boxPx.w, s.boxPx.h]);
+    }
+    // thick canvases show more of their wrapped edge than slim ones, in both sizes
+    const side = (m: string, z: string) => measured.slots.find((s) => s.material === m && s.size === z)!.sidePx;
+    for (const z of ['8x24', '12x36']) expect(side('canvas-thick', z)).toBeGreaterThan(side('canvas-slim', z));
+  });
+  it('captions the room view as illustrative and draws the design at 1:3 on the face', () => {
+    expect(read('src/data/house-rules.ts')).toContain("export const ROOM_CAPTION = 'Illustrative room preview. Not to scale.';");
+    const page = read('src/pages/family-house-rules.astro');
+    expect(page).toContain('preserveAspectRatio="xMidYMid meet"');
+    expect(page).not.toContain('preserveAspectRatio="none"');
+    expect(page).toContain("$('#room-canvas').style.background = bg;");
+  });
+  it('draws the size comparison to scale (inches): 8 × 24, 12 × 36 and a 36 × 80 door, centres at 57 in', () => {
+    const page = read('src/pages/family-house-rules.astro');
+    expect(page).toContain('<rect x="52" y="11" width="8" height="24"');
+    expect(page).toContain('<rect x="80" y="5" width="12" height="36"');
+    expect(page).toContain('<rect x="0" y="0" width="36" height="80"');
+    // floor at y = 80: centre 57 in above it = y 23 for both
+    expect(11 + 24 / 2).toBe(80 - 57);
+    expect(5 + 36 / 2).toBe(80 - 57);
+  });
+  it('points the shop card, structured data, feed and email at existing default-design renders', () => {
+    for (const s of measured.slots) expect(() => readFileSync(`public/images/shop/house-rules/mockups/house-rules-${s.material}-${s.size}-default.webp`)).not.toThrow();
+    expect(read('src/pages/shop.astro')).toContain('house-rules-canvas-slim-12x36-default.webp');
+    expect(read('api/pinterest-feed.ts')).toContain('-default.webp');
+    expect(() => readFileSync('public/email/family-house-rules.jpg')).not.toThrow();
+  });
+});

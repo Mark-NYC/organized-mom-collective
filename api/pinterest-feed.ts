@@ -137,7 +137,7 @@ export const HOUSE_RULES_FEED = {
     'Design your own family house rules sign: choose a heading, add your family name and 5 to 15 rules you agree on together, ' +
     'and see it in a live preview before you order. Three designs (Modern Farmhouse, Timeless Serif, Modern Minimalist) and ' +
     'colors you choose. Tall portrait canvas for entryways, hallways and family command centers. US shipping included. Made to order.',
-  image: (material: string, size: string) => `/images/shop/house-rules/mockups/house-rules-${material}-${size}.webp`,
+  image: (material: string, size: string) => `/images/shop/house-rules/mockups/house-rules-${material}-${size}-default.webp`,
   productType: 'Home Decor > Wall Art > Personalized Family Signs',
   googleProductCategory: 'Home & Garden > Decor > Artwork > Posters, Prints, & Visual Artwork',
 };

@@ -31,7 +31,7 @@ if (HOUSE_RULES_LAUNCHED) {
   jsonLd.push({
     '@context': 'https://schema.org', '@type': 'Product', name: houseRulesPage.title, description: houseRulesPage.description,
     brand: { '@type': 'Brand', name: 'Organized Mom Collective' }, url: pageUrl,
-    image: [new URL('/images/shop/house-rules/mockups/house-rules-canvas-slim-12x36.webp', site).href],
+    image: [new URL('/images/shop/house-rules/mockups/house-rules-canvas-slim-12x36-default.webp', site).href],
     offers: {
       '@type': 'AggregateOffer', priceCurrency: 'USD', offerCount: VARIANTS.filter((v) => offered.includes(v.material)).length,
       lowPrice: (fromCents / 100).toFixed(2), highPrice: (Math.max(...VARIANTS.filter((v) => offered.includes(v.material)).map((v) => v.priceCents)) / 100).toFixed(2),
@@ -63,9 +63,14 @@ const steps = { design: 1, words: 2, rules: 3, colors: 4, product: 5 };
       </div>
     </div>
     <div class="hr-room hidden" id="room-view" aria-hidden="true">
-      <img id="room-photo" class="hidden" alt="" width={MOCKUP_SIZE.width} height={MOCKUP_SIZE.height} />
-      <div id="room-temp" class="hr-temp-scene hidden"><span class="hr-temp-label">{TEMPORARY_SCENE_LABEL}</span><div class="hr-temp-console"></div></div>
-      <div id="room-front" class="hr-room-front"><svg viewBox={`0 0 ${DESIGN.width} ${DESIGN.height}`} preserveAspectRatio="none" aria-hidden="true"><g data-art></g></svg></div>
+      <div class="hr-room-frame" id="room-frame">
+        <img id="room-photo" class="hidden" alt="" width={MOCKUP_SIZE.width} height={MOCKUP_SIZE.height} />
+        <div id="room-temp" class="hr-temp-scene hidden"><span class="hr-temp-label">{TEMPORARY_SCENE_LABEL}</span><div class="hr-temp-console"></div></div>
+        <div id="room-canvas" class="hr-room-canvas">
+          <div class="hr-room-face" id="room-face"><svg viewBox={`0 0 ${DESIGN.width} ${DESIGN.height}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g data-art></g></svg></div>
+          <img class="hr-room-shade" id="room-shade" alt="" aria-hidden="true" />
+        </div>
+      </div>
     </div>
   </div>
   <div class="mt-3 flex items-center justify-center gap-2" id="view-tabs" role="tablist" aria-label="Preview">
@@ -165,7 +170,7 @@ const steps = { design: 1, words: 2, rules: 3, colors: 4, product: 5 };
           </label>
         ))}
       </div>
-      <p class="mt-2 text-xs text-warm-soft" id="no-frame-note">Gallery-wrapped and ready to hang. No frame needed.</p>
+      <p class="mt-2 text-xs text-warm-soft" id="no-frame-note">Gallery-wrapped and ready to hang. No frame needed. <a class="underline underline-offset-4" href="#size-guide">Compare sizes</a></p>
     </fieldset>
 
     <div id="order-summary" class="space-y-3 border-t border-warm-rule pt-5">
@@ -217,6 +222,46 @@ const steps = { design: 1, words: 2, rules: 3, colors: 4, product: 5 };
   <div class="mt-8 grid gap-8 sm:grid-cols-3">
     {houseRulesBenefits.map((b) => <div><h3 class="font-semibold">{b.title}</h3><p class="mt-2 leading-7 text-warm-soft">{b.body}</p></div>)}
   </div>
+</section>
+
+<section class="mx-auto max-w-6xl px-5 pb-12 sm:px-8" aria-labelledby="sizes-h" id="size-guide">
+  <h2 id="sizes-h" class="font-serif text-2xl">Which size?</h2>
+  <p class="mt-2 max-w-2xl leading-7 text-warm-soft">Both sizes drawn to the same scale, hung at gallery height (centre 57 in from the floor) beside a standard 36 × 80 in interior door.</p>
+  <figure class="mt-6">
+    <svg viewBox="-6 -8 132 100" class="block h-auto w-full max-w-3xl" role="img" aria-labelledby="size-guide-title size-guide-desc">
+      <title id="size-guide-title">Size comparison: 8 × 24 in and 12 × 36 in</title>
+      <desc id="size-guide-desc">An 8 by 24 inch canvas and a 12 by 36 inch canvas drawn to scale on a wall next to a 36 by 80 inch door. The 12 by 36 is one and a half times as wide and tall as the 8 by 24.</desc>
+      <!-- Units are inches. Floor at y = 80 (wall shown up to 88 in above the floor). -->
+      <g transform="translate(0 0)">
+        <rect x="-6" y="-8" width="132" height="88" fill="#f4f1ec" />
+        <line x1="-6" y1="80" x2="126" y2="80" stroke="#8a837a" stroke-width=".4" />
+        <!-- door 36 x 80 -->
+        <rect x="0" y="0" width="36" height="80" fill="#fbfaf8" stroke="#b9b2a8" stroke-width=".5" />
+        <circle cx="31" cy="44" r="1.2" fill="#8a837a" />
+        <text x="18" y="86.5" text-anchor="middle" font-size="3.2" fill="#6b655d">Door 36 × 80 in</text>
+        <!-- 8 x 24: centre 57 in above the floor -> top = 80 - 57 - 12 = 11 -->
+        <rect x="52" y="11" width="8" height="24" fill="#ffffff" stroke="#2f2f2f" stroke-width=".5" />
+        <text x="56" y="40" text-anchor="middle" font-size="3.2" fill="#2f2f2f">8 × 24 in</text>
+        <text x="56" y="44" text-anchor="middle" font-size="2.6" fill="#6b655d">20 × 61 cm</text>
+        <!-- 12 x 36: top = 80 - 57 - 18 = 5 -->
+        <rect x="80" y="5" width="12" height="36" fill="#ffffff" stroke="#2f2f2f" stroke-width=".5" />
+        <text x="86" y="46" text-anchor="middle" font-size="3.2" fill="#2f2f2f">12 × 36 in</text>
+        <text x="86" y="50" text-anchor="middle" font-size="2.6" fill="#6b655d">30 × 91 cm</text>
+        <!-- centre line 57 in -->
+        <line x1="44" y1="23" x2="104" y2="23" stroke="#8ca69a" stroke-width=".3" stroke-dasharray="1.2 1" />
+        <text x="105" y="24" font-size="2.6" fill="#55684b">57 in</text>
+        <!-- 12 in scale bar -->
+        <line x1="104" y1="74" x2="116" y2="74" stroke="#2f2f2f" stroke-width=".5" />
+        <line x1="104" y1="72.8" x2="104" y2="75.2" stroke="#2f2f2f" stroke-width=".5" />
+        <line x1="116" y1="72.8" x2="116" y2="75.2" stroke="#2f2f2f" stroke-width=".5" />
+        <text x="110" y="78" text-anchor="middle" font-size="2.6" fill="#2f2f2f">12 in</text>
+      </g>
+    </svg>
+    <figcaption class="mt-3 grid max-w-3xl gap-2 text-sm leading-6 text-warm-soft sm:grid-cols-2">
+      <span><strong class="text-warm-ink">8 × 24 in</strong> fits beside a door, on a narrow hallway wall or next to a family calendar.</span>
+      <span><strong class="text-warm-ink">12 × 36 in</strong> is 1.5× as wide and tall: a statement piece above an entry bench or console.</span>
+    </figcaption>
+  </figure>
 </section>
 
 <section class="mx-auto max-w-6xl px-5 pb-12 sm:px-8" aria-labelledby="specs-h">
@@ -290,10 +335,13 @@ const steps = { design: 1, words: 2, rules: 3, colors: 4, product: 5 };
 .hr-wall{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
 .hr-canvas{height:86%;aspect-ratio:1/3;box-shadow:var(--hr-depth,3px) var(--hr-depth,3px) 0 rgba(0,0,0,.08),0 18px 30px -12px rgba(0,0,0,.28);transition:box-shadow .2s}
 .hr-canvas svg{display:block;width:100%;height:100%}
-.hr-room{position:absolute;inset:0}
-.hr-room img{display:block;width:100%;height:100%;object-fit:cover}
-.hr-room-front{position:absolute;box-shadow:0 14px 24px -10px rgba(0,0,0,.35)}
-.hr-room-front svg{display:block;width:100%;height:100%}
+.hr-room{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.hr-room-frame{position:relative;width:100%;aspect-ratio:1122/1402}
+.hr-room-frame>img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.hr-room-canvas{position:absolute;isolation:isolate;overflow:hidden}
+.hr-room-face{position:absolute}
+.hr-room-face svg{display:block;width:100%;height:100%}
+.hr-room-shade{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
 .hr-temp-scene{position:absolute;inset:0;background:linear-gradient(#ece7df 0 78%,#cdbfae 78% 100%)}
 .hr-temp-console{position:absolute;left:24%;right:24%;top:74%;height:4%;background:#a68b6d}
 .hr-temp-label{position:absolute;left:8px;top:8px;right:8px;background:#9b4d3f;color:#fff;font:600 11px/1.3 system-ui,sans-serif;padding:4px 6px;text-transform:uppercase;letter-spacing:.04em;z-index:2}
@@ -309,7 +357,7 @@ import {
   MATERIALS, MIN_CONTRAST, normalizePersonalization, SIZE_ORDER, TEMPLATES, TEXT_COLORS, unsupportedCharacters, variantFor,
   type HeadingId, type MaterialKey, type Personalization, type SizeKey, type TemplateId,
 } from '../../supabase/functions/_shared/house-rules/design';
-import { HOUSE_RULES_LAUNCHED, mockupFor } from '../data/house-rules';
+import { HOUSE_RULES_LAUNCHED, mockupFor, ROOM_CAPTION } from '../data/house-rules';
 import { canvasMeasurer, drawLayout, fontsReady } from '../lib/house-rules-render';
 import { loadDraft, loadHouseRulesVariants, saveDraft, saveOrderDesign, type HouseRulesVariants } from '../lib/house-rules-shop';
 import { ctaEvent, send } from '../lib/analytics';
@@ -529,7 +577,7 @@ function validate(): string[] {
   return [...new Set(problems)];
 }
 
-const artGroups = () => [...document.querySelectorAll<SVGGElement>('#art [data-art], #room-front [data-art]')];
+const artGroups = () => [...document.querySelectorAll<SVGGElement>('#art [data-art], #room-face [data-art]')];
 let revision = 0;
 function render() {
   $('#custom-heading-row').classList.toggle('hidden', state.heading !== 'custom');
@@ -582,8 +630,29 @@ function placeRoom() {
   photo.classList.toggle('hidden', !slot.ready);
   $('#room-temp').classList.toggle('hidden', slot.ready);
   if (slot.ready && photo.getAttribute('src') !== slot.src) { photo.src = slot.src; photo.alt = slot.alt; }
-  Object.assign($('#room-front').style, { left: `${slot.front.left}%`, top: `${slot.front.top}%`, width: `${slot.front.width}%`, height: `${slot.front.height}%` });
+  const shade = $<HTMLImageElement>('#room-shade');
+  shade.classList.toggle('hidden', !slot.shade);
+  if (slot.shade && shade.getAttribute('src') !== slot.shade) shade.src = slot.shade;
+  Object.assign($('#room-canvas').style, { left: `${slot.box.left}%`, top: `${slot.box.top}%`, width: `${slot.box.width}%`, height: `${slot.box.height}%` });
+  // Face and wrapped side edge take the background color; the design sits on the face at exactly 1:3.
+  // The whole visible canvas (face, rim, wrapped side and bottom edges) takes the background color;
+  // the design sits on the face at exactly 1:3 (any leftover face is the same background).
+  const bg = BACKGROUNDS.find((c) => c.key === state.background)!.hex;
+  $('#room-canvas').style.background = bg;
+  Object.assign($('#room-face').style, { left: `${slot.face.left}%`, top: `${slot.face.top}%`, width: `${slot.face.width}%`, height: `${slot.face.height}%`, background: bg });
+  fitRoomFrame();
 }
+/** Keep the photo's exact aspect inside the stage (no cropping), so the overlay stays on the canvas face. */
+function fitRoomFrame() {
+  const stage = $('#room-view'), frame = $('#room-frame');
+  const slot = mockupFor(state.material, state.size);
+  const ar = slot.image.w / slot.image.h;
+  const { width, height } = stage.getBoundingClientRect();
+  if (!width || !height) return;
+  const w = Math.min(width, height * ar);
+  frame.style.width = `${w}px`;
+}
+addEventListener('resize', fitRoomFrame);
 let currentTab: 'art' | 'room' = 'art';
 function showTab(tab: 'art' | 'room') {
   currentTab = tab;
@@ -591,7 +660,8 @@ function showTab(tab: 'art' | 'room') {
   $('#art-view').classList.toggle('hidden', tab !== 'art');
   $('#room-view').classList.toggle('hidden', tab !== 'room');
   $('#room-view').setAttribute('aria-hidden', String(tab !== 'room'));
-  $('#preview-caption').textContent = tab === 'art' ? 'Live preview at the exact 1:3 proportion of your sign.' : (mockupFor(state.material, state.size).ready ? 'Illustrated room. Your sign shows your live design, to scale.' : 'Temporary development scene. Final room photos coming.');
+  if (tab === 'room') fitRoomFrame();
+  $('#preview-caption').textContent = tab === 'art' ? 'Live preview at the exact 1:3 proportion of your sign.' : (mockupFor(state.material, state.size).ready ? ROOM_CAPTION : 'Temporary development scene. Final room photos coming.');
 }
 $('#view-tabs').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]'); if (b) showTab(b.dataset.tab as 'art' | 'room'); });
 

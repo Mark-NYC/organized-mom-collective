@@ -61,37 +61,39 @@ export const houseRulesFaq = [
 ];
 
 /**
- * Lifestyle mockups: one photo per material and size, with the canvas front at the given rectangle
- * (percent of the image). The live artwork is drawn into that rectangle, so a mockup must show the
- * front face square-on and exactly 1:3. Until `ready` is true for a slot, the page uses the
- * temporary development scene (`TEMPORARY_SCENE`), which is shown only in dev builds or with
- * ?mockups=temp, and always labeled. Upload guide: docs/shop/HOUSE_RULES_MOCKUPS.md.
+ * Lifestyle mockups: the owner's approved room scenes (2026-12-01), one per canvas variant, used
+ * exactly as uploaded (never resized or regenerated). Their canvas faces and visible side edges were
+ * measured by scripts/house-rules-mockup-shades.py, which also writes a shade map per scene: the
+ * page fills the face and side with the chosen background, draws the design on the face (1:3, never
+ * stretched), then multiplies the shade map over it so the scene's light and the darker wrapped edge
+ * stay. The scenes are illustrative and not to scale (the page captions them so). Wood has no scene
+ * yet: its tab falls back to the labeled temporary scene in dev builds or with ?mockups=temp only.
  */
+import measured from './house-rules-mockups.json';
+
 export interface MockupSlot {
   material: MaterialKey; size: SizeKey;
-  /** Site path of the WebP (1600 × 2000). */
-  src: string;
-  ready: boolean;
-  alt: string;
-  /** Front face rectangle, % of the image width/height. Height % = width % × 3 × 1600/2000. */
-  front: { left: number; top: number; width: number; height: number };
+  src: string; shade: string | null; ready: boolean; alt: string;
+  image: { w: number; h: number };
+  /** The whole visible canvas (face, 1 px rim, side edge, lit bottom edge), % of the image. */
+  box: { left: number; top: number; width: number; height: number };
+  /** The face (where the design goes) inside the box, % of the box. */
+  face: { left: number; top: number; width: number; height: number };
 }
 export const MOCKUP_DIR = '/images/shop/house-rules/mockups';
-export const MOCKUP_SIZE = { width: 1600, height: 2000 } as const;
-/** 8 × 24: 300 × 900 px front; 12 × 36: 400 × 1200 px front, on a 1600 × 2000 image. */
-const FRONT: Record<SizeKey, { left: number; top: number; width: number; height: number }> = {
-  '8x24': { left: 40.625, top: 18, width: 18.75, height: 45 },
-  '12x36': { left: 37.5, top: 12, width: 25, height: 60 },
-};
+export const MOCKUP_SIZE = { width: 1122, height: 1402 } as const;
+export const ROOM_CAPTION = 'Illustrative room preview. Not to scale.';
 const MATERIAL_ALT: Record<MaterialKey, string> = {
   'canvas-slim': 'slim canvas', 'canvas-thick': 'thick gallery canvas', 'wood-10': '10 mm wood print', 'wood-20': '20 mm wood print',
 };
 export const MOCKUPS: MockupSlot[] = (['canvas-slim', 'canvas-thick', 'wood-10', 'wood-20'] as MaterialKey[]).flatMap((material) =>
-  (['8x24', '12x36'] as SizeKey[]).map((size) => ({
-    material, size, src: `${MOCKUP_DIR}/house-rules-${material}-${size}.webp`, ready: false,
-    alt: `Personalized family house rules ${MATERIAL_ALT[material]}, ${size.replace('x', ' × ')} in, on an entryway wall`,
-    front: FRONT[size],
-  })),
+  (['8x24', '12x36'] as SizeKey[]).map((size): MockupSlot => {
+    const m = measured.slots.find((x) => x.material === material && x.size === size);
+    const alt = `Illustrative room with a personalized family house rules ${MATERIAL_ALT[material]} (${size.replace('x', ' × ')} in)${m ? `: ${m.scene.toLowerCase()}` : ''}`;
+    return m
+      ? { material, size, src: m.src, shade: m.shade, ready: true, alt, image: m.image, box: m.box, face: m.faceInBox }
+      : { material, size, src: '', shade: null, ready: false, alt, image: { w: MOCKUP_SIZE.width, h: MOCKUP_SIZE.height }, box: { left: 40.625, top: 18, width: 18.75, height: 45 }, face: { left: 0, top: 0, width: 100, height: 100 } };
+  }),
 );
 export const mockupFor = (material: MaterialKey, size: SizeKey) => MOCKUPS.find((m) => m.material === material && m.size === size)!;
 /** Shown instead of a photo while no mockup is ready, in dev or with ?mockups=temp only. */

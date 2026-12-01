@@ -601,8 +601,9 @@ describe('launch guards', () => {
     // Needs the real product photo at public/email/<slug>.jpg (never a generated one). When it's added, the last
     // line fails and this list is emptied: the gap can't stay recorded after it's closed.
     // family-values-poster uses the owner's lifestyle mockup with the default design (owner decision 2026-11-30).
-    // family-house-rules: the canvas-slim 12x36 lifestyle mockup, resized (docs/shop/HOUSE_RULES_MOCKUPS.md). Not on sale yet.
-    const missing = ['family-schedule-calendar-2027', 'family-house-rules'];
+    // family-house-rules uses the owner's approved slim 12x36 room scene with the default design
+    // (scripts/render-house-rules-room-defaults.cjs).
+    const missing = ['family-schedule-calendar-2027'];
     for (const slug of slugs.filter((s) => !missing.includes(s))) expect(emailAssets, slug).toContain(`../public/email/${slug}.jpg`);
     for (const slug of missing) expect(emailAssets, `${slug} now has its picture: remove it from the list above`).not.toContain(`../public/email/${slug}.jpg`);
   });

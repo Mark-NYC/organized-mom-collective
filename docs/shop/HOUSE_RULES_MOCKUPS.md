@@ -1,4 +1,22 @@
-# Family House Rules: lifestyle mockup requirements
+# Family House Rules: lifestyle mockups
+
+## Status 2026-12-01: canvas mockups live in the preview
+
+* **Approved scenes.** The owner's four approved scenes are used exactly as uploaded: 1122 × 1402, never resized or regenerated. Tests pin each file's SHA-256.
+  * `public/images/shop/house-rules/mockups/house-rules-canvas-slim-8x24.webp` (hallway with hook rail)
+  * `house-rules-canvas-thick-8x24.webp` (kitchen corner)
+  * `house-rules-canvas-slim-12x36.webp` (entry bench)
+  * `house-rules-canvas-thick-12x36.webp` (hallway console)
+* **Measured geometry.** `scripts/house-rules-mockup-shades.py` writes `src/data/house-rules-mockups.json` and one `-shade.png` per scene.
+  * **Face (px):** slim 8 × 24 at (488, 328) 162 × 492; thick 8 × 24 at (547, 284) 140 × 434; slim 12 × 36 at (454, 213) 206 × 630; thick 12 × 36 at (438, 280) 180 × 555.
+  * **Visible wrapped side:** 1 / 9 / 1 / 8 px.
+  * **Lit bottom edge:** 2 / 2 / 0 / 0 px.
+* **How it renders.** The whole visible canvas takes the chosen background color: the face, a 1 px rim, the side edge and the bottom edge. The design is drawn on the face at exactly 1:3, never stretched; faces measure 1:3.04–3.10, and the few extra pixels are the same background. Then the scene's own light (the shade map) is multiplied over it. Shadows and the room are untouched.
+* **Caption:** "Illustrative room preview. Not to scale." The size comparison graphic (`#size-guide`) is the to-scale reference.
+* **Still images.** `scripts/render-house-rules-room-defaults.cjs` renders each scene with the default design (`-default.webp`) for the shop card, Product structured data and the Pinterest feed, plus `public/email/family-house-rules.jpg`.
+* **Wood.** No scenes yet; wood stays disabled. Its room tab only appears in dev builds or with `?mockups=temp`, labeled as temporary.
+
+## Original requirements (kept for reference)
 
 The product page draws the customer's live artwork into a room photo. Each photo needs the canvas (or wood) **front face shown square-on, with no perspective**, at an exact 1:3 rectangle. The site draws the artwork into that rectangle, so a print must never be painted into the photo.
 
