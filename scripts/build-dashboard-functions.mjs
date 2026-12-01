@@ -30,6 +30,8 @@ export const DASHBOARD_FUNCTIONS = [
   { name: 'shop-house-rules-admin', entry: 'functions/shop-house-rules-admin/index.ts' },
   // Family Values Poster owner tools (same entry-file bundling).
   { name: 'shop-poster-admin', entry: 'functions/shop-poster-admin/index.ts' },
+  // Family Definition framed wall art owner tools.
+  { name: 'shop-wall-art-admin', entry: 'functions/shop-wall-art-admin/index.ts' },
 ];
 
 const header = (name) => `// Supabase Edge Function "${name}" — ONE FILE, ready to paste into the dashboard editor.
