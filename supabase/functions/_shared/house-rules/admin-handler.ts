@@ -20,6 +20,18 @@
  *                                                       read-only Gelato quotes (no order) to sample US
  *                                                       residential addresses; canvas variants by default
  *
+ * Etsy orders (owner review queue; etsy.ts maps Etsy's answers to this builder's configuration):
+ *   { action: "etsy-import" }                           read paid, unshipped Etsy receipts (read-only Etsy API)
+ *                                                       and queue each house-rules transaction once: ready, or
+ *                                                       needs_review with the reasons. Never contacts Gelato.
+ *   { action: "etsy-orders" }                           the queue, newest first
+ *   { action: "etsy-proof", transaction_id }             store the print PDF, return a 10-minute link
+ *   { action: "etsy-update", transaction_id, personalization, recipient? }
+ *                                                       the owner's correction of a held order (re-validated)
+ *   { action: "etsy-approve", transaction_id }          the owner's approval: one Gelato DRAFT per transaction,
+ *                                                       ever (atomic claim + unique reference tx-<id>)
+ *   { action: "etsy-cancel", transaction_id }           set an unapproved order aside
+ *
  * The same pipeline as the Family Values Poster (shop-poster-admin), reusing its storage signing,
  * Gelato calls, draft payload, recipient parsing, claim (shop_gelato_claim: one Gelato order per
  * shop order, ever) and samples table. Everything sent to Gelato is orderType "draft": nothing is
@@ -29,10 +41,11 @@ import type { Db } from '../db.ts';
 import { checkAvailability, createDraft, draftPayload, isAvailable, parseRecipient, type DraftResult, type VariantAvailability } from '../family-values/gelato.ts';
 import type { Fontkit } from '../family-values/pdf.ts';
 import {
-  DEFAULT_DESIGN, DESIGN_VERSION, FONTS, normalizePersonalization, PRODUCT_SLUG, TEMPLATES, VARIANTS, variantFor,
+  DEFAULT_DESIGN, DESIGN_VERSION, fitDesign, FONTS, issueMessage, normalizePersonalization, PRODUCT_SLUG, TEMPLATES, VARIANTS, variantFor,
   type FontKey, type Personalization,
 } from './design.ts';
-import { fontsFor, loadFonts, PrintCheckError, renderSignPdf, type PdfLib } from './pdf.ts';
+import { fontkitMeasurer, fontsFor, loadFonts, PrintCheckError, renderSignPdf, type PdfLib } from './pdf.ts';
+import { etsyRecipient, isHouseRulesTransaction, parseEtsyTransaction, type EtsyReceipt } from './etsy.ts';
 import { parseAddresses, type QuoteAddress, type QuoteResult } from './gelato-quote.ts';
 
 export const ARTWORK_BUCKET = 'gelato-print-files';
@@ -70,6 +83,10 @@ export interface HouseRulesAdminDeps {
   fontkit: Fontkit;
   fontBytes(key: FontKey): Promise<Uint8Array>;
   newId(): string;
+  /** Read-only Etsy access (the shop's stored OAuth connection). Absent: Etsy import is unavailable. */
+  etsy?: { receipts(): Promise<EtsyReceipt[]> };
+  /** Gelato needs a recipient email; Etsy doesn't share buyers' addresses, so the shop's support address stands in. */
+  etsyContactEmail?: string;
 }
 
 const json = (value: unknown, status = 200) =>
@@ -130,6 +147,10 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
     if (etsy !== null) {
       const existing = await deps.db.select<{ id: string }>('shop_poster_samples', `select=id&channel=eq.etsy&external_reference=eq.${etsy}`);
       if (existing.length) return json({ error: 'duplicate_etsy_order', detail: `Etsy order ${etsy} already has a Gelato draft. Check Gelato before anything else.` }, 409);
+      if (/^\d+$/.test(etsy)) {
+        const queued = await deps.db.select<{ transaction_id: string }>('shop_etsy_house_rules_orders', `select=transaction_id&receipt_id=eq.${etsy}&status=in.(approved,drafted)`);
+        if (queued.length) return json({ error: 'duplicate_etsy_order', detail: `Etsy order ${etsy} was already approved from the Etsy order queue. Check Gelato before anything else.` }, 409);
+      }
     }
     const variant = rowFor(await variantRows(), parsed.value);
     if (!variant) return json({ error: 'unmapped_variant' }, 422);
@@ -320,6 +341,129 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
     return json({ ok: true, order: await deps.gelato.order(id) });
   }
 
+  // ------------------------------------------------------------------------------ Etsy queue
+  interface EtsyRow {
+    transaction_id: string; receipt_id: string; status: string; quantity: number; personalization: Personalization | null;
+    variant_key: string | null; recipient: Record<string, string> | null; sample_id: string | null;
+  }
+  const TX = /^\d{1,20}$/;
+  const etsyRow = async (id: unknown) => {
+    const tx = typeof id === 'string' || typeof id === 'number' ? String(id) : '';
+    if (!TX.test(tx)) return null;
+    const [row] = await deps.db.select<EtsyRow>('shop_etsy_house_rules_orders', `transaction_id=eq.${tx}&select=*`);
+    return row ?? null;
+  };
+
+  /** Validation shared by import, correction and approval: builder rules, fit with the real fonts, US address. */
+  async function checkEtsyDesign(p: Personalization, recipient: unknown) {
+    const problems: string[] = [];
+    const fonts = await loadFonts(deps.fontkit, deps.fontBytes, fontsFor(p));
+    const fit = fitDesign(p, fontkitMeasurer(fonts));
+    if (!fit.ok) problems.push(...fit.issues.map((i) => issueMessage(i)));
+    const r = recipient as Record<string, unknown> | null;
+    if (!r || String(r.country ?? '').toUpperCase() !== 'US') problems.push('Shipping address is outside the US (Gelato fulfillment here is US only)');
+    else if (!parseRecipient(r)) problems.push('Shipping address is incomplete (name, street, city, 2-letter state, ZIP)');
+    return problems;
+  }
+
+  async function etsyImport() {
+    if (!deps.etsy) return json({ error: 'etsy_not_configured' }, 503);
+    const receipts = await deps.etsy.receipts();
+    const summary = { receipts: receipts.length, transactions: 0, queued: 0, ready: 0, held: 0, already_imported: 0, skipped_other_products: 0 };
+    for (const receipt of receipts) {
+      if (receipt.is_paid === false || receipt.is_shipped === true || !TX.test(String(receipt.receipt_id))) continue;
+      for (const t of receipt.transactions ?? []) {
+        summary.transactions++;
+        if (!isHouseRulesTransaction(t)) { summary.skipped_other_products++; continue; }
+        const tx = String(t.transaction_id);
+        if (!TX.test(tx)) continue;
+        if (await etsyRow(tx)) { summary.already_imported++; continue; }
+        const parsed = parseEtsyTransaction(t);
+        const recipient = etsyRecipient(receipt, deps.etsyContactEmail ?? '');
+        const problems = [...parsed.problems];
+        if (parsed.personalization) problems.push(...await checkEtsyDesign(parsed.personalization, recipient));
+        const status = parsed.personalization && !problems.length ? 'ready' : 'needs_review';
+        try {
+          await deps.insert('shop_etsy_house_rules_orders', {
+            transaction_id: tx, receipt_id: String(receipt.receipt_id), listing_id: t.listing_id != null && TX.test(String(t.listing_id)) ? String(t.listing_id) : null,
+            quantity: Math.min(parsed.quantity, 20), etsy_created_at: receipt.create_timestamp ? new Date(receipt.create_timestamp * 1000).toISOString() : null,
+            status, answers: parsed.answers, raw_variations: t.variations ?? [], personalization: parsed.personalization,
+            variant_key: parsed.variantKey, problems, notes: parsed.notes, recipient,
+          });
+        } catch (e) {
+          // The primary key is the real guard: two imports at once can't both queue it.
+          if (/_409$/.test((e as Error).message)) { summary.already_imported++; continue; }
+          throw e;
+        }
+        summary.queued++;
+        status === 'ready' ? summary.ready++ : summary.held++;
+      }
+    }
+    return json({ ok: true, ...summary });
+  }
+
+  async function etsyUpdate(body: Record<string, unknown>, caller: Caller & { kind: 'admin' }) {
+    const row = await etsyRow(body.transaction_id);
+    if (!row) return json({ error: 'not_found' }, 404);
+    if (!['needs_review', 'ready', 'failed'].includes(row.status) || row.sample_id) return json({ error: 'not_editable', status: row.status }, 409);
+    const parsed = normalizePersonalization(body.personalization);
+    if (!parsed.ok) return json({ error: 'invalid_personalization', details: parsed.errors }, 422);
+    if (!rowFor(await variantRows(), parsed.value)) return json({ error: 'unmapped_variant' }, 422);
+    const recipient = body.recipient === undefined ? row.recipient : body.recipient;
+    const problems = await checkEtsyDesign(parsed.value, recipient);
+    const status = problems.length ? 'needs_review' : 'ready';
+    await deps.update('shop_etsy_house_rules_orders', `transaction_id=eq.${row.transaction_id}&sample_id=is.null`, {
+      personalization: parsed.value, variant_key: variantFor(parsed.value.material, parsed.value.size).key, recipient, problems, status,
+      error_code: null, edited_by: caller.userId, edited_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    });
+    return json({ ok: true, status, problems });
+  }
+
+  async function etsyApprove(body: Record<string, unknown>, caller: Caller & { kind: 'admin' }) {
+    const row = await etsyRow(body.transaction_id);
+    if (!row) return json({ error: 'not_found' }, 404);
+    if (row.status !== 'ready' || row.sample_id) return json({ error: 'not_ready', status: row.status }, 409);
+    const parsed = normalizePersonalization(row.personalization);
+    if (!parsed.ok) return json({ error: 'invalid_personalization', details: parsed.errors }, 422);
+    const recipient = parseRecipient(row.recipient);
+    if (!recipient || String(row.recipient?.country ?? '').toUpperCase() !== 'US') return json({ error: 'incomplete_shipping_address' }, 422);
+    const variant = rowFor(await variantRows(), parsed.value);
+    if (!variant) return json({ error: 'unmapped_variant' }, 422);
+    // The same Etsy order entered by hand on this page (by order number) is a duplicate too.
+    const manual = await deps.db.select('shop_poster_samples', `select=id&channel=eq.etsy&external_reference=eq.${row.receipt_id}`);
+    if (manual.length) return json({ error: 'duplicate_etsy_order', detail: `Etsy order ${row.receipt_id} was already entered by hand. Check Gelato before anything else.` }, 409);
+
+    const [check] = await deps.gelato.check([variant.gelato_product_uid]);
+    await deps.db.rpc('shop_record_variant_availability', { p: [check] });
+    if (!isAvailable(check, true)) return json({ error: 'sold_out', variant_key: variant.variant_key, stock_status: check.stock_status }, 409);
+
+    // Render before claiming, so a print-check failure leaves the order ready to correct.
+    const art = await renderAndStore(parsed.value, variant, 'sample', null);
+    const fileUrl = await deps.storage.sign(art.path, DRAFT_FILE_URL_SECONDS);
+    const claimed = await deps.db.rpc<boolean>('shop_etsy_house_rules_claim', { p_transaction: row.transaction_id, p_user: caller.userId });
+    if (!claimed) return json({ error: 'already_approved' }, 409);
+    const sampleId = deps.newId();
+    const reference = `tx-${row.transaction_id}`;
+    try {
+      await deps.insert('shop_poster_samples', { id: sampleId, artwork_id: art.id, variant_id: variant.id, created_by: caller.userId, channel: 'etsy', external_reference: reference });
+    } catch (e) {
+      if (/_409$/.test((e as Error).message)) return json({ error: 'duplicate_etsy_order' }, 409);
+      throw e;
+    }
+    await deps.update('shop_etsy_house_rules_orders', `transaction_id=eq.${row.transaction_id}`, { sample_id: sampleId, updated_at: new Date().toISOString() });
+    const result = await deps.gelato.draft(draftPayload(`omc-etsy-${reference}`, 'omc-etsy',
+      [{ itemReferenceId: art.id, productUid: variant.gelato_product_uid, quantity: row.quantity, fileUrl }], recipient));
+    const now = new Date().toISOString();
+    await deps.update('shop_poster_samples', `id=eq.${sampleId}`, result.ok
+      ? { status: 'draft', gelato_order_id: result.id, updated_at: now }
+      : { status: result.uncertain ? 'needs_review' : 'failed', error_code: result.code, updated_at: now });
+    await deps.update('shop_etsy_house_rules_orders', `transaction_id=eq.${row.transaction_id}`, result.ok
+      ? { status: 'drafted', gelato_order_id: result.id, updated_at: now }
+      : { status: 'failed', error_code: result.uncertain ? `uncertain:${result.code}` : result.code, updated_at: now });
+    if (!result.ok) return json({ error: result.uncertain ? 'gelato_response_uncertain' : 'gelato_rejected', code: result.code, detail: 'Check Gelato before anything else' }, 502);
+    return json({ ok: true, order_type: 'draft', gelato_order_id: result.id, sample_id: sampleId, artwork: art });
+  }
+
   async function overview() {
     const variants = await deps.db.select<Record<string, unknown>>('shop_product_variants',
       `select=variant_key,material,size,label,price_cents,enabled,gelato_product_uid,gelato_stock_status,gelato_us_supported,availability_checked_at,availability_error,shop_products!inner(slug,active,stock)&shop_products.slug=eq.${PRODUCT_SLUG}&order=sort`);
@@ -358,6 +502,30 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
       if (action === 'overview') return await overview();
       if (action === 'sample-draft') return await sampleDraft(body!, caller);
       if (action === 'order-draft') return await orderDraft(body!);
+      if (action === 'etsy-import') return await etsyImport();
+      if (action === 'etsy-orders') {
+        const orders = await deps.db.select('shop_etsy_house_rules_orders', 'select=*&order=imported_at.desc&limit=100');
+        return json({ ok: true, etsy_connected: !!deps.etsy, orders });
+      }
+      if (action === 'etsy-update') return await etsyUpdate(body!, caller);
+      if (action === 'etsy-approve') return await etsyApprove(body!, caller);
+      if (action === 'etsy-cancel') {
+        const row = await etsyRow(body!.transaction_id);
+        if (!row) return json({ error: 'not_found' }, 404);
+        if (!['needs_review', 'ready', 'failed'].includes(row.status) || row.sample_id) return json({ error: 'not_cancellable', status: row.status }, 409);
+        await deps.update('shop_etsy_house_rules_orders', `transaction_id=eq.${row.transaction_id}&sample_id=is.null`, { status: 'cancelled', updated_at: new Date().toISOString() });
+        return json({ ok: true, status: 'cancelled' });
+      }
+      if (action === 'etsy-proof') {
+        const row = await etsyRow(body!.transaction_id);
+        if (!row) return json({ error: 'not_found' }, 404);
+        const parsed = normalizePersonalization(row.personalization);
+        if (!parsed.ok) return json({ error: 'invalid_personalization', details: parsed.errors }, 422);
+        const variant = rowFor(await variantRows(), parsed.value);
+        if (!variant) return json({ error: 'unmapped_variant' }, 422);
+        const art = await renderAndStore(parsed.value, variant, 'proof', null);
+        return json({ ok: true, artwork: art, proof_url: await deps.storage.sign(art.path, PROOF_URL_SECONDS) });
+      }
       if (action === 'render-proof') {
         const parsed = normalizePersonalization(body!.personalization);
         if (!parsed.ok) return json({ error: 'invalid_personalization', details: parsed.errors }, 422);

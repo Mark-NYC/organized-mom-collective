@@ -28,6 +28,8 @@ export const DASHBOARD_FUNCTIONS = [
   // Personalized Family House Rules: bundled from their own entry files (npm: imports stay external).
   { name: 'shop-house-rules-checkout', entry: 'functions/shop-house-rules-checkout/index.ts' },
   { name: 'shop-house-rules-admin', entry: 'functions/shop-house-rules-admin/index.ts' },
+  // Family Values Poster owner tools (same entry-file bundling).
+  { name: 'shop-poster-admin', entry: 'functions/shop-poster-admin/index.ts' },
 ];
 
 const header = (name) => `// Supabase Edge Function "${name}" — ONE FILE, ready to paste into the dashboard editor.

@@ -10,6 +10,9 @@ import { readEnv } from '../_shared/env.ts';
 import { signedStorageUrl } from '../_shared/family-values/admin-handler.ts';
 import { ARTWORK_BUCKET, createHouseRulesAdminHandler, liveGelato } from '../_shared/house-rules/admin-handler.ts';
 import { FONTS, type FontKey } from '../_shared/house-rules/design.ts';
+import { createEtsyReader } from '../_shared/house-rules/etsy-api.ts';
+// The shop's public support address: Gelato needs a contact email and Etsy doesn't share buyers'.
+const SUPPORT_EMAIL = 'contact@organizedmomcollective.com';
 import { getGelatoOrder, quoteShipping } from '../_shared/house-rules/gelato-quote.ts';
 
 const supabaseUrl = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
@@ -97,4 +100,13 @@ Deno.serve(createHouseRulesAdminHandler({
     return new Uint8Array(await r.arrayBuffer()); // checksum verified by loadFonts
   },
   newId: () => crypto.randomUUID(),
+  // Etsy order queue: read-only, through the shop connection authorized on /admin/etsy.
+  etsy: createEtsyReader({
+    fetch, keystring: Deno.env.get('ETSY_API_KEY') || '', sharedSecret: Deno.env.get('ETSY_SHARED_SECRET') || '', db,
+    async update(table, filter, patch) {
+      const r = await fetch(`${supabaseUrl}/rest/v1/${table}?${filter}`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
+      if (!r.ok) throw new Error(`update_${table}_${r.status}`);
+    },
+  }),
+  etsyContactEmail: SUPPORT_EMAIL,
 }));
