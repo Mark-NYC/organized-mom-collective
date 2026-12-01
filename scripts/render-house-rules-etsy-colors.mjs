@@ -62,10 +62,10 @@ main{display:grid;grid-template-columns:repeat(7,1fr);gap:70px 40px;padding:0 90
 .sign{width:252px;height:756px;box-shadow:0 14px 26px rgba(40,32,24,.18),0 2px 5px rgba(40,32,24,.12);outline:1px solid rgba(0,0,0,.08)}
 .sign svg{display:block;width:100%;height:100%}
 .num{margin-top:34px;font-family:'${label}';font-size:54px;line-height:1;letter-spacing:.04em}
-.name{margin-top:14px;font-family:'${body}';font-size:30px;line-height:1.3;text-align:center;max-width:340px}
+.name{margin-top:14px;font-family:'${body}';font-size:34px;line-height:1.3;text-align:center;white-space:nowrap}
 </style></head><body>
 <header><h1>Choose your color combination</h1><p class="sub">Select the number in the Color Combination box</p></header>
-<main>${tiles.map((t) => `<div class="tile" data-id="${t.c.id}"><div class="sign">${t.svg}</div><p class="num">${t.c.id}</p><p class="name">${esc(t.c.backgroundName)} +<br>${esc(t.c.letteringName)}</p></div>`).join('')}</main>
+<main>${tiles.map((t) => `<div class="tile" data-id="${t.c.id}"><div class="sign">${t.svg}</div><p class="num">${t.c.id}</p><p class="name">${esc(t.c.label)}</p></div>`).join('')}</main>
 </body></html>`;
 
 const browser = await chromium.launch();

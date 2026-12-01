@@ -31,6 +31,13 @@
  *   { action: "etsy-approve", transaction_id }          the owner's approval: one Gelato DRAFT per transaction,
  *                                                       ever (atomic claim + unique reference tx-<id>)
  *   { action: "etsy-cancel", transaction_id }           set an unapproved order aside
+ *   { action: "etsy-auth" }                             the stored Etsy connection: refreshes if due, granted scopes
+ *   { action: "etsy-listing-register", listing_id }     register the owner's hand-made listing for this product and
+ *                                                       check it (read-only) against the central mapping
+ *   { action: "etsy-listings" }                         registered listings with their last check
+ *   { action: "etsy-render-check" }                     synthetic Etsy orders (14 colors × 3 styles, 4 variants,
+ *                                                       blank fields) parsed and rendered with the live fonts:
+ *                                                       PDF hashes, Etsy path vs builder path. Writes nothing.
  *
  * The same pipeline as the Family Values Poster (shop-poster-admin), reusing its storage signing,
  * Gelato calls, draft payload, recipient parsing, claim (shop_gelato_claim: one Gelato order per
@@ -45,7 +52,8 @@ import {
   type FontKey, type Personalization,
 } from './design.ts';
 import { fontkitMeasurer, fontsFor, loadFonts, PrintCheckError, renderSignPdf, type PdfLib } from './pdf.ts';
-import { etsyRecipient, isHouseRulesTransaction, parseEtsyTransaction, type EtsyReceipt } from './etsy.ts';
+import { etsySelfTestCases } from './etsy-selftest.ts';
+import { checkEtsyListing, etsyRecipient, isHouseRulesTransaction, parseEtsyTransaction, type EtsyListingProduct, type EtsyListingQuestion, type EtsyReceipt } from './etsy.ts';
 import { parseAddresses, type QuoteAddress, type QuoteResult } from './gelato-quote.ts';
 
 export const ARTWORK_BUCKET = 'gelato-print-files';
@@ -84,7 +92,12 @@ export interface HouseRulesAdminDeps {
   fontBytes(key: FontKey): Promise<Uint8Array>;
   newId(): string;
   /** Read-only Etsy access (the shop's stored OAuth connection). Absent: Etsy import is unavailable. */
-  etsy?: { receipts(): Promise<EtsyReceipt[]> };
+  etsy?: {
+    receipts(): Promise<EtsyReceipt[]>;
+    scopes?(): Promise<{ scopes: string[]; expires_at: string; refreshed: boolean }>;
+    shopId?(): Promise<string>;
+    get?<T>(path: string): Promise<T>;
+  };
   /** Gelato needs a recipient email; Etsy doesn't share buyers' addresses, so the shop's support address stands in. */
   etsyContactEmail?: string;
 }
@@ -366,15 +379,65 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
     return problems;
   }
 
+  const registeredListings = () => deps.db.select<{ listing_id: string }>('shop_etsy_listings', `select=listing_id&product_slug=eq.${PRODUCT_SLUG}`)
+    .then((r) => r.map((x) => x.listing_id));
+
+  async function etsyAuth() {
+    if (!deps.etsy?.scopes || !deps.etsy.shopId) return json({ error: 'etsy_not_configured' }, 503);
+    const s = await deps.etsy.scopes();
+    const needed = ['transactions_r', 'listings_r', 'shops_r'];
+    return json({ ok: true, shop_id: await deps.etsy.shopId(), scopes: s.scopes, token_expires_at: s.expires_at, refreshed_now: s.refreshed,
+      order_import_ready: needed.every((x) => s.scopes.includes(x)), missing_for_order_import: needed.filter((x) => !s.scopes.includes(x)) });
+  }
+
+  async function etsyListingRegister(body: Record<string, unknown>, caller: Caller) {
+    const id = typeof body.listing_id === 'string' || typeof body.listing_id === 'number' ? String(body.listing_id).trim() : '';
+    if (!TX.test(id)) return json({ error: 'invalid_listing_id' }, 400);
+    if (!deps.etsy?.get || !deps.etsy.shopId) return json({ error: 'etsy_not_configured' }, 503);
+    const listing = await deps.etsy.get<{ listing_id: number; shop_id: number; state: string; title: string; url?: string; is_personalizable?: boolean }>(`listings/${id}`);
+    if (String(listing.shop_id) !== await deps.etsy.shopId()) return json({ error: 'listing_not_in_shop' }, 422);
+    const [pers, inv] = await Promise.all([
+      deps.etsy.get<{ personalization_questions?: EtsyListingQuestion[] }>(`listings/${id}/personalization`),
+      deps.etsy.get<{ products?: EtsyListingProduct[] }>(`listings/${id}/inventory`),
+    ]);
+    const check = { ...checkEtsyListing(pers.personalization_questions ?? [], inv.products ?? []), listing: { state: listing.state, title: listing.title, url: listing.url ?? null } };
+    const row = { last_check: check, last_checked_at: new Date().toISOString() };
+    const [existing] = await deps.db.select<{ product_slug: string }>('shop_etsy_listings', `select=product_slug&listing_id=eq.${id}`);
+    if (existing && existing.product_slug !== PRODUCT_SLUG) return json({ error: 'listing_registered_to_other_product', product_slug: existing.product_slug }, 409);
+    if (existing) await deps.update('shop_etsy_listings', `listing_id=eq.${id}`, row);
+    else await deps.insert('shop_etsy_listings', { listing_id: id, product_slug: PRODUCT_SLUG, registered_by: caller.kind === 'admin' ? caller.userId : null, ...row });
+    return json({ ok: true, listing_id: id, registered: true, check });
+  }
+
+  /** Every synthetic case rendered twice, from the Etsy transaction and from the builder configuration. */
+  async function etsyRenderCheck() {
+    const fonts = await loadFonts(deps.fontkit, deps.fontBytes, Object.keys(FONTS) as FontKey[]);
+    const out = [];
+    for (const c of etsySelfTestCases()) {
+      const parsed = parseEtsyTransaction(c.tx);
+      if (!parsed.personalization) { out.push({ name: c.name, ok: false, problems: parsed.problems }); continue; }
+      const builder = normalizePersonalization(c.builder);
+      if (!builder.ok) { out.push({ name: c.name, ok: false, problems: builder.errors }); continue; }
+      const [a, b] = [await renderSignPdf(deps.pdfLib, fonts, parsed.personalization), await renderSignPdf(deps.pdfLib, fonts, builder.value)];
+      out.push({
+        name: c.name, ok: a.sha256 === b.sha256 && a.productUid === parsed.productUid, sha256: a.sha256, builder_sha256: b.sha256,
+        variant_key: parsed.variantKey, product_uid: a.productUid, page_mm: a.pageMm, extra_mm: a.extraMm,
+        min_clearance_mm: Math.round(Math.min(...Object.values(a.inkClearanceMm)) * 10) / 10,
+      });
+    }
+    return json({ ok: out.every((x) => x.ok), design_version: DESIGN_VERSION, cases: out.length, results: out });
+  }
+
   async function etsyImport() {
     if (!deps.etsy) return json({ error: 'etsy_not_configured' }, 503);
+    const listings = await registeredListings();
     const receipts = await deps.etsy.receipts();
     const summary = { receipts: receipts.length, transactions: 0, queued: 0, ready: 0, held: 0, already_imported: 0, skipped_other_products: 0 };
     for (const receipt of receipts) {
       if (receipt.is_paid === false || receipt.is_shipped === true || !TX.test(String(receipt.receipt_id))) continue;
       for (const t of receipt.transactions ?? []) {
         summary.transactions++;
-        if (!isHouseRulesTransaction(t)) { summary.skipped_other_products++; continue; }
+        if (!isHouseRulesTransaction(t, listings)) { summary.skipped_other_products++; continue; }
         const tx = String(t.transaction_id);
         if (!TX.test(tx)) continue;
         if (await etsyRow(tx)) { summary.already_imported++; continue; }
@@ -498,6 +561,11 @@ export function createHouseRulesAdminHandler(deps: HouseRulesAdminDeps) {
       if (action === 'gelato-order') return await gelatoOrder(body!);
       // Owner-requested print-preview drafts (2026-12-01): unpaid drafts only, once per variant.
       if (action === 'preview-drafts') return await previewDrafts(caller);
+      // Etsy, read-only: connection check and registering the owner's hand-made listing (writes only our table).
+      if (action === 'etsy-auth') return await etsyAuth();
+      if (action === 'etsy-render-check') return await etsyRenderCheck();
+      if (action === 'etsy-listing-register') return await etsyListingRegister(body!, caller);
+      if (action === 'etsy-listings') return json({ ok: true, listings: await deps.db.select('shop_etsy_listings', `select=*&product_slug=eq.${PRODUCT_SLUG}&order=registered_at`) });
       if (caller.kind !== 'admin') return json({ error: 'unauthorized_or_forbidden' }, 403);
       if (action === 'overview') return await overview();
       if (action === 'sample-draft') return await sampleDraft(body!, caller);

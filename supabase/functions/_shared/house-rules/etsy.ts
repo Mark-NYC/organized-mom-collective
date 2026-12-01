@@ -2,10 +2,9 @@
  * Etsy orders for the Family House Rules canvas → the website builder's own configuration.
  *
  * One source of truth for everything Etsy shows or sends us:
- *   - ETSY_COLOR_COMBINATIONS: the 14 dropdown options, by number, mapped to the builder's existing background
- *     and lettering color KEYS (never hex values of their own). Owner decisions 2026-12-01 for the names the
- *     builder spells differently: Soft Beige background = Ivory, Warm Taupe = Greige, Warm Brown lettering =
- *     Espresso, Soft Beige lettering = Cream.
+ *   - ETSY_COLOR_COMBINATIONS: the 14 dropdown options ("01 White / Black"…), by number, mapped to the builder's
+ *     existing background and lettering color KEYS (never hex values of their own). Owner decisions 2026-12-01:
+ *     Beige background = Ivory, Taupe = Greige, Brown lettering = Espresso, Beige lettering = Cream.
  *   - ETSY_STYLES: the three design styles = the builder's TEMPLATES.
  *   - Size and Canvas Depth are Etsy product variations → the builder's material/size → VARIANTS (Gelato UID).
  *
@@ -34,7 +33,7 @@ import {
 export interface EtsyColorCombination {
   /** Stable two-digit number, shown on the listing image and at the start of the Etsy option. */
   id: string;
-  /** Exactly as listed on Etsy, after the number. */
+  /** Exactly as listed on Etsy after the number, e.g. "White / Black". */
   label: string;
   backgroundName: string;
   letteringName: string;
@@ -44,38 +43,47 @@ export interface EtsyColorCombination {
 }
 
 const combo = (id: string, backgroundName: string, letteringName: string, background: string, text: string): EtsyColorCombination =>
-  ({ id, label: `${backgroundName} + ${letteringName}`, backgroundName, letteringName, background, text });
+  ({ id, label: `${backgroundName} / ${letteringName}`, backgroundName, letteringName, background, text });
 
+/**
+ * The 14 Etsy dropdown options (owner list 2026-12-01, each within Etsy's 20-character dropdown limit).
+ * Short Etsy names → builder colors: White = Warm white background (or Warm white lettering on dark),
+ * Black = Soft black, Charcoal = Charcoal, Brown = Espresso lettering, Olive, Navy, Beige = Ivory background
+ * (or Cream lettering on Charcoal), Linen, Sage = Soft sage, Taupe = Greige, Espresso = Espresso background.
+ */
 export const ETSY_COLOR_COMBINATIONS: readonly EtsyColorCombination[] = [
-  combo('01', 'Warm White', 'Soft Black', 'warm-white', 'black'),
-  combo('02', 'Warm White', 'Charcoal Gray', 'warm-white', 'charcoal'),
-  combo('03', 'Warm White', 'Warm Brown', 'warm-white', 'espresso'),
-  combo('04', 'Warm White', 'Olive Green', 'warm-white', 'olive'),
-  combo('05', 'Warm White', 'Navy Blue', 'warm-white', 'navy'),
-  combo('06', 'Soft Beige', 'Soft Black', 'ivory', 'black'),
-  combo('07', 'Soft Beige', 'Warm Brown', 'ivory', 'espresso'),
-  combo('08', 'Light Linen', 'Charcoal Gray', 'linen', 'charcoal'),
-  combo('09', 'Soft Sage', 'Olive Green', 'sage', 'olive'),
-  combo('10', 'Warm Taupe', 'Soft Black', 'greige', 'black'),
-  combo('11', 'Warm Taupe', 'Warm Brown', 'greige', 'espresso'),
-  combo('12', 'Charcoal', 'Warm White', 'charcoal', 'white'),
-  combo('13', 'Espresso', 'Warm White', 'espresso', 'white'),
-  combo('14', 'Charcoal', 'Soft Beige', 'charcoal', 'cream'),
+  combo('01', 'White', 'Black', 'warm-white', 'black'),
+  combo('02', 'White', 'Charcoal', 'warm-white', 'charcoal'),
+  combo('03', 'White', 'Brown', 'warm-white', 'espresso'),
+  combo('04', 'White', 'Olive', 'warm-white', 'olive'),
+  combo('05', 'White', 'Navy', 'warm-white', 'navy'),
+  combo('06', 'Beige', 'Black', 'ivory', 'black'),
+  combo('07', 'Beige', 'Brown', 'ivory', 'espresso'),
+  combo('08', 'Linen', 'Charcoal', 'linen', 'charcoal'),
+  combo('09', 'Sage', 'Olive', 'sage', 'olive'),
+  combo('10', 'Taupe', 'Black', 'greige', 'black'),
+  combo('11', 'Taupe', 'Brown', 'greige', 'espresso'),
+  combo('12', 'Charcoal', 'White', 'charcoal', 'white'),
+  combo('13', 'Espresso', 'White', 'espresso', 'white'),
+  combo('14', 'Charcoal', 'Beige', 'charcoal', 'cream'),
 ];
-/** The Etsy dropdown option text, e.g. "01 Warm White + Soft Black". */
+/** The Etsy dropdown option text, e.g. "01 White / Black" (at most 20 characters). */
 export const etsyColorOption = (c: EtsyColorCombination) => `${c.id} ${c.label}`;
+/** Etsy's dropdown option limit (Open API updateListingPersonalization, read 2026-12-01). */
+export const ETSY_DROPDOWN_LABEL_MAX = 20;
 
 /** Etsy style name → builder template, using the builder's own names. */
 export const ETSY_STYLES: readonly { name: string; template: TemplateId }[] = TEMPLATES.map((t) => ({ name: t.name, template: t.id }));
 
 /** Physical variations offered on the Etsy listing: the four canvas variants (wood is not offered). */
+/** Etsy variation values allow no parentheses (updateListingInventory), so plain "x" and no brackets. */
 export const ETSY_SIZES: readonly { name: string; size: SizeKey }[] = [
-  { name: '8 × 24 in', size: '8x24' },
-  { name: '12 × 36 in', size: '12x36' },
+  { name: '8 x 24 in', size: '8x24' },
+  { name: '12 x 36 in', size: '12x36' },
 ];
 export const ETSY_DEPTHS: readonly { name: string; material: MaterialKey }[] = [
-  { name: 'Slim (0.8 in)', material: 'canvas-slim' },
-  { name: 'Thick (1.6 in)', material: 'canvas-thick' },
+  { name: 'Slim 0.8 in', material: 'canvas-slim' },
+  { name: 'Thick 1.6 in', material: 'canvas-thick' },
 ];
 
 /** The five personalization questions, in listing order, with the names we match on. */
@@ -299,6 +307,87 @@ export function etsyRecipient(r: EtsyReceipt, fallbackEmail: string) {
   };
 }
 
-/** True when a transaction is a house-rules order: it answers our style or color question. */
-export const isHouseRulesTransaction = (t: EtsyTransaction) =>
-  !!(findValue(t, ['Color Combination']) || findValue(t, ['Design Style']) || findValue(t, ['Family Rules']));
+/** True when a transaction is a house-rules order: it comes from a registered listing, or answers our questions. */
+export const isHouseRulesTransaction = (t: EtsyTransaction, registeredListingIds: string[] = []) =>
+  (t.listing_id != null && registeredListingIds.includes(String(t.listing_id)))
+  || !!(findValue(t, ['Color Combination']) || findValue(t, ['Design Style']) || findValue(t, ['Family Rules']));
+
+// ------------------------------------------------------------- the owner's listing (read-only check)
+
+/** Text questions accept at most the builder's own limits (rules: 15 × 44 + line breaks). */
+export const ETSY_TEXT_LIMITS = { heading: LIMITS.heading, family: LIMITS.family, rules: LIMITS.maxRules * LIMITS.rule + (LIMITS.maxRules - 1) } as const;
+
+export interface EtsyListingQuestion { question_text: string; question_type: string; required: boolean; max_allowed_characters?: number | null; options?: { label: string }[] | null }
+export interface EtsyListingProduct { sku?: string | null; property_values: { property_name?: string; values: string[] }[]; offerings: { price: { amount: number; divisor: number } | number; is_enabled?: boolean }[] }
+
+/**
+ * Compares a listing the owner built by hand in Etsy with the central mapping. Problems would make orders
+ * fail to map (they'd all be held); warnings are worth fixing but orders still map.
+ */
+export function checkEtsyListing(questions: EtsyListingQuestion[], products: EtsyListingProduct[]) {
+  const problems: string[] = [];
+  const warnings: string[] = [];
+  const q = (name: string) => questions.find((x) => key(x.question_text) === key(name));
+  const labels = (x?: EtsyListingQuestion) => (x?.options ?? []).map((o) => o.label);
+
+  const color = q('Color Combination');
+  if (!color) problems.push('No "Color Combination" question');
+  else {
+    if (color.question_type !== 'dropdown') problems.push('"Color Combination" should be a dropdown');
+    if (!color.required) problems.push('"Color Combination" should be required');
+    const want = ETSY_COLOR_COMBINATIONS.map(etsyColorOption);
+    const have = labels(color);
+    const missing = want.filter((w) => !have.includes(w));
+    const extra = have.filter((h) => !want.includes(h));
+    if (missing.length) problems.push(`Color options missing or spelled differently: ${missing.join(', ')}`);
+    if (extra.length) problems.push(`Color options we don't map: ${extra.join(', ')}`);
+    if (!missing.length && !extra.length && have.join('|') !== want.join('|')) warnings.push('Color options are in a different order than the color chart');
+  }
+  const style = q('Design Style');
+  if (!style) problems.push('No "Design Style" question');
+  else {
+    if (style.question_type !== 'dropdown') problems.push('"Design Style" should be a dropdown');
+    if (!style.required) problems.push('"Design Style" should be required');
+    const want = ETSY_STYLES.map((s) => s.name);
+    const have = labels(style);
+    const off = [...want.filter((w) => !have.includes(w)).map((w) => `missing ${w}`), ...have.filter((h) => !want.includes(h)).map((h) => `unmapped ${h}`)];
+    if (off.length) problems.push(`Design Style options: ${off.join(', ')}`);
+  }
+  const text = (name: string, limit: number, required: boolean) => {
+    const x = q(name);
+    if (!x) { (required ? problems : warnings).push(`No "${name}" question${required ? '' : ' (orders will use the default)'}`); return; }
+    if (x.question_type !== 'text_input') problems.push(`"${name}" should be a text question`);
+    if (x.required !== required) warnings.push(`"${name}" is ${x.required ? 'required' : 'optional'}; the plan was ${required ? 'required' : 'optional'}`);
+    const max = x.max_allowed_characters ?? 0;
+    if (max > limit) warnings.push(`"${name}" allows ${max} characters; the sign takes ${limit}, so longer answers will be held for review. Set it to ${limit}`);
+    if (max && max < limit) warnings.push(`"${name}" allows only ${max} characters; the sign takes up to ${limit}`);
+  };
+  text('Custom Heading', ETSY_TEXT_LIMITS.heading, false);
+  text('Family Name', ETSY_TEXT_LIMITS.family, false);
+  text('Family Rules', ETSY_TEXT_LIMITS.rules, true);
+  const ours = new Set(ETSY_QUESTIONS.map((x) => key(x.name)));
+  for (const x of questions) if (!ours.has(key(x.question_text))) warnings.push(`Extra question "${x.question_text}" isn't used by the order import`);
+
+  // Variations: every enabled product must be one of the four canvas variants, each exactly once.
+  const seen = new Map<string, { price: number; sku: string | null }>();
+  for (const p of products) {
+    if (p.offerings.every((o) => o.is_enabled === false)) continue;
+    const joined = p.property_values.map((v) => ({ name: v.property_name ?? '', value: v.values.join(' ') }));
+    const size = joined.find((v) => key(v.name) === 'size');
+    const depth = joined.find((v) => ['canvasdepth', 'depth'].includes(key(v.name)));
+    const s = size ? matchSize(size.value) : null;
+    const d = depth ? matchDepth(depth.value) : null;
+    if (!s || !d) { problems.push(`Variation "${joined.map((v) => `${v.name}: ${v.value}`).join(', ')}" doesn't map to a canvas variant`); continue; }
+    const v = variantFor(d, s);
+    if (seen.has(v.key)) problems.push(`${v.key} appears twice`);
+    const price = p.offerings[0]?.price;
+    const cents = typeof price === 'number' ? Math.round(price * 100) : price ? Math.round(price.amount * 100 / price.divisor) : 0;
+    seen.set(v.key, { price: cents, sku: p.sku ?? null });
+  }
+  const canvas = VARIANTS.filter((v) => v.material.startsWith('canvas'));
+  for (const v of canvas) if (!seen.has(v.key)) problems.push(`No enabled variation for ${v.key}`);
+  return {
+    ok: problems.length === 0, problems, warnings,
+    variants: canvas.map((v) => ({ variant_key: v.key, gelato_uid: v.productUid, website_price_cents: v.priceCents, etsy_price_cents: seen.get(v.key)?.price ?? null, sku: seen.get(v.key)?.sku ?? null })),
+  };
+}

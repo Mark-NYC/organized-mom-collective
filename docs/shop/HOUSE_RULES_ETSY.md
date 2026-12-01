@@ -1,15 +1,15 @@
-# Family House Rules: Etsy listing pack (not published)
+# Family House Rules: Etsy listing pack and order integration
 
-Prepared 2026-12-01. **Do not publish until the owner approves samples.** Prices include US shipping, like the website. Etsy fees are higher than Stripe, so Etsy prices run about $10 to $25 above the website (margin table: `supabase/GELATO.md` → Family House Rules).
+Prepared 2026-12-01. **The owner creates and publishes the listing by hand in Etsy (decision 2026-12-01); our tools only read Etsy.** Listing images: `assets/etsy/family-house-rules/` (owner-supplied), plus the builder-generated color chart `design/etsy/house-rules/etsy-color-combinations-3000x2400.jpg`. **Do not publish until the owner approves samples.** Prices include US shipping, like the website. Etsy fees are higher than Stripe, so Etsy prices run about $10 to $25 above the website (margin table: `supabase/GELATO.md` → Family House Rules).
 
 ## Recommended variants (launch with canvas only)
 
 Two Etsy variations, named exactly **Size** and **Canvas Depth** (the order import reads them by name):
 
-* **Size** options: `8 × 24 in` and `12 × 36 in`.
-* **Canvas Depth** options: `Slim (0.8 in)` and `Thick (1.6 in)`.
+* **Size** options: `8 x 24 in` and `12 x 36 in`.
+* **Canvas Depth** options: `Slim 0.8 in` and `Thick 1.6 in`. Etsy doesn't allow parentheses in variation values.
 
-The import also accepts `8" x 24"`-style sizes and depths containing "slim" or "thick". Anything else is held for review.
+The import also accepts `8" x 24"` or `8 × 24`-style sizes and any depth containing "slim" or "thick". Anything else is held for review. Suggested SKUs: `OMC-HR-CANVAS-SLIM-8X24`, `OMC-HR-CANVAS-SLIM-12X36`, `OMC-HR-CANVAS-THICK-8X24`, `OMC-HR-CANVAS-THICK-12X36`.
 
 | Canvas Depth | 8 × 24 in | 12 × 36 in |
 | --- | --- | --- |
@@ -80,15 +80,17 @@ personalized family house rules sign · custom family rules canvas · family rul
 
 Set up exactly these five questions, in this order. The order import matches them **by question name**, so keep the names as written; changing one sends its orders to manual review.
 
-| # | Question name | Type | Required | Options / limit |
+| # | Question name | Type | Required | Options / character limit (the builder's own limits) |
 | --- | --- | --- | --- | --- |
-| 1 | `Color Combination` | Dropdown | Yes | The 14 options below, text exactly as shown |
+| 1 | `Color Combination` | Dropdown | Yes | The 14 options below, exactly as written (Etsy's dropdown limit is 20 characters) |
 | 2 | `Design Style` | Dropdown | Yes | `Modern Farmhouse`, `Timeless Serif`, `Modern Minimalist` |
-| 3 | `Custom Heading` | Text | No | 28 characters (the builder's limit). Blank = "Our House Rules" |
-| 4 | `Family Name` | Text | No | 22 characters. Blank = no family line |
-| 5 | `Family Rules` | Text (multi-line) | Yes | One rule per line, 5–15 rules, 44 characters each. Set the largest character limit Etsy allows; 15 × 44 + line breaks is 674 |
+| 3 | `Custom Heading` | Text | No | 28. Instructions: "Optional. For example In This Home. Leave blank for Our House Rules." |
+| 4 | `Family Name` | Text | No | 22. Instructions: "Optional. Just the name, for example Anderson. We add The ... Family." |
+| 5 | `Family Rules` | Text | Yes | 674 (15 rules × 44 characters + 14 line breaks). Instructions: "One rule per line, 5 to 15 rules, up to 44 characters each." |
 
-Etsy limits I could not verify from here, because developers.etsy.com is blocked from the build environment: the exact per-question character maximum, whether a text answer keeps line breaks, and the dropdown option length. The import copes with each case. It decodes `<br>` and HTML entities, and holds rules typed on one line for review. **Place one test order before launch** and check the queue shows the answers exactly.
+Etsy's rules (Open API personalization guide, read 2026-12-01): up to 5 questions; question text up to 45 characters; instructions up to 120 characters, starting with a letter or number, and not allowed on dropdowns; text answers 1–1024 characters; dropdowns 1–30 options of up to 20 characters. Buyers' answers reach us as one `property_id 54` entry per question, named by the question text, so **keep the question names exactly as above**.
+
+Not verifiable from the API docs: whether Etsy's text box keeps the buyer's line breaks. The import copes either way. It decodes `<br>` and HTML entities, and holds rules typed on one line for review. **Place one test order before launch** and check the queue shows the answers exactly.
 
 ### Color combinations (central mapping: `supabase/functions/_shared/house-rules/etsy.ts`)
 
@@ -96,24 +98,33 @@ Each option maps to an existing builder color key. No new hex values exist anywh
 
 | Etsy option | Builder background (key, hex) | Builder lettering (key, hex) | Contrast |
 | --- | --- | --- | --- |
-| 01 Warm White + Soft Black | Warm white (`warm-white`, #F6F2EA) | Soft black (`black`, #1E1D1B) | 15.08 |
-| 02 Warm White + Charcoal Gray | Warm white (`warm-white`, #F6F2EA) | Charcoal (`charcoal`, #3B3936) | 10.31 |
-| 03 Warm White + Warm Brown | Warm white (`warm-white`, #F6F2EA) | Espresso (`espresso`, #4A3B30) | 9.60 |
-| 04 Warm White + Olive Green | Warm white (`warm-white`, #F6F2EA) | Olive (`olive`, #4D5843) | 6.74 |
-| 05 Warm White + Navy Blue | Warm white (`warm-white`, #F6F2EA) | Navy (`navy`, #2D394A) | 10.47 |
-| 06 Soft Beige + Soft Black | Ivory (`ivory`, #F0E7D6) | Soft black (`black`, #1E1D1B) | 13.72 |
-| 07 Soft Beige + Warm Brown | Ivory (`ivory`, #F0E7D6) | Espresso (`espresso`, #4A3B30) | 8.73 |
-| 08 Light Linen + Charcoal Gray | Linen (`linen`, #E5DDD0) | Charcoal (`charcoal`, #3B3936) | 8.54 |
-| 09 Soft Sage + Olive Green | Soft sage (`sage`, #D7DDCD) | Olive (`olive`, #4D5843) | 5.41 |
-| 10 Warm Taupe + Soft Black | Greige (`greige`, #CDC4B6) | Soft black (`black`, #1E1D1B) | 9.76 |
-| 11 Warm Taupe + Warm Brown | Greige (`greige`, #CDC4B6) | Espresso (`espresso`, #4A3B30) | 6.21 |
-| 12 Charcoal + Warm White | Charcoal (`charcoal`, #302F2C) | Warm white (`white`, #FAF7F1) | 12.52 |
-| 13 Espresso + Warm White | Espresso (`espresso`, #3A2F28) | Warm white (`white`, #FAF7F1) | 12.14 |
-| 14 Charcoal + Soft Beige | Charcoal (`charcoal`, #302F2C) | Cream (`cream`, #F1E8D8) | 11.01 |
+| `01 White / Black` | Warm white (`warm-white`, #F6F2EA) | Soft black (`black`, #1E1D1B) | 15.08 |
+| `02 White / Charcoal` | Warm white (`warm-white`, #F6F2EA) | Charcoal (`charcoal`, #3B3936) | 10.31 |
+| `03 White / Brown` | Warm white (`warm-white`, #F6F2EA) | Espresso (`espresso`, #4A3B30) | 9.60 |
+| `04 White / Olive` | Warm white (`warm-white`, #F6F2EA) | Olive (`olive`, #4D5843) | 6.74 |
+| `05 White / Navy` | Warm white (`warm-white`, #F6F2EA) | Navy (`navy`, #2D394A) | 10.47 |
+| `06 Beige / Black` | Ivory (`ivory`, #F0E7D6) | Soft black (`black`, #1E1D1B) | 13.72 |
+| `07 Beige / Brown` | Ivory (`ivory`, #F0E7D6) | Espresso (`espresso`, #4A3B30) | 8.73 |
+| `08 Linen / Charcoal` | Linen (`linen`, #E5DDD0) | Charcoal (`charcoal`, #3B3936) | 8.54 |
+| `09 Sage / Olive` | Soft sage (`sage`, #D7DDCD) | Olive (`olive`, #4D5843) | 5.41 |
+| `10 Taupe / Black` | Greige (`greige`, #CDC4B6) | Soft black (`black`, #1E1D1B) | 9.76 |
+| `11 Taupe / Brown` | Greige (`greige`, #CDC4B6) | Espresso (`espresso`, #4A3B30) | 6.21 |
+| `12 Charcoal / White` | Charcoal (`charcoal`, #302F2C) | Warm white (`white`, #FAF7F1) | 12.52 |
+| `13 Espresso / White` | Espresso (`espresso`, #3A2F28) | Warm white (`white`, #FAF7F1) | 12.14 |
+| `14 Charcoal / Beige` | Charcoal (`charcoal`, #302F2C) | Cream (`cream`, #F1E8D8) | 11.01 |
 
-Owner decisions 2026-12-01, where Etsy's names differ from the builder's: **Soft Beige** background = Ivory, **Warm Taupe** = Greige, **Warm Brown** lettering = Espresso, **Soft Beige** lettering = Cream. The other Etsy names are the builder's colors with a fuller name: Light Linen = Linen, Charcoal Gray = Charcoal (lettering), Olive Green = Olive, Navy Blue = Navy.
+Owner decisions 2026-12-01: the 20-character names above; **Beige** background = Ivory, **Taupe** = Greige, **Brown** lettering = Espresso, **Beige** lettering (on Charcoal) = Cream. White means the Warm white background or the Warm white lettering.
 
 **Color chart photo:** `design/etsy/house-rules/etsy-color-combinations-3000x2400.png` (JPG beside it), 3000 × 2400 px. Regenerate it with `node --experimental-strip-types scripts/render-house-rules-etsy-colors.mjs`. The script draws each tile with the builder's layout engine and fonts. It fails if any label differs from the Etsy option text, a font doesn't load, or the mapping fails the contrast check.
+
+## Registering your Etsy listing
+
+After creating the listing in Etsy, open `/admin/house-rules` → **Etsy orders** → **Your Etsy listing**, enter the listing ID (the number in the listing's URL) and choose **Register and check**. This only reads Etsy. It confirms the listing is in the shop, then compares the five questions, the 14 color and 3 style options, the text limits and the four variations with the mapping above:
+
+* **Problems** would stop orders from mapping. Fix them in Etsy and choose **Re-check**.
+* **Warnings** are worth fixing, but orders still map.
+
+Every transaction from a registered listing is queued, even one with answers missing. Those are held for review rather than skipped.
 
 ## Fulfilling Etsy orders: the review queue (owner approval required)
 
@@ -146,3 +157,26 @@ Guards:
 * Etsy orders are listed under "Samples and Etsy orders" with their number and status.
 
 The file is produced by the same renderer and checks as website orders. Etsy collects the payment; nothing on the website charges the buyer.
+
+## Etsy profitability (2026-12-01)
+
+Costs are verified: Gelato's catalog product price and Gelato's own US ground quotes to six residential addresses, using the **worst** ground case ($17.69 for 8 × 24, $21.91 for 12 × 36; `supabase/GELATO.md`). Shipping is included in the price, so buyers pay none. Etsy's US fees: transaction 6.5 % of the order, payment processing 3 % + $0.25, listing $0.20 (charged again with each sale's auto-renewal), and Offsite Ads 15 % (12 % for shops over $10k a year, capped at $100 per order). These come from published fee guides; Etsy's own fee page refuses automated reads, so **check them in Shop Manager → Finances**. Sales tax is collected by Etsy and isn't fee-bearing in the US.
+
+At the approved prices (the website's, US shipping included):
+
+| Variant | Price | Gelato product | Shipping | Etsy fees (6.5 % + 3 % + $0.25 + $0.20) | Net | Margin | Net with 15 % Offsite Ads | Margin | Margin with 12 % Ads |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Slim 8 × 24 | $69 | 24.39 | 17.69 | 7.01 | **19.91** | 28.9 % | 9.56 | **13.9 %** ⚠ | 16.9 % |
+| Slim 12 × 36 | $109 | 42.19 | 21.91 | 10.80 | **34.10** | 31.3 % | 17.75 | 16.3 % | 19.3 % |
+| Thick 8 × 24 | $89 | 32.69 | 17.69 | 8.91 | **29.72** | 33.4 % | 16.37 | 18.4 % | 21.4 % |
+| Thick 12 × 36 | $139 | 52.49 | 21.91 | 13.66 | **50.94** | 36.7 % | 30.09 | 21.7 % | 24.7 % |
+
+With the Etsy prices suggested above ($79 / $124 / $99 / $154), margins are 36.7 / 38.4 / 39.2 / 41.9 %, or 21.7 / 23.4 / 24.2 / 26.9 % with 15 % Offsite Ads.
+
+⚠ **Slim 8 × 24 at $69 is thin on Etsy**: $9.56 left on an Offsite Ads sale, before any refund, reprint or Etsy Ads spend. Pricing it $79 or more on Etsy is the owner's call.
+
+## Etsy order artwork = website artwork
+
+`etsy-selftest.ts` holds 47 synthetic Etsy orders: 14 colors × 3 styles, the 4 canvas variants with a custom heading, an accented family name and multiline rules, and blank optional fields. The tests render each one twice, from the Etsy transaction and from the same builder configuration, and require identical PDFs (SHA-256). The hashes are saved in `design/etsy/house-rules/render-check-reference.json`.
+
+The production function's `etsy-render-check` action renders the same cases with the live fonts and must return the same hashes. It writes nothing and calls neither Etsy nor Gelato.

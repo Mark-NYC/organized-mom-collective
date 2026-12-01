@@ -835,24 +835,40 @@ async function renderSignPdf(lib, fonts, p) {
 }
 
 // supabase/functions/_shared/house-rules/etsy.ts
-var combo = (id, backgroundName, letteringName, background, text) => ({ id, label: `${backgroundName} + ${letteringName}`, backgroundName, letteringName, background, text });
+var combo = (id, backgroundName, letteringName, background, text) => ({ id, label: `${backgroundName} / ${letteringName}`, backgroundName, letteringName, background, text });
 var ETSY_COLOR_COMBINATIONS = [
-  combo("01", "Warm White", "Soft Black", "warm-white", "black"),
-  combo("02", "Warm White", "Charcoal Gray", "warm-white", "charcoal"),
-  combo("03", "Warm White", "Warm Brown", "warm-white", "espresso"),
-  combo("04", "Warm White", "Olive Green", "warm-white", "olive"),
-  combo("05", "Warm White", "Navy Blue", "warm-white", "navy"),
-  combo("06", "Soft Beige", "Soft Black", "ivory", "black"),
-  combo("07", "Soft Beige", "Warm Brown", "ivory", "espresso"),
-  combo("08", "Light Linen", "Charcoal Gray", "linen", "charcoal"),
-  combo("09", "Soft Sage", "Olive Green", "sage", "olive"),
-  combo("10", "Warm Taupe", "Soft Black", "greige", "black"),
-  combo("11", "Warm Taupe", "Warm Brown", "greige", "espresso"),
-  combo("12", "Charcoal", "Warm White", "charcoal", "white"),
-  combo("13", "Espresso", "Warm White", "espresso", "white"),
-  combo("14", "Charcoal", "Soft Beige", "charcoal", "cream")
+  combo("01", "White", "Black", "warm-white", "black"),
+  combo("02", "White", "Charcoal", "warm-white", "charcoal"),
+  combo("03", "White", "Brown", "warm-white", "espresso"),
+  combo("04", "White", "Olive", "warm-white", "olive"),
+  combo("05", "White", "Navy", "warm-white", "navy"),
+  combo("06", "Beige", "Black", "ivory", "black"),
+  combo("07", "Beige", "Brown", "ivory", "espresso"),
+  combo("08", "Linen", "Charcoal", "linen", "charcoal"),
+  combo("09", "Sage", "Olive", "sage", "olive"),
+  combo("10", "Taupe", "Black", "greige", "black"),
+  combo("11", "Taupe", "Brown", "greige", "espresso"),
+  combo("12", "Charcoal", "White", "charcoal", "white"),
+  combo("13", "Espresso", "White", "espresso", "white"),
+  combo("14", "Charcoal", "Beige", "charcoal", "cream")
 ];
+var etsyColorOption = (c) => `${c.id} ${c.label}`;
 var ETSY_STYLES = TEMPLATES.map((t) => ({ name: t.name, template: t.id }));
+var ETSY_SIZES = [
+  { name: "8 x 24 in", size: "8x24" },
+  { name: "12 x 36 in", size: "12x36" }
+];
+var ETSY_DEPTHS = [
+  { name: "Slim 0.8 in", material: "canvas-slim" },
+  { name: "Thick 1.6 in", material: "canvas-thick" }
+];
+var ETSY_QUESTIONS = [
+  { key: "color", name: "Color Combination" },
+  { key: "style", name: "Design Style" },
+  { key: "heading", name: "Custom Heading" },
+  { key: "family", name: "Family Name" },
+  { key: "rules", name: "Family Rules" }
+];
 var ENTITIES = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
 function decodeEtsyText(s) {
   return s.replace(/<br\s*\/?>/gi, "\n").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m).replace(/\r\n?/g, "\n");
@@ -1009,7 +1025,139 @@ function etsyRecipient(r, fallbackEmail) {
     email: r.buyer_email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.buyer_email) ? r.buyer_email : fallbackEmail
   };
 }
-var isHouseRulesTransaction = (t) => !!(findValue(t, ["Color Combination"]) || findValue(t, ["Design Style"]) || findValue(t, ["Family Rules"]));
+var isHouseRulesTransaction = (t, registeredListingIds = []) => t.listing_id != null && registeredListingIds.includes(String(t.listing_id)) || !!(findValue(t, ["Color Combination"]) || findValue(t, ["Design Style"]) || findValue(t, ["Family Rules"]));
+var ETSY_TEXT_LIMITS = { heading: LIMITS.heading, family: LIMITS.family, rules: LIMITS.maxRules * LIMITS.rule + (LIMITS.maxRules - 1) };
+function checkEtsyListing(questions, products) {
+  const problems = [];
+  const warnings = [];
+  const q = (name) => questions.find((x) => key(x.question_text) === key(name));
+  const labels = (x) => (x?.options ?? []).map((o) => o.label);
+  const color = q("Color Combination");
+  if (!color) problems.push('No "Color Combination" question');
+  else {
+    if (color.question_type !== "dropdown") problems.push('"Color Combination" should be a dropdown');
+    if (!color.required) problems.push('"Color Combination" should be required');
+    const want = ETSY_COLOR_COMBINATIONS.map(etsyColorOption);
+    const have = labels(color);
+    const missing = want.filter((w) => !have.includes(w));
+    const extra = have.filter((h) => !want.includes(h));
+    if (missing.length) problems.push(`Color options missing or spelled differently: ${missing.join(", ")}`);
+    if (extra.length) problems.push(`Color options we don't map: ${extra.join(", ")}`);
+    if (!missing.length && !extra.length && have.join("|") !== want.join("|")) warnings.push("Color options are in a different order than the color chart");
+  }
+  const style = q("Design Style");
+  if (!style) problems.push('No "Design Style" question');
+  else {
+    if (style.question_type !== "dropdown") problems.push('"Design Style" should be a dropdown');
+    if (!style.required) problems.push('"Design Style" should be required');
+    const want = ETSY_STYLES.map((s) => s.name);
+    const have = labels(style);
+    const off = [...want.filter((w) => !have.includes(w)).map((w) => `missing ${w}`), ...have.filter((h) => !want.includes(h)).map((h) => `unmapped ${h}`)];
+    if (off.length) problems.push(`Design Style options: ${off.join(", ")}`);
+  }
+  const text = (name, limit, required) => {
+    const x = q(name);
+    if (!x) {
+      (required ? problems : warnings).push(`No "${name}" question${required ? "" : " (orders will use the default)"}`);
+      return;
+    }
+    if (x.question_type !== "text_input") problems.push(`"${name}" should be a text question`);
+    if (x.required !== required) warnings.push(`"${name}" is ${x.required ? "required" : "optional"}; the plan was ${required ? "required" : "optional"}`);
+    const max = x.max_allowed_characters ?? 0;
+    if (max > limit) warnings.push(`"${name}" allows ${max} characters; the sign takes ${limit}, so longer answers will be held for review. Set it to ${limit}`);
+    if (max && max < limit) warnings.push(`"${name}" allows only ${max} characters; the sign takes up to ${limit}`);
+  };
+  text("Custom Heading", ETSY_TEXT_LIMITS.heading, false);
+  text("Family Name", ETSY_TEXT_LIMITS.family, false);
+  text("Family Rules", ETSY_TEXT_LIMITS.rules, true);
+  const ours = new Set(ETSY_QUESTIONS.map((x) => key(x.name)));
+  for (const x of questions) if (!ours.has(key(x.question_text))) warnings.push(`Extra question "${x.question_text}" isn't used by the order import`);
+  const seen = /* @__PURE__ */ new Map();
+  for (const p of products) {
+    if (p.offerings.every((o) => o.is_enabled === false)) continue;
+    const joined = p.property_values.map((v2) => ({ name: v2.property_name ?? "", value: v2.values.join(" ") }));
+    const size = joined.find((v2) => key(v2.name) === "size");
+    const depth = joined.find((v2) => ["canvasdepth", "depth"].includes(key(v2.name)));
+    const s = size ? matchSize(size.value) : null;
+    const d = depth ? matchDepth(depth.value) : null;
+    if (!s || !d) {
+      problems.push(`Variation "${joined.map((v2) => `${v2.name}: ${v2.value}`).join(", ")}" doesn't map to a canvas variant`);
+      continue;
+    }
+    const v = variantFor(d, s);
+    if (seen.has(v.key)) problems.push(`${v.key} appears twice`);
+    const price = p.offerings[0]?.price;
+    const cents = typeof price === "number" ? Math.round(price * 100) : price ? Math.round(price.amount * 100 / price.divisor) : 0;
+    seen.set(v.key, { price: cents, sku: p.sku ?? null });
+  }
+  const canvas = VARIANTS2.filter((v) => v.material.startsWith("canvas"));
+  for (const v of canvas) if (!seen.has(v.key)) problems.push(`No enabled variation for ${v.key}`);
+  return {
+    ok: problems.length === 0,
+    problems,
+    warnings,
+    variants: canvas.map((v) => ({ variant_key: v.key, gelato_uid: v.productUid, website_price_cents: v.priceCents, etsy_price_cents: seen.get(v.key)?.price ?? null, sku: seen.get(v.key)?.sku ?? null }))
+  };
+}
+
+// supabase/functions/_shared/house-rules/etsy-selftest.ts
+var NAMES = [
+  ["size", "Size", 513],
+  ["depth", "Canvas Depth", 514],
+  ["color", "Color Combination", 54],
+  ["style", "Design Style", 54],
+  ["heading", "Custom Heading", 54],
+  ["family", "Family Name", 54],
+  ["rules", "Family Rules", 54]
+];
+function syntheticTransaction(id, over = {}) {
+  const v = {
+    color: etsyColorOption(ETSY_COLOR_COMBINATIONS[0]),
+    style: ETSY_STYLES[0].name,
+    heading: "Our House Rules",
+    family: "Anderson",
+    rules: DEFAULT_RULES.join("\n"),
+    size: ETSY_SIZES[1].name,
+    depth: ETSY_DEPTHS[0].name,
+    ...over
+  };
+  return {
+    transaction_id: id,
+    receipt_id: 39e8 + id,
+    listing_id: 1800000001,
+    quantity: 1,
+    variations: NAMES.filter(([k]) => v[k] != null).map(([k, name, pid]) => ({ property_id: pid, value_id: null, formatted_name: name, formatted_value: v[k] }))
+  };
+}
+function etsySelfTestCases() {
+  const cases = [];
+  let id = 1;
+  for (const c of ETSY_COLOR_COMBINATIONS) {
+    for (const s of ETSY_STYLES) {
+      cases.push({
+        name: `${c.id}-${s.template}`,
+        tx: syntheticTransaction(id++, { color: etsyColorOption(c), style: s.name }),
+        builder: { template: s.template, family: "Anderson", heading: "our-house-rules", customHeading: "", rules: [...DEFAULT_RULES], background: c.background, text: c.text, material: "canvas-slim", size: "12x36" }
+      });
+    }
+  }
+  const rules = ["Be kind.", "Tell the truth.", "Say “please” & “thank you.”", "Don’t give up!", "We do hard things.", "Hug every day."];
+  for (const d of ETSY_DEPTHS) {
+    for (const z of ETSY_SIZES) {
+      cases.push({
+        name: `variant-${d.material}-${z.size}`,
+        tx: syntheticTransaction(id++, { size: z.name, depth: d.name, style: "Timeless Serif", color: etsyColorOption(ETSY_COLOR_COMBINATIONS[12]), heading: "Rules of the Nest", family: "O’Brien-Núñez", rules: rules.join("\n") }),
+        builder: { template: "serif", family: "O’Brien-Núñez", heading: "custom", customHeading: "Rules of the Nest", rules, background: "espresso", text: "white", material: d.material, size: z.size }
+      });
+    }
+  }
+  cases.push({
+    name: "blank-optional",
+    tx: syntheticTransaction(id++, { heading: null, family: null, style: "Modern Minimalist", color: etsyColorOption(ETSY_COLOR_COMBINATIONS[7]) }),
+    builder: { template: "minimal", family: "", heading: "our-house-rules", customHeading: "", rules: [...DEFAULT_RULES], background: "linen", text: "charcoal", material: "canvas-slim", size: "12x36" }
+  });
+  return cases;
+}
 
 // supabase/functions/_shared/house-rules/gelato-quote.ts
 var GELATO_QUOTE_API = "https://order.gelatoapis.com/v4/orders:quote";
@@ -1379,15 +1527,78 @@ function createHouseRulesAdminHandler(deps) {
     else if (!parseRecipient(r)) problems.push("Shipping address is incomplete (name, street, city, 2-letter state, ZIP)");
     return problems;
   }
+  const registeredListings = () => deps.db.select("shop_etsy_listings", `select=listing_id&product_slug=eq.${PRODUCT_SLUG}`).then((r) => r.map((x) => x.listing_id));
+  async function etsyAuth() {
+    if (!deps.etsy?.scopes || !deps.etsy.shopId) return json({ error: "etsy_not_configured" }, 503);
+    const s = await deps.etsy.scopes();
+    const needed = ["transactions_r", "listings_r", "shops_r"];
+    return json({
+      ok: true,
+      shop_id: await deps.etsy.shopId(),
+      scopes: s.scopes,
+      token_expires_at: s.expires_at,
+      refreshed_now: s.refreshed,
+      order_import_ready: needed.every((x) => s.scopes.includes(x)),
+      missing_for_order_import: needed.filter((x) => !s.scopes.includes(x))
+    });
+  }
+  async function etsyListingRegister(body, caller) {
+    const id = typeof body.listing_id === "string" || typeof body.listing_id === "number" ? String(body.listing_id).trim() : "";
+    if (!TX.test(id)) return json({ error: "invalid_listing_id" }, 400);
+    if (!deps.etsy?.get || !deps.etsy.shopId) return json({ error: "etsy_not_configured" }, 503);
+    const listing = await deps.etsy.get(`listings/${id}`);
+    if (String(listing.shop_id) !== await deps.etsy.shopId()) return json({ error: "listing_not_in_shop" }, 422);
+    const [pers, inv] = await Promise.all([
+      deps.etsy.get(`listings/${id}/personalization`),
+      deps.etsy.get(`listings/${id}/inventory`)
+    ]);
+    const check = { ...checkEtsyListing(pers.personalization_questions ?? [], inv.products ?? []), listing: { state: listing.state, title: listing.title, url: listing.url ?? null } };
+    const row = { last_check: check, last_checked_at: (/* @__PURE__ */ new Date()).toISOString() };
+    const [existing] = await deps.db.select("shop_etsy_listings", `select=product_slug&listing_id=eq.${id}`);
+    if (existing && existing.product_slug !== PRODUCT_SLUG) return json({ error: "listing_registered_to_other_product", product_slug: existing.product_slug }, 409);
+    if (existing) await deps.update("shop_etsy_listings", `listing_id=eq.${id}`, row);
+    else await deps.insert("shop_etsy_listings", { listing_id: id, product_slug: PRODUCT_SLUG, registered_by: caller.kind === "admin" ? caller.userId : null, ...row });
+    return json({ ok: true, listing_id: id, registered: true, check });
+  }
+  async function etsyRenderCheck() {
+    const fonts = await loadFonts2(deps.fontkit, deps.fontBytes, Object.keys(FONTS2));
+    const out = [];
+    for (const c of etsySelfTestCases()) {
+      const parsed = parseEtsyTransaction(c.tx);
+      if (!parsed.personalization) {
+        out.push({ name: c.name, ok: false, problems: parsed.problems });
+        continue;
+      }
+      const builder = normalizePersonalization2(c.builder);
+      if (!builder.ok) {
+        out.push({ name: c.name, ok: false, problems: builder.errors });
+        continue;
+      }
+      const [a, b] = [await renderSignPdf(deps.pdfLib, fonts, parsed.personalization), await renderSignPdf(deps.pdfLib, fonts, builder.value)];
+      out.push({
+        name: c.name,
+        ok: a.sha256 === b.sha256 && a.productUid === parsed.productUid,
+        sha256: a.sha256,
+        builder_sha256: b.sha256,
+        variant_key: parsed.variantKey,
+        product_uid: a.productUid,
+        page_mm: a.pageMm,
+        extra_mm: a.extraMm,
+        min_clearance_mm: Math.round(Math.min(...Object.values(a.inkClearanceMm)) * 10) / 10
+      });
+    }
+    return json({ ok: out.every((x) => x.ok), design_version: DESIGN_VERSION2, cases: out.length, results: out });
+  }
   async function etsyImport() {
     if (!deps.etsy) return json({ error: "etsy_not_configured" }, 503);
+    const listings = await registeredListings();
     const receipts = await deps.etsy.receipts();
     const summary = { receipts: receipts.length, transactions: 0, queued: 0, ready: 0, held: 0, already_imported: 0, skipped_other_products: 0 };
     for (const receipt of receipts) {
       if (receipt.is_paid === false || receipt.is_shipped === true || !TX.test(String(receipt.receipt_id))) continue;
       for (const t of receipt.transactions ?? []) {
         summary.transactions++;
-        if (!isHouseRulesTransaction(t)) {
+        if (!isHouseRulesTransaction(t, listings)) {
           summary.skipped_other_products++;
           continue;
         }
@@ -1526,6 +1737,10 @@ function createHouseRulesAdminHandler(deps) {
       if (action === "quote-shipping") return await quoteShipping2(body);
       if (action === "gelato-order") return await gelatoOrder(body);
       if (action === "preview-drafts") return await previewDrafts(caller);
+      if (action === "etsy-auth") return await etsyAuth();
+      if (action === "etsy-render-check") return await etsyRenderCheck();
+      if (action === "etsy-listing-register") return await etsyListingRegister(body, caller);
+      if (action === "etsy-listings") return json({ ok: true, listings: await deps.db.select("shop_etsy_listings", `select=*&product_slug=eq.${PRODUCT_SLUG}&order=registered_at`) });
       if (caller.kind !== "admin") return json({ error: "unauthorized_or_forbidden" }, 403);
       if (action === "overview") return await overview();
       if (action === "sample-draft") return await sampleDraft(body, caller);
@@ -1579,15 +1794,25 @@ function createHouseRulesAdminHandler(deps) {
 }
 
 // supabase/functions/_shared/house-rules/etsy-api.ts
-var API = "https://openapi.etsy.com/v3/application/";
+var ETSY_API = "https://openapi.etsy.com/v3/application/";
 var TOKEN = "https://openapi.etsy.com/v3/public/oauth/token";
-function createEtsyReader(deps) {
+var EtsyHttpError = class extends Error {
+  constructor(status, body) {
+    super(`etsy_${status}`);
+    this.status = status;
+    this.body = body;
+  }
+  status;
+  body;
+};
+function createEtsyClient(deps) {
   const apiKey = `${deps.keystring}:${deps.sharedSecret}`;
+  let refreshed = false;
   async function connection() {
+    if (!deps.keystring || !deps.sharedSecret) throw new Error("etsy_credentials_missing");
     const rows = await deps.db.select("etsy_connections", "select=owner_id,shop_id,access_token,refresh_token,expires_at");
-    const shops = new Set(rows.map((r) => r.shop_id));
     if (!rows.length) throw new Error("etsy_not_connected");
-    if (shops.size > 1) throw new Error("etsy_multiple_shops");
+    if (new Set(rows.map((r) => r.shop_id)).size > 1) throw new Error("etsy_multiple_shops");
     let c = rows[0];
     if (!/^\d+$/.test(c.shop_id)) throw new Error("etsy_bad_shop_id");
     if (Date.parse(c.expires_at) < Date.now() + 12e4) {
@@ -1603,25 +1828,45 @@ function createEtsyReader(deps) {
       const patch = { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: new Date(Date.now() + t.expires_in * 1e3).toISOString() };
       await deps.update("etsy_connections", `owner_id=eq.${c.owner_id}`, patch);
       c = { ...c, ...patch };
+      refreshed = true;
     }
     return c;
   }
-  async function get(path, access) {
-    const r = await deps.fetch(API + path, { headers: { "x-api-key": apiKey, Authorization: `Bearer ${access}`, Accept: "application/json" }, signal: AbortSignal.timeout(2e4) });
-    if (!r.ok) throw new Error(`etsy_read_${r.status}`);
-    return r.json();
+  async function get(path) {
+    const c = await connection();
+    const r = await deps.fetch(ETSY_API + path.replace("{shop_id}", c.shop_id), {
+      method: "GET",
+      headers: { "x-api-key": apiKey, Authorization: `Bearer ${c.access_token}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(3e4)
+    });
+    const text = await r.text();
+    if (!r.ok) throw new EtsyHttpError(r.status, text.slice(0, 600));
+    return text ? JSON.parse(text) : null;
   }
   return {
+    shopId: async () => (await connection()).shop_id,
+    wasRefreshed: () => refreshed,
+    get,
+    /** The granted OAuth scopes of the stored token (Etsy tokenScopes), and its expiry. */
+    async scopes() {
+      const c = await connection();
+      const r = await deps.fetch(ETSY_API + "scopes", {
+        method: "POST",
+        headers: { "x-api-key": apiKey, "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ token: c.access_token }),
+        signal: AbortSignal.timeout(15e3)
+      });
+      if (!r.ok) throw new EtsyHttpError(r.status, (await r.text()).slice(0, 300));
+      const d = await r.json();
+      return { scopes: d.scopes ?? [], expires_at: c.expires_at, refreshed };
+    },
     /** Paid, not-yet-shipped receipts with their transactions, newest first. */
     async receipts() {
-      if (!deps.keystring || !deps.sharedSecret) throw new Error("etsy_credentials_missing");
-      const c = await connection();
       const out = [];
       const max = deps.maxReceipts ?? 300;
       for (let offset = 0; offset < max; offset += 100) {
         const page = await get(
-          `shops/${c.shop_id}/receipts?was_paid=true&was_shipped=false&was_canceled=false&limit=100&offset=${offset}&sort_on=created&sort_order=desc`,
-          c.access_token
+          `shops/{shop_id}/receipts?was_paid=true&was_shipped=false&was_canceled=false&limit=100&offset=${offset}&sort_on=created&sort_order=desc`
         );
         const results = page.results ?? [];
         out.push(...results);
@@ -1631,6 +1876,7 @@ function createEtsyReader(deps) {
     }
   };
 }
+var createEtsyReader = (deps) => createEtsyClient(deps);
 
 // supabase/functions/shop-house-rules-admin/index.ts
 var SUPPORT_EMAIL = "contact@organizedmomcollective.com";

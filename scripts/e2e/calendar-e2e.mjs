@@ -116,6 +116,9 @@ const jen = await jenCtx.newPage();
 const jenToken = await signIn(jen, 'jen@e2e.test');
 const maya = await sql(`select id from public.club_family_members where first_name = 'Maya'`);
 // Staged rollout: off until the household has a tester (calendar_feed_testers), like production's test account.
+// Launch (migration 20261215000002) switched it on for everyone; switch it back off here so the gate itself
+// is still tested. Nothing else in this file depends on the launch setting.
+await sql(`update public.calendar_feed_rollout set everyone = false, event_tasks_everyone = false where id`);
 await openCalendar(jen);
 check('staged rollout: no Calendars entry before the household is a test household', (await jen.locator('[data-open-calendars]').count()) === 0);
 await sql(`insert into public.calendar_feed_testers (user_id, note) values ('00000000-0000-0000-0000-00000000e2e1', 'e2e test account')`);
@@ -248,20 +251,22 @@ check('back online: same calendar', (await titles(jen)).filter((x) => x === 'Cho
 // ------------------------------------------------------------------ 7. Weekly Family Meeting: shared calendars only
 await jen.goto(`${base}/app/family/meeting`, { waitUntil: 'networkidle' });
 await jen.click('[data-meeting-start]').catch(() => {}); // the landing first (two-tab redesign), then Our Focus
-await jen.waitForSelector('[data-meeting-week]', { timeout: 15000 }).catch(() => {});
+// V21 meeting: Our Focus lists the week's events, an imported one with its calendar's name (data-focus-event).
+await jen.waitForSelector('[data-focus-event]', { timeout: 15000 }).catch(() => {});
 await settle(jen, 1200);
-const week = await jen.locator('[data-meeting-week]').textContent().catch(() => '') ?? '';
-check('the meeting shows shared school events', /Choir · Lincoln Elementary/.test(week), week.replace(/\s+/g, ' ').slice(0, 160));
-check('the meeting leaves out private calendars', !/Board review/.test(week));
-check('imported events aren’t flagged “nobody handling it”', !/Choir · nobody/.test(week));
+const week = await jen.locator('[data-meeting-step]').first().textContent().catch(() => '') ?? '';
+const focusChoir = await jen.locator('[data-focus-event="Choir"]').first().textContent().catch(() => '') ?? '';
+check('the meeting shows shared school events', /Lincoln Elementary/.test(focusChoir), focusChoir.replace(/\s+/g, ' ').slice(0, 160));
+check('the meeting leaves out private calendars', !/Board review/.test(week) && (await jen.locator('[data-focus-event="Board review"]').count()) === 0);
+check('imported events aren’t flagged “nobody handling it”', !/nobody/i.test(focusChoir));
 await shot(jen, '06-meeting-week', true);
 
 // ------------------------------------------------------------------ 8. Today shows them too
 await jen.goto(`${base}/app`, { waitUntil: 'networkidle' });
 await settle(jen, 1200);
-// Two-tab redesign: Today counts today's plans (imported and the family's own) in its Plans shortcut.
-const plans = await jen.locator('[data-today-shortcut="plans"]').innerText().catch(() => '');
-check('Today counts today’s imported events beside family ones (Plans)', /([2-9]|[1-9][0-9]) events today/.test(plans), plans.replace(/\s+/g, ' '));
+// V21 Today: the Plans shortcut counts today's shared plans, imported and the family's own.
+const plans = await jen.locator('[data-shortcut="plans"]').innerText().catch(() => '');
+check('Today counts today’s imported events beside family ones (Plans)', /([2-9]|[1-9][0-9]) today/.test(plans), plans.replace(/\s+/g, ' '));
 await shot(jen, '07-today');
 
 // ------------------------------------------------------------------ 9. Privacy switch, disconnection, removal

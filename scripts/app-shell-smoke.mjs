@@ -361,16 +361,24 @@ await ipad.close();
   }
   // Shopping stays on the website.
   await page.goto(base + '/app', { waitUntil: 'networkidle' });
-  await page.evaluate(() => {
-    const a = document.createElement('a');
-    a.href = '/shop';
-    a.textContent = 'shop';
-    a.id = 'smoke-shop';
-    document.querySelector('main')?.prepend(a);
-  });
-  const popup = page.waitForEvent('popup', { timeout: 3000 }).catch(() => null);
-  await page.click('#smoke-shop');
-  const opened = await popup;
+  await page.waitForTimeout(500);
+  // The app can re-render <main> right after load and drop an injected link (a flaky CI failure, 2026-12-01):
+  // inject into <body>, outside React's tree, and try up to three times.
+  let opened = null;
+  for (let attempt = 0; attempt < 3 && !opened; attempt++) {
+    await page.evaluate(() => {
+      document.getElementById('smoke-shop')?.remove();
+      const a = document.createElement('a');
+      a.href = '/shop';
+      a.textContent = 'shop';
+      a.id = 'smoke-shop';
+      a.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483647;background:#fff;padding:8px';
+      document.body.prepend(a);
+    });
+    const popup = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null);
+    await page.click('#smoke-shop', { timeout: 5000 }).catch(() => {});
+    opened = await popup;
+  }
   if (!opened) fail('/shop link did not open outside the app');
   else if (!opened.url().startsWith('https://www.organizedmomcollective.com/shop')) fail(`/shop opened ${opened.url()}`);
   else console.log('  ✓ /shop opens on the website, not in the app');

@@ -30,6 +30,11 @@ const ETSY_STATUS: Record<EtsyOrder['status'], string> = {
   needs_review: 'Held for review', ready: 'Ready for your approval', approved: 'Approved, creating draft…', drafted: 'Gelato draft created',
   failed: 'Gelato refused: check Gelato', cancelled: 'Set aside',
 };
+interface EtsyListingRow {
+  listing_id: string; registered_at: string; last_checked_at: string | null;
+  last_check: { ok: boolean; problems: string[]; warnings: string[]; listing?: { state: string; title: string; url: string | null };
+    variants: { variant_key: string; website_price_cents: number; etsy_price_cents: number | null; sku: string | null }[] } | null;
+}
 const ANSWER_ROWS: [string, string][] = [...ETSY_QUESTIONS.map((q) => [q.key, q.name] as [string, string]), ['size', 'Size'], ['depth', 'Canvas Depth']];
 
 /** Live preview with the builder's own layout engine (the print PDF draws the same layout). */
@@ -74,6 +79,10 @@ function Tools({ ctx }: { ctx: AdminContext }) {
   const [etsyOrder, setEtsyOrder] = useState('');
   const [etsy, setEtsy] = useState<{ etsy_connected: boolean; orders: EtsyOrder[] } | null>(null);
   const [correcting, setCorrecting] = useState<EtsyOrder | null>(null);
+  const [listingId, setListingId] = useState('');
+  const [listings, setListings] = useState<EtsyListingRow[]>([]);
+  const [auth, setAuth] = useState<{ scopes: string[]; order_import_ready: boolean; token_expires_at: string } | null>(null);
+  const loadListings = async () => setListings((await houseRulesAdmin<{ listings: EtsyListingRow[] }>(token(), { action: 'etsy-listings' })).listings);
   const loadEtsy = async () => setEtsy(await houseRulesAdmin<{ etsy_connected: boolean; orders: EtsyOrder[] }>(token(), { action: 'etsy-orders' }));
   const set = <K extends keyof Personalization>(k: K, v: Personalization[K]) => setDesign({ ...design, [k]: v });
   const personalization = (): Personalization => ({ ...design, rules: rulesText.split('\n').map((r) => r.trim()).filter(Boolean) });
@@ -86,7 +95,7 @@ function Tools({ ctx }: { ctx: AdminContext }) {
     } finally { setBusy(''); }
   };
   const load = () => run('load', async () => setData(await houseRulesAdmin<Overview>(token(), { action: 'overview' })));
-  useEffect(() => { void load(); void run('etsy', loadEtsy); }, []);
+  useEffect(() => { void load(); void run('etsy', async () => { await loadEtsy(); await loadListings(); }); }, []);
   const correct = (o: EtsyOrder) => {
     const p = o.personalization ?? { ...DEFAULT_DESIGN, family: o.answers.family ?? '', rules: (o.answers.rules ?? '').split('\n').map((r) => r.trim()).filter(Boolean) };
     setDesign({ ...p }); setRulesText(p.rules.join('\n'));
@@ -196,6 +205,27 @@ function Tools({ ctx }: { ctx: AdminContext }) {
         </div>
         <p className="mt-1 max-w-3xl text-[0.9rem] text-soft">Reads Etsy (nothing is changed there) and checks each order’s five personalization answers, size and canvas depth against the website builder. Orders with anything missing, unrecognized or too long are held. Nothing goes to Gelato until you approve an order, and then only as an unpaid <strong>draft</strong>, once per Etsy transaction.</p>
         {etsy && !etsy.etsy_connected && <p className="mt-2">Etsy isn’t connected to this tool.</p>}
+        <div className="mt-4 max-w-3xl rounded-[3px] border border-rule p-4">
+          <h3 className="font-semibold">Your Etsy listing</h3>
+          <p className="mt-1 text-[0.9rem] text-soft">Register the listing you created in Etsy. This reads it (nothing changes on Etsy) and checks its five personalization questions and four variations against the color chart and the builder. Orders from a registered listing are always queued, even with answers missing.</p>
+          {listings.map((l) => <div key={l.listing_id} className="mt-3 text-[0.92rem]">
+            <p><strong>Listing {l.listing_id}</strong>{l.last_check?.listing ? ` · ${l.last_check.listing.state} · ${l.last_check.listing.title}` : ''} · checked {when(l.last_checked_at)}: {l.last_check?.ok ? 'matches the mapping' : 'needs changes'}</p>
+            {!!l.last_check?.problems.length && <ul className="list-disc pl-5">{l.last_check.problems.map((x) => <li key={x}>{x}</li>)}</ul>}
+            {!!l.last_check?.warnings.length && <ul className="list-disc pl-5 text-soft">{l.last_check.warnings.map((x) => <li key={x}>{x}</li>)}</ul>}
+            {l.last_check && <p className="text-soft">Prices on Etsy: {l.last_check.variants.map((v) => `${v.variant_key} ${v.etsy_price_cents == null ? '—' : money(v.etsy_price_cents)}`).join(' · ')}</p>}
+          </div>)}
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <label className={label}>Etsy listing ID<input className={adminInput} inputMode="numeric" maxLength={20} value={listingId} onChange={(e) => setListingId(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 4629213982" /></label>
+            <button className={ghost} disabled={!!busy || !listingId} onClick={() => run('etsy-register', async () => {
+              const r = await houseRulesAdmin<{ check: { ok: boolean; problems: string[] } }>(token(), { action: 'etsy-listing-register', listing_id: listingId });
+              setMessage(r.check.ok ? `Listing ${listingId} registered and matches the mapping.` : `Listing ${listingId} registered. Fix: ${r.check.problems.join('; ')}`);
+              setListingId(''); await loadListings();
+            })}>{busy === 'etsy-register' ? 'Checking…' : 'Register and check'}</button>
+            {listings.map((l) => <button key={l.listing_id} className={ghost} disabled={!!busy} onClick={() => run('etsy-recheck', async () => { await houseRulesAdmin(token(), { action: 'etsy-listing-register', listing_id: l.listing_id }); await loadListings(); })}>Re-check {l.listing_id}</button>)}
+            <button className={ghost} disabled={!!busy} onClick={() => run('etsy-auth', async () => setAuth(await houseRulesAdmin(token(), { action: 'etsy-auth' })))}>Check Etsy connection</button>
+          </div>
+          {auth && <p className="mt-2 text-[0.9rem]">Etsy connection: {auth.order_import_ready ? 'ready to read orders' : 'missing order permissions'} · scopes {auth.scopes.join(', ')} · token valid until {when(auth.token_expires_at)} (renews itself)</p>}
+        </div>
         {etsy?.orders.length ? <ul className="mt-4 space-y-6">{etsy.orders.map((o) => {
           const p = o.personalization ? normalizePersonalization(o.personalization) : null;
           return <li key={o.transaction_id} className="rounded-[3px] border border-rule p-4">

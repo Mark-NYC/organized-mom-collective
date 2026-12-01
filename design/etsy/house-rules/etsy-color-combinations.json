@@ -3,7 +3,7 @@
   "generated_from": "supabase/functions/_shared/house-rules/etsy.ts ETSY_COLOR_COMBINATIONS",
   "options": [
     {
-      "option": "01 Warm White + Soft Black",
+      "option": "01 White / Black",
       "background": "warm-white",
       "background_hex": "#F6F2EA",
       "lettering": "black",
@@ -11,7 +11,7 @@
       "contrast": 15.08
     },
     {
-      "option": "02 Warm White + Charcoal Gray",
+      "option": "02 White / Charcoal",
       "background": "warm-white",
       "background_hex": "#F6F2EA",
       "lettering": "charcoal",
@@ -19,7 +19,7 @@
       "contrast": 10.31
     },
     {
-      "option": "03 Warm White + Warm Brown",
+      "option": "03 White / Brown",
       "background": "warm-white",
       "background_hex": "#F6F2EA",
       "lettering": "espresso",
@@ -27,7 +27,7 @@
       "contrast": 9.6
     },
     {
-      "option": "04 Warm White + Olive Green",
+      "option": "04 White / Olive",
       "background": "warm-white",
       "background_hex": "#F6F2EA",
       "lettering": "olive",
@@ -35,7 +35,7 @@
       "contrast": 6.74
     },
     {
-      "option": "05 Warm White + Navy Blue",
+      "option": "05 White / Navy",
       "background": "warm-white",
       "background_hex": "#F6F2EA",
       "lettering": "navy",
@@ -43,7 +43,7 @@
       "contrast": 10.47
     },
     {
-      "option": "06 Soft Beige + Soft Black",
+      "option": "06 Beige / Black",
       "background": "ivory",
       "background_hex": "#F0E7D6",
       "lettering": "black",
@@ -51,7 +51,7 @@
       "contrast": 13.72
     },
     {
-      "option": "07 Soft Beige + Warm Brown",
+      "option": "07 Beige / Brown",
       "background": "ivory",
       "background_hex": "#F0E7D6",
       "lettering": "espresso",
@@ -59,7 +59,7 @@
       "contrast": 8.73
     },
     {
-      "option": "08 Light Linen + Charcoal Gray",
+      "option": "08 Linen / Charcoal",
       "background": "linen",
       "background_hex": "#E5DDD0",
       "lettering": "charcoal",
@@ -67,7 +67,7 @@
       "contrast": 8.54
     },
     {
-      "option": "09 Soft Sage + Olive Green",
+      "option": "09 Sage / Olive",
       "background": "sage",
       "background_hex": "#D7DDCD",
       "lettering": "olive",
@@ -75,7 +75,7 @@
       "contrast": 5.41
     },
     {
-      "option": "10 Warm Taupe + Soft Black",
+      "option": "10 Taupe / Black",
       "background": "greige",
       "background_hex": "#CDC4B6",
       "lettering": "black",
@@ -83,7 +83,7 @@
       "contrast": 9.76
     },
     {
-      "option": "11 Warm Taupe + Warm Brown",
+      "option": "11 Taupe / Brown",
       "background": "greige",
       "background_hex": "#CDC4B6",
       "lettering": "espresso",
@@ -91,7 +91,7 @@
       "contrast": 6.21
     },
     {
-      "option": "12 Charcoal + Warm White",
+      "option": "12 Charcoal / White",
       "background": "charcoal",
       "background_hex": "#302F2C",
       "lettering": "white",
@@ -99,7 +99,7 @@
       "contrast": 12.52
     },
     {
-      "option": "13 Espresso + Warm White",
+      "option": "13 Espresso / White",
       "background": "espresso",
       "background_hex": "#3A2F28",
       "lettering": "white",
@@ -107,7 +107,7 @@
       "contrast": 12.14
     },
     {
-      "option": "14 Charcoal + Soft Beige",
+      "option": "14 Charcoal / Beige",
       "background": "charcoal",
       "background_hex": "#302F2C",
       "lettering": "cream",
@@ -115,5 +115,5 @@
       "contrast": 11.01
     }
   ],
-  "png_sha256": "27d1db92a115b682d5394dd55e32658559a82b15055fb6b8950bb91da1fab019"
+  "png_sha256": "44834a4d9ba5adfa3b25405aa48afa9b9254ec58663a676129927ee7ae2aa34a"
 }
