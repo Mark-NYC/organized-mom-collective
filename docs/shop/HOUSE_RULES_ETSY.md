@@ -180,3 +180,31 @@ With the Etsy prices suggested above ($79 / $124 / $99 / $154), margins are 36.7
 `etsy-selftest.ts` holds 47 synthetic Etsy orders: 14 colors × 3 styles, the 4 canvas variants with a custom heading, an accented family name and multiline rules, and blank optional fields. The tests render each one twice, from the Etsy transaction and from the same builder configuration, and require identical PDFs (SHA-256). The hashes are saved in `design/etsy/house-rules/render-check-reference.json`.
 
 The production function's `etsy-render-check` action renders the same cases with the live fonts and must return the same hashes. It writes nothing and calls neither Etsy nor Gelato.
+
+## Registered listing 4629785672 (read from Etsy 2026-12-01, read-only)
+
+"Personalized Family House Rules Canvas, Custom Family Name & Rules Wall Art": **active** in the shop, taxonomy 1027, made to order, production partner Gelato.
+
+**Matches the mapping**
+
+* Variations: `Size & Thickness` (8" x 24" / 12" x 36", Slim / Thick), `Color Combination` (all 14 options, spelled exactly) and `Style` (the 3 styles). That makes 168 products, 42 per canvas variant, all enabled.
+* Each Size & Thickness value maps to one Gelato UID: slim 8 × 24, slim 12 × 36, thick 8 × 24, thick 12 × 36.
+* Etsy sends variation choices on the order as named entries, the same way as personalization answers, so orders map color, style, size and depth from these variations (supported since commit 346e543).
+
+**Discrepancies**
+
+1. **No personalization questions at all** (`is_personalizable: false`). Buyers can't enter Family Rules, Custom Heading or Family Name, so every order is held for review and the words have to be collected by message. Add three text questions: `Family Rules` (required, 674 characters), `Custom Heading` (optional, 28) and `Family Name` (optional, 22).
+2. **Prices below the approved prices.**
+
+   | Variant | Etsy | Approved |
+   | --- | --- | --- |
+   | Slim 8 × 24 | $49.99 | $69 |
+   | Slim 12 × 36 | $79.99 | $109 |
+   | Thick 8 × 24 | $59.99 | $89 |
+   | Thick 12 × 36 | $94.99 | $139 |
+
+   After Gelato product, worst-case US shipping and Etsy fees, the net is $2.71 / $7.84 / $3.46 / $11.12 (5.4 / 9.8 / 5.8 / 11.7 %). On an Offsite Ads sale every variant **loses** $3 to $6.
+3. **Free shipping everywhere.** Profile "Gelato: Free shipping 2026" has $0 destinations for the US, Norway and "everywhere else". Our fulfillment is US-only, so non-US orders are held, and their Gelato shipping cost isn't covered.
+4. **Delivery estimate 1–6 days** in transit, plus 5–7 days processing. Gelato's ground quotes run 7–16 days to US homes, so the estimate is optimistic.
+5. **One SKU for all 168 products** (`OMC-HOUSE-RULES-CANVAS`). Harmless for the import, which maps by variation, but it hides the variant in Etsy reports.
+6. `who_made: someone_else`. For your own designs printed by a production partner, Etsy's usual choice is "I did". Check Etsy's production-partner policy.
