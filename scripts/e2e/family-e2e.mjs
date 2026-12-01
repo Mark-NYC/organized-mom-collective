@@ -439,7 +439,9 @@ note('Sam opening the Club\'s monthly meeting', samMeeting.body?.access ? 'has a
   check('Club subscriber: Our Week sign-in lands on Today (not Club onboarding)', new URL(page.url()).pathname === '/app', page.url());
   const token = await page.evaluate(() => JSON.parse(localStorage.getItem('omc:account:session')).access_token);
   const me = await rpc(token, 'club_me');
-  check('Club subscriber: membership and entitlements unchanged', me.body?.access === true && JSON.stringify(me.body?.kits ?? []).includes('2026-11'), JSON.stringify(me.body?.kits));
+  // The seed releases the kit for the database's current month (seed.sql), so ask the database which month that is.
+  const kitMonth = (await sql(`select to_char(date_trunc('month', now()), 'YYYY-MM')`)).trim();
+  check('Club subscriber: membership and entitlements unchanged', me.body?.access === true && JSON.stringify(me.body?.kits ?? []).includes(kitMonth), `${kitMonth} ${JSON.stringify(me.body?.kits)}`);
   await page.goto(`${base}/app/family`, { waitUntil: 'networkidle' }); await settle(page, 1500);
   const clubCard = await page.locator('[data-family-club-card]').count();
   await page.goto(`${base}/app`, { waitUntil: 'networkidle' }); await settle(page, 1500);

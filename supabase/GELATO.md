@@ -307,8 +307,8 @@ Retail includes US shipping. Payment fee: Stripe 2.9% + $0.30. Sales tax is coll
 
 Open spec questions, to settle with the first draft preview and sample:
 
-1. Whether Gelato's API ingests the canvas PDF at the full wrap size, as the help article describes for uploads, rather than at the front size. Check the draft's file preview: the front must not be scaled, and the color must reach the edges.
-2. The unexplained extra 15 mm per side in Gelato's formula.
+1. ~~Whether Gelato's API ingests the canvas PDF at the full wrap size.~~ **Settled 2026-12-01 by the four unpaid draft previews** (see "Draft preview results" below): the front is not scaled, and the color reaches every edge.
+2. The extra 15 mm per side: Gelato's flat preview hides it, which fits a production margin. The documented formula stays. Confirm on the first physical sample.
 3. Not PDF/X-4 and no GRACoL intent (same as the poster).
 4. Wood: whether 4 mm bleed is right, and how the grain shows through light backgrounds.
 
@@ -392,6 +392,34 @@ Two checks settle it, both free and neither creating a paid order:
    * nothing is reported as a size mismatch.
 
    Delete the drafts if you don't want the samples.
+
+### Draft preview results (2026-12-01)
+
+Four unpaid drafts (`orderType: draft`, never converted) were created with the admin `preview-drafts` action. Their placeholder recipient is "OMC Print Preview / DO NOT SHIP".
+
+| Variant | Design | Gelato draft id | Flat preview (px) |
+| --- | --- | --- | --- |
+| slim 8 × 24 | farmhouse, warm white | `d2d82a8a-225c-4908-9ef1-68e7ab3e4f2b` | 600 × 1500 |
+| thick 8 × 24 | serif, ivory / espresso | `8251bac0-4df9-40fa-af26-f6592aacf9ec` | 616 × 1500 |
+| slim 12 × 36 | minimal, linen / charcoal | `38a3d7fd-d810-4e79-8ee1-1bade4bab874` | 569 × 1500 |
+| thick 12 × 36 | farmhouse, charcoal / cream | `9f0c977a-ee12-410a-ac31-13b533314399` | 580 × 1500 |
+
+Gelato's previews are in `design/house-rules/gelato-draft-previews/`: per-variant `preview_flat` and `preview_default` (3D), plus `all-four-*` side-by-side sheets.
+
+* **Accepted.** Gelato accepted every file (byte sizes match ours) and reported no size mismatch.
+* **What the flat preview shows.** Its aspect ratio is front + 34 mm per side (slim) or front + 40 mm (thick). Gelato's formula adds 15 mm more per side, and the flat view leaves that out.
+* **Centre crop, not a rescale.** The same designs were rendered locally and their ink boxes measured. Ink height ÷ page height is larger in Gelato's preview by exactly our page height ÷ the preview template's height:
+
+  | Variant | Measured | Expected for a centre crop |
+  | --- | --- | --- |
+  | slim 8 × 24 | 1.0446 | 707.6 / 677.6 = 1.0443 |
+  | thick 8 × 24 | 1.0448 | 719.6 / 689.6 = 1.0435 |
+  | slim 12 × 36 | 1.0305 | 1012.4 / 982.4 = 1.0305 |
+  | thick 12 × 36 | 1.0306 | 1024.4 / 994.4 = 1.0302 |
+
+  So the design is printed at its true physical size, and only plain background sits in the hidden 15 mm.
+* **Wrap.** In the 3D previews, the background color covers the front and the wrapped edges (most visible on charcoal). Thick canvases show the deeper profile. No lettering reaches an edge.
+* **Decision.** Keep the documented formula (`wrapMm` 34 + 15 / 40 + 15). Shrinking the file to the preview's template would risk Gelato enlarging the art to fill a margin we can't see. Recheck on the first physical sample: measure the front design's margins and look at the back fold.
 
 ### Residential shipping, verified 2026-12-01 (`quote-shipping`, read-only, no orders)
 
