@@ -15,6 +15,7 @@ import { shopConfigured, shopEnabled } from '../lib/shop';
 import { weeklyReset, weeklyResetAssets } from '../data/weekly-reset';
 import { mug, mugImage } from '../data/mug';
 import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';
+import { FAMILY_DEFINITION_IMAGE, fromPrice } from '../data/family-definition';
 import { scheduler } from '../data/scheduler';
 import { POLICY } from '../data/support';
 import { clubEnabled, CLUB_OFFER, CLUB_OFFER_LINE } from '../data/club/config';
@@ -111,11 +112,12 @@ const products: Product[] = [
   {
     id: 'family-definition-print',
     name: 'Family Definition Framed Wall Art',
-    price: 'From $79.99',
-    meta: 'Free US shipping',
-    image: '/images/products/il_1588xN.3248050317_849k.webp',
-    alt: 'Family quote in a natural wood frame',
-    href: '/family-definition-print/',
+    price: `From ${formatPrice(fromPrice / 100)}`,
+    meta: 'Natural wood frame · Free US shipping',
+    image: FAMILY_DEFINITION_IMAGE,
+    alt: 'Family definition print in a natural wood frame',
+    href: routes.familyDefinitionPrint,
+    badge: 'Framed',
     categories: ['wall-art', 'gifts'],
     listed: websiteCheckout,
   },
@@ -124,9 +126,9 @@ const products: Product[] = [
     name: 'Family Quote Printable Wall Art',
     price: '$3.50',
     meta: 'Instant download on Etsy',
-    image: '/images/products/il_1588xN.3248050317_849k.webp',
-    alt: 'Family definition printable displayed in a light wood frame',
-    href: '/family-quote-printable/',
+    image: '/images/products/il_1588xN.3181655212_1bsg.webp',
+    alt: 'Family definition printable as a print-ready file for a home printer',
+    href: routes.familyQuotePrintable,
     categories: ['wall-art', 'digital', 'gifts'],
     listed: true,
   },

@@ -446,3 +446,55 @@ For 12 × 36 to the East, Midwest and Texas, Gelato's quote has no residential g
 | Thick 12 × 36 | 52.49 + 21.91 = 74.40 | $139 | 4.33 | 60.27 (43.4%) |
 
 The page's shipping answer now says "7 to 16 days, depending on where you live", from these quotes.
+
+
+## Family Definition framed wall art (fixed design): ON SALE, drafts approved by hand
+
+Status 2026-12-01. Page `/family-definition-print`, listed on `/shop` and in the Pinterest feed. Owner tools: `/admin/wall-art` (Edge Function `shop-wall-art-admin`, Verify JWT off). Etsy pack: `docs/shop/FAMILY_DEFINITION_ETSY.md`. Mapping (the one source of truth): `supabase/functions/_shared/wall-art/products.ts`. Migration: `20261221000000_shop_family_definition_wall_art.sql` (applied live 2026-12-01).
+
+* One shop product per size (`family-definition-wood-<size>`), sold through the **generic** `/checkout?product=<slug>` (shop-checkout unchanged). Free US shipping comes from the shop's existing $0 "Free US Shipping" rate. `includes_companion = false`; the companion is never granted by these products (access is by calendar slug, `src/lib/companion.ts`).
+* **Sales cap:** `shop_products.stock` (2 per size at launch; each paid order uses one; abandoned checkouts give theirs back). `max_per_order = 1`.
+* **Availability:** `shop-wall-art-admin` `refresh-availability` (pg_cron `omc-wall-art-availability`, `37 */3 * * *`, 15-minute lookup token) checks US-CA stock + US support. A size Gelato can't fulfill is set inactive (`shop_wall_art_status.auto_paused`) and resumed when it's back; a size the owner switched off is never resumed.
+* **Fulfillment:** paid order → **Create Gelato draft** on `/admin/wall-art` (`order-draft`): mapping must equal products.ts, the production file must be approved, then `shop_gelato_claim` (once per order, ever), then an unpaid draft with a 7-day signed link. Refunded / canceled / shipped orders are refused. Convert in Gelato by hand. The older generic `shop-gelato-draft` function also accepts these mappings but has no UI; use the wall-art page.
+
+### Verified Gelato products (Product Catalog + Quote APIs, 2026-12-01)
+
+Framed poster, natural wood frame 12 mm wide × 22 mm deep, plexiglass, 200 gsm (80 lb) uncoated paper, 4-0, portrait. All four: `ProductStatus: activated`, US in `supportedCountries`, US-CA `in-stock`, quotes fulfilled in the US.
+
+| Size (trim) | Product UID | Weight | Gelato product | Cheapest ground to 6 US homes | Landed (+$0.40) | Site price | Site net after Stripe 2.9 % + $0.30 + Stripe Tax 0.5 % |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 300 × 400 mm (12 × 16) | `framed_poster_300x400-mm-12x16-inch_natural-wood_wood_w12xt22-mm_plexiglass_300x400-mm-12x16-inch_200-gsm-80lb-uncoated_4-0_ver` | 524 g | 36.54 | 13.90 USPS Ground Advantage (UPS Residential 15.08) | 50.84 | $79.99 | 26.13 (32.7 %) |
+| 400 × 500 mm (16 × 20) | `framed_poster_400x500-mm-16x20-inch_natural-wood_wood_w12xt22-mm_plexiglass_400x500-mm-16x20-inch_200-gsm-80lb-uncoated_4-0_ver` | 870 g | 44.15 | 21.90 (Ground Commercial / Ground Advantage / SurePost by region) | 66.45 | $99.99 | 29.84 (29.8 %) |
+| 450 × 600 mm (18 × 24) | `framed_poster_450x600-mm-18x24-inch_natural-wood_wood_w12xt22-mm_plexiglass_450x600-mm-18x24-inch_200-gsm-80lb-uncoated_4-0_ver` | 1054 g | 51.77 | 21.90 (Ground Commercial / SurePost) | 74.07 | $119.99 | 41.54 (34.6 %) |
+| 600 × 800 mm (24 × 32) | `framed_poster_600x800-mm-24x32-inch_natural-wood_wood_w12xt22-mm_plexiglass_600x800-mm-24x32-inch_200-gsm-80lb-uncoated_4-0_ver` | 2713 g | 75.54 | 29.90 UPS Ground Commercial (only ground option offered) | 105.84 | $159.99 | 48.41 (30.3 %) |
+
+* The owner's earlier quoted costs ($50.84 / $66.45 / $74.07 / $105.84) are exactly product + cheapest shipping + $0.40, confirmed.
+* With a 10 % promotion code (checkout allows codes): net 18.40 / 20.18 / 29.95 / 32.96. If Gelato adds US sales tax to our invoice (not verifiable from the API; it depends on whether a resale certificate is on file), an 8.5 % rate lowers net by 4.32 / 5.65 / 6.30 / 9.00. Every size stays profitable in both cases.
+* Delivery estimates in the quotes: 6–14 days from order to delivery. 24 × 32 offered only "UPS Ground Commercial" to homes; the next option is $37.87–$50.63. Check the first real draft.
+* The inch-first twins (`framed_poster_12x16-inch-300x400-mm_…`, also 11 × 14 in ChatGPT's first page version) list the US as unsupported. Not used.
+
+### Print files
+
+Masters (owner's vector traces, never changed): `gelato-print-files/family-definition/Family-<size>.pdf`. They are true-inch pages (e.g. 864 × 1152 pt = 12 × 16 in) with no bleed, white background, outlined text, no fonts or images. Checked against the original artwork at 300–400 dpi: lettering, phonetic line (with ə), quotes and periods all present.
+
+Production files: `family-definition/production/family-definition-wood-<size>-v1.pdf`, built by `buildProductionPdf` (`_shared/wall-art/print-file.ts`) through the `prepare-print-files` action:
+
+* the master page embedded as a vector form, scaled **uniformly** (0.98425 for all four: 304.8 → 300 mm etc.; aspect ratios are identical, so no crop or stretch) onto Gelato's exact metric trim;
+* 4 mm white bleed on every side (page 308 × 408 / 408 × 508 / 458 × 608 / 608 × 808 mm), TrimBox and BleedBox set;
+* deterministic bytes; the Deno build and a local Node build produced identical SHA-256s (12 × 16 `22d887e6…`, 16 × 20 `8894885d…`, 18 × 24 `0490b539…`, 24 × 32 `670541d4…`);
+* render check: mean difference from the master < 1/255; ink ≥ 71 mm inside the trim on every side (the frame rebate covers a few mm), bleed pure white;
+* stored privately (anonymous and public URLs answer 400), round-trip hash match; `shop_wall_art_print_files.approved = true` after these checks. Drafts refuse unapproved files.
+* Known gap (same as the poster): not PDF/X-4, no output intent. Gelato accepted the files.
+
+### Draft preview results (2026-12-01)
+
+Four unpaid drafts (`preview-drafts`, placeholder recipient "OMC Print Preview / DO NOT SHIP", never converted): 12 × 16 `808116c3-8eb8-4e89-9286-de994815c4fe`, 16 × 20 `a5c5dca5-9e7a-410f-aba2-60960e4566d6`, 18 × 24 `cbbea2ab-9e5f-4875-8a98-be312fd36855`, 24 × 32 `d6a326da-53e6-4cb1-9264-529f03cd1cf7`.
+
+* Gelato's flat previews have exactly the trim's aspect ratio (0.75 / 0.80 / 0.75 / 0.75), so Gelato read the TrimBox; the bleed isn't shown.
+* Ink position in Gelato's flat preview matches our own render of the trim within 0.1 % on every side: no rescale, no crop.
+* The 3D previews show the natural wood frame with white paper and the full design, nothing clipped.
+* Previews were inspected but not committed: they show the paid artwork at full size, and this repository is public. **Delete the four preview drafts in Gelato** when you no longer need them.
+
+### Etsy
+
+Read-only (scopes `shops_r listings_r transactions_r`). `etsy-listing-register` refuses the digital listing 1045453719 and any listing whose products don't all map to a size. `etsy-import` queues each transaction once (`shop_etsy_wall_art_orders`), sets aside receipts canceled/refunded/shipped on Etsy, `etsy-approve` re-reads the receipt and creates one draft per transaction (`shop_wall_art_drafts.reference` unique `etsy-tx-<id>`).

@@ -1,0 +1,12 @@
+---
+/**
+ * Family Definition framed wall art owner tools (admins only): Gelato availability, print files, website
+ * and Etsy orders → unpaid Gelato DRAFTS. Nothing is produced or charged until a draft is converted in the
+ * Gelato dashboard. Setup and runbook: supabase/GELATO.md → Family Definition framed wall art.
+ */
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import WallArtAdmin from '../../components/admin/WallArtAdmin';
+---
+<AdminLayout title="Framed wall art" section="wall-art">
+  <WallArtAdmin client:only="react" />
+</AdminLayout>

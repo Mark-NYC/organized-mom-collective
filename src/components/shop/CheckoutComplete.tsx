@@ -121,6 +121,8 @@ export default function CheckoutComplete() {
   const printedToOrder = (name: string) => name.startsWith('Personalized Family Values Poster') || name.startsWith('Personalized Family House Rules');
   const posterOnly = status.items.length > 0 && status.items.every((i) => printedToOrder(i.name));
   const signOnly = posterOnly && status.items.every((i) => i.name.startsWith('Personalized Family House Rules'));
+  // Family Definition framed wall art: fixed design, printed and framed to order by the print partner.
+  const framedOnly = status.items.length > 0 && status.items.every((i) => i.name.startsWith('Family Definition Framed Wall Art'));
   const hasCalendar = status.items.some((i) => /calendar/i.test(i.name));
   return (
     <div className="py-6">
@@ -140,6 +142,11 @@ export default function CheckoutComplete() {
         <p className="lede mt-4">
           {status.email_hint ? `We’ve emailed your receipt to ${status.email_hint}.` : 'Your receipt is on its way to your email.'} Your {signOnly ? 'sign' : 'poster'} is printed to
           order with your family’s words, and we’ll email you the tracking number when it ships.
+        </p>
+      ) : framedOnly ? (
+        <p className="lede mt-4">
+          {status.email_hint ? `We’ve emailed your receipt to ${status.email_hint}.` : 'Your receipt is on its way to your email.'} Your print is made and framed to
+          order by our print partner, and we’ll email you the tracking number when it ships.
         </p>
       ) : (
         <p className="lede mt-4">

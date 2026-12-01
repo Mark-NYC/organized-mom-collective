@@ -71,3 +71,15 @@ export function savePosterDesign(design: Personalization) {
 export function loadPosterDesign(): unknown {
   try { return JSON.parse(sessionStorage.getItem(DESIGN_KEY) ?? 'null'); } catch { return null; }
 }
+
+/** Owner tools for the Family Definition framed wall art (shop-wall-art-admin), as the signed-in admin. */
+export async function wallArtAdmin<T = Record<string, unknown>>(token: string, body: Record<string, unknown>): Promise<T> {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/shop-wall-art-admin`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(String(data.error ?? `http_${res.status}`)), { data });
+  return data as T;
+}

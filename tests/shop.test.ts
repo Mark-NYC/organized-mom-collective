@@ -521,7 +521,7 @@ describe('shipping quote (mirrors shop_shipping_quote)', () => {
 describe('launch guards', () => {
   it('only the offer pages, the calendar options and the mug page link to the website checkout, and only in shop-enabled builds', () => {
     // src/data/weekly-reset.ts builds the /weekly-reset buy link, and only when the shop is switched on.
-    const allowed = new Set(['../src/routes.ts', '../src/lib/shop.ts', '../src/data/weekly-reset.ts', '../src/data/take-back-control.ts', '../src/data/essential-routines.ts', '../src/data/mug.ts', '../src/data/real-life-reset.ts', '../src/lib/reorder.ts', '../src/data/scheduler.ts']);
+    const allowed = new Set(['../src/routes.ts', '../src/lib/shop.ts', '../src/data/weekly-reset.ts', '../src/data/take-back-control.ts', '../src/data/essential-routines.ts', '../src/data/mug.ts', '../src/data/real-life-reset.ts', '../src/lib/reorder.ts', '../src/data/scheduler.ts', '../src/data/family-definition.ts']);
     // The scheduler product (added Oct 2026) follows the same guard.
     expect(read('src/data/scheduler.ts')).toMatch(/buyUrl: shopEnabled\(\) && shopConfigured\(\) \? `\$\{routes\.checkout\}\?product=\$\{SCHEDULER_SLUG\}` : null/);
     expect(read('src/data/weekly-reset.ts')).toMatch(/buyUrl: shopEnabled\(\) && shopConfigured\(\) \? `\$\{routes\.checkout\}\?product=\$\{WEEKLY_RESET_SLUG\}` : null/);
@@ -532,6 +532,8 @@ describe('launch guards', () => {
     // Calendars: only options with a websiteProduct, and only in shop-enabled builds.
     expect(read('src/lib/reorder.ts')).toMatch(/const checkoutUrl = o\.websiteProduct && shopEnabled\(\) && shopConfigured\(\) \? `\$\{routes\.checkout\}\?product=\$\{o\.websiteProduct\}` : null;/);
     expect(read('src/data/real-life-reset.ts')).toMatch(/buyUrl: shopEnabled\(\) && shopConfigured\(\) \? `\$\{routes\.checkout\}\?product=\$\{REAL_LIFE_RESET_SLUG\}` : null/);
+    // Family Definition framed wall art (Dec 2026): the same guard, per size.
+    expect(read('src/data/family-definition.ts')).toMatch(/framedCheckoutUrl = \(slug: string\) => \(shopEnabled\(\) && shopConfigured\(\) \? `\$\{routes\.checkout\}\?product=\$\{slug\}` : null\)/);
     const src = Object.keys(files).filter((f) => f.startsWith('../src/'));
     expect(src.length).toBeGreaterThan(30);
     const offenders = src
@@ -670,12 +672,12 @@ describe('paste-ready dashboard function files', () => {
     for (const [path, code] of Object.entries(committed)) {
       // The PDF functions (house rules, poster admin) keep their npm: packages (pdf-lib, fontkit) as
       // imports: Deno resolves those itself. Nothing relative is left to resolve.
-      const houseRules = path.includes('shop-house-rules-') || path.includes('shop-poster-admin');
+      const houseRules = path.includes('shop-house-rules-') || path.includes('shop-poster-admin') || path.includes('shop-wall-art-admin');
       const imports = code.split('\n').filter((l) => /^\s*import\s|^\s*export\s.*\sfrom\s|\bimport\(/.test(l));
       expect(imports.filter((l) => !(houseRules && /^import [^;]+ from "npm:[a-z@/.\-0-9]+";$/.test(l))), path).toEqual([]);
       expect(code, path).not.toMatch(/sk_(live|test)_[A-Za-z0-9]|whsec_[A-Za-z0-9]|re_[A-Za-z0-9]{8}/);
       expect(code, path).toMatch(/Deno\.serve\(/);
-      expect(code, path).toContain(path.includes('shop-house-rules-admin') || path.includes('shop-poster-admin') ? 'Deno.env.get("GELATO_API_KEY")' : 'Deno.env.get(key)');
+      expect(code, path).toContain(path.includes('shop-house-rules-admin') || path.includes('shop-poster-admin') || path.includes('shop-wall-art-admin') ? 'Deno.env.get("GELATO_API_KEY")' : 'Deno.env.get(key)');
     }
   });
 });

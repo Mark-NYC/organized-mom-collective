@@ -103,6 +103,10 @@ export const routes = {
   shop: '/shop',
   /** Personalized Family Values Poster, sold on its own page (was /family-values-canvas). */
   familyValuesPoster: '/family-values-poster',
+  /** Family Definition framed wall art (natural wood, four sizes), sold through the website checkout. */
+  familyDefinitionPrint: '/family-definition-print',
+  /** The same design as a digital download, sold on Etsy (files only). */
+  familyQuotePrintable: '/family-quote-printable',
   /** The poster's own checkout page (its design travels in sessionStorage from the product page). */
   posterCheckout: '/checkout/poster',
   /** Personalized Family House Rules sign (tall canvas), with its own checkout page. */
