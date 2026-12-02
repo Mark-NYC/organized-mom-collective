@@ -1,4 +1,5 @@
 ---
+import ProductListing from '../components/shop/ProductListing.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { PERSONALIZED_LINE } from '../data/support';
 import { routes } from '../routes';
@@ -21,29 +22,32 @@ const mockup = (hanger: string) => `/images/shop/family-values/family-values-han
   {(['great-vibes', 'libre-baskerville'] as FontKey[]).map((key) => <link rel="preload" href={`${FONT_PATH}${key}.woff2`} as="font" type="font/woff2" crossorigin />)}
 </Fragment>
 <main class="bg-paper text-warm-ink">
-<section class="mx-auto max-w-7xl px-4 pb-12 pt-5 sm:px-8 sm:pt-10 lg:py-16">
-<p class="label hidden text-warm-soft sm:block">PERSONALIZED WALL ART · ORGANIZED MOM COLLECTIVE</p>
-<div class="lg:hidden">
-<!-- One level-1 heading per page: this phone/tablet title is hidden on desktop, where the desktop title shows instead. -->
-<p role="heading" aria-level="1" class="font-serif text-[1.9rem] leading-tight sm:mt-3 sm:text-[2.6rem]">Personalized Family Values Poster</p>
-<p class="mt-1.5 text-[.95rem] text-warm-ink"><strong>From {usd(fromCents)}</strong> <span class="text-[#55684b]">· Free US shipping · Made to order</span></p>
-</div>
-<div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 sm:mt-8 lg:mt-0 lg:grid-cols-[1.12fr_.88fr] lg:items-start lg:gap-10">
-<div class="values-preview-panel" id="preview-panel">
+<ProductListing>
+<div class="values-preview-panel" slot="gallery" id="preview-panel">
 <div class="values-room relative mx-auto w-full overflow-hidden">
 <img id="hanger-mockup" src={mockup(DEFAULT_HANGER)} width="896" height="1200" alt="Natural wood poster hanger on an ivory wall above an oak console" class="block h-auto w-full" fetchpriority="high" />
 <svg id="room-preview" class="reference-canvas" viewBox={`0 0 ${DESIGN.width} ${DESIGN.height}`} role="img" aria-label="Live preview of your personalized family values art"><g data-art></g></svg>
 </div>
 <p class="mt-2 text-center text-xs text-warm-soft">Live preview. Room mockup for illustration; both sizes share the same proportions.</p>
 </div>
-<div class="min-w-0 lg:rounded-lg lg:border lg:border-warm-rule lg:bg-white lg:p-8">
-<div class="hidden lg:block">
-<h1 class="font-serif text-[clamp(2.2rem,3.4vw,3rem)] leading-tight">Personalized Family Values Poster</h1>
-<p class="mt-2 text-warm-ink"><strong>From {usd(fromCents)}</strong> <span class="text-[#55684b]">· Free US shipping · Made to order</span></p>
-<p class="mt-4 text-sm leading-6 text-warm-soft">Choose six values that tell your family's story. Your preview updates as you type.</p>
-</div>
+
+<h1>Personalized Family Values Poster</h1><p id="listing-price" class="fd-price" aria-live="polite">From {usd(fromCents)}</p><div class="fd-perks mt-4"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Free US shipping</span></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 16 12-12 4 4L8 20H4z"/></svg><span>Made for you</span></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg><span>Secure checkout</span></div></div>
 <form id="values-form" class="space-y-6 lg:mt-7" novalidate>
 <fieldset id="design-fields" class="space-y-6">
+<fieldset><legend class="mb-3 text-sm font-semibold"><span class="step">4</span>Size</legend><div class="grid grid-cols-2 gap-2">
+{sizes.map(([key, s]) => <label class="option cursor-pointer rounded-md border border-warm-rule bg-white px-3 py-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><span class="flex items-center gap-2 font-semibold"><input type="radio" name="size" value={key} checked={key === DEFAULT_SIZE} class="accent-[#545454]" />{s.label}</span><span class="mt-0.5 block pl-6 text-warm-soft"><span data-price={key}>{usd(s.priceCents)}</span><span data-stock class="ml-1 hidden text-xs">· Out of stock</span></span></label>)}
+</div><p class="mt-2 text-xs text-warm-soft">Matte paper, 30 × 40 cm or 45 × 60 cm.</p></fieldset>
+<fieldset><legend class="mb-3 text-sm font-semibold"><span class="step">5</span>Hanger color</legend><div class="grid grid-cols-3 gap-2">
+{HANGER_COLORS.map((h) => <label class="option flex cursor-pointer flex-col items-center gap-1.5 rounded-md border border-warm-rule bg-white px-2 py-2.5 text-center text-xs has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><span aria-hidden="true" class="h-5 w-10 rounded-sm border border-warm-rule" style={`background:${h.swatch}`}></span><span class="flex items-center gap-1"><input type="radio" name="hanger" value={h.key} checked={h.key === DEFAULT_HANGER} class="accent-[#545454]"/>{h.label}</span><span data-stock class="hidden text-[11px] text-warm-soft">Out of stock</span></label>)}
+</div></fieldset>
+<fieldset><legend class="mb-3 text-sm font-semibold"><span class="step">3</span>Style</legend>
+<div id="pairing-options" class="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+{PAIRINGS.map((pair) => <label class="w-[42%] shrink-0 snap-start cursor-pointer rounded-md border border-warm-rule bg-white px-2 py-3 text-center has-[:checked]:border-warm-ink has-[:checked]:bg-cream sm:w-auto">
+<span class="flex items-center justify-center gap-2 text-xs font-semibold"><input type="radio" name="fontPairing" value={pair.id} aria-label={pair.name} checked={pair.id === 'heirloom'} class="accent-[#545454]"/>{pair.name}</span>
+<span aria-hidden="true" class="mt-2 block text-3xl leading-normal sm:text-4xl" style={`font-family:'${FONTS[pair.script].cssFamily}',cursive`}>Anderson</span>
+<span aria-hidden="true" class="block text-[10px] leading-relaxed sm:text-[11px]" style={`font-family:'${FONTS[pair.secondary].cssFamily}',serif`}>We make room for each other</span>
+</label>)}
+</div></fieldset>
 <div><label for="family-name" class="mb-2 block text-sm font-semibold"><span class="step">1</span>Family name</label><input id="family-name" name="familyName" maxlength={LIMITS.family} value="Anderson" required autocomplete="family-name" class="w-full rounded-md border border-warm-rule bg-white px-4 py-3 text-base focus:outline-2 focus:outline-[#8ca69a]" /></div>
 <details id="values-details" class="rounded-md border border-warm-rule bg-white">
 <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
@@ -56,36 +60,22 @@ const mockup = (hanger: string) => `/images/shop/family-values/family-values-han
 <div class="pt-1"><label for="established" class="mb-1.5 block text-xs font-semibold">Year established <span class="font-normal text-warm-soft">(optional, replaces the closing line)</span></label><input id="established" name="established" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="" placeholder="e.g. 2020" class="w-full rounded-md border border-warm-rule bg-white px-3 py-2.5 text-base"/></div>
 </div>
 </details>
-<fieldset><legend class="mb-3 text-sm font-semibold"><span class="step">3</span>Style</legend>
-<div id="pairing-options" class="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
-{PAIRINGS.map((pair) => <label class="w-[42%] shrink-0 snap-start cursor-pointer rounded-md border border-warm-rule bg-white px-2 py-3 text-center has-[:checked]:border-warm-ink has-[:checked]:bg-cream sm:w-auto">
-<span class="flex items-center justify-center gap-2 text-xs font-semibold"><input type="radio" name="fontPairing" value={pair.id} aria-label={pair.name} checked={pair.id === 'heirloom'} class="accent-[#545454]"/>{pair.name}</span>
-<span aria-hidden="true" class="mt-2 block text-3xl leading-normal sm:text-4xl" style={`font-family:'${FONTS[pair.script].cssFamily}',cursive`}>Anderson</span>
-<span aria-hidden="true" class="block text-[10px] leading-relaxed sm:text-[11px]" style={`font-family:'${FONTS[pair.secondary].cssFamily}',serif`}>We make room for each other</span>
-</label>)}
-</div></fieldset>
-<fieldset><legend class="mb-3 text-sm font-semibold"><span class="step">4</span>Size</legend><div class="grid grid-cols-2 gap-2">
-{sizes.map(([key, s]) => <label class="option cursor-pointer rounded-md border border-warm-rule bg-white px-3 py-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><span class="flex items-center gap-2 font-semibold"><input type="radio" name="size" value={key} checked={key === DEFAULT_SIZE} class="accent-[#545454]" />{s.label}</span><span class="mt-0.5 block pl-6 text-warm-soft"><span data-price={key}>{usd(s.priceCents)}</span><span data-stock class="ml-1 hidden text-xs">· Out of stock</span></span></label>)}
-</div><p class="mt-2 text-xs text-warm-soft">Matte paper, 30 × 40 cm or 45 × 60 cm.</p></fieldset>
-<fieldset><legend class="mb-3 text-sm font-semibold"><span class="step">5</span>Hanger color</legend><div class="grid grid-cols-3 gap-2">
-{HANGER_COLORS.map((h) => <label class="option flex cursor-pointer flex-col items-center gap-1.5 rounded-md border border-warm-rule bg-white px-2 py-2.5 text-center text-xs has-[:checked]:border-warm-ink has-[:checked]:bg-cream"><span aria-hidden="true" class="h-5 w-10 rounded-sm border border-warm-rule" style={`background:${h.swatch}`}></span><span class="flex items-center gap-1"><input type="radio" name="hanger" value={h.key} checked={h.key === DEFAULT_HANGER} class="accent-[#545454]"/>{h.label}</span><span data-stock class="hidden text-[11px] text-warm-soft">Out of stock</span></label>)}
-</div></fieldset>
 </fieldset>
+<button type="button" class="fd-preview-jump" data-preview-jump>See your live preview</button>
 <div id="order-summary" class="space-y-3 border-t border-warm-rule pt-5">
 <p class="text-lg font-semibold">Your poster: <span id="price">{usd(SIZES[DEFAULT_SIZE].priceCents)}</span> <span class="text-sm font-normal text-[#55684b]">· Free US shipping</span></p>
 <p id="stock-note" role="status" class="hidden text-sm text-warm-soft">This size and hanger color is out of stock right now. Please choose another.</p>
 <div id="order-area" class="hidden space-y-3">
-  <button type="button" id="order-button" class="w-full rounded-md bg-warm-ink px-6 py-4 font-semibold text-white hover:opacity-90 disabled:opacity-50">Order this poster</button>
+  <button type="button" id="order-button" class="fd-order w-full disabled:opacity-50">Order now</button>
   <p id="order-error" role="alert" class="text-sm text-[#9b4d3f]"></p>
   <p id="final-sale" class="text-xs leading-5 text-warm-soft">{PERSONALIZED_LINE} <a href={`${routes.returns}#personalized`} class="underline underline-offset-2">Return policy</a></p>
 </div>
 <div id="preview-notice" class="rounded-md bg-[#f4f1e9] p-4 text-sm leading-6 text-warm-soft"><strong class="text-warm-ink">Preview mode.</strong> Ordering opens once our printed samples are approved. No payment is collected here.</div>
 </div>
 </form>
-</div>
-</div>
+<details class="fd-details"><summary>Item details</summary><p>Personalized matte paper poster with your choice of wooden hanger and six family values.</p></details><details class="fd-details"><summary>Shipping &amp; returns</summary><p>Free US shipping. Personalized items are final sale except for damaged or defective items. <a href={routes.returns} class="underline">Return policy</a></p></details>
 <div id="form-end" aria-hidden="true"></div>
-</section>
+</ProductListing>
 <div id="sticky-bar" class="fixed inset-x-0 bottom-0 z-40 translate-y-full border-t border-warm-rule bg-white/95 px-4 pb-[calc(.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-200 lg:hidden" aria-hidden="true">
 <div class="mx-auto flex max-w-xl items-center gap-3">
 <p class="min-w-0 flex-1 text-sm leading-5"><strong id="sticky-price">{usd(SIZES[DEFAULT_SIZE].priceCents)}</strong><span class="block text-xs text-[#55684b]">Free US shipping</span></p>
@@ -98,7 +88,7 @@ const mockup = (hanger: string) => `/images/shop/family-values/family-values-han
 </PublicLayout>
 <style is:global set:html={fontFaces + `
 .reference-canvas{position:absolute;left:19.643%;top:17.917%;width:60.714%;height:58.167%;overflow:hidden}
-.values-room{max-width:min(640px,calc(56svh*.746667))}
+.values-room{max-width:none}
 @media(min-width:1024px){.values-room{max-width:640px}}
 #values-form .step{display:inline-flex;align-items:center;justify-content:center;width:1.35rem;height:1.35rem;margin-right:.5rem;border-radius:999px;background:#e7ece5;color:#55684b;font-size:.72rem;font-weight:700}
 #values-details[open] [data-edit-label]{visibility:hidden}
@@ -110,7 +100,12 @@ const mockup = (hanger: string) => `/images/shop/family-values/family-values-han
 #values-form fieldset{min-width:0}
 #values-form label:has(input:focus-visible){outline:2px solid #545454;outline-offset:3px}
 #values-form label.option:has(input:disabled){cursor:not-allowed;opacity:.55}
+
+.fd-listing{align-items:start}.fd-preview-jump{width:100%;min-height:48px;border:1px solid #302a25;border-radius:999px;font-weight:600}.fd-listing #order-button{border-radius:999px}.fd-listing .step{display:none!important}
 `}></style>
+<script>
+ document.querySelector('[data-preview-jump]')?.addEventListener('click',()=>document.querySelector('#preview-panel')?.scrollIntoView({behavior:'smooth',block:'start'}));
+</script>
 <script>
 import {
   FONTS, HANGER_COLORS, layoutDesign, normalizePersonalization, PAIRINGS, SIZES,
@@ -189,6 +184,7 @@ function applyAvailability() {
   }
   const price = usd(current?.price_cents ?? SIZES[d.size].priceCents);
   document.querySelector('#price')!.textContent = price;
+  document.querySelector('#listing-price')!.textContent = price;
   document.querySelector('#sticky-price')!.textContent = price;
   document.querySelector('#values-summary')!.textContent = d.values.filter(Boolean).join(', ');
   document.querySelector('#stock-note')!.classList.toggle('hidden', !known || Boolean(current?.available));
