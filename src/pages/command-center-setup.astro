@@ -12,6 +12,8 @@ import ChecklistPages from '../components/site/ChecklistPages.astro';
 import type { ChecklistPage } from '../lib/checklist-pages';
 import { routes } from '../routes';
 import { BRAND_NAME } from '../config';
+import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';
+import { FAMILY_DEFINITION_IMAGE } from '../data/family-definition';
 
 const pages: ChecklistPage[] = [
   {
@@ -79,6 +81,79 @@ const jsonLd = [
     </div>
   </section>
 
+
+  <section aria-labelledby="cc-shop-h" class="cc-shop bg-paper">
+    <div class="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+      <div class="cc-shop-heading">
+        <div>
+          <p class="label text-warm-soft">SEE IT. MAKE IT YOURS.</p>
+          <h2 id="cc-shop-h" class="font-serif text-warm-ink">Build a command center your family will actually use.</h2>
+          <p class="text-warm-soft">Start with a calendar and somewhere to put school papers. Add the pieces that make the space feel like your family. Tap any featured product to see it in the shop.</p>
+        </div>
+        <a href="#command-center-checklist" class="cc-shop-skip">Jump to the free setup checklist ↓</a>
+      </div>
+      <div class="cc-shop-scene" aria-label="Shoppable example of a family command center">
+        <div class="cc-shop-wall">
+          <div class="cc-shop-art cc-shop-values">
+            <a href={routes.familyValuesPoster} data-cta="command-center-scene-values" aria-label="Shop the personalized family values poster">
+              <img src="/images/shop/family-values/Personalized-Family-Poster.webp" alt="Personalized family values poster" loading="lazy" />
+              <span class="cc-shop-tag">1 · Family values <span aria-hidden="true">↗</span></span>
+            </a>
+          </div>
+          <div class="cc-shop-art cc-shop-calendar">
+            <a href="/weekly-family-wall-calendar/" data-cta="command-center-scene-weekly" aria-label="Shop the weekly family wall calendar">
+              <img src="/images/reorder/calendar-in-use-960.webp" alt="Weekly family calendar with plans written in" loading="lazy" />
+              <span class="cc-shop-tag">2 · Weekly calendar <span aria-hidden="true">↗</span></span>
+            </a>
+          </div>
+          {HOUSE_RULES_LAUNCHED && <div class="cc-shop-art cc-shop-rules">
+            <a href={routes.familyHouseRules} data-cta="command-center-scene-rules" aria-label="Shop personalized family house rules">
+              <img src="/images/shop/house-rules/mockups/house-rules-canvas-slim-12x36-default.webp" alt="Personalized family house rules canvas" loading="lazy" />
+              <span class="cc-shop-tag">3 · House rules <span aria-hidden="true">↗</span></span>
+            </a>
+          </div>}
+          <div class="cc-shop-art cc-shop-definition">
+            <a href={routes.familyDefinitionPrint} data-cta="command-center-scene-definition" aria-label="Shop family definition framed wall art">
+              <img src={FAMILY_DEFINITION_IMAGE} alt="Framed family definition wall art" loading="lazy" />
+              <span class="cc-shop-tag">4 · Family definition <span aria-hidden="true">↗</span></span>
+            </a>
+          </div>
+          <div class="cc-shop-shelf" aria-hidden="true"><span>MAIL</span><span>SCHOOL</span><span>READY TO GO</span></div>
+          <div class="cc-shop-hooks" aria-hidden="true"><span>◡</span><span>◡</span><span>◡</span></div>
+        </div>
+      </div>
+      <p class="cc-shop-note">A sample arrangement, not a prepackaged set. Product photos show the items you can shop. Hooks, pockets and other accessories are styling ideas and aren't included.</p>
+      <div class="cc-shop-options">
+        <article>
+          <span class="cc-shop-number">01 / THE FOUNDATION</span>
+          <h3>Pick your family calendar</h3>
+          <p>A weekly view is great for meals, rides and who's doing what. Prefer seeing the whole month? We've got that too.</p>
+          <div class="cc-shop-links"><a href="/weekly-family-wall-calendar/" data-cta="command-center-guide-weekly">Shop weekly calendar ↗</a><a href={routes.scheduler} data-cta="command-center-guide-monthly">Shop monthly calendar ↗</a></div>
+        </article>
+        <article>
+          <span class="cc-shop-number">02 / THE PERSONAL TOUCH</span>
+          <h3>Make the space yours</h3>
+          <p>Hang your family values, house rules, or a framed reminder of what matters. Pick one. You don't have to fill every inch.</p>
+          <div class="cc-shop-links"><a href={routes.familyValuesPoster} data-cta="command-center-guide-values">Family values ↗</a>{HOUSE_RULES_LAUNCHED && <a href={routes.familyHouseRules} data-cta="command-center-guide-rules">House rules ↗</a>}<a href={routes.familyDefinitionPrint} data-cta="command-center-guide-definition">Family definition ↗</a></div>
+        </article>
+        <article>
+          <span class="cc-shop-number">03 / KEEP IT WORKING</span>
+          <h3>Give the papers a home</h3>
+          <p>Two labeled pockets, a pen and a hook for keys are enough. Pick a reset time when everyone checks the plan together.</p>
+          <div class="cc-shop-links"><a href="#command-center-checklist" data-cta="command-center-guide-checklist">Use the free checklist ↓</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <div id="command-center-checklist" class="cc-checklist-intro bg-cream">
+    <div class="mx-auto max-w-6xl px-5 pt-12 sm:px-8">
+      <p class="label text-warm-soft">FREE PRINTABLE TOOL</p>
+      <h2 class="font-serif text-warm-ink">Now set yours up, step by step.</h2>
+      <p class="mt-2 max-w-2xl text-warm-soft">Check off what you've done, add who owns each job, then download the finished sheet as a PNG. Your answers stay saved in this browser.</p>
+    </div>
+  </div>
+
   <div class="ccs-club-design">
   <ChecklistPages title="Command Center Setup" pages={pages} storageKey="omc:command-center:v1" filename="command-center-setup">
     <p slot="footnote" class="ck-footnote">
@@ -90,6 +165,37 @@ const jsonLd = [
 </PublicLayout>
 
 <style is:global>
+
+  /* Shoppable guide stays independent of the checklist/export styling. */
+  .cc-shop-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:28px}
+  .cc-shop-heading>div{max-width:710px}
+  .cc-shop-heading h2{font-size:clamp(2rem,3.7vw,3rem);line-height:1.14;letter-spacing:-.025em;margin:10px 0 12px}
+  .cc-shop-heading p:not(.label){font-size:1rem;line-height:1.7}
+  .cc-shop-skip{color:#3f6b5a;font-weight:700;text-decoration:underline;text-underline-offset:4px;white-space:nowrap;padding:8px 0}
+  .cc-shop-scene{padding:clamp(14px,3vw,36px);background:#eee8df;border-radius:14px;box-shadow:inset 0 0 0 1px #ddd4c8}
+  .cc-shop-wall{position:relative;display:grid;grid-template-columns:1fr 1.7fr .9fr;grid-template-rows:235px 142px;gap:22px 26px;min-height:420px;max-width:900px;margin:auto;padding:22px 22px 74px;background:linear-gradient(115deg,#f9f5ee,#eee7dc);border:1px solid #e3d7c9;box-shadow:0 16px 36px #71614d18}
+  .cc-shop-art{min-width:0;min-height:0;position:relative;display:flex;justify-content:center}
+  .cc-shop-art a{display:block;position:relative;height:100%;max-width:100%;border:4px solid #fff;background:#fff;box-shadow:0 5px 13px #52483e35;transition:transform .2s,box-shadow .2s}
+  .cc-shop-art a:hover,.cc-shop-art a:focus-visible{transform:translateY(-4px);box-shadow:0 9px 18px #52483e55;outline:2px solid #3f6b5a;outline-offset:3px}
+  .cc-shop-art img{display:block;width:100%;height:100%;object-fit:contain}
+  .cc-shop-values{grid-column:1;grid-row:1}.cc-shop-calendar{grid-column:2;grid-row:1/3}.cc-shop-rules{grid-column:3;grid-row:1/3}.cc-shop-definition{grid-column:1;grid-row:2}
+  .cc-shop-values a{width:92%}.cc-shop-calendar a{width:100%}.cc-shop-rules a{width:95%}.cc-shop-definition a{width:84%}
+  .cc-shop-tag{position:absolute;z-index:1;left:50%;bottom:-15px;transform:translateX(-50%);white-space:nowrap;border-radius:999px;background:#fff;color:#304e40;border:1px solid #d8ded6;padding:7px 12px;font-size:12px;font-weight:750;box-shadow:0 2px 7px #0002}
+  .cc-shop-shelf{position:absolute;left:26%;right:22%;bottom:24px;height:25px;background:#c4a886;border-bottom:5px solid #a48462;display:flex;align-items:center;justify-content:space-evenly;gap:6px;color:#4b3d2f}
+  .cc-shop-shelf span{display:block;background:#fdfdfb;border:1px solid #bbb3a8;padding:5px 7px;font-size:9px;letter-spacing:.04em}
+  .cc-shop-hooks{position:absolute;right:4%;bottom:15px;display:flex;gap:12px;font-size:22px;color:#8b735e}
+  .cc-shop-note{font-size:12px;line-height:1.6;color:#6e6461;margin-top:12px}
+  .cc-shop-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+  .cc-shop-options article{padding:24px;border:1px solid #e1d9cf;border-radius:10px;background:#fff}
+  .cc-shop-number{font-size:11px;font-weight:750;letter-spacing:.12em;color:#526d5f}
+  .cc-shop-options h3{font-family:Georgia,serif;font-size:22px;line-height:1.2;margin:13px 0 10px;color:#3f3b39}
+  .cc-shop-options p{font-size:14px;line-height:1.7;color:#6e6461}
+  .cc-shop-links{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:18px}
+  .cc-shop-links a{font-size:13px;font-weight:700;color:#3f6b5a;text-decoration:underline;text-underline-offset:3px}
+  .cc-checklist-intro h2{font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.2;margin-top:8px}
+  @media(max-width:800px){.cc-shop-heading{display:block}.cc-shop-skip{display:inline-block;margin-top:12px}.cc-shop-options{grid-template-columns:1fr}.cc-shop-options article{padding:20px}.cc-shop-wall{grid-template-rows:180px 118px;gap:18px 12px;padding:14px 12px 68px;min-height:350px}.cc-shop-tag{font-size:10px;padding:6px 8px}.cc-shop-shelf{left:23%;right:18%;bottom:18px}.cc-shop-hooks{right:2%;bottom:9px}}
+  @media(max-width:490px){.cc-shop-scene{padding:10px}.cc-shop-wall{grid-template-columns:1fr 1.5fr 1fr;grid-template-rows:125px 88px;gap:12px 7px;min-height:265px;padding:10px 8px 50px}.cc-shop-art a{border-width:2px}.cc-shop-tag{font-size:9px;padding:4px 5px;bottom:-11px}.cc-shop-shelf{height:17px;bottom:12px;left:25%;right:17%}.cc-shop-shelf span{font-size:6px;padding:2px}.cc-shop-hooks{gap:5px;font-size:15px;bottom:7px}}
+
   /* Command Center only. Keep the on-screen sheet and exported PNG identical. */
   .ccs-club-design {
     --ccs-ink: #3F3B39;
