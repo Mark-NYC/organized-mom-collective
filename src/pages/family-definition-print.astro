@@ -1,4 +1,6 @@
 ---
+import ProductListing from '../components/shop/ProductListing.astro';
+import ProductGallery from '../components/shop/ProductGallery.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { FRAMED_PHOTOS, FRAMED_SIZES, framedCheckoutUrl } from '../data/family-definition';
 import { money } from '../lib/shop';
@@ -18,19 +20,8 @@ const faqs: [string, string][] = [
 ---
 <PublicLayout title="Family Definition Framed Wall Art" description="Our black-and-white family definition print, framed in natural wood with a plexiglass front. Four sizes, printed to order, free US shipping." width="full" indexable={true} ogImage={FRAMED_PHOTOS[0].src} ogImageAlt={FRAMED_PHOTOS[0].alt}>
 <div class="bg-paper text-warm-ink">
-  <section class="fd-listing">
-    <div class="fd-gallery">
-      <div class="fd-photo-wrap">
-        <img id="quote-main-photo" src={FRAMED_PHOTOS[0].src} alt={FRAMED_PHOTOS[0].alt} fetchpriority="high" />
-        <button type="button" class="fd-arrow fd-prev" aria-label="Previous photo">‹</button>
-        <button type="button" class="fd-arrow fd-next" aria-label="Next photo">›</button>
-      </div>
-      <div class="fd-photo-nav" aria-label="Product photos">
-        {FRAMED_PHOTOS.map((p,i)=><button type="button" data-quote-photo={p.src} data-alt={p.alt} data-caption={p.caption} aria-label={`Photo ${i+1}: ${p.caption}`} aria-pressed={i===0?'true':'false'}><img src={p.src} alt="" width="1588" height="1588" loading="lazy"/></button>)}
-      </div>
-      <p id="quote-main-caption" class="sr-only">{FRAMED_PHOTOS[0].caption}</p>
-    </div>
-    <div class="fd-buy-panel">
+  <ProductListing>
+    <ProductGallery slot="gallery" photos={FRAMED_PHOTOS}/>
       <h1>Family Definition Framed Wall Art</h1>
       <p id="listing-price" class="fd-price" aria-live="polite">{money(first.priceCents)}</p>
       <div class="fd-perks">
@@ -57,8 +48,7 @@ const faqs: [string, string][] = [
         <p>200 gsm matte paper · Plexiglass front · Natural wood frame, 12 mm wide · Portrait. Plants and decor in photos aren’t included.</p>
       </details>
       <a href="/family-quote-printable/" class="fd-digital">Prefer to print it yourself? See the digital download ($3.50, files only).</a>
-    </div>
-  </section>
+  </ProductListing>
   <section class="bg-cream px-5 py-12 sm:px-8">
     <div class="mx-auto max-w-5xl">
       <h2 class="font-serif text-3xl">A little reminder of what matters most</h2>
@@ -74,56 +64,8 @@ const faqs: [string, string][] = [
   </section>
 </div>
 </PublicLayout>
-<style>
-.fd-listing{display:grid;grid-template-columns:minmax(0,1fr);max-width:1200px;margin:auto;background:#fff}
-.fd-gallery,.fd-buy-panel{min-width:0}
-.fd-photo-wrap{position:relative;overflow:hidden;touch-action:pan-y;background:#f6f4f0}
-#quote-main-photo{display:block;width:100%;height:auto;object-fit:contain}
-.fd-arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:#fffffff0;color:#302a25;font-size:28px;line-height:1;box-shadow:0 1px 5px #0002}
-.fd-prev{left:10px}.fd-next{right:10px}
-.fd-photo-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:0;padding:4px 12px}
-.fd-photo-nav button{width:24px;height:32px;display:grid;place-items:center}
-.fd-photo-nav button::after{content:'';width:7px;height:7px;border-radius:50%;background:#c7c3be}
-.fd-photo-nav button[aria-pressed=true]::after{background:#302a25}
-.fd-photo-nav img{display:none}
-.fd-buy-panel{padding:8px 16px 24px}
-.fd-buy-panel h1{font-size:20px;line-height:1.3;font-weight:600;margin:0}
-.fd-price{font-size:30px;line-height:1.2;font-weight:700;margin:12px 0 16px}
-.fd-perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:22px}
-.fd-perks>div{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.3}
-.fd-perks svg{width:23px;height:23px;flex-shrink:0}
-.fd-label{display:block;font-size:15px;font-weight:600;margin-bottom:7px}
-.fd-select{display:block;width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1px solid #aaa39a;border-radius:8px;background:white;font-size:16px;color:inherit}
-.fd-frame,.fd-policy{font-size:12px;line-height:1.5;color:#6b655d;margin-top:8px}
-.fd-order{display:flex;justify-content:center;align-items:center;min-height:52px;margin-top:18px;border-radius:999px;background:#302a25;color:white;font-weight:600;font-size:17px}
-.fd-order[hidden]{display:none}
-.fd-policy{text-align:center}
-.fd-details{border-top:1px solid #d9d3c9;margin-top:22px;padding:16px 0}
-.fd-details summary{cursor:pointer;font-weight:600}
-.fd-details p,.fd-details blockquote{margin-top:12px;font-size:14px;line-height:1.6}
-.fd-digital{font-size:13px;text-decoration:underline}
-@media(min-width:1024px){.fd-listing{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;padding:32px;background:transparent}.fd-photo-wrap{border-radius:8px}.fd-buy-panel{padding:12px 0}.fd-buy-panel h1{font-size:25px}.fd-photo-nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:12px 0}.fd-photo-nav button{width:64px;height:64px;flex-shrink:0;border:1px solid #d9d3c9;border-radius:5px;overflow:hidden}.fd-photo-nav button[aria-pressed=true]{border:2px solid #302a25}.fd-photo-nav button::after{display:none}.fd-photo-nav img{display:block;width:100%;height:100%;object-fit:cover}}
-</style>
 <script>
 import { loadCatalog, money } from '../lib/shop';
-const main = document.querySelector<HTMLImageElement>('#quote-main-photo')!;
-const caption = document.querySelector<HTMLElement>('#quote-main-caption')!;
-const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-quote-photo]')];
-let index = 0;
-function showPhoto(i: number) {
-  index = (i + buttons.length) % buttons.length;
-  const button = buttons[index];
-  main.src = button.dataset.quotePhoto!;
-  main.alt = button.dataset.alt || '';
-  caption.textContent = button.dataset.caption || '';
-  buttons.forEach((b,j) => b.setAttribute('aria-pressed', String(j === index)));
-}
-buttons.forEach((b,i) => b.addEventListener('click', () => showPhoto(i)));
-document.querySelector('.fd-prev')?.addEventListener('click', () => showPhoto(index-1));
-document.querySelector('.fd-next')?.addEventListener('click', () => showPhoto(index+1));
-let startX = 0, startY = 0;
-main.addEventListener('touchstart', e => {startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY;},{passive:true});
-main.addEventListener('touchend', e => {const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)showPhoto(index+(dx<0?1:-1));},{passive:true});
 const select = document.querySelector<HTMLSelectElement>('#wood-size')!;
 const options = [...select.options];
 function updateSelection() {
