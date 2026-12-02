@@ -122,17 +122,6 @@ const products: Product[] = [
     listed: websiteCheckout,
   },
   {
-    id: 'family-quote-printable',
-    name: 'Family Quote Printable Wall Art',
-    price: '$3.50',
-    meta: 'Instant download on Etsy',
-    image: '/images/products/il_1588xN.3181655212_1bsg.webp',
-    alt: 'Family definition printable as a print-ready file for a home printer',
-    href: routes.familyQuotePrintable,
-    categories: ['wall-art', 'digital', 'gifts'],
-    listed: true,
-  },
-  {
     id: 'motherhood-mug',
     name: mug.name,
     price: formatPrice(mug.price),
@@ -237,7 +226,7 @@ const jsonLd = [
           </li>
         ))}
       </ul>
-      {websiteCheckout && <p class="mt-6 text-xs text-warm-soft">Tax, where it applies, is shown before you pay. The Family Quote Printable is sold and delivered through Etsy.</p>}
+      {websiteCheckout && <p class="mt-6 text-xs text-warm-soft">Tax, where it applies, is shown before you pay.</p>}
     </section>
 
     <section aria-labelledby="choose-h" class="mx-auto max-w-7xl px-4 pb-14 sm:px-8">
