@@ -1,4 +1,5 @@
 ---
+import ProductListing from '../components/shop/ProductListing.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { scheduler } from '../data/scheduler';
 import { routes } from '../routes';
@@ -242,34 +243,16 @@ const faq = [
   width="full"
 >
   <div class="bg-white">
-    <div class="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8 lg:pt-10">
-      <nav class="mb-5 text-sm text-warm-soft" aria-label="Breadcrumb">
-        <a class="underline-offset-4 hover:underline" href={routes.shop}>Shop</a>
-        <span aria-hidden="true" class="mx-2">/</span>
-        <span>2027 Monthly Family Wall Calendar</span>
-      </nav>
-
-      <div class="product-grid">
-        <section aria-label="Product photos and video" class="min-w-0">
-          <div class="gallery-layout">
-            <div class="thumbnail-strip" role="group" aria-label="Choose a product photo or video">
-              {media.map((item, i) => (
-                <button type="button" class="gallery-thumb" data-gallery-thumb={i} aria-label={item.kind === 'video' ? 'Play product video' : `View product image ${i + 1}`} aria-pressed={i === 0 ? 'true' : 'false'}>
-                  {item.kind === 'image' ? (
-                    <img src={item.src} alt="" loading="lazy" width="72" height="90" />
-                  ) : (
-                    <span class="video-thumb"><span aria-hidden="true">▶</span><span>Video</span></span>
-                  )}
-                </button>
-              ))}
-            </div>
-            <div class="min-w-0">
+    <div class="mx-auto max-w-7xl pb-16">
+      <ProductListing>
+        <section slot="gallery" class="fd-gallery" aria-label="Product photos and video">
+          <div class="fd-photo-wrap">
               <div class="gallery-stage" id="scheduler-gallery" aria-live="off">
                 {media.map((item, i) => (
                   <div class="gallery-slide" data-gallery-slide={i} hidden={i !== 0}>
                     {item.kind === 'image' ? (
                       <button type="button" class="gallery-zoom" data-gallery-zoom={i} aria-label={`Enlarge image ${i + 1}`}>
-                        <img src={item.src} alt={item.alt} width="1588" height="1588" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
+                        <img src={item.src} alt={item.alt} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
                         <span class="zoom-hint">Click to enlarge</span>
                       </button>
                     ) : (
@@ -281,56 +264,41 @@ const faq = [
                   </div>
                 ))}
               </div>
-              <div class="mt-3 flex items-center justify-between gap-3 text-sm text-warm-soft">
-                <span id="gallery-counter">1 / {media.length} photos &amp; video</span>
-                <div class="flex gap-2">
-                  <button type="button" class="gallery-arrow" data-gallery-previous aria-label="Previous image">‹</button>
-                  <button type="button" class="gallery-arrow" data-gallery-next aria-label="Next image">›</button>
-                </div>
-              </div>
-            </div>
+
+            <button type="button" class="fd-arrow fd-prev" data-gallery-previous aria-label="Previous image">‹</button>
+            <button type="button" class="fd-arrow fd-next" data-gallery-next aria-label="Next image">›</button>
           </div>
-          <p class="mt-6 max-w-2xl text-sm leading-6 text-warm-soft">See the monthly layout up close, including the color-coded rows and space for everyone's commitments. Select any photo to enlarge it.</p>
-        </section>
-
-        <section class="purchase-column" aria-labelledby="product-title">
-          <p class="label text-warm-soft">ORGANIZED MOM COLLECTIVE · 2027 EDITION</p>
-          <h1 id="product-title" class="mt-3 font-serif text-[2rem] leading-tight text-warm-ink sm:text-[2.5rem]">2027 Monthly Family Wall Calendar</h1>
-          <p class="mt-2 text-base text-warm-soft">Everyone's schedule. One shared place.</p>
-          <a href="#customer-reviews" class="mt-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warm-ink underline-offset-4 hover:underline">
-            <span class="review-stars" aria-hidden="true">★★★★★</span>
-            <span><strong>4.9 out of 5</strong> · 113 Etsy shop ratings</span>
-          </a>
-          <p class="shop-trust-line">1,000+ sales <span aria-hidden="true">·</span> 5 years on Etsy</p>
-          <p class="mt-5 font-serif text-[2rem] text-warm-ink">$30.99</p>
-          <p class="mt-1 text-sm text-warm-soft">Printed calendar · <strong class="text-sage-deep">Free US shipping</strong></p>
-
-          <div class="mt-6 bg-white py-5">
-            <p class="font-semibold text-warm-ink">Stop being the only one who remembers everything.</p>
-            <p class="mt-2 text-sm leading-6 text-warm-soft">Give everyone their own row. See school events, appointments, practices, and weekly to-dos in one place the whole family can see.</p>
-            <a href={scheduler.buyUrl ?? routes.shop} aria-disabled={!scheduler.buyUrl} data-cta="scheduler-buy" class="mt-5 flex min-h-14 w-full items-center justify-center rounded-md bg-warm-ink px-5 text-center font-semibold text-white transition-opacity hover:opacity-90">
-              {scheduler.buyUrl ? 'Add to Cart · $30.99' : 'Checkout opening soon'}
-            </a>
-            <p class="mt-3 text-center text-xs text-warm-soft">Secure checkout with Stripe. Free US shipping.</p>
-            <figure class="purchase-review"><span class="review-stars" aria-label="Five out of five stars">★★★★★</span><blockquote>“I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family.”</blockquote><figcaption>Susan · Etsy review</figcaption><a href="#customer-reviews">Read more customer reviews</a></figure>
-          </div>
-
-          <div class="mt-9 pt-3">
-            <h2 class="font-serif text-2xl text-warm-ink">Highlights</h2>
-            <ul class="mt-4 space-y-3">
-              {highlights.map((highlight) => (
-                <li class="flex gap-3 text-[0.94rem] leading-6 text-warm-ink"><span class="mt-0.5 text-sage-deep" aria-hidden="true">✓</span><span>{highlight}</span></li>
+            <div class="fd-photo-nav" role="group" aria-label="Choose a product photo or video">
+              {media.map((item, i) => (
+                <button type="button" class="gallery-thumb" data-gallery-thumb={i} aria-label={item.kind === 'video' ? 'Play product video' : `View product image ${i + 1}`} aria-pressed={i === 0 ? 'true' : 'false'}>
+                  {item.kind === 'image' ? (
+                    <img src={item.src} alt="" loading="lazy" width="72" height="90" />
+                  ) : (
+                    <span class="video-thumb"><span aria-hidden="true">▶</span><span>Video</span></span>
+                  )}
+                </button>
               ))}
-            </ul>
-          </div>
-          <div class="mt-9 pt-3">
-            <h2 class="font-serif text-2xl text-warm-ink">Made for a family that shares the plan</h2>
-            <p class="mt-3 text-[0.94rem] leading-7 text-warm-soft">Hang it in the kitchen, hallway, or family command center. The five rows make it easy for everyone to find what belongs to them and know what's coming.</p>
-          </div>
-        </section>
-      </div>
+            </div>
 
-      <section class="mt-16 pt-12" aria-labelledby="details-title">
+          <span id="gallery-counter" class="sr-only" aria-live="polite">1 / {media.length} photos &amp; video</span>
+        </section>
+        <h1 id="product-title">2027 Monthly Family Wall Calendar</h1>
+        <p class="fd-price">${scheduler.price.toFixed(2)}</p>
+        <a href="#customer-reviews" class="inline-flex flex-wrap items-center gap-2 text-sm underline-offset-4 hover:underline"><span class="review-stars" aria-hidden="true">★★★★★</span><span><strong>4.9 out of 5</strong> · 113 Etsy shop ratings</span></a>
+        <p class="shop-trust-line">1,000+ sales · 5 years on Etsy</p>
+        <div class="fd-perks mt-4">
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Free US shipping</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/></svg><span>12 months</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg><span>Secure checkout</span></div>
+        </div>
+        {scheduler.buyUrl ? <a href={scheduler.buyUrl} data-cta="scheduler-buy" class="fd-order">Order now</a> : <p class="fd-frame">Checkout opening soon</p>}
+        <p class="fd-policy">Free US shipping. Delivery details shown before payment.</p>
+        <details class="fd-details"><summary>Item details</summary><p>Give everyone their own row. See school events, appointments, practices, and weekly to-dos in one place.</p><ul class="mt-3 list-disc pl-5 text-sm leading-6">{highlights.map(h=><li>{h}</li>)}</ul></details>
+        <details class="fd-details"><summary>Shipping &amp; returns</summary><p>Free US shipping. See our <a href="/returns/" class="underline">return policy</a>.</p></details>
+        <figure class="purchase-review"><span class="review-stars" aria-label="Five out of five stars">★★★★★</span><blockquote>“I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family.”</blockquote><figcaption>Susan · Etsy review</figcaption><a href="#customer-reviews">Read more customer reviews</a></figure>
+      </ProductListing>
+
+      <section class="mt-16 px-4 pt-12 sm:px-8" aria-labelledby="details-title">
         <div class="grid gap-12 lg:grid-cols-[1fr_1fr]">
           <div>
             <p class="label text-warm-soft">THE DETAILS</p>
@@ -353,7 +321,7 @@ const faq = [
         </div>
       </section>
       
-      <section id="customer-reviews" class="review-wall" aria-labelledby="review-heading">
+      <section id="customer-reviews" class="review-wall px-4 sm:px-8" aria-labelledby="review-heading">
         <header class="review-intro">
           <p class="label text-warm-soft">ORGANIZED MOM COLLECTIVE · ETSY CUSTOMER REVIEWS</p>
           <h2 id="review-heading">What our customers are saying.</h2>
@@ -444,7 +412,7 @@ const faq = [
       slides.forEach((slide, i) => { slide.hidden = i !== current; });
       thumbs.forEach((thumb, i) => {
         thumb.setAttribute('aria-pressed', String(i === current));
-        if (i === current) thumb.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        if (i === current && matchMedia('(min-width: 1024px)').matches) { const strip = thumb.parentElement; if (strip) strip.scrollLeft = Math.max(0, thumb.offsetLeft - strip.offsetLeft - strip.clientWidth / 2); }
       });
       if (video && current !== slides.length - 1) video.pause();
       if (count) count.textContent = `${current + 1} / ${slides.length} photos & video`;
@@ -459,6 +427,11 @@ const faq = [
       full.alt = img.alt;
       dialog.showModal();
     }));
+    const stage = document.querySelector<HTMLElement>('#scheduler-gallery');
+    let x = 0, y = 0, swiped = false;
+    stage?.addEventListener('touchstart', e => { x=e.changedTouches[0].clientX; y=e.changedTouches[0].clientY; swiped=false; }, {passive:true});
+    stage?.addEventListener('touchend', e => { const dx=e.changedTouches[0].clientX-x, dy=e.changedTouches[0].clientY-y; if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;show(current+(dx<0?1:-1));} }, {passive:true});
+    stage?.addEventListener('click', e => {if(swiped){e.preventDefault();e.stopPropagation();swiped=false;}}, true);
     dialog?.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
   </script>
   <style>
@@ -510,22 +483,16 @@ const faq = [
     .review-masonry{columns:3;column-gap:16px}.review-card{display:inline-block;width:100%;box-sizing:border-box;break-inside:avoid;margin:0 0 16px;padding:22px;border:1px solid #E4DDD6;background:#fff;vertical-align:top}.review-card blockquote{font-size:14px;line-height:1.75;margin:12px 0 18px}.review-card figcaption{display:grid;gap:4px;font-size:12px;color:#6E6461;line-height:1.5}.review-card figcaption strong{color:#3F3B39;font-weight:600}.review-card figcaption span{font-size:11px}
     .weekly-review-section{margin-top:30px;padding:26px 0;border-top:1px solid #E4DDD6}.weekly-review-section h3{font-size:20px;font-weight:600;margin:0 0 8px}.weekly-review-section>p{font-size:13px;line-height:1.65;color:#6E6461;margin:0 0 18px}.weekly-review-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}.weekly-review-section>a{font-size:13px;text-decoration:underline;text-underline-offset:3px}
     @media(max-width:850px){.review-masonry{columns:2}}@media(max-width:550px){.review-masonry{columns:1}.weekly-review-grid{grid-template-columns:1fr;gap:0}.review-card{padding:18px}.review-wall{margin-top:42px;padding-top:32px}}
-    .product-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:clamp(2rem,5vw,5rem);align-items:start}
-    .gallery-layout{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start}
-    .thumbnail-strip{display:flex;flex-direction:column;gap:9px;max-height:690px;overflow-y:auto;scrollbar-width:thin}
-    .gallery-thumb{width:70px;height:83px;border:0;border-radius:4px;overflow:hidden;background:#fff;flex:none;transition:opacity .15s;opacity:.72}
-    .gallery-thumb[aria-pressed=true]{opacity:1}
     .gallery-thumb:focus-visible,.gallery-arrow:focus-visible,.gallery-zoom:focus-visible{outline:3px solid #545454;outline-offset:2px}
-    .gallery-thumb img{width:100%;height:100%;object-fit:cover}
     .video-thumb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;font-size:11px;color:#545454}
     .video-thumb span:first-child{font-size:20px}
-    .gallery-stage{background:#fff;border:0;border-radius:0;overflow:hidden;min-height:400px}
+    .gallery-stage{width:100%;overflow:hidden;touch-action:pan-y}
     .gallery-slide[hidden]{display:none!important}
     .gallery-slide{height:100%;width:100%}
     .gallery-zoom{position:relative;width:100%;display:block;background:#fff;cursor:zoom-in}
-    .gallery-zoom img{width:100%;height:auto;max-height:740px;aspect-ratio:auto;object-fit:contain}
+    .gallery-zoom img{display:block;width:100%;height:auto;object-fit:contain}
     .zoom-hint{position:absolute;bottom:14px;right:14px;background:#fffef9e8;padding:6px 10px;font-size:12px;border-radius:6px;color:#545454}
-    .product-video{width:100%;aspect-ratio:4/5;background:#191919;object-fit:contain}
+    .product-video{display:block;width:100%;height:auto;background:#191919}
     .gallery-arrow{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;font-size:26px;color:#545454;background:#FBF7F1}
     .purchase-column{position:sticky;top:24px;min-width:0}
     .calendar-lightbox{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;box-sizing:border-box;max-width:min(94vw,1100px);max-height:94vh;max-height:94dvh;overflow:auto;border:0;border-radius:10px;padding:44px 12px 12px;background:#fff}
@@ -533,7 +500,6 @@ const faq = [
     .calendar-lightbox img{display:block;max-height:calc(94vh - 70px);max-height:calc(94dvh - 70px);width:auto;height:auto;max-width:100%;object-fit:contain;margin:auto}
     .lightbox-close{position:absolute;right:12px;top:7px}
     .lightbox-close button{padding:6px 10px;font-size:19px}
-    @media(max-width:900px){.product-grid{grid-template-columns:1fr;gap:2rem}.purchase-column{position:static}.gallery-stage{min-height:280px}}
-    @media(max-width:620px){.gallery-layout{display:flex;flex-direction:column-reverse;gap:9px}.thumbnail-strip{flex-direction:row;width:100%;max-height:none;overflow-x:auto;padding-bottom:5px}.gallery-thumb{width:60px;height:70px}.gallery-zoom img{max-height:570px;aspect-ratio:auto}.zoom-hint{display:none}.gallery-stage{width:100%}}
+    @media(max-width:1023px){.zoom-hint,.video-thumb{display:none}}
   </style>
 </PublicLayout>
