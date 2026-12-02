@@ -13,7 +13,8 @@ import FounderSignature from '../components/FounderSignature.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import CardSlider from '../components/site/CardSlider.astro';
 import CalendarOptions from '../components/site/CalendarOptions.astro';
-import LiveTodayPhone from '../components/site/LiveTodayPhone.astro';
+import ProductListing from '../components/shop/ProductListing.astro';
+import ProductGallery from '../components/shop/ProductGallery.astro';
 import PhoneShot from '../components/site/PhoneShot.astro';
 import ShopButton from '../components/site/ShopButton.astro';
 import HandAsterisks from '../components/site/HandAsterisks.astro';
@@ -329,57 +330,50 @@ const wrap = 'mx-auto max-w-6xl px-5 sm:px-8';
     }
   </style>
 
-  <!-- Hero -->
-  <section aria-labelledby="hero-h" class="overflow-hidden bg-cream public-panel public-intro">
-    <div class:list={[wrap, 'grid items-center gap-8 py-10 sm:py-14 md:grid-cols-2 md:gap-12 md:py-16']}>
-      <!-- The printed calendar and the real companion (today's screen), cut out and set straight on the background -->
-      <div class="relative order-last mx-auto w-full max-w-[30rem] pr-[22%] pb-6 md:max-w-none md:pr-[20%] md:pb-0 lg:pr-[22%]">
-        <img
-          src="/images/site/calendar-cutout-720.webp"
-          srcset="/images/site/calendar-cutout-480.webp 480w, /images/site/calendar-cutout-720.webp 720w, /images/site/calendar-cutout-960.webp 960w"
-          sizes="(min-width: 1152px) 420px, (min-width: 768px) 38vw, 76vw"
-          width="960"
-          height="1410"
-          fetchpriority="high"
-          decoding="async"
-          alt="A page of the 2027 weekly wall calendar: a column for each day with its cleaning zone, Self-Care Habits, Word of the Week, Family and Friends, Grateful For, a meal plan, a grocery list, a to-do list and notes."
-          class="block h-auto w-full"
-        />
-        <div class="absolute right-0 bottom-0 w-[42%] max-w-[14rem] md:-bottom-6 lg:max-w-[15rem]">
-          <LiveTodayPhone />
-        </div>
-      </div>
-      <div>
-        <p class="label text-warm-soft">Weekly wall calendar · 11 × 17 in</p>
-        <h1 id="hero-h" class="serif-hero mt-3 sm:text-[2.9rem] lg:text-[3.2rem]">{PRODUCT}</h1>
-        <p class="lede mt-4 max-w-lg text-warm-ink">
-          The family’s schedules, meals, groceries and cleaning on one page a week, where everyone can check the plan and find their responsibilities. Plus the
-          cleaning companion website for your phone.
-        </p>
-        <p class="mt-5 text-[1rem] text-warm-ink">
-          <span class="font-semibold">{half.name.replace(/ Calendar$/, '')} {half.priceLabel}</span>
-          <span class="text-warm-soft" aria-hidden="true"> · </span>
-          <span class="font-semibold">{full.name.replace(/ Calendar$/, '')} {full.priceLabel}</span>
-          <span class="text-warm-soft"> (best value)</span>
-        </p>
-        <a href="#customer-reviews" class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warm-ink underline-offset-4 hover:underline"><span class="weekly-stars" aria-hidden="true">★★★★★</span><strong>4.9 / 5</strong> · 113 Etsy shop ratings</a>
-        <p class="mt-1 text-xs text-warm-soft">1,000+ sales · 5 years on Etsy</p>
-        <a href="#buy" data-cta="calendar-hero" class="btn-primary mt-6 min-h-14 w-full px-8 sm:w-auto">Get the Calendar</a>
-        <ul class="mt-6 space-y-1.5 text-[0.95rem] text-warm-ink" aria-label="At a glance">
-          {
-            ['One week per page, Monday through Sunday', 'Cleaning companion included, no subscription', onWebsite ? 'Secure checkout, ships to the US' : 'Secure checkout on Etsy'].map((t) => (
-              <li class="flex gap-2.5">
-                <svg aria-hidden="true" viewBox="0 0 20 20" class="mt-[0.1rem] size-[1.1rem] shrink-0 text-rose-deep" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d={check} />
-                </svg>
-                {t}
-              </li>
-            ))
-          }
-        </ul>
-      </div>
+  <ProductListing>
+    <ProductGallery slot="gallery" photos={[gallery[1],gallery[0],...gallery.slice(2)].map(g=>({src:g.largest,alt:g.alt,caption:g.title}))}/>
+    <h1 id="hero-h">{PRODUCT}</h1>
+    <p id="weekly-listing-price" class="fd-price" aria-live="polite">{half.priceLabel}</p>
+    <a href="#customer-reviews" class="flex flex-wrap items-center gap-2 text-sm underline-offset-4 hover:underline"><span class="weekly-stars" aria-hidden="true">★★★★★</span><strong>4.9 / 5</strong> · 113 Etsy shop ratings</a>
+    <p class="mt-1 text-xs text-warm-soft">1,000+ sales · 5 years on Etsy</p>
+    <div class="fd-perks mt-4">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>{onWebsite ? 'Free US shipping' : 'Ships via Etsy'}</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/></svg><span>11 × 17 in</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="m9 11 2 2 4-4"/></svg><span>Cleaning companion included</span></div>
     </div>
-  </section>
+    <label class="fd-label" for="weekly-edition">Calendar length</label>
+    <select id="weekly-edition" class="fd-select">
+      {byWeeks.map(o=><option value={o.id} data-price={o.priceLabel} data-url={o.buyUrl ?? ''} data-etsy={String(!o.checkoutUrl && Boolean(o.url))} data-note={o.editions.map(e=>e.label).join(' / ')+(o.setsWeeks ? ' · Ships as two '+o.setsWeeks+'-week sets' : '')} selected={o.id===half.id}>{o.shortName} · {o.priceLabel}{o.bestValue?' (best value)':''}</option>)}
+    </select>
+    <p id="weekly-edition-note" class="fd-frame">{half.editions.map(e=>e.label).join(' / ')}</p>
+    <a id="weekly-order" href={half.buyUrl ?? '#buy'} hidden={!half.buyUrl} target={half.checkoutUrl ? undefined : '_blank'} rel="noopener noreferrer" data-cta={`calendar-buy-${half.id}`} class="fd-order">{half.checkoutUrl ? 'Order now' : 'Buy on Etsy'}</a>
+    <p id="weekly-unavailable" class="fd-frame" hidden={Boolean(half.buyUrl)}>This option is not available right now.</p>
+    <p class="fd-policy">{RETURNS_LINE} <a href={routes.returns} class="underline">Returns policy</a></p>
+    <details class="fd-details"><summary>Item details</summary><p>The family’s schedules, meals, groceries and cleaning on one page a week. Cleaning companion included, no subscription.</p><ul class="mt-3 list-disc pl-5 text-sm leading-6">{specs.map(s=><li>{s.value}</li>)}</ul></details>
+  </ProductListing>
+  <script>
+    const edition = document.querySelector<HTMLSelectElement>('#weekly-edition');
+    const order = document.querySelector<HTMLAnchorElement>('#weekly-order');
+    const price = document.querySelector<HTMLElement>('#weekly-listing-price');
+    const note = document.querySelector<HTMLElement>('#weekly-edition-note');
+    const unavailable = document.querySelector<HTMLElement>('#weekly-unavailable');
+    function updateWeeklyEdition(){
+      const selected = edition?.selectedOptions[0];
+      if(!selected || !order || !price || !note || !unavailable) return;
+      price.textContent=selected.dataset.price ?? '';
+      note.textContent=selected.dataset.note ?? '';
+      const url=selected.dataset.url;
+      order.hidden=!url;
+      unavailable.hidden=Boolean(url);
+      if(url) order.href=url;
+      const etsy=selected.dataset.etsy==='true';
+      order.target=etsy?'_blank':'_self';
+      order.textContent=etsy?'Buy on Etsy':'Order now';
+      order.dataset.cta='calendar-buy-'+selected.value;
+    }
+    edition?.addEventListener('change',updateWeeklyEdition);
+    updateWeeklyEdition();
+  </script>
 
   <!-- What's on every page -->
   <section aria-labelledby="page-h" class:list={[wrap, 'py-14 sm:py-20']}>
