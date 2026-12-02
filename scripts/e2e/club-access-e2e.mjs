@@ -76,9 +76,33 @@ async function signInCode(page, email, at = base) {
   await settle(page, 1500);
   return page.evaluate(() => JSON.parse(localStorage.getItem('omc:account:session')).access_token);
 }
+// The live meeting renders one step at a time; the conversation card exposes the actual Club content.
+const meetingStep = async (page, target) => {
+  await page.locator('[data-live-v20]').waitFor({ timeout: 20000 });
+  if (await page.locator('[data-full-meeting]').count()) await page.click('[data-full-meeting]');
+  const steps = ['focus', 'talk', 'parts', 'practice'];
+  for (let i = 0; i < 5; i++) {
+    const current = await page.locator('[data-meeting-step]').getAttribute('data-meeting-step', { timeout: 10000 });
+    if (current === target) return;
+    if (!steps.includes(current)) throw new Error('Unknown meeting step: ' + current);
+    await page.click(steps.indexOf(current) < steps.indexOf(target) ? '[data-meeting-next]' : '[data-meeting-back]');
+    await settle(page, 500);
+  }
+  throw new Error('Could not navigate to meeting step: ' + target);
+};
 const meetingKind = async (page, at = base) => {
-  await page.goto(`${at}/app/family/meeting`, { waitUntil: 'networkidle' }); await settle(page, 2000);
-  return page.getAttribute('[data-weekly-meeting]', 'data-meeting-kind');
+  try {
+    await page.goto(`${at}/app/family/meeting`, { waitUntil: 'networkidle' });
+    await meetingStep(page, 'talk');
+    await settle(page, 2000);
+    const card = page.locator('[data-talk-card]');
+    await card.locator('[data-talk-question]').waitFor({ timeout: 10000 });
+    return (await card.getAttribute('data-club')) !== null ? 'club' : 'free';
+  } catch (error) {
+    console.error('Meeting diagnostic:', page.url(), (await page.locator('main').innerText().catch(() => '')).slice(0, 1000));
+    await shot(page, 'meeting-failure');
+    throw error;
+  }
 };
 const clubHome = async (page, at = base) => {
   await page.goto(`${at}/app/club`, { waitUntil: 'networkidle' }); await settle(page, 2000);
@@ -134,9 +158,15 @@ check('setup: Ana\'s family has two adults', familyBefore.adults === 2, JSON.str
     check(`2. free feature opens: ${path}`, (await page.locator(sel).count()) > 0 && !/sign in to/i.test((await page.title()) ?? ''));
   }
   check('2. the weekly Family Meeting is the free kind', (await meetingKind(page)) === 'free');
-  await page.click('[data-meeting-step="2"]');
-  await page.fill('[data-agreement-new]', 'Feed the cat');
-  await page.click('[data-owner-chip="Kai"]'); await page.click('[data-save-new-agreement]'); await settle(page, 2500);
+  await page.selectOption('[data-idea-by]', { label: 'Kai' });
+  await page.fill('[data-idea-text]', 'Feed the cat');
+  await page.click('[data-add-idea]');
+  await meetingStep(page, 'parts');
+  const idea = page.locator('[data-meeting-step="parts"] [data-part]', { hasText: 'Feed the cat' });
+  await idea.locator('> button').click();
+  await idea.locator('[data-keep]').click();
+  await idea.locator('[data-we-agree]').click();
+  await settle(page, 2500);
   check('2. a free family writes down an agreement', (await sql(`select count(*) from public.club_responsibilities where agreed_text = 'Feed the cat'`)) === '1');
   check('3. Club Home is the preview library, no member Club', (await clubHome(page)) === 'preview');
   await page.goto(`${base}/app/club/january`, { waitUntil: 'networkidle' }); await settle(page, 2500);
@@ -178,7 +208,7 @@ await shot(admin, '02-admin-granted');
 const anaCtx = await newPhone(); const ana = await anaCtx.newPage();
 await signInCode(ana, 'ana@e2e.test');
 check('5. the household has the Club right away: the meeting is the Club kind', (await meetingKind(ana)) === 'club');
-await ana.click('[data-meeting-step="2"]'); await settle(ana, 600);
+await meetingStep(ana, 'parts'); await settle(ana, 600);
 // Two-tab redesign: Everyone's Part leads with one conversation; any other child's next step is one tap away.
 check('7. Club personalization and MAWL: one next step for her child', (await ana.locator('[data-development-conversation], [data-development-next-steps] [data-development-person]').count()) >= 1);
 check('5. Club Home shows her membership, not the preview', (await clubHome(ana)) === 'member');
@@ -186,7 +216,7 @@ const tomCtx = await newPhone(); const tom = await tomCtx.newPage();
 await signInCode(tom, 'tom@e2e.test');
 check('6. the second adult: Club meeting too', (await meetingKind(tom)) === 'club');
 check('6. the second adult: member Club Home (not the preview)', (await clubHome(tom)) === 'member');
-await tom.goto(`${base}/app/family/meeting`, { waitUntil: 'networkidle' }); await settle(tom, 1500); await tom.click('[data-meeting-step="2"]'); await settle(tom, 600);
+await tom.goto(`${base}/app/family/meeting`, { waitUntil: 'networkidle' }); await meetingStep(tom, 'parts'); await settle(tom, 600);
 const add = tom.locator('[data-development-agree]').first();
 if (await add.count()) { await add.click(); await tom.waitForSelector('[data-development-saved], [data-development-error]', { timeout: 10000 }); }
 check('7. the second adult adds a skill to the plan (record + agreement)', (await sql(`select count(*) from public.household_development d join public.household_adults a on a.household_id = d.household_id join auth.users u on u.id = a.user_id where u.email = 'tom@e2e.test' and d.status = 'active' and d.agreement_id is not null`)) === '1');
