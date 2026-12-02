@@ -21,7 +21,7 @@ const faqs: [string, string][] = [
   <section class="fd-listing">
     <div class="fd-gallery">
       <div class="fd-photo-wrap">
-        <img id="quote-main-photo" src={FRAMED_PHOTOS[0].src} alt={FRAMED_PHOTOS[0].alt} width="1588" height="1588" fetchpriority="high" />
+        <img id="quote-main-photo" src={FRAMED_PHOTOS[0].src} alt={FRAMED_PHOTOS[0].alt} fetchpriority="high" />
         <button type="button" class="fd-arrow fd-prev" aria-label="Previous photo">‹</button>
         <button type="button" class="fd-arrow fd-next" aria-label="Next photo">›</button>
       </div>
@@ -77,8 +77,8 @@ const faqs: [string, string][] = [
 <style>
 .fd-listing{display:grid;grid-template-columns:minmax(0,1fr);max-width:1200px;margin:auto;background:#fff}
 .fd-gallery,.fd-buy-panel{min-width:0}
-.fd-photo-wrap{position:relative;aspect-ratio:1;overflow:hidden;touch-action:pan-y;background:#f6f4f0}
-#quote-main-photo{display:block;width:100%;height:100%;object-fit:contain}
+.fd-photo-wrap{position:relative;overflow:hidden;touch-action:pan-y;background:#f6f4f0}
+#quote-main-photo{display:block;width:100%;height:auto;object-fit:contain}
 .fd-arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:#fffffff0;color:#302a25;font-size:28px;line-height:1;box-shadow:0 1px 5px #0002}
 .fd-prev{left:10px}.fd-next{right:10px}
 .fd-photo-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:0;padding:4px 12px}
