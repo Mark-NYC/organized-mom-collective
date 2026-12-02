@@ -18,49 +18,45 @@ const faqs: [string, string][] = [
 ---
 <PublicLayout title="Family Definition Framed Wall Art" description="Our black-and-white family definition print, framed in natural wood with a plexiglass front. Four sizes, printed to order, free US shipping." width="full" indexable={true} ogImage={FRAMED_PHOTOS[0].src} ogImageAlt={FRAMED_PHOTOS[0].alt}>
 <div class="bg-paper text-warm-ink">
-  <section class="mx-auto max-w-7xl px-4 py-5 sm:px-8 lg:py-10">
-    <a href="/shop/" class="text-sm font-semibold text-warm-soft hover:underline">← Back to shop</a>
-    <div class="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
-      <div>
-        <img id="quote-main-photo" src={FRAMED_PHOTOS[0].src} alt={FRAMED_PHOTOS[0].alt} width="1588" height="1588" fetchpriority="high" class="aspect-square w-full rounded-lg bg-white object-contain"/>
-        <p id="quote-main-caption" class="mt-2 text-sm text-warm-soft">{FRAMED_PHOTOS[0].caption}</p>
-        <div class="mt-3 flex gap-2 overflow-x-auto pb-2" aria-label="Product photos">
-          {FRAMED_PHOTOS.map((p,i)=><button type="button" data-quote-photo={p.src} data-alt={p.alt} data-caption={p.caption} aria-label={p.caption} aria-pressed={i===0?'true':'false'} class="w-16 shrink-0 sm:w-20 overflow-hidden rounded-md border border-warm-rule bg-white focus-visible:outline-2 aria-pressed:border-warm-ink aria-pressed:ring-1 aria-pressed:ring-warm-ink"><img src={p.src} alt="" width="1588" height="1588" loading="lazy" class="aspect-square w-full object-cover"/></button>)}
-        </div>
+  <section class="fd-listing">
+    <div class="fd-gallery">
+      <div class="fd-photo-wrap">
+        <img id="quote-main-photo" src={FRAMED_PHOTOS[0].src} alt={FRAMED_PHOTOS[0].alt} width="1588" height="1588" fetchpriority="high" />
+        <button type="button" class="fd-arrow fd-prev" aria-label="Previous photo">‹</button>
+        <button type="button" class="fd-arrow fd-next" aria-label="Next photo">›</button>
       </div>
-      <div class="lg:pt-3">
-        <p id="listing-price" class="text-3xl font-bold tabular-nums">{money(first.priceCents)}</p>
-        <h1 class="mt-2 text-xl font-semibold leading-snug sm:text-2xl">Family Definition Framed Wall Art</h1>
-        <p class="mt-3 text-sm font-semibold text-[#55684b]">Free US shipping · Printed to order</p>
-        <p class="mt-1 text-sm text-warm-soft">Usually arrives within one to two weeks.</p>
-        <div class="mt-6">
-          <fieldset>
-            <legend class="text-base font-semibold">Choose a size</legend>
-            <p class="mt-2 text-sm text-warm-soft">Every size comes framed in natural wood.</p>
-            <div class="mt-3 grid grid-cols-2 gap-2">
-              {FRAMED_SIZES.map((size,i)=><label data-size-option={size.slug} data-checkout={framedCheckoutUrl(size.slug) ?? undefined} class="cursor-pointer rounded-lg border border-warm-rule bg-white p-3 text-sm has-[:checked]:border-warm-ink has-[:checked]:bg-cream has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"><span class="flex items-center gap-2 font-semibold"><input type="radio" name="wood-size" value={size.label} data-slug={size.slug} data-price={size.priceCents} checked={i===0} class="accent-[#545454]" />{size.label}</span><span class="mt-1 block pl-5 text-warm-soft">{size.paper} · {size.room}</span><span class="mt-1 block pl-5 font-semibold" data-size-price>{money(size.priceCents)}</span></label>)}
-            </div>
-          </fieldset>
-
-          <p class="mt-4 border border-warm-rule bg-cream p-4 text-sm" aria-live="polite">Selected: <strong id="selected-size">Natural wood frame, {first.label}</strong> · <span id="selected-price">{money(first.priceCents)}</span> · Free US shipping</p>
-          {firstCheckout ? (
-            <>
-              <a id="print-buy" href={firstCheckout} class="mt-4 flex min-h-14 items-center justify-center rounded-full bg-warm-ink px-6 font-semibold text-white hover:opacity-90">Buy now</a>
-              <p id="print-unavailable" class="mt-4 text-sm text-warm-soft" hidden>This size isn’t available right now. Please choose another size or check back soon.</p>
-            </>
-          ) : (
-            <p class="mt-4 text-sm text-warm-soft">Online ordering isn’t open on this site right now.</p>
-          )}
-          <p class="mt-3 text-center text-xs leading-5 text-warm-soft">Made to order. Final sale except for damaged or defective items.</p>
-          <details class="mt-6 border-t border-warm-rule py-4" open>
-            <summary class="cursor-pointer font-semibold">Item details</summary>
-            <p class="mt-3 text-sm leading-6 text-warm-soft">A reminder that the richest parts of life are the people we share it with, in simple black-and-white lettering that fits naturally into your home.</p>
-            <blockquote class="mt-3 border-l-2 border-warm-rule pl-3 font-serif leading-7">“I have learned that it is not ‘the what’ in my life that makes me rich. It’s ‘the who’ and the memories I have with them.”</blockquote>
-          <p class="mt-5 text-sm leading-6 text-warm-soft">200 gsm matte paper · Plexiglass front · Natural wood frame, 12 mm wide · Portrait. Plants and decor in photos aren’t included.</p>
-          </details>
-          <a href="/family-quote-printable/" class="mt-5 inline-block text-sm font-semibold underline">Prefer to print it yourself? See the digital download ($3.50, files only).</a>
-        </div>
+      <div class="fd-photo-nav" aria-label="Product photos">
+        {FRAMED_PHOTOS.map((p,i)=><button type="button" data-quote-photo={p.src} data-alt={p.alt} data-caption={p.caption} aria-label={`Photo ${i+1}: ${p.caption}`} aria-pressed={i===0?'true':'false'}><img src={p.src} alt="" width="1588" height="1588" loading="lazy"/></button>)}
       </div>
+      <p id="quote-main-caption" class="sr-only">{FRAMED_PHOTOS[0].caption}</p>
+    </div>
+    <div class="fd-buy-panel">
+      <h1>Family Definition Framed Wall Art</h1>
+      <p id="listing-price" class="fd-price" aria-live="polite">{money(first.priceCents)}</p>
+      <div class="fd-perks">
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2" fill="white"/><circle cx="18" cy="18" r="2" fill="white"/></svg><span>Free US<br/>shipping</span></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/></svg><span>Delivery<br/><strong>1–2 weeks</strong></span></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg><span>Printed<br/>to order</span></div>
+      </div>
+      <label for="wood-size" class="fd-label">Size</label>
+      <select id="wood-size" name="wood-size" class="fd-select">
+        {FRAMED_SIZES.map((size,i)=><option value={size.slug} data-price={size.priceCents} data-label={size.label} data-checkout={framedCheckoutUrl(size.slug) ?? undefined} selected={i===0}>{size.label} · {money(size.priceCents)}</option>)}
+      </select>
+      <p class="fd-frame">Natural wood frame included.</p>
+      {firstCheckout ? (
+        <>
+          <a id="print-buy" href={firstCheckout} class="fd-order">Order now</a>
+          <p id="print-unavailable" class="fd-frame" hidden>This size isn’t available right now. Please choose another size or check back soon.</p>
+        </>
+      ) : <p class="fd-frame">Online ordering isn’t open on this site right now.</p>}
+      <p class="fd-policy">Made to order. Final sale except for damaged or defective items.</p>
+      <details class="fd-details">
+        <summary>Item details</summary>
+        <p>A reminder that the richest parts of life are the people we share it with, in simple black-and-white lettering that fits naturally into your home.</p>
+        <blockquote>“I have learned that it is not ‘the what’ in my life that makes me rich. It’s ‘the who’ and the memories I have with them.”</blockquote>
+        <p>200 gsm matte paper · Plexiglass front · Natural wood frame, 12 mm wide · Portrait. Plants and decor in photos aren’t included.</p>
+      </details>
+      <a href="/family-quote-printable/" class="fd-digital">Prefer to print it yourself? See the digital download ($3.50, files only).</a>
     </div>
   </section>
   <section class="bg-cream px-5 py-12 sm:px-8">
@@ -78,57 +74,79 @@ const faqs: [string, string][] = [
   </section>
 </div>
 </PublicLayout>
+<style>
+.fd-listing{display:grid;grid-template-columns:minmax(0,1fr);max-width:1200px;margin:auto;background:#fff}
+.fd-gallery,.fd-buy-panel{min-width:0}
+.fd-photo-wrap{position:relative;aspect-ratio:1;overflow:hidden;touch-action:pan-y;background:#f6f4f0}
+#quote-main-photo{display:block;width:100%;height:100%;object-fit:contain}
+.fd-arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:#fffffff0;color:#302a25;font-size:28px;line-height:1;box-shadow:0 1px 5px #0002}
+.fd-prev{left:10px}.fd-next{right:10px}
+.fd-photo-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:0;padding:4px 12px}
+.fd-photo-nav button{width:24px;height:32px;display:grid;place-items:center}
+.fd-photo-nav button::after{content:'';width:7px;height:7px;border-radius:50%;background:#c7c3be}
+.fd-photo-nav button[aria-pressed=true]::after{background:#302a25}
+.fd-photo-nav img{display:none}
+.fd-buy-panel{padding:8px 16px 24px}
+.fd-buy-panel h1{font-size:20px;line-height:1.3;font-weight:600;margin:0}
+.fd-price{font-size:30px;line-height:1.2;font-weight:700;margin:12px 0 16px}
+.fd-perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:22px}
+.fd-perks>div{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.3}
+.fd-perks svg{width:23px;height:23px;flex-shrink:0}
+.fd-label{display:block;font-size:15px;font-weight:600;margin-bottom:7px}
+.fd-select{display:block;width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1px solid #aaa39a;border-radius:8px;background:white;font-size:16px;color:inherit}
+.fd-frame,.fd-policy{font-size:12px;line-height:1.5;color:#6b655d;margin-top:8px}
+.fd-order{display:flex;justify-content:center;align-items:center;min-height:52px;margin-top:18px;border-radius:999px;background:#302a25;color:white;font-weight:600;font-size:17px}
+.fd-order[hidden]{display:none}
+.fd-policy{text-align:center}
+.fd-details{border-top:1px solid #d9d3c9;margin-top:22px;padding:16px 0}
+.fd-details summary{cursor:pointer;font-weight:600}
+.fd-details p,.fd-details blockquote{margin-top:12px;font-size:14px;line-height:1.6}
+.fd-digital{font-size:13px;text-decoration:underline}
+@media(min-width:1024px){.fd-listing{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;padding:32px;background:transparent}.fd-photo-wrap{border-radius:8px}.fd-buy-panel{padding:12px 0}.fd-buy-panel h1{font-size:25px}.fd-photo-nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:12px 0}.fd-photo-nav button{width:64px;height:64px;flex-shrink:0;border:1px solid #d9d3c9;border-radius:5px;overflow:hidden}.fd-photo-nav button[aria-pressed=true]{border:2px solid #302a25}.fd-photo-nav button::after{display:none}.fd-photo-nav img{display:block;width:100%;height:100%;object-fit:cover}}
+</style>
 <script>
 import { loadCatalog, money } from '../lib/shop';
-
-const main = document.querySelector<HTMLImageElement>('#quote-main-photo');
-const caption = document.querySelector<HTMLElement>('#quote-main-caption');
-const buttons = document.querySelectorAll<HTMLButtonElement>('[data-quote-photo]');
-buttons.forEach((button) => button.addEventListener('click', () => {
-  if (!main || !button.dataset.quotePhoto) return;
-  main.src = button.dataset.quotePhoto;
+const main = document.querySelector<HTMLImageElement>('#quote-main-photo')!;
+const caption = document.querySelector<HTMLElement>('#quote-main-caption')!;
+const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-quote-photo]')];
+let index = 0;
+function showPhoto(i: number) {
+  index = (i + buttons.length) % buttons.length;
+  const button = buttons[index];
+  main.src = button.dataset.quotePhoto!;
   main.alt = button.dataset.alt || '';
-  if (caption) caption.textContent = button.dataset.caption || '';
-  buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-}));
-
-const inputs = [...document.querySelectorAll<HTMLInputElement>('input[name="wood-size"]')];
+  caption.textContent = button.dataset.caption || '';
+  buttons.forEach((b,j) => b.setAttribute('aria-pressed', String(j === index)));
+}
+buttons.forEach((b,i) => b.addEventListener('click', () => showPhoto(i)));
+document.querySelector('.fd-prev')?.addEventListener('click', () => showPhoto(index-1));
+document.querySelector('.fd-next')?.addEventListener('click', () => showPhoto(index+1));
+let startX = 0, startY = 0;
+main.addEventListener('touchstart', e => {startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY;},{passive:true});
+main.addEventListener('touchend', e => {const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)showPhoto(index+(dx<0?1:-1));},{passive:true});
+const select = document.querySelector<HTMLSelectElement>('#wood-size')!;
+const options = [...select.options];
 function updateSelection() {
-  const chosen = inputs.find((i) => i.checked);
+  const chosen = select.selectedOptions[0];
   const buy = document.querySelector<HTMLAnchorElement>('#print-buy');
   const unavailable = document.querySelector<HTMLElement>('#print-unavailable');
   if (!chosen) return;
-  document.querySelector('#selected-size')!.textContent = `Natural wood frame, ${chosen.value}`;
-  document.querySelector('#selected-price')!.textContent = money(Number(chosen.dataset.price));
   document.querySelector('#listing-price')!.textContent = money(Number(chosen.dataset.price));
-  if (buy) {
-    const url = chosen.closest('label')?.dataset.checkout;
-    if (url) buy.href = url;
-    buy.hidden = chosen.disabled;
-    buy.style.display = chosen.disabled ? 'none' : '';
-  }
-  if (unavailable) unavailable.hidden = !chosen.disabled;
+  const available = !chosen.disabled && Boolean(chosen.dataset.checkout);
+  if (buy) { if (available) buy.href=chosen.dataset.checkout!; buy.hidden=!available; }
+  if (unavailable) unavailable.hidden=available;
 }
-inputs.forEach((input) => input.addEventListener('change', updateSelection));
-
-// Live availability: a size is buyable only while it's active with stock in the shop catalog (the order cap,
-// and the automatic pause when our print partner can't fulfill it). Prices shown are the checkout's prices.
-loadCatalog().then((catalog) => {
-  const live = new Map(catalog.products.map((p) => [p.slug, p]));
-  for (const input of inputs) {
-    const p = live.get(input.dataset.slug!);
-    const available = Boolean(p && (p as { available?: boolean }).available !== false);
-    input.disabled = !available;
-    const label = input.closest('label');
-    const price = label?.querySelector<HTMLElement>('[data-size-price]');
-    if (p && price) { price.textContent = money(p.price_cents); input.dataset.price = String(p.price_cents); }
-    if (!available && price) price.textContent = 'Sold out for now';
+select.addEventListener('change',updateSelection);
+loadCatalog().then(catalog=>{
+  const live=new Map(catalog.products.map(p=>[p.slug,p]));
+  for(const option of options){
+    const p=live.get(option.value);
+    option.disabled=!p||(p as {available?:boolean}).available===false;
+    if(p)option.dataset.price=String(p.price_cents);
+    option.textContent=option.dataset.label+' · '+(option.disabled?'Sold out for now':money(Number(option.dataset.price)));
   }
-  if (inputs.find((i) => i.checked)?.disabled) {
-    const next = inputs.find((i) => !i.disabled);
-    if (next) next.checked = true;
-  }
+  if(select.selectedOptions[0]?.disabled){const next=options.find(o=>!o.disabled);if(next)select.value=next.value;}
   updateSelection();
-}).catch(() => { /* Catalog unreachable: keep the page as rendered; checkout re-checks everything. */ });
+}).catch(()=>{});
 updateSelection();
 </script>
