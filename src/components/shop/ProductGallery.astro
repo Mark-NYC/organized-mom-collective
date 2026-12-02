@@ -1,0 +1,37 @@
+---
+interface Props { photos: readonly {src:string;alt:string;caption?:string}[] }
+const {photos}=Astro.props;
+---
+    <div class="fd-gallery">
+      <div class="fd-photo-wrap">
+        <img id="product-main-photo" src={photos[0].src} alt={photos[0].alt} fetchpriority="high" />
+        <button type="button" class="fd-arrow fd-prev" aria-label="Previous photo">‹</button>
+        <button type="button" class="fd-arrow fd-next" aria-label="Next photo">›</button>
+      </div>
+      <div class="fd-photo-nav" aria-label="Product photos">
+        {photos.map((p,i)=><button type="button" data-product-photo={p.src} data-alt={p.alt} data-caption={p.caption} aria-label={`Photo ${i+1}: ${p.caption}`} aria-pressed={i===0?'true':'false'}><img src={p.src} alt="" width="1588" height="1588" loading="lazy"/></button>)}
+      </div>
+      <p id="product-main-caption" class="sr-only">{photos[0].caption}</p>
+    </div>
+
+<script>
+const main = document.querySelector<HTMLImageElement>('#product-main-photo')!;
+const caption = document.querySelector<HTMLElement>('#product-main-caption')!;
+const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-product-photo]')];
+let index = 0;
+function showPhoto(i: number) {
+  index = (i + buttons.length) % buttons.length;
+  const button = buttons[index];
+  main.src = button.dataset.productPhoto!;
+  main.alt = button.dataset.alt || '';
+  caption.textContent = button.dataset.caption || '';
+  buttons.forEach((b,j) => b.setAttribute('aria-pressed', String(j === index)));
+}
+buttons.forEach((b,i) => b.addEventListener('click', () => showPhoto(i)));
+document.querySelector('.fd-prev')?.addEventListener('click', () => showPhoto(index-1));
+document.querySelector('.fd-next')?.addEventListener('click', () => showPhoto(index+1));
+let startX = 0, startY = 0;
+main.addEventListener('touchstart', e => {startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY;},{passive:true});
+main.addEventListener('touchend', e => {const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)showPhoto(index+(dx<0?1:-1));},{passive:true});
+
+</script>
