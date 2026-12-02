@@ -1,6 +1,6 @@
 # Pinterest boards
 
-Owner-provided inventory as of December 2, 2026. All 21 boards are public. Names are preserved exactly, including similar names that refer to separate boards.
+Owner-provided inventory as of December 2, 2026. All 24 boards are public. Names are preserved exactly, including similar names that refer to separate boards.
 
 Use this inventory when preparing Pinterest pin schedules, CSVs and board recommendations. Do not assume suggested new boards already exist. Update this list when the owner confirms changes.
 
@@ -25,3 +25,6 @@ Use this inventory when preparing Pinterest pin schedules, CSVs and board recomm
 - Holiday Organization & Family Traditions
 - Toy Storage & Playroom Ideas
 - Closet Organization Ideas
+- Family Wall Art & Home Decor
+- Cozy & Neutral Home Decor
+- Meaningful Gifts for Moms & Families
