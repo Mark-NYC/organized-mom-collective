@@ -8,14 +8,19 @@
 # family-e2e (Linux) and the second half of ios-simulator (macOS): the whole family flow against an ISOLATED test backend
 #   (scripts/e2e/: a throwaway Postgres with every migration, a seeded test household, a local stand-in for Supabase's
 #   auth and API). Never a real project. docs/ios/FAMILY_E2E.md.
+# Conservative exclusions: only standalone public product pages; components, layouts, APIs,
+# migrations and tests remain in scope. Verify Astro build must still run for these pages.
 name: iPhone app
 on:
   pull_request:
-    paths: ['src/**', 'ios/**', 'supabase/migrations/**', 'supabase/tests/**', 'scripts/test-household-sql.sh', '.github/simulator-repeat', 'scripts/rehearse-household-rollback.sh', 'scripts/rehearse-calendar-rollout.sh', 'scripts/rehearse-calendar-google-rollout.sh', 'supabase/rollout/**', 'scripts/build-app*.mjs', 'scripts/app-shell-smoke.mjs', 'scripts/compare-test-failures.mjs', 'scripts/e2e/**', 'capacitor.config.ts', 'astro.app.config.mjs', 'package.json', 'package-lock.json', 'tests/**', '.github/workflows/ios-app.yml']
+    paths: ['src/**', 'ios/**', 'supabase/migrations/**', 'supabase/tests/**', 'scripts/test-household-sql.sh', '.github/simulator-repeat', 'scripts/rehearse-household-rollback.sh', 'scripts/rehearse-calendar-rollout.sh', 'scripts/rehearse-calendar-google-rollout.sh', 'supabase/rollout/**', 'scripts/build-app*.mjs', 'scripts/app-shell-smoke.mjs', 'scripts/compare-test-failures.mjs', 'scripts/e2e/**', 'capacitor.config.ts', 'astro.app.config.mjs', 'package.json', 'package-lock.json', 'tests/**', '.github/workflows/ios-app.yml', '!src/pages/family-definition-print.astro', '!src/pages/family-house-rules.astro', '!src/pages/family-values-poster.astro', '!src/pages/family-quote-printable.astro', '!src/pages/shop.astro', '!src/pages/shop/index.astro']
   push:
     branches: ['claude/**']
-    paths: ['src/**', 'ios/**', 'supabase/migrations/**', 'supabase/tests/**', 'scripts/test-household-sql.sh', '.github/simulator-repeat', 'scripts/rehearse-household-rollback.sh', 'scripts/rehearse-calendar-rollout.sh', 'scripts/rehearse-calendar-google-rollout.sh', 'supabase/rollout/**', 'scripts/build-app*.mjs', 'scripts/app-shell-smoke.mjs', 'scripts/compare-test-failures.mjs', 'scripts/e2e/**', 'capacitor.config.ts', 'astro.app.config.mjs', 'package.json', 'package-lock.json', 'tests/**', '.github/workflows/ios-app.yml']
+    paths: ['src/**', 'ios/**', 'supabase/migrations/**', 'supabase/tests/**', 'scripts/test-household-sql.sh', '.github/simulator-repeat', 'scripts/rehearse-household-rollback.sh', 'scripts/rehearse-calendar-rollout.sh', 'scripts/rehearse-calendar-google-rollout.sh', 'supabase/rollout/**', 'scripts/build-app*.mjs', 'scripts/app-shell-smoke.mjs', 'scripts/compare-test-failures.mjs', 'scripts/e2e/**', 'capacitor.config.ts', 'astro.app.config.mjs', 'package.json', 'package-lock.json', 'tests/**', '.github/workflows/ios-app.yml', '!src/pages/family-definition-print.astro', '!src/pages/family-house-rules.astro', '!src/pages/family-values-poster.astro', '!src/pages/family-quote-printable.astro', '!src/pages/shop.astro', '!src/pages/shop/index.astro']
     tags: ['release-*']
+  # Full integration coverage even when only isolated public product pages changed.
+  schedule:
+    - cron: '23 8 * * *'
   workflow_dispatch:
     inputs:
       rounds:
