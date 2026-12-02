@@ -185,9 +185,17 @@ const jsonLd = [
           <p class="mt-1 text-xs leading-5 text-warm-soft">{REVIEWS_DISCLAIMER}</p>
         </div>
       </div>
-      <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-warm-rule pt-4 text-xs leading-5 text-warm-ink sm:mt-6 sm:gap-x-6 sm:pt-5 sm:text-sm lg:grid-cols-4">
-        {trust.map((t) => (
-          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-[#55684b]">✓</span><span>{t}</span></li>
+      <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-warm-rule pt-4 text-xs leading-5 text-warm-ink sm:mt-6 sm:gap-x-6 sm:pt-5 sm:text-sm lg:grid-cols-4">
+        {trust.map((t, i) => (
+          <li class="flex items-center gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-7 shrink-0 text-[#55684b] sm:size-8">
+              {i === 0 && <><path d="M12 2.5 3.5 6v5.5c0 4.7 3.2 8.1 8.5 10 5.3-1.9 8.5-5.3 8.5-10V6L12 2.5Z"/><rect x="8" y="10.5" width="8" height="6" rx="1.2"/><path d="M10 10.5V8.7a2 2 0 0 1 4 0v1.8M12 13v1"/></>}
+              {i === 1 && <><path d="M2 5h13v13H8M2 18h2M15 9h4l3 4v5h-3M15 18h-3M15 13h7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M2 9h8M1 12h6"/></>}
+              {i === 2 && <><rect x="3" y="5" width="17" height="16" rx="2"/><path d="M7 3v4M16 3v4M3 9h17M8.5 12l-3 3 3 3M5.5 15H13a3 3 0 0 1 3 3"/></>}
+              {i === 3 && <><path d="M2 10 12 2l10 8M4.5 9v12h15V9"/><path d="M12 17.5 8.7 14.3a2.1 2.1 0 0 1 3.3-2.6 2.1 2.1 0 0 1 3.3 2.6L12 17.5Z"/></>}
+            </svg>
+            <span>{t}</span>
+          </li>
         ))}
       </ul>
     </div>
