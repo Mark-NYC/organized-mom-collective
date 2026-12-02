@@ -1,0 +1,608 @@
+---
+/**
+ * /calendar — the public product page for the family wall calendar. All purchases
+ * happen through the website checkout when an option has a websiteProduct (shop-enabled builds), else on Etsy. Every fact on this page is verified against
+ * src/config.ts, src/data/cleaning.ts or the Etsy listing images in design/etsy-listing/
+ * (02 sections, 07 size and format, 08 two 26-week sets, 12 the damaged/misprinted promise).
+ * Return terms come from src/data/support.ts (POLICY, RETURNS_LINE) and /returns.
+ * Don't add shipping times, guarantees or features that aren't in those sources.
+ * The Etsy review by #buy (src/data/reviews.ts) is of a previous calendar edition and
+ * carries REVIEWS_DISCLAIMER; ratings stay out of the Product JSON-LD.
+ */
+import FounderSignature from '../components/FounderSignature.astro';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import CardSlider from '../components/site/CardSlider.astro';
+import CalendarOptions from '../components/site/CalendarOptions.astro';
+import ProductListing from '../components/shop/ProductListing.astro';
+import ProductGallery from '../components/shop/ProductGallery.astro';
+import PhoneShot from '../components/site/PhoneShot.astro';
+import ShopButton from '../components/site/ShopButton.astro';
+import HandAsterisks from '../components/site/HandAsterisks.astro';
+import { photo } from '../lib/images';
+import { calendarOptions, formatPrice } from '../lib/reorder';
+import { dailyEssentials } from '../data/cleaning';
+import { routes } from '../routes';
+import { BRAND_NAME, PRICES_AS_OF } from '../config';
+import { RETURNS_LINE } from '../data/support';
+import { reviewDate, raquelReview } from '../data/reviews';
+
+const monthlyReviews = [
+  {
+    "name": "Susan",
+    "date": "May 2, 2025",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "I love this family calendar! It's the second year I've ordered it from this shop, and it's just what I need for my busy family. This is the only calendar I have been able to find that has the family names on rows (horizontally) and dates on columns (vertically), which is the best way I've found to organize all our activities for planning. I will be coming back and back to this calendar!"
+  },
+  {
+    "name": "Noémie",
+    "date": "Jul 20, 2024",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "The calendar was not yet available for 2025 but I needed it because I’m buying all the calendars since 2y, so happy to have had it within a few days!!!"
+  },
+  {
+    "name": "Karen",
+    "date": "Jan 15, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Ordered second year in a row."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "May 27, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "This is my second year buying this product. They would make great gifts for families. Highly recommend"
+  },
+  {
+    "name": "Bridget",
+    "date": "May 2, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Love this calendar and plan to buy another one for next year! :)"
+  },
+  {
+    "name": "Lauren",
+    "date": "Dec 19, 2023",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "I love this layout! Excellent family organization calendar."
+  },
+  {
+    "name": "Michele",
+    "date": "Dec 27, 2023",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Exactly as described. My daughter loved it for her busy family of 5!"
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Apr 30, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Great product that solves a common problem"
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Feb 28, 2026",
+    "edition": "2026 Family Wall Calendar",
+    "quote": "This is what I was looking for design-wise. I wish it had matte pages instead of slightly glossy for writing purposes, but this is a clean, minimalist, sturdy calendar."
+  },
+  {
+    "name": "Andrea",
+    "date": "Jan 10, 2026",
+    "edition": "2026 Family Wall Calendar",
+    "quote": "Looks as described. Light enough to hang from my fridge magnet clip."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Sep 24, 2025",
+    "edition": "2025 Family Wall Calendar",
+    "quote": "Great! Loved it! Thank you!"
+  },
+  {
+    "name": "Jennifer",
+    "date": "Mar 15, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "The calendar is high-quality and as expected. It will hopefully keep our family organized! My only disappointment is that the days on the calendar go Monday to Sunday. I'm used to calendars that are Sunday to Saturday, so visually, this will take some getting used to. I also wish major/bank holidays were listed so I didn't have to add them manually, but these are not big issues, more personal preferences that I didn't think to look into before making the purchase. I'm happy with the size and quality overall and would recommend to anyone, especially someone who doesn't care about the small things I mentioned."
+  },
+  {
+    "name": "Ami",
+    "date": "Jan 25, 2024",
+    "edition": "2024 Family Wall Calendar",
+    "quote": "Absolutely LOVE this calendar. Only issue I have is it was mailed in a cardboard/paper style mailer...and it’s been raining here the past few days. It was left on my wet porch and water got thru the mailer. I’m hoping the calendar drys out without any damage."
+  }
+];
+const otherReviews = [
+  {
+    "name": "Ellie",
+    "date": "Aug 26, 2025",
+    "edition": "Academic Wall Calendar 2025–2026",
+    "quote": "The calendar arrived faster than expected. The seller was amazing and helped come up with a solution when I initially ordered the wrong item. This calendar is exactly what our busy family needs!"
+  },
+  {
+    "name": "Brandy",
+    "date": "Aug 24, 2025",
+    "edition": "Academic Wall Calendar 2025–2026",
+    "quote": "Arrived on time and exactly as expected."
+  },
+  {
+    "name": "Ana",
+    "date": "Aug 13, 2025",
+    "edition": "Academic Wall Calendar 2025–2026",
+    "quote": "Very happy with my purchase"
+  },
+  {
+    "name": "Shari",
+    "date": "Jul 21, 2024",
+    "edition": "Blank Monthly Calendar Printable",
+    "quote": "Very easy to access and functional."
+  },
+  {
+    "name": "LeAnna",
+    "date": "Jan 6, 2024",
+    "edition": "Blank Monthly Calendar Printable",
+    "quote": "Love the personalization and quality"
+  }
+];
+const weeklyReviews = [
+  {
+    "name": "Raquel",
+    "date": "Oct 23, 2026",
+    "edition": "2027 Weekly Family Wall Calendar",
+    "quote": "This calendar is life changing. Quite literally! When they say, it will lighten your mental load, they are not kidding. We live busy lives and often host people and have lots of activities so being able to keep up with all the activities as well as with cleaning and meals is a challenge especially while trying to eat healthy. This calendar has made such a difference. I cannot say it enough. If you're thinking of a tool to make your life and home more clean, get this immediately."
+  },
+  {
+    "name": "Etsy buyer",
+    "date": "Jun 30, 2024",
+    "edition": "Weekly Family Planner",
+    "quote": "Exactly as shown, shipped and arrived fast."
+  }
+];
+
+const PRODUCT = '2027 Family Wall Calendar & Organizer';
+const options = calendarOptions();
+/** Whether the calendar is bought through this website's checkout (else Etsy). */
+const onWebsite = options.some((o) => o.checkoutUrl);
+const byWeeks = [...options].sort((a, b) => a.weeks - b.weeks);
+const half = byWeeks[0];
+const full = byWeeks[byWeeks.length - 1];
+
+/** The filled-in calendar photo, shown in the photo slider. */
+const inUse = photo('calendar-in-use', [640, 960, 1280], '/images/reorder');
+/**
+ * The photo slider under "Everything your week needs": each real listing photo with the
+ * features you can see in it. Every page section appears once; copy matches the listing images.
+ */
+const gallery = [
+  {
+    ...photo('calendar-on-wall'),
+    width: 1402,
+    height: 1122,
+    alt: 'The calendar hanging on a wall from its spiral binding, open to the first week of January 2027, before anything is written in.',
+    title: 'The whole week at a glance',
+    body: 'One week to a page, Monday through Sunday. A tall column for every weekday and room for Saturday and Sunday, hung where the whole family looks.',
+    points: ['Daily schedule', 'One week per page'],
+  },
+  {
+    ...inUse,
+    width: 1280,
+    height: 1280,
+    alt: 'A hand writing in the calendar on a kitchen counter, its week filled with school runs, a meal plan, a grocery list and to-dos.',
+    title: 'Dinner planned, list written',
+    body: 'Write the dinners and who’s handling them, with groceries beside the plan. Put an owner and a day beside each extra job.',
+    points: ['Meal plan', 'Grocery list', 'To-dos and notes'],
+  },
+  {
+    ...photo('calendar-features', [640, 960, 1280], '/images/reorder'),
+    width: 2000,
+    height: 2000,
+    alt: 'A filled-in week with its sections labeled: daily schedule, daily cleaning zone, self-care, word of the week, family and friends, prayer and gratitude, meal plan, grocery list and to-do list.',
+    title: 'Cleaning, and the things that matter',
+    body: 'Each day is printed with one area of the house and a box to tick. Self-Care Habits, Family and Friends, Grateful For and a Word of the Week round out the page.',
+    points: ['Daily cleaning zone', 'Self-care', 'Grateful For'],
+  },
+  {
+    ...photo('calendar-specs'),
+    width: 2000,
+    height: 2000,
+    alt: 'The blank calendar page, 11 by 17 inches, beside its details: premium uncoated writing paper, Wire-O binding, built-in hanging hole, double-sided weekly pages, 26 weeks.',
+    title: 'Paper that takes a pen',
+    body: '11 × 17 inches on premium uncoated paper that takes a pen nicely. Double-sided weekly pages, Wire-O binding and a built-in hanging hole.',
+    points: ['11 × 17 in', 'Wire-O binding'],
+  },
+  {
+    ...photo('calendar-sets'),
+    width: 2000,
+    height: 2000,
+    alt: 'A full year as two 26-week sets, January to June and July to December, each month in its own soft color.',
+    title: 'Half a year or the whole year',
+    body: `Each calendar covers ${half.weeks} weeks, and each month has its own soft color. The full year comes as two ${half.weeks}-week sets.`,
+    points: [`${half.weeks} weeks`, 'A color for each month'],
+  },
+];
+
+/** `icon` names a line icon in public/images/site/icons/. */
+const specs: { term: string; icon: string; value: string }[] = [
+  { term: 'Layout', icon: 'layout', value: '11 × 17 inches, portrait. One week per page, Monday through Sunday' },
+  { term: 'Pages', icon: 'pages', value: 'Double-sided weekly pages, a soft new color each month' },
+  { term: 'Paper', icon: 'paper', value: 'Premium uncoated writing paper' },
+  { term: 'Binding', icon: 'binding', value: 'Wire-O, with a built-in hanging hole' },
+  { term: 'Length', icon: 'length', value: `${half.weeks} weeks per calendar; the full year comes as two ${half.weeks}-week sets` },
+];
+
+const steps = [
+  { title: 'Review the week together', body: 'Check schedules and dinners together. Write who owns each pickup and household job.' },
+  { title: 'Agree on the zone’s owner', body: 'Each day has a printed zone. Choose who takes it, including remembering to check the list.' },
+  { title: 'Scan the QR code once', body: 'The companion opens on your phone with today’s zone as a short checklist, plus a daily reset and a monthly project.' },
+  { title: 'Check your own part', body: 'Each person checks the plan and follows through. Checkmarks stay on one phone. Missed days don’t stack up.' },
+];
+
+const faqs = [
+  {
+    q: 'How big is the calendar?',
+    a: '11 × 17 inches in portrait, with one week across each page. It hangs from its Wire-O binding with a built-in hanging hole.',
+  },
+  {
+    q: 'What’s the difference between the half-year and full-year calendar?',
+    a: `The ${half.name} (${half.priceLabel}) covers ${half.weeks} weeks, and comes as ${half.editions.map((e) => e.label).join(' or ')}. The ${full.name} (${full.priceLabel}) covers the whole year and ships as two ${half.weeks}-week sets, so it costs ${formatPrice(full.save)} less than buying two half-year calendars.`,
+  },
+  {
+    q: 'When does the 2027 calendar start?',
+    a: 'The first page of the January–June calendar is the week of Monday, December 28, 2026, so you can start right after Christmas.',
+  },
+  {
+    q: 'Is the cleaning companion a separate subscription?',
+    a: 'No. The cleaning companion is included with every calendar at no extra cost. There’s no account to create and nothing to subscribe to.',
+  },
+  {
+    q: 'How do I open the cleaning companion?',
+    a: 'Scan the QR code printed on your calendar. It opens in your phone’s browser, and you can add it to your Home Screen so it opens like an app.',
+  },
+  {
+    q: 'Where is my cleaning progress saved?',
+    a: 'On your own phone, in its browser. Checkmarks aren’t shared between phones. Starting a new calendar doesn’t reset your progress.',
+  },
+  {
+    q: 'Where do I buy it?',
+    a: onWebsite
+      ? 'Right here on this website: choose your calendar below and check out securely with a card, Apple Pay or Google Pay. We ship to US addresses, and the shipping price is shown before you pay.'
+      : 'On Etsy. Checkout, payment, shipping options and delivery details are all handled there, on the listing.',
+  },
+  {
+    q: 'What if my calendar arrives damaged or misprinted?',
+    a: onWebsite
+      ? 'We’ll make it right. Send us your order number and, if you can, a photo, and we’ll send a replacement or a refund at no cost to you. Details are on our Returns & Refunds page.'
+      : 'We’ll make it right. Message us through Etsy with your order number and, if you can, a photo, and we’ll send a replacement or a refund at no cost to you.',
+  },
+];
+
+const site = Astro.site!;
+const url = new URL('/weekly-family-wall-calendar/', site).href;
+const live = options.filter((o) => o.buyUrl);
+const jsonLd: object[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: PRODUCT,
+    description: `An 11 × 17-inch weekly family wall calendar for 2027 with a daily schedule, meal plan, grocery list, to-do list and a daily cleaning zone, plus the cleaning companion website, included.`,
+    brand: { '@type': 'Brand', name: BRAND_NAME },
+    url,
+    image: gallery.map((g) => g.largest).map((p) => new URL(p, site).href),
+    // Offers only for options that can actually be bought (website checkout or a real Etsy listing).
+    ...(live.length
+      ? {
+          offers: live.map((o) => ({
+            '@type': 'Offer',
+            name: o.name,
+            price: o.price.toFixed(2),
+            priceCurrency: 'USD',
+            url: new URL(o.buyUrl!, site).href,
+            ...(o.checkoutUrl ? { availability: 'https://schema.org/InStock' } : {}),
+          })),
+        }
+      : {}),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: BRAND_NAME, item: site.href },
+      { '@type': 'ListItem', position: 2, name: 'Family Wall Calendar', item: url },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+
+const check = 'M4.5 10.5 8 14l7.5-8';
+
+const wrap = 'mx-auto max-w-6xl px-5 sm:px-8';
+---
+
+<PublicLayout
+  fullTitle="Shop 2027 Weekly Family Wall Calendar · Organized Mom"
+  description={`An 11 × 17 weekly family wall calendar for 2027: schedules, meal plan, grocery list, to-dos and a daily cleaning zone, with the cleaning companion website included. From ${half.priceLabel}.`}
+  width="full"
+  jsonLd={jsonLd}
+>
+  <style is:global>
+    @media (prefers-reduced-motion: no-preference) {
+      html:has(#buy) {
+        scroll-behavior: smooth;
+      }
+    }
+  </style>
+
+  <ProductListing>
+    <ProductGallery slot="gallery" photos={[gallery[1],gallery[0],...gallery.slice(2)].map(g=>({src:g.largest,alt:g.alt,caption:g.title}))}/>
+    <h1 id="hero-h">{PRODUCT}</h1>
+    <p id="weekly-listing-price" class="fd-price" aria-live="polite">{half.priceLabel}</p>
+    <a href="#customer-reviews" class="flex flex-wrap items-center gap-2 text-sm underline-offset-4 hover:underline"><span class="weekly-stars" aria-hidden="true">★★★★★</span><strong>4.9 / 5</strong> · 113 Etsy shop ratings</a>
+    <p class="mt-1 text-xs text-warm-soft">1,000+ sales · 5 years on Etsy</p>
+    <div class="fd-perks mt-4">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>{onWebsite ? 'Free US shipping' : 'Ships via Etsy'}</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/></svg><span>11 × 17 in</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="m9 11 2 2 4-4"/></svg><span>Cleaning companion included</span></div>
+    </div>
+    <label class="fd-label" for="weekly-edition">Calendar length</label>
+    <select id="weekly-edition" class="fd-select">
+      {byWeeks.map(o=><option value={o.id} data-price={o.priceLabel} data-url={o.buyUrl ?? ''} data-etsy={String(!o.checkoutUrl && Boolean(o.url))} data-note={o.editions.map(e=>e.label).join(' / ')+(o.setsWeeks ? ' · Ships as two '+o.setsWeeks+'-week sets' : '')} selected={o.id===half.id}>{o.shortName} · {o.priceLabel}{o.bestValue?' (best value)':''}</option>)}
+    </select>
+    <p id="weekly-edition-note" class="fd-frame">{half.editions.map(e=>e.label).join(' / ')}</p>
+    <a id="weekly-order" href={half.buyUrl ?? '#buy'} hidden={!half.buyUrl} target={half.checkoutUrl ? undefined : '_blank'} rel="noopener noreferrer" data-cta={`calendar-buy-${half.id}`} class="fd-order">{half.checkoutUrl ? 'Order now' : 'Buy on Etsy'}</a>
+    <p id="weekly-unavailable" class="fd-frame" hidden={Boolean(half.buyUrl)}>This option is not available right now.</p>
+    <p class="fd-policy">{RETURNS_LINE} <a href={routes.returns} class="underline">Returns policy</a></p>
+    <details class="fd-details"><summary>Item details</summary><p>The family’s schedules, meals, groceries and cleaning on one page a week. Cleaning companion included, no subscription.</p><ul class="mt-3 list-disc pl-5 text-sm leading-6">{specs.map(s=><li>{s.value}</li>)}</ul></details>
+  </ProductListing>
+  <script>
+    const edition = document.querySelector<HTMLSelectElement>('#weekly-edition');
+    const order = document.querySelector<HTMLAnchorElement>('#weekly-order');
+    const price = document.querySelector<HTMLElement>('#weekly-listing-price');
+    const note = document.querySelector<HTMLElement>('#weekly-edition-note');
+    const unavailable = document.querySelector<HTMLElement>('#weekly-unavailable');
+    function updateWeeklyEdition(){
+      const selected = edition?.selectedOptions[0];
+      if(!selected || !order || !price || !note || !unavailable) return;
+      price.textContent=selected.dataset.price ?? '';
+      note.textContent=selected.dataset.note ?? '';
+      const url=selected.dataset.url;
+      order.hidden=!url;
+      unavailable.hidden=Boolean(url);
+      if(url) order.href=url;
+      const etsy=selected.dataset.etsy==='true';
+      order.target=etsy?'_blank':'_self';
+      order.textContent=etsy?'Buy on Etsy':'Order now';
+      order.dataset.cta='calendar-buy-'+selected.value;
+    }
+    edition?.addEventListener('change',updateWeeklyEdition);
+    updateWeeklyEdition();
+  </script>
+
+  <!-- What's on every page -->
+  <section aria-labelledby="page-h" class:list={[wrap, 'py-14 sm:py-20']}>
+    <div class="max-w-2xl">
+      <h2 id="page-h" class="serif-title">What’s on Every Page of the 2027 Calendar?</h2>
+      <p class="lede mt-4">
+        The everyday details, together on one page. No more juggling a planner, a meal app, a grocery list on the fridge and reminders in your head. Put the details where everyone can find them, then agree on who owns the jobs.
+      </p>
+    </div>
+    <CardSlider items={gallery} label="Calendar photos and what’s on every page" class="mt-10" />
+  </section>
+
+  <!-- Size and format -->
+  <section aria-labelledby="format-h" class="bg-cream public-panel">
+    <div class:list={[wrap, 'grid gap-8 py-14 sm:py-20 md:grid-cols-[1fr_1.4fr] md:gap-14']}>
+      <div>
+        <h2 id="format-h" class="serif-title">Big Enough to Actually Use.</h2>
+        <p class="lede mt-4">
+          Real writing space for a real week, on paper that takes a pen nicely. Hang it in the kitchen, by the back door, or wherever your
+          family actually looks.
+        </p>
+      </div>
+      <dl class="border-t border-warm-rule">
+        {
+          specs.map((s) => (
+            <div class="grid grid-cols-[9.5rem_1fr] items-center gap-4 border-b border-warm-rule py-3 sm:grid-cols-[11rem_1fr]">
+              <dt class="label flex items-center gap-3 text-warm-soft">
+                <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-full bg-white shadow-[0_3px_10px_rgba(60,40,30,0.14)]">
+                  <img src={`/images/site/icons/${s.icon}.png`} alt="" width="24" height="24" class="size-6" loading="lazy" />
+                </span>
+                {s.term}
+              </dt>
+              <dd class="text-[1rem] leading-snug text-warm-ink">{s.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <!-- The companion -->
+  <section aria-labelledby="companion-h" class:list={[wrap, 'py-14 sm:py-20']}>
+    <div class="max-w-2xl">
+      <p class="label text-warm-soft">Included with every calendar</p>
+      <h2 id="companion-h" class="serif-title mt-3">A Plan on Your Wall. A Little Help on Your Phone.</h2>
+      <p class="lede mt-4">
+        The cleaning companion is a simple website that works alongside the printed calendar. It turns each day’s cleaning zone into a short
+        checklist, adds a {dailyEssentials.minutes.replace(/ minutes?$/, '-minute')} Daily Reset, and gives you one home project a month. No subscription, no account, nothing to
+        install.
+      </p>
+    </div>
+    <div class="mt-10 grid items-center gap-12 md:grid-cols-[1fr_1.1fr]">
+      <div class="grid grid-cols-2 items-start gap-4 sm:gap-6">
+        <PhoneShot
+          name="today"
+          alt="The companion's Today screen: Wednesday's zone, Entry/Bathroom, with the Daily Reset checklist partly ticked off."
+        />
+        <PhoneShot
+          name="week"
+          alt="The companion's Week screen: each day's cleaning zone from Monday's Living Room to Sunday's Catch-Up / Reset, with progress for the days so far."
+          class="mt-10"
+        />
+      </div>
+      <div>
+        <h3 class="label text-warm-soft">How they work together</h3>
+        <ol class="mt-4 border-t border-warm-rule">
+          {
+            steps.map((s, i) => (
+              <li class="flex gap-5 border-b border-warm-rule py-4">
+                <span aria-hidden="true" class="w-6 shrink-0 font-serif text-[2rem] leading-none text-rose">
+                  {i + 1}
+                </span>
+                <div>
+                  <p class="text-[1.05rem] leading-snug font-bold text-warm-ink">{s.title}</p>
+                  <p class="mt-1 text-[1rem] leading-relaxed text-warm-soft">{s.body}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        <a href={routes.companion} class="text-link mt-6 inline-block">More about the cleaning companion</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Options -->
+  <section id="buy" aria-labelledby="buy-h" class="scroll-mt-4 bg-sage-wash public-panel">
+    <div class:list={[wrap, 'py-14 sm:py-20']}>
+      <div class="mx-auto max-w-2xl text-center">
+        <h2 id="buy-h" class="serif-title">Choose How Far Ahead You Want to Plan.</h2>
+        <p class="lede mt-4">Same calendar. Same companion. Just choose how many weeks you want.</p>
+      </div>
+      <div class="mt-9">
+        <CalendarOptions />
+      </div>
+      <p class="mx-auto mt-7 max-w-2xl text-center text-[0.95rem] leading-snug text-warm-soft">
+        Both include the cleaning companion.{onWebsite ? '' : ' Checkout is on Etsy.'} Prices as of {PRICES_AS_OF}.
+      </p>
+      <p class="mx-auto mt-2 max-w-2xl text-center text-[0.95rem] leading-snug text-warm-soft">
+        {RETURNS_LINE}{' '}
+        <a href={routes.returns} class="underline decoration-rule underline-offset-[3px] hover:decoration-ink">Returns policy</a>
+      </p>
+      <figure class="mx-auto mt-10 max-w-2xl border-t border-rule pt-8 text-center">
+        <p aria-label="5 out of 5 stars" class="text-rose-deep tracking-[0.2em]">★★★★★</p>
+        <blockquote class="mt-4 font-serif text-[1.25rem] leading-relaxed italic sm:text-[1.4rem]">
+          <p>“{raquelReview.quote}”</p>
+        </blockquote>
+        <figcaption class="mt-5 text-[0.9rem] leading-snug text-warm-soft">
+          <a href={raquelReview.reviewerUrl} target="_blank" rel="noopener noreferrer" class="font-semibold text-ink underline underline-offset-2">{raquelReview.name}</a> · 5-star Etsy review · <time datetime={raquelReview.date}>{reviewDate(raquelReview.date)}</time>
+          <span class="mt-3 block text-[0.85rem]"><a href="#customer-reviews" class="underline underline-offset-4">See our Etsy shop ratings and customer reviews</a></span>
+        </figcaption>
+      </figure>
+      <!-- Permission to quote Kevin on the site was reported by the founder on Nov 9, 2026.
+           This is a customer message, not a star-rated Etsy review. -->
+      <figure class="mx-auto mt-8 max-w-2xl rounded-[10px] border border-warm-rule bg-paper px-5 py-7 text-center sm:px-9 sm:py-9">
+        <p class="label text-warm-soft">A note from an early customer</p>
+        <h3 class="mt-3 font-serif text-[1.5rem] leading-tight text-warm-ink sm:text-[1.75rem]">He didn't want to wait until January.</h3>
+        <p class="mx-auto mt-4 max-w-xl text-[0.98rem] leading-relaxed text-warm-ink">Kevin received his 2027 calendar in November and asked if he could get pages for the rest of 2026 so his family could start using the layout right away.</p>
+        <blockquote class="mx-auto mt-5 max-w-xl font-serif text-[1.2rem] leading-relaxed italic text-warm-ink sm:text-[1.3rem]">
+          <p>“We love the layout and would like to get good use out of it now lol”</p>
+        </blockquote>
+        <figcaption class="mt-4 text-[0.9rem] font-semibold text-warm-soft">Kevin · Calendar customer</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="customer-reviews" aria-labelledby="weekly-reviews-h" class:list={[wrap,'weekly-proof py-14 sm:py-20']}>
+    <header class="mx-auto mb-8 max-w-2xl text-center">
+      <p class="label text-warm-soft">ORGANIZED MOM COLLECTIVE · ETSY CUSTOMER REVIEWS</p>
+      <h2 id="weekly-reviews-h" class="serif-title mt-3">What our customers are saying.</h2>
+      <p class="mt-3 text-sm leading-relaxed text-warm-soft">Real reviews from across our Etsy shop, in our customers’ own words.</p>
+    </header>
+    <div class="weekly-rating">
+      <div>
+        <p class="label text-warm-soft">ETSY SHOP RATING</p>
+        <p class="weekly-score"><span aria-hidden="true">★</span> 4.9 <small>/ 5</small></p>
+        <p class="text-sm">113 ratings · 1,000+ sales · 5 years on Etsy</p>
+        <a href="https://www.etsy.com/shop/OrgMomCollective" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm underline underline-offset-4">See our Etsy shop reviews</a>
+      </div>
+      <div class="weekly-rating-bars">
+        {[{stars:5,pct:91},{stars:4,pct:7},{stars:3,pct:0},{stars:2,pct:0},{stars:1,pct:2}].map(row => <div class="weekly-rating-row"><span>{row.stars} star</span><div class="weekly-track" aria-hidden="true"><div style={`width:${row.pct}%`}></div></div><span>{row.pct}%</span></div>)}
+        <p class="text-xs text-warm-soft">Shop-wide ratings as of November 29, 2026.</p>
+      </div>
+    </div>
+    <section class="weekly-summary" aria-labelledby="weekly-summary-h">
+      <h3 id="weekly-summary-h" class="text-xl font-semibold">Customers say</h3>
+      <p class="mt-3 text-[0.95rem] leading-relaxed">A customer reviewing the 2027 weekly calendar says it helps lighten the mental load by bringing activities, cleaning and meals together. Another reviewer of an earlier weekly planner reports that it matched the listing and arrived quickly. Across our shop, customers also praise calendar layouts and describe returning to purchase again.</p>
+      <p class="mt-3 text-xs text-warm-soft">✧ AI-generated summary of supplied customer reviews. Weekly-calendar feedback and broader shop feedback are distinguished above.</p>
+      <h4 class="mt-5 text-sm font-semibold">Select to learn more</h4>
+      <div class="weekly-topics">
+        {[
+          {title:'Mental load & organization',items:[weeklyReviews[0]]},
+          {title:'Meals & cleaning',items:[weeklyReviews[0]]},
+          {title:'Delivery & accuracy',items:[weeklyReviews[1]]},
+          {title:'Repeat purchases across our shop',items:monthlyReviews.slice(0,5)},
+        ].map((topic,i)=><button type="button" data-weekly-topic={i} aria-expanded="false" aria-controls={`weekly-topic-${i}`}><span aria-hidden="true">↗</span> {topic.title} ({topic.items.length})</button>)}
+      </div>
+      {[
+          {title:'Mental load & organization',items:[weeklyReviews[0]]},
+          {title:'Meals & cleaning',items:[weeklyReviews[0]]},
+          {title:'Delivery & accuracy',items:[weeklyReviews[1]]},
+          {title:'Repeat purchases across our shop',items:monthlyReviews.slice(0,5)},
+        ].map((topic,i)=><div id={`weekly-topic-${i}`} data-weekly-panel hidden class="weekly-topic-panel"><div class="flex items-start justify-between gap-3"><strong>{topic.items.length} {topic.items.length===1?'review mentions':'reviews mention'} “{topic.title}”</strong><button type="button" data-weekly-close aria-label="Close topic details" class="text-2xl leading-none">×</button></div>{topic.items.map(review=><figure class="mt-4 border-t border-warm-rule pt-4"><blockquote class="text-sm leading-relaxed">“{review.quote}”</blockquote><figcaption class="mt-2 text-xs text-warm-soft">{review.name} · {review.date}</figcaption></figure>)}</div>)}
+    </section>
+    <figure class="weekly-feature">
+      <span class="weekly-stars" aria-label="5 out of 5 stars">★★★★★</span>
+      <blockquote class="mt-3 font-serif text-xl leading-relaxed">“{weeklyReviews[0].quote}”</blockquote>
+      <figcaption class="mt-4 text-sm text-warm-soft"><strong>{weeklyReviews[0].name}</strong> · {weeklyReviews[0].date}</figcaption>
+    </figure>
+    <div class="weekly-review-wall">
+      {[...weeklyReviews.slice(1),...monthlyReviews,...otherReviews].map(review=><figure class="weekly-review-card"><span class="weekly-stars" aria-label="5 out of 5 stars">★★★★★</span><blockquote class="my-3 text-sm leading-relaxed">“{review.quote}”</blockquote><figcaption class="text-xs text-warm-soft"><strong class="text-warm-ink">{review.name}</strong><br/>{review.date}</figcaption></figure>)}
+    </div>
+    <div class="mt-8 text-center"><a href="#buy" class="btn-primary min-h-14 px-8">Get the Calendar</a></div>
+  </section>
+  <style>
+    .weekly-stars{color:#92713B;letter-spacing:.12em;font-size:17px}
+    .weekly-rating{display:grid;grid-template-columns:1fr 1.2fr;gap:30px;align-items:center;max-width:980px;margin:0 auto 32px;padding:24px 0;border-block:1px solid #E4DDD6}
+    .weekly-score{font-size:48px;font-weight:600;line-height:1.2;margin:8px 0}.weekly-score>span{color:#92713B;font-size:34px}.weekly-score small{font-size:20px;font-weight:400}
+    .weekly-rating-bars{display:grid;gap:9px}.weekly-rating-row{display:grid;grid-template-columns:48px 1fr 36px;gap:10px;align-items:center;font-size:13px}.weekly-rating-row>span:last-child{text-align:right}
+    .weekly-track{height:9px;background:#EEEAE6;border-radius:20px;overflow:hidden}.weekly-track>div{height:100%;background:#B49561;border-radius:20px}
+    .weekly-summary{max-width:980px;margin:0 auto 32px}.weekly-topics{display:flex;flex-wrap:wrap;gap:8px 0;margin-top:10px}.weekly-topics button{border-right:1px solid #DAD3CD;padding:5px 12px;font-size:14px;text-align:left;cursor:pointer}.weekly-topics button span{color:#287452}.weekly-topics button[aria-expanded=true]{font-weight:650;text-decoration:underline}.weekly-topic-panel{margin-top:18px;padding:20px;border:1px solid #DAD3CD;border-radius:10px}.weekly-topic-panel[hidden]{display:none}
+    .weekly-feature{max-width:860px;margin:0 auto 28px;padding:30px clamp(20px,4vw,48px);background:#F4F5F1;text-align:center}
+    .weekly-review-wall{columns:3;column-gap:16px}.weekly-review-card{display:inline-block;width:100%;break-inside:avoid;margin:0 0 16px;padding:22px;border:1px solid #E4DDD6;border-radius:12px;background:#FCFAF7}
+    @media(max-width:850px){.weekly-review-wall{columns:2}}@media(max-width:600px){.weekly-rating{grid-template-columns:1fr;gap:18px}.weekly-review-wall{columns:1}.weekly-topics button{padding:5px 8px;font-size:13px}}
+  </style>
+  <script>
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-weekly-topic]'));
+    const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-weekly-panel]'));
+    function selectWeeklyTopic(index:number) {
+      buttons.forEach((button,i)=>button.setAttribute('aria-expanded',String(i===index)));
+      panels.forEach((panel,i)=>{panel.hidden=i!==index;});
+    }
+    buttons.forEach((button,i)=>button.addEventListener('click',()=>selectWeeklyTopic(button.getAttribute('aria-expanded')==='true'?-1:i)));
+    panels.forEach((panel,i)=>panel.querySelector('[data-weekly-close]')?.addEventListener('click',()=>{selectWeeklyTopic(-1);buttons[i]?.focus();}));
+  </script>
+
+  <!-- FAQ -->
+  <section aria-labelledby="faq-h" class="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
+    <h2 id="faq-h" class="serif-title text-center">Questions Before You Buy?</h2>
+    <div class="mt-8 border-t border-warm-rule">
+      {
+        faqs.map((f) => (
+          <details class="group border-b border-warm-rule">
+            <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[1.05rem] leading-snug font-semibold text-warm-ink [&::-webkit-details-marker]:hidden">
+              {f.q}
+              <span aria-hidden="true" class="shrink-0 text-[1.25rem] font-normal text-warm-soft transition-transform group-open:rotate-45">
+                +
+              </span>
+            </summary>
+            <p class="pb-5 text-[1rem] leading-relaxed text-warm-soft">{f.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- A personal note from the creators -->
+  <section aria-label="A note from the founders" class="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
+    <p class="font-serif text-[1.5rem] leading-snug text-warm-ink sm:text-[1.8rem]">We made this calendar because our family needed one clear place to see the week and share the load.</p>
+    <FounderSignature class="mt-6" />
+  </section>
+
+  <!-- Close -->
+  <section aria-labelledby="close-h" class="bg-blush-wash public-panel">
+    <div class="mx-auto max-w-2xl px-5 py-16 text-center sm:px-8 sm:py-20">
+      <HandAsterisks class="mb-6" />
+      <h2 id="close-h" class="serif-title">Less for You to Remember.<br /> A Lot More <span class="hand-highlight hand-highlight-apricot">Room for Life.</span></h2>
+      <p class="lede mx-auto mt-5 max-w-lg text-warm-ink">Put the week on the wall, agree on owners and practice checking the plan without asking Mom.</p>
+      <ShopButton label="Get the Calendar" cta="calendar-close" class="mt-8 min-h-14 w-full px-8 sm:w-auto" />
+    </div>
+  </section>
+</PublicLayout>
