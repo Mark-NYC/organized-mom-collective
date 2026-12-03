@@ -232,7 +232,7 @@ const jsonLd = [
           <li id={p.id} data-categories={p.categories.join(' ')} class="scroll-mt-8">
             <article class="group relative flex h-full gap-4 py-5 sm:flex-col sm:gap-0 sm:py-0">
               <div class="relative aspect-square w-[38%] shrink-0 self-start overflow-hidden bg-white ring-1 ring-warm-rule/60 sm:w-auto sm:self-auto">
-                <img src={p.image} srcset={p.srcset} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 38vw" width="960" height="960" alt={p.alt} loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} class:list={['h-full w-full transition-transform duration-300 group-hover:scale-[1.025]', p.id === 'family-definition-print' ? 'object-cover object-center' : 'object-contain']} />
+                <img src={p.image} srcset={p.srcset} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 38vw" width="960" height="960" alt={p.alt} loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} class:list={['h-full w-full transition-transform duration-300 group-hover:scale-[1.025]', ['family-definition-print', 'heaven-is-our-home-print'].includes(p.id) ? 'object-cover object-center' : 'object-contain']} />
                 {p.badge && <span class="absolute left-3 top-3 hidden rounded-full bg-paper px-3 py-1 text-xs font-semibold text-warm-ink sm:inline">{p.badge}</span>}
               </div>
               <div class="flex min-w-0 flex-1 flex-col sm:pt-4">
