@@ -65,7 +65,7 @@ Set up 2026-12-03. Both editions are **drafts**: not on sale, no public page, no
 1. Final artwork: licensed fonts, one vector PDF master per size (or per aspect, laid out per size), white or full-bleed decided.
 2. `/admin/wall-art` → Masters → upload. Then Build production file → Gelato preview draft → **Check & approve**. This is the owner's step.
 3. Replace or recheck the photos against the approved artwork (problems 2–6 above) and re-import them.
-4. Merge this branch to `main`, so the website template's square cards and edition links and the deployed import action are on `main`.
+4. ~~Merge this branch to `main`.~~ Done 2026-12-03 (`6a6448d`).
 5. `/admin/wall-art` → Sales → **Switch sales on**. It re-checks mappings, files and Gelato stock. The site sync then publishes the page, /shop card, sitemap entry and feed rows.
 6. Live check (standard step 8): both pages, the /shop cards, one checkout per size, and the next availability run.
 7. Etsy: not set up. It needs 3000 × 2400 images and is a separate owner decision.
