@@ -18,7 +18,7 @@ import PublicLayout from '../layouts/PublicLayout.astro';
 <div id="names"></div>
 <label for="ink" class="fd-label">Line color</label><select id="ink" class="fd-select"><option value="#171717">Black</option><option value="#514035">Warm brown</option><option value="#454545">Charcoal</option></select>
 <label for="paper" class="fd-label">Background</label><select id="paper" class="fd-select"><option value="#ffffff">White</option><option value="#f8f3e8">Ivory</option></select>
-<label class="flex items-center gap-2"><input type="checkbox" id="heart" checked /> Include a small heart</label>
+<label for="surname" class="fd-label">Family name</label><input id="surname" class="fd-select" maxlength="32" autocomplete="off" value="Smith" />
 <p id="status" role="status" class="text-xs text-warm-soft">Loading artwork and font…</p>
 <button type="button" id="see-preview" class="w-full rounded-full border border-warm-ink px-4 py-3 font-semibold lg:hidden">See your live preview</button>
 <p class="rounded-md bg-cream p-4 text-sm leading-6"><strong>Design preview.</strong> Ordering is not open yet. No payment is collected.</p>
@@ -40,9 +40,36 @@ const defaults={1:['Philip'],2:['Philip','Andrew'],3:['Philip','Andrew','Anna']}
 function controls(){ $('names').innerHTML=state[n].map((v,i)=>`<label for="name${i}">Child ${i+1}</label><input id="name${i}" maxlength="24" autocomplete="off">`).join(''); state[n].forEach((v,i)=>{$('name'+i).value=v;$('name'+i).oninput=e=>{state[n][i]=e.target.value;draw()}});}
 const assets=new Map();
 async function imageFor(i,color){if(!assets.has(i)){assets.set(i,fetch('/images/shop/our-children/'+i+'.svg').then(r=>{if(!r.ok)throw Error('Artwork unavailable');return r.text()}).catch(e=>{assets.delete(i);throw e}));}const source=await assets.get(i);return new Promise((res,rej)=>{let im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source.replaceAll('currentColor',color));});}
-function paint(c,im){let ctx=c.getContext('2d'),f=c.width/W,a=cfg[n],ink=$('ink').value;ctx.setTransform(f,0,0,f,0,0);ctx.fillStyle=$('paper').value;ctx.fillRect(0,0,W,H);ctx.drawImage(im,a.dx,a.dy,928*a.s,1152*a.s);ctx.fillStyle=ink;ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.lineCap='round';a.points.forEach(([x,y,angle,max],i)=>{ctx.save();ctx.translate(a.dx+x*a.s,a.dy+y*a.s);ctx.rotate(angle*Math.PI/180);let name=state[n][i].trim()||'Name',font=ready?'Allison':'Georgia',size=ready?69:39;ctx.font=`${size}px ${font}`;let our=ctx.measureText('our '),nw=ctx.measureText(name),avail=max;let scale=Math.min(1,Math.max(.12,(avail-12-our.width)/Math.max(1,nw.width)));if(n===3&&i===0){const gap=7;ctx.textBaseline='alphabetic';ctx.textAlign='left';const right=Number.isFinite(nw.actualBoundingBoxRight)?nw.actualBoundingBoxRight:nw.width;const nameX=-gap-right*scale;ctx.fillText('our ',nameX-our.width,0);ctx.translate(nameX,0);ctx.scale(scale,1);ctx.fillText(name,0,0);ctx.restore();return;}let start=12;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(4,0,7,0,start,0);ctx.stroke();ctx.textBaseline='alphabetic';ctx.fillText('our ',start,0);ctx.translate(start+our.width,0);ctx.scale(scale,1);ctx.fillText(name,0,0);ctx.restore();});if($('heart').checked){let y=n===3?1100:1030;ctx.beginPath();ctx.moveTo(464,y+12);ctx.bezierCurveTo(439,y-7,449,y-24,464,y-10);ctx.bezierCurveTo(479,y-24,489,y-7,464,y+12);ctx.fill();}}
+function paint(c,im){let ctx=c.getContext('2d'),f=c.width/W,a=cfg[n],ink=$('ink').value;ctx.setTransform(f,0,0,f,0,0);ctx.fillStyle=$('paper').value;ctx.fillRect(0,0,W,H);ctx.drawImage(im,a.dx,a.dy,928*a.s,1152*a.s);ctx.fillStyle=ink;ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.lineCap='round';a.points.forEach(([x,y,angle,max],i)=>{ctx.save();ctx.translate(a.dx+x*a.s,a.dy+y*a.s);ctx.rotate(angle*Math.PI/180);let name=state[n][i].trim()||'Name',font=ready?'Allison':'Georgia',size=ready?69:39;ctx.font=`${size}px ${font}`;let our=ctx.measureText('our '),nw=ctx.measureText(name),avail=max;let scale=Math.min(1,Math.max(.12,(avail-12-our.width)/Math.max(1,nw.width)));if(n===3&&i===0){const gap=7;ctx.textBaseline='alphabetic';ctx.textAlign='left';const right=Number.isFinite(nw.actualBoundingBoxRight)?nw.actualBoundingBoxRight:nw.width;const nameX=-gap-right*scale;ctx.fillText('our ',nameX-our.width,0);ctx.translate(nameX,0);ctx.scale(scale,1);ctx.fillText(name,0,0);ctx.restore();return;}let start=12;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(4,0,7,0,start,0);ctx.stroke();ctx.textBaseline='alphabetic';ctx.fillText('our ',start,0);ctx.translate(start+our.width,0);ctx.scale(scale,1);ctx.fillText(name,0,0);ctx.restore();});paintSignature(ctx,ink);}
+// Draw the full word in one pass to preserve script joins, then replace only the i dot.
+function paintSignature(ctx,ink){
+ const family=($('surname').value.trim()||'Smith')+' family';
+ const size=ready?76:42, font=ready?'Allison':'Georgia';
+ const layer=document.createElement('canvas');layer.width=1800;layer.height=340;
+ const p=layer.getContext('2d');p.scale(2,2);p.font=size+'px '+font;p.textBaseline='alphabetic';p.fillStyle=ink;
+ const baseline=112, left=40, prefix=family.slice(0,-3);
+ const width=p.measureText(family).width;
+ p.fillText(family,left,baseline);
+ // Find the isolated dot in the actual rasterized i glyph, rather than assuming a fixed font position.
+ const guess=left+p.measureText(prefix).width;
+ const data=p.getImageData(0,0,layer.width,layer.height),w=data.width,h=data.height;
+ const minX=Math.max(0,Math.floor((guess-5)*2)),maxX=Math.min(w,Math.ceil((guess+p.measureText('i').width+12)*2));
+ const minY=Math.floor((baseline-size*.85)*2),maxY=Math.floor((baseline-size*.30)*2);
+ const seen=new Set(),components=[];
+ for(let y=Math.max(0,minY);y<maxY;y++)for(let x=minX;x<maxX;x++){
+  const start=y*w+x;if(seen.has(start)||data.data[start*4+3]<25)continue;
+  const q=[start];seen.add(start);let l=x,r=x,t=y,b=y;
+  for(let j=0;j<q.length;j++){const k=q[j],xx=k%w,yy=Math.floor(k/w);l=Math.min(l,xx);r=Math.max(r,xx);t=Math.min(t,yy);b=Math.max(b,yy);
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=xx+dx,ny=yy+dy;if(nx<0||nx>=w||ny<0||ny>=h)continue;const z=ny*w+nx;if(!seen.has(z)&&data.data[z*4+3]>=25){seen.add(z);q.push(z);}}
+  }
+  if(r-l<24&&b-t<24&&q.length>3)components.push({q,l,r,t,b});
+ }
+ const dot=components.sort((a,b)=>Math.abs((a.l+a.r)/4-guess)-Math.abs((b.l+b.r)/4-guess))[0];
+ if(dot){const x=(dot.l+dot.r)/4,y=(dot.t+dot.b)/4;for(const k of dot.q)data.data[k*4+3]=0;p.putImageData(data,0,0);p.strokeStyle=ink;p.lineWidth=1.7;p.lineCap='round';p.lineJoin='round';p.beginPath();p.moveTo(x,y+5);p.bezierCurveTo(x-12,y-2,x-7,y-10,x,y-4);p.bezierCurveTo(x+8,y-12,x+12,y-2,x,y+5);p.stroke();}
+ const scale=Math.min(1,690/Math.max(1,width));ctx.save();ctx.translate(464-width*scale/2, n===3?1125:1065);ctx.scale(scale,scale);ctx.drawImage(layer,0,0,900,170,-left,-baseline,900,170);ctx.restore();
+}
 async function draw(){let g=++generation;try{let im=await imageFor(n,$('ink').value);if(g===generation)paint($('preview'),im)}catch(e){$('status').textContent='Artwork could not load. Please refresh.'}}
-$('count').onchange=e=>{n=Number(e.target.value);controls();draw()};['ink','paper','heart'].forEach(k=>$(k).onchange=draw);controls();draw();document.fonts.load('69px Allison','our Philip').then(f=>{ready=f.length>0; $('status').textContent=ready?'Live preview ready.':'Allison unavailable. Preview font unavailable. Please refresh.';draw()}).catch(()=>{$('status').textContent='Allison unavailable. Preview font unavailable. Please refresh.'});
+$('count').onchange=e=>{n=Number(e.target.value);controls();draw()};['ink','paper'].forEach(k=>$(k).onchange=draw);$('surname').oninput=draw;controls();draw();document.fonts.load('69px Allison','our Philip Smith family').then(f=>{ready=f.length>0; $('status').textContent=ready?'Live preview ready.':'Allison unavailable. Preview font unavailable. Please refresh.';draw()}).catch(()=>{$('status').textContent='Allison unavailable. Preview font unavailable. Please refresh.'});
 
 document.getElementById('see-preview').addEventListener('click',()=>document.getElementById('children-preview').scrollIntoView({behavior:'smooth',block:'start'}));
 </script>
