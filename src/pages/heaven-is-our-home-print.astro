@@ -1,19 +1,72 @@
 ---
+import ProductGallery from '../components/shop/ProductGallery.astro';
 import ProductListing from '../components/shop/ProductListing.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
-const image = '/images/products/heaven-is-our-home/preview.svg';
+const photos = [
+  {
+    "src": "/images/products/heaven-is-our-home/01-heaven-home-hero.webp",
+    "alt": "Living room lifestyle mockup",
+    "caption": "Living room lifestyle mockup"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/02-heaven-home-framed-product.webp",
+    "alt": "Front view of framed print",
+    "caption": "Front view of framed print"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/03-heaven-home-reading-nook.webp",
+    "alt": "Reading nook lifestyle mockup",
+    "caption": "Reading nook lifestyle mockup"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/04-heaven-home-artwork-detail.webp",
+    "alt": "Typography detail",
+    "caption": "Typography detail"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/05-heaven-home-bedroom.webp",
+    "alt": "Bedroom lifestyle mockup",
+    "caption": "Bedroom lifestyle mockup"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/06-heaven-home-frame-detail.webp",
+    "alt": "Natural wood frame detail",
+    "caption": "Natural wood frame detail"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/07-heaven-home-family-lifestyle.webp",
+    "alt": "Family lifestyle mockup",
+    "caption": "Family lifestyle mockup"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/08-heaven-home-christian-gift.webp",
+    "alt": "Gift inspiration",
+    "caption": "Gift inspiration"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/09-heaven-home-gallery-wall.webp",
+    "alt": "Gallery wall inspiration",
+    "caption": "Gallery wall inspiration"
+  },
+  {
+    "src": "/images/products/heaven-is-our-home/10-heaven-home-product-features.webp",
+    "alt": "Product features",
+    "caption": "Product features"
+  }
+];
+const image = photos[0].src;
 ---
-<PublicLayout title="Heaven Must Be Our Home Framed Wall Art" description="Minimalist Christian wall art with typewriter lettering, inspired by C. S. Lewis." width="full" indexable={false} ogImage={image} ogImageAlt="Illustrative framed faith quote">
+<PublicLayout title="Heaven Must Be Our Home Framed Wall Art" description="Minimalist Christian wall art with typewriter lettering, inspired by C. S. Lewis." width="full" indexable={false} ogImage={image} ogImageAlt="Natural wood framed faith quote">
 <div class="bg-paper text-warm-ink">
 <ProductListing>
-  <div slot="gallery" class="fd-gallery"><div class="fd-photo-wrap"><img id="product-main-photo" src={image} alt="Illustrative natural wood framed quote print" width="800" height="1100" fetchpriority="high"/></div><p class="fd-frame px-4">Concept preview; final product photography pending.</p></div>
+  <ProductGallery slot="gallery" photos={photos}/>
   <h1>Heaven Must Be Our Home Framed Wall Art</h1>
   <p class="fd-frame">Coming soon · Physical framed print</p>
   <p class="mt-4 leading-7">A quiet reminder that our true home is beyond this world. Timeless typewriter lettering on a clean white background, designed for reading nooks, living rooms and spaces of reflection.</p>
   <label for="heaven-size" class="fd-label mt-6">Proposed sizes</label>
   <select id="heaven-size" class="fd-select"><option>8 × 12 in</option><option>12 × 18 in</option><option>16 × 24 in</option></select>
   <p class="fd-frame">Natural wood frame concept. Final sizes, frame options and pricing to be confirmed.</p>
-  <p class="fd-order" aria-disabled="true">Ordering not yet available</p>
+  <a class="fd-order" href="https://www.etsy.com/listing/4630740704/cs-lewis-inspired-christian-wall-art" rel="noopener noreferrer">View on Etsy</a><p class="fd-policy">Direct website ordering is not yet available.</p>
   <details class="fd-details"><summary>Item details</summary><p>Minimalist portrait artwork with black typewriter lettering. Intended as a made-to-order physical print, not a digital download.</p><p>Inspired by C. S. Lewis; wording is a paraphrase rather than a verified direct quotation.</p></details>
 </ProductListing>
 <section class="mx-auto max-w-5xl px-5 py-12 sm:px-8"><h2 class="font-serif text-3xl">A reminder of what lasts</h2><p class="mt-4 max-w-2xl leading-7 text-warm-soft">A meaningful addition to a home library, prayer space or gallery wall, and a thoughtful gift of faith and encouragement.</p></section>
