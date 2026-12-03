@@ -527,10 +527,12 @@ describe('Pinterest feed', () => {
 
 // ------------------------------------------------------------------------------- site wiring
 
-describe('site wiring before launch', () => {
+describe('site wiring and launch controls', () => {
   const read = (f: string) => readFileSync(f, 'utf8');
   it('keeps the page noindex, out of the sitemap and the shop grid until launched', () => {
-    expect(read('src/data/house-rules.ts')).toMatch(/export const HOUSE_RULES_LAUNCHED = false;/);
+    // The owner may switch the product on or off; the wiring must honor either state.
+    expect(read('src/data/house-rules.ts')).toMatch(/export const HOUSE_RULES_LAUNCHED = (true|false);/);
+    expect(read('src/pages/family-house-rules.astro')).toContain('HOUSE_RULES_LAUNCHED && shopEnabled() && shopConfigured() && Boolean(dbVariant(key)?.purchasable)');
     expect(read('src/pages/family-house-rules.astro')).toContain('indexable={HOUSE_RULES_LAUNCHED}');
     expect(read('src/pages/sitemap.xml.ts')).toContain('...(HOUSE_RULES_LAUNCHED ? [{ path: routes.familyHouseRules }] : [])');
     expect(read('src/pages/shop.astro')).toContain('listed: HOUSE_RULES_LAUNCHED');
