@@ -261,17 +261,17 @@ async function checkAvailability(fetchFn, key, productUids) {
   } catch (e) {
     stockError = e.message.slice(0, 80);
   }
-  return Promise.all(productUids.map(async (uid2) => {
+  return Promise.all(productUids.map(async (uid) => {
     let us = false;
     let error = stockError;
     try {
-      const r = await fetchFn(`${GELATO_PRODUCT_API}/products/${encodeURIComponent(uid2)}`, { headers: headers(key), signal: AbortSignal.timeout(15e3) });
+      const r = await fetchFn(`${GELATO_PRODUCT_API}/products/${encodeURIComponent(uid)}`, { headers: headers(key), signal: AbortSignal.timeout(15e3) });
       if (!r.ok) throw new Error(`product_http_${r.status}`);
       us = supportsUS(await r.json());
     } catch (e) {
       error = error ?? e.message.slice(0, 80);
     }
-    return { product_uid: uid2, stock_status: stock.get(uid2) ?? "unknown", us_supported: us, error };
+    return { product_uid: uid, stock_status: stock.get(uid) ?? "unknown", us_supported: us, error };
   }));
 }
 function draftPayload(orderReferenceId, customerReferenceId, items, recipient) {
@@ -335,6 +335,140 @@ function parseRecipient(raw) {
   }
 }
 
+// supabase/functions/_shared/wall-art/catalog.ts
+var FRAME_SIZE_KEYS = ["12x16", "12x18", "16x20", "18x24", "24x32", "24x36"];
+var GELATO_SURCHARGE_CENTS = 40;
+var BLEED_MM = 4;
+var SAFE_MM = 4;
+var FRAMES = [
+  { size: "12x16", label: "12 × 16 in", trimMm: { w: 300, h: 400 }, productCents: 3654, mountedProductCents: 4030, shippingCents: 1390, defaultPriceCents: 7999, defaultEtsyPriceCents: 8999, weightG: 524 },
+  { size: "12x18", label: "12 × 18 in", trimMm: { w: 300, h: 450 }, productCents: 3482, mountedProductCents: 3832, shippingCents: 1890, defaultPriceCents: 8499, defaultEtsyPriceCents: 9499, weightG: 678 },
+  { size: "16x20", label: "16 × 20 in", trimMm: { w: 400, h: 500 }, productCents: 4415, mountedProductCents: 4891, shippingCents: 2190, defaultPriceCents: 9999, defaultEtsyPriceCents: 11499, weightG: 870 },
+  { size: "18x24", label: "18 × 24 in", trimMm: { w: 450, h: 600 }, productCents: 5177, mountedProductCents: 5687, shippingCents: 2190, defaultPriceCents: 11999, defaultEtsyPriceCents: 13499, weightG: 1054 },
+  { size: "24x32", label: "24 × 32 in", trimMm: { w: 600, h: 800 }, productCents: 7554, mountedProductCents: 8031, shippingCents: 2990, defaultPriceCents: 15999, defaultEtsyPriceCents: 17999, weightG: 2713 },
+  { size: "24x36", label: "24 × 36 in", trimMm: { w: 600, h: 900 }, productCents: 8819, mountedProductCents: 9330, shippingCents: 3990, defaultPriceCents: 19999, defaultEtsyPriceCents: 21499, weightG: 2708 }
+];
+var isFrameSize = (s) => typeof s === "string" && FRAME_SIZE_KEYS.includes(s);
+var frameBySize = (size) => FRAMES.find((f) => f.size === size) ?? null;
+function frameUid(frame, line = "unmounted") {
+  const s = `${frame.trimMm.w}x${frame.trimMm.h}-mm-${frame.size}-inch`;
+  return `framed_poster_${line === "mounted" ? "mounted_" : ""}${s}_natural-wood_wood_w12xt22-mm_plexiglass_${s}_200-gsm-80lb-uncoated_4-0_ver`;
+}
+var frameCosts = (f, line = "unmounted") => ({ productCents: line === "mounted" ? f.mountedProductCents : f.productCents, shippingCents: f.shippingCents });
+var ALL_FRAME_UIDS = FRAMES.map((f) => frameUid(f));
+function frameSizeFromText(text) {
+  const m = text.replace(/[″"']/g, " ").match(/(\d{1,2})\s*(?:x|×|by)\s*(\d{1,2})(?!\d)/i);
+  if (!m) return null;
+  const s = `${m[1]}x${m[2]}`;
+  return isFrameSize(s) ? s : null;
+}
+var STRIPE_PERCENT = 0.029;
+var STRIPE_FIXED_CENTS = 30;
+var STRIPE_TAX_PERCENT = 5e-3;
+var TARGET_MARGIN = 0.3;
+var MIN_MARGIN = 0.15;
+var landedCents = (f) => f.productCents + f.shippingCents + GELATO_SURCHARGE_CENTS;
+function margin(priceCents, f) {
+  const fees = Math.round(priceCents * (STRIPE_PERCENT + STRIPE_TAX_PERCENT)) + STRIPE_FIXED_CENTS;
+  const contribution = priceCents - landedCents(f) - fees;
+  const pct = priceCents > 0 ? contribution / priceCents : 0;
+  return {
+    landedCents: landedCents(f),
+    feesCents: fees,
+    contributionCents: contribution,
+    margin: Math.round(pct * 1e3) / 1e3,
+    status: pct >= TARGET_MARGIN ? "ok" : pct >= MIN_MARGIN ? "below_target" : "refused"
+  };
+}
+function variantsForFrame(variants, uid) {
+  return variants.filter((v) => v.productUid === uid);
+}
+
+// supabase/functions/_shared/wall-art/designs.ts
+var DESIGN_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+){0,7}$/;
+var SKU_CODE = /^[A-Z0-9]{2,8}$/;
+var ARTWORK_BUCKET = "gelato-print-files";
+var productGroup = (design) => `${design}-wood`;
+var variantSku = (code, size) => `OMC-${code}-WOOD-${size.toUpperCase()}`;
+var masterPath = (design, size, sha2562, ext) => `wall-art/${design}/masters/${size}-${sha2562.slice(0, 12)}.${ext}`;
+var productionPath = (design, slug, version) => `wall-art/${design}/production/${slug}-v${version}.pdf`;
+var MANAGED_PATH = /^wall-art\/[a-z0-9-]+\/(masters\/(12x16|12x18|16x20|18x24|24x32|24x36)-[0-9a-f]{12}\.(pdf|svg)|production\/[a-z0-9x-]+-v[0-9]{1,3}\.pdf)$/;
+var PRODUCTION_PATH = /^(family-definition|wall-art\/[a-z0-9-]+)\/production\/[a-z0-9x-]+-v([0-9]{1,3})\.pdf$/;
+var LEGACY_PRODUCTION_PATH = /^heaven-is-our-home\/heaven-wood-(12x18|24x36)-production\.pdf$/;
+var isKnownProductionPath = (path, legacy) => PRODUCTION_PATH.test(path) || legacy && LEGACY_PRODUCTION_PATH.test(path);
+var versionOf = (path) => Number(path?.match(PRODUCTION_PATH)?.[2] ?? 0);
+function toVariants(designs, rows) {
+  const out = [];
+  for (const r of rows) {
+    const d = designs.find((x) => x.slug === r.design_slug);
+    const frame = isFrameSize(r.size) ? frameBySize(r.size) : null;
+    if (!d || !frame) continue;
+    out.push({
+      group: d.product_group,
+      design: d.slug,
+      designTitle: d.title,
+      slug: r.product_slug,
+      size: frame.size,
+      sku: r.sku,
+      label: frame.label,
+      trimMm: frame.trimMm,
+      frame,
+      productUid: frameUid(frame, d.frame_line ?? "unmounted"),
+      masterPath: r.master_path,
+      productionPath: r.production_path,
+      etsyPriceCents: r.etsy_price_cents,
+      offered: r.offered,
+      background: d.background,
+      frameLine: d.frame_line ?? "unmounted"
+    });
+  }
+  return out;
+}
+function variantNamingProblems(d, r) {
+  const p = [];
+  if (!isFrameSize(r.size)) return [`${r.product_slug}: size ${r.size} is not in the frame catalog`];
+  if (r.product_slug !== `${d.product_group}-${r.size}`) p.push(`${r.product_slug}: slug should be ${d.product_group}-${r.size}`);
+  if (!d.legacy_page && r.sku !== variantSku(d.sku_code, r.size)) p.push(`${r.product_slug}: SKU should be ${variantSku(d.sku_code, r.size)}`);
+  if (r.production_path && !isKnownProductionPath(r.production_path, d.legacy_page)) p.push(`${r.product_slug}: production path is not a managed production file`);
+  if (r.production_path && !d.legacy_page && !r.production_path.startsWith(`wall-art/${d.slug}/production/${r.product_slug}-v`)) p.push(`${r.product_slug}: production file belongs to another design or size`);
+  if (r.master_path && !d.legacy_page && !r.master_path.startsWith(`wall-art/${d.slug}/masters/${r.size}-`)) p.push(`${r.product_slug}: master belongs to another design or size`);
+  return p;
+}
+function mappingProblems(row, v) {
+  if (!row) return [`${v.slug}: no product or Gelato mapping in the database`];
+  const p = [];
+  if (row.product_uid !== v.productUid) p.push(`${v.slug}: Gelato UID differs from the verified UID`);
+  if (!v.productionPath) p.push(`${v.slug}: no approved production file`);
+  else if (row.storage_object_path !== v.productionPath) p.push(`${v.slug}: print file is not the generated production file`);
+  if (row.enabled !== true) p.push(`${v.slug}: Gelato mapping disabled`);
+  return p;
+}
+function variantFromSkuOrSize(variants, group, sku, sizeSize) {
+  const own = variants.filter((v) => v.group === group);
+  const bySku = sku ? own.find((v) => v.sku === sku.trim().toUpperCase()) ?? null : null;
+  const bySize = sizeSize ? own.find((v) => v.size === sizeSize) ?? null : null;
+  const foreignSku = !!sku && !bySku && variants.some((v) => v.sku === sku.trim().toUpperCase());
+  return { bySku, bySize, foreignSku };
+}
+function launchProblems(d, variants, ctx) {
+  const p = [];
+  if (d.legacy_page) return p;
+  if (!d.title.trim() || d.description.trim().length < 40) p.push("Title and a description of at least 40 characters are required");
+  if (!(d.seo_title ?? "").trim() || !(d.seo_description ?? "").trim()) p.push("SEO title and description are required");
+  if (!d.images.length) p.push("At least one product image is required");
+  for (const img of d.images) if (!img.alt?.trim()) p.push(`Image ${img.src} has no alt text`);
+  const offered = variants.filter((v) => v.design === d.slug && v.offered);
+  if (!offered.length) p.push("No size is enabled");
+  for (const v of offered) {
+    p.push(...mappingProblems(ctx.mappings.find((m) => m.slug === v.slug), v));
+    if (v.productionPath && !ctx.approved.has(v.productionPath)) p.push(`${v.label}: production file not approved`);
+  }
+  return p;
+}
+function isManagedPath(path) {
+  return MANAGED_PATH.test(path) && !path.includes("..");
+}
+
 // supabase/functions/_shared/wall-art/etsy.ts
 var ENTITIES = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
 function decodeEtsyText(s) {
@@ -356,105 +490,61 @@ function etsyRecipient(r, fallbackEmail) {
   };
 }
 
-// supabase/functions/_shared/wall-art/products.ts
-var PRODUCT_GROUP = "family-definition-wood";
-var MASTER_PREFIX = "family-definition/";
-var PRODUCTION_PREFIX = "family-definition/production/";
-var BLEED_MM = 4;
-var uid = (s) => `framed_poster_${s}_natural-wood_wood_w12xt22-mm_plexiglass_${s}_200-gsm-80lb-uncoated_4-0_ver`;
-var WALL_ART_VARIANTS = [
-  {
-    slug: "family-definition-wood-12x16",
-    size: "12x16",
-    label: "12 × 16 in",
-    trimMm: { w: 300, h: 400 },
-    productUid: uid("300x400-mm-12x16-inch"),
-    masterPath: `${MASTER_PREFIX}Family-12x16.pdf`,
-    productionPath: `${PRODUCTION_PREFIX}family-definition-wood-12x16-v1.pdf`,
-    sku: "OMC-FD-WOOD-12X16",
-    etsySize: "12 x 16 in",
-    websitePriceCents: 7999,
-    etsyPriceCents: 8999
-  },
-  {
-    slug: "family-definition-wood-16x20",
-    size: "16x20",
-    label: "16 × 20 in",
-    trimMm: { w: 400, h: 500 },
-    productUid: uid("400x500-mm-16x20-inch"),
-    masterPath: `${MASTER_PREFIX}Family-16x20.pdf`,
-    productionPath: `${PRODUCTION_PREFIX}family-definition-wood-16x20-v1.pdf`,
-    sku: "OMC-FD-WOOD-16X20",
-    etsySize: "16 x 20 in",
-    websitePriceCents: 9999,
-    etsyPriceCents: 11499
-  },
-  {
-    slug: "family-definition-wood-18x24",
-    size: "18x24",
-    label: "18 × 24 in",
-    trimMm: { w: 450, h: 600 },
-    productUid: uid("450x600-mm-18x24-inch"),
-    masterPath: `${MASTER_PREFIX}Family-18x24.pdf`,
-    productionPath: `${PRODUCTION_PREFIX}family-definition-wood-18x24-v1.pdf`,
-    sku: "OMC-FD-WOOD-18X24",
-    etsySize: "18 x 24 in",
-    websitePriceCents: 11999,
-    etsyPriceCents: 13499
-  },
-  {
-    slug: "family-definition-wood-24x32",
-    size: "24x32",
-    label: "24 × 32 in",
-    trimMm: { w: 600, h: 800 },
-    productUid: uid("600x800-mm-24x32-inch"),
-    masterPath: `${MASTER_PREFIX}Family-24x32.pdf`,
-    productionPath: `${PRODUCTION_PREFIX}family-definition-wood-24x32-v1.pdf`,
-    sku: "OMC-FD-WOOD-24X32",
-    etsySize: "24 x 32 in",
-    websitePriceCents: 15999,
-    etsyPriceCents: 17999
-  }
-];
-var variantBySlug = (slug) => WALL_ART_VARIANTS.find((v) => v.slug === slug) ?? null;
-var variantBySku = (sku) => WALL_ART_VARIANTS.find((v) => v.sku === sku.trim().toUpperCase()) ?? null;
-function variantBySizeText(text) {
-  const m = text.replace(/[″"']/g, " ").match(/(\d{1,2})\s*(?:x|×|by)\s*(\d{1,2})(?!\d)/i);
-  if (!m) return null;
-  return WALL_ART_VARIANTS.find((v) => v.size === `${m[1]}x${m[2]}`) ?? null;
-}
-function mappingProblems(row, v) {
-  if (!row) return [`${v.slug}: no product or Gelato mapping in the database`];
-  const p = [];
-  if (row.product_uid !== v.productUid) p.push(`${v.slug}: Gelato UID differs from the verified UID`);
-  if (row.storage_object_path !== v.productionPath) p.push(`${v.slug}: print file is not the generated production file`);
-  if (row.enabled !== true) p.push(`${v.slug}: Gelato mapping disabled`);
-  return p;
-}
-
 // supabase/functions/_shared/wall-art/print-file.ts
 var MM = 72 / 25.4;
 var MAX_ASPECT_DIFF = 5e-3;
+var MAX_SCALE_DIFF = 0.05;
+var SIZE_TOL_MM = 0.6;
 var PRODUCER = "Organized Mom Collective print-file builder v1";
 var FIXED_DATE = /* @__PURE__ */ new Date("2026-12-01T00:00:00Z");
 var PrintFileError = class extends Error {
 };
-async function sha256(bytes) {
+async function sha256Hex(bytes) {
   const d = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 var round = (n, p = 3) => Math.round(n * 10 ** p) / 10 ** p;
+var near = (a, b) => Math.abs(a - b) <= SIZE_TOL_MM;
+function ownBox(page, pdfLib, name) {
+  const arr = page.node.lookup(pdfLib.PDFName.of(name));
+  if (!arr || typeof arr.size !== "function" || arr.size() !== 4) return null;
+  const n = [0, 1, 2, 3].map((i) => arr.lookup(i).asNumber());
+  return { x: Math.min(n[0], n[2]), y: Math.min(n[1], n[3]), width: Math.abs(n[2] - n[0]), height: Math.abs(n[3] - n[1]) };
+}
+function planPlacement(pdfLib, page, target) {
+  const crop = page.getCropBox();
+  if (page.getRotation().angle % 360 !== 0) throw new PrintFileError("master_rotated");
+  const t = target.trimMm;
+  const cropMm = { w: crop.width / MM, h: crop.height / MM };
+  if (cropMm.w >= cropMm.h) throw new PrintFileError("master_not_portrait");
+  const trimBox = ownBox(page, pdfLib, "TrimBox");
+  if (near(cropMm.w, t.w + 2 * BLEED_MM) && near(cropMm.h, t.h + 2 * BLEED_MM)) {
+    return { mode: "bleed", source: crop, scale: (t.w + 2 * BLEED_MM) * MM / crop.width, masterMm: cropMm, aspectDiff: 0 };
+  }
+  if (trimBox && (trimBox.width < crop.width - 1 || trimBox.height < crop.height - 1)) {
+    const tm = { w: trimBox.width / MM, h: trimBox.height / MM };
+    if (!near(tm.w, t.w) || !near(tm.h, t.h)) throw new PrintFileError(`master_trimbox_${round(tm.w, 1)}x${round(tm.h, 1)}mm_not_${t.w}x${t.h}`);
+    const b = BLEED_MM * MM;
+    const source = { x: trimBox.x - b, y: trimBox.y - b, width: trimBox.width + 2 * b, height: trimBox.height + 2 * b };
+    if (source.x < crop.x - 0.5 || source.y < crop.y - 0.5 || source.x + source.width > crop.x + crop.width + 0.5 || source.y + source.height > crop.y + crop.height + 0.5) {
+      throw new PrintFileError("master_bleed_under_4mm");
+    }
+    return { mode: "bleed", source, scale: 1, masterMm: tm, aspectDiff: 0 };
+  }
+  const aspectDiff = Math.abs(cropMm.w / cropMm.h - t.w / t.h) / (t.w / t.h);
+  if (aspectDiff > MAX_ASPECT_DIFF) throw new PrintFileError(`aspect_mismatch_${round(aspectDiff * 100, 2)}pct`);
+  const scale = Math.min(t.w * MM / crop.width, t.h * MM / crop.height);
+  if (Math.abs(scale - 1) > MAX_SCALE_DIFF) throw new PrintFileError(`master_size_${round(cropMm.w, 1)}x${round(cropMm.h, 1)}mm_not_${t.w}x${t.h}`);
+  if ((target.background ?? "white") !== "white") throw new PrintFileError("master_needs_bleed");
+  return { mode: "trim", source: crop, scale, masterMm: cropMm, aspectDiff };
+}
 async function buildProductionPdf(pdfLib, master, v) {
   const { PDFDocument, rgb, PDFName, PDFArray, PDFNumber } = pdfLib;
   const src = await PDFDocument.load(master, { updateMetadata: false });
   if (src.getPageCount() !== 1) throw new PrintFileError(`master_pages_${src.getPageCount()}`);
   const page = src.getPage(0);
-  const box = page.getCropBox();
-  if (page.getRotation().angle % 360 !== 0) throw new PrintFileError("master_rotated");
-  const masterMm = { w: box.width / MM, h: box.height / MM };
-  if (masterMm.w >= masterMm.h) throw new PrintFileError("master_not_portrait");
-  const aspectDiff = Math.abs(masterMm.w / masterMm.h - v.trimMm.w / v.trimMm.h) / (v.trimMm.w / v.trimMm.h);
-  if (aspectDiff > MAX_ASPECT_DIFF) throw new PrintFileError(`aspect_mismatch_${round(aspectDiff * 100, 2)}pct`);
+  const plan = planPlacement(pdfLib, page, v);
+  const box = plan.source;
   const out = await PDFDocument.create({ updateMetadata: false });
   const embedded = await out.embedPage(page, { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height });
   const b = BLEED_MM * MM;
@@ -463,11 +553,14 @@ async function buildProductionPdf(pdfLib, master, v) {
   const pageW = trimW + 2 * b;
   const pageH = trimH + 2 * b;
   const p = out.addPage([pageW, pageH]);
-  p.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: rgb(1, 1, 1) });
-  const scale = Math.min(trimW / box.width, trimH / box.height);
-  const w = box.width * scale;
-  const h = box.height * scale;
-  p.drawPage(embedded, { x: b + (trimW - w) / 2, y: b + (trimH - h) / 2, width: w, height: h });
+  if (plan.mode === "trim") {
+    p.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: rgb(1, 1, 1) });
+    const w = box.width * plan.scale;
+    const h = box.height * plan.scale;
+    p.drawPage(embedded, { x: b + (trimW - w) / 2, y: b + (trimH - h) / 2, width: w, height: h });
+  } else {
+    p.drawPage(embedded, { x: 0, y: 0, width: pageW, height: pageH });
+  }
   const rect = (x0, y0, x1, y1) => {
     const a = PDFArray.withContext(out.context);
     [x0, y0, x1, y1].forEach((n) => a.push(PDFNumber.of(round(n, 4))));
@@ -475,7 +568,7 @@ async function buildProductionPdf(pdfLib, master, v) {
   };
   p.node.set(PDFName.of("TrimBox"), rect(b, b, b + trimW, b + trimH));
   p.node.set(PDFName.of("BleedBox"), rect(0, 0, pageW, pageH));
-  out.setTitle(`Family Definition ${v.label} natural wood framed poster (production)`);
+  out.setTitle(`${v.title ?? "Family Definition"} ${v.label} natural wood framed poster (production)`);
   out.setProducer(PRODUCER);
   out.setCreator(PRODUCER);
   out.setCreationDate(FIXED_DATE);
@@ -483,24 +576,344 @@ async function buildProductionPdf(pdfLib, master, v) {
   const bytes = await out.save({ useObjectStreams: false });
   return {
     bytes,
-    sha256: await sha256(bytes),
-    masterSha256: await sha256(master),
+    sha256: await sha256Hex(bytes),
+    masterSha256: await sha256Hex(master),
     pageMm: { w: round(pageW / MM, 2), h: round(pageH / MM, 2) },
     trimMm: { ...v.trimMm },
     bleedMm: BLEED_MM,
-    masterMm: { w: round(masterMm.w, 2), h: round(masterMm.h, 2) },
-    scale: round(scale, 5),
-    aspectDiff: round(aspectDiff, 6)
+    masterMm: { w: round(plan.masterMm.w, 2), h: round(plan.masterMm.h, 2) },
+    scale: round(plan.scale, 5),
+    aspectDiff: round(plan.aspectDiff, 6),
+    mode: plan.mode
   };
 }
 
+// supabase/functions/_shared/wall-art/ingest.ts
+var MIN_DPI = 150;
+var GOOD_DPI = 300;
+var MAX_MASTER_BYTES = 60 * 1024 * 1024;
+var round2 = (n, p = 2) => Math.round(n * 10 ** p) / 10 ** p;
+function sniffKind(bytes) {
+  const head = new TextDecoder("latin1").decode(bytes.slice(0, 1024));
+  if (head.startsWith("%PDF-")) return "pdf";
+  if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head)) return "svg";
+  return null;
+}
+var mul = (m, n) => [
+  m[0] * n[0] + m[1] * n[2],
+  m[0] * n[1] + m[1] * n[3],
+  m[2] * n[0] + m[3] * n[2],
+  m[2] * n[1] + m[3] * n[3],
+  m[4] * n[0] + m[5] * n[2] + n[4],
+  m[4] * n[1] + m[5] * n[3] + n[5]
+];
+function* contentTokens(src) {
+  let i = 0;
+  const n = src.length;
+  const ws = (c) => c === " " || c === "\n" || c === "\r" || c === "	" || c === "\f" || c === "\0";
+  const delim = (c) => "()<>[]{}/%".includes(c);
+  while (i < n) {
+    const c = src[i];
+    if (ws(c)) {
+      i++;
+      continue;
+    }
+    if (c === "%") {
+      while (i < n && src[i] !== "\n" && src[i] !== "\r") i++;
+      continue;
+    }
+    if (c === "(") {
+      let depth = 1;
+      i++;
+      while (i < n && depth) {
+        const d = src[i];
+        if (d === "\\") i += 2;
+        else {
+          if (d === "(") depth++;
+          else if (d === ")") depth--;
+          i++;
+        }
+      }
+      yield { t: "op", v: "__str" };
+      continue;
+    }
+    if (c === "<" && src[i + 1] === "<") {
+      i += 2;
+      yield { t: "op", v: "<<" };
+      continue;
+    }
+    if (c === ">" && src[i + 1] === ">") {
+      i += 2;
+      yield { t: "op", v: ">>" };
+      continue;
+    }
+    if (c === "<") {
+      while (i < n && src[i] !== ">") i++;
+      i++;
+      yield { t: "op", v: "__str" };
+      continue;
+    }
+    if (c === "[" || c === "]" || c === "{" || c === "}") {
+      i++;
+      yield { t: "op", v: c };
+      continue;
+    }
+    if (c === "/") {
+      let j2 = i + 1;
+      while (j2 < n && !ws(src[j2]) && !delim(src[j2])) j2++;
+      yield { t: "name", v: src.slice(i + 1, j2) };
+      i = j2;
+      continue;
+    }
+    let j = i;
+    while (j < n && !ws(src[j]) && !delim(src[j])) j++;
+    if (j === i) {
+      i++;
+      continue;
+    }
+    const w = src.slice(i, j);
+    i = j;
+    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w)) {
+      yield { t: "num", v: w };
+      continue;
+    }
+    if (w === "ID") {
+      const end = src.indexOf("EI", i);
+      i = end < 0 ? n : end + 2;
+      yield { t: "op", v: "__inline_image" };
+      continue;
+    }
+    yield { t: "op", v: w };
+  }
+}
+function walk(pdfLib, doc, page, printScale) {
+  const { PDFName, PDFDict, PDFRawStream, PDFArray, decodePDFRawStream } = pdfLib;
+  const fonts = /* @__PURE__ */ new Map();
+  const images = [];
+  const warnings = [];
+  let inlineImages = 0;
+  let textOps = 0;
+  const seen = /* @__PURE__ */ new Set();
+  const resolve = (x) => x ? doc.context.lookup(x) : x;
+  const fontInfo = (key, f) => {
+    if (!(f instanceof PDFDict) || fonts.has(key)) return;
+    const subtype = String(f.get(PDFName.of("Subtype")) ?? "").replace("/", "");
+    const base = String(f.get(PDFName.of("BaseFont")) ?? key).replace("/", "");
+    let desc = resolve(f.get(PDFName.of("FontDescriptor")));
+    if (subtype === "Type0") {
+      const kids = resolve(f.get(PDFName.of("DescendantFonts")));
+      const kid = kids instanceof PDFArray ? resolve(kids.get(0)) : null;
+      desc = kid instanceof PDFDict ? resolve(kid.get(PDFName.of("FontDescriptor"))) : null;
+    }
+    const embedded = subtype === "Type3" || desc instanceof PDFDict && ["FontFile", "FontFile2", "FontFile3"].some((k) => desc.has(PDFName.of(k)));
+    fonts.set(`${base}|${subtype}`, { name: base, subtype, embedded });
+  };
+  const visit = (contents2, resources, ctm0, depth) => {
+    if (depth > 12) return;
+    const res = resolve(resources);
+    const fontDict = res instanceof PDFDict ? resolve(res.get(PDFName.of("Font"))) : null;
+    if (fontDict instanceof PDFDict) for (const [k, v] of fontDict.entries()) fontInfo(String(k), resolve(v));
+    const xobjects = res instanceof PDFDict ? resolve(res.get(PDFName.of("XObject"))) : null;
+    const stack = [];
+    let ctm = ctm0;
+    const nums = [];
+    const src = contents2.map((c2) => new TextDecoder("latin1").decode(c2)).join("\n");
+    for (const tok of contentTokens(src)) {
+      if (tok.t === "num") {
+        nums.push(Number(tok.v));
+        continue;
+      }
+      if (tok.t === "name") {
+        nums.push(tok.v);
+        continue;
+      }
+      const op = tok.v;
+      if (op === "q") stack.push(ctm);
+      else if (op === "Q") ctm = stack.pop() ?? ctm0;
+      else if (op === "cm" && nums.length >= 6) ctm = mul(nums.slice(-6).map(Number), ctm);
+      else if (op === "Tj" || op === "TJ" || op === "'" || op === '"') textOps++;
+      else if (op === "__inline_image") inlineImages++;
+      else if (op === "Do") {
+        const name = String(nums[nums.length - 1] ?? "");
+        const ref = xobjects instanceof PDFDict ? xobjects.get(PDFName.of(name)) : null;
+        const x = resolve(ref);
+        if (x instanceof PDFRawStream) {
+          const sub = String(x.dict.get(PDFName.of("Subtype")) ?? "");
+          if (sub === "/Image") {
+            const pw = Number(resolve(x.dict.get(PDFName.of("Width")))?.asNumber?.() ?? 0);
+            const ph = Number(resolve(x.dict.get(PDFName.of("Height")))?.asNumber?.() ?? 0);
+            const wPt = Math.hypot(ctm[0], ctm[1]) * printScale;
+            const hPt = Math.hypot(ctm[2], ctm[3]) * printScale;
+            const dpi = wPt > 0 && hPt > 0 ? Math.min(pw / (wPt / 72), ph / (hPt / 72)) : null;
+            images.push({ name, px: { w: pw, h: ph }, dpi: dpi == null ? null : Math.round(dpi) });
+          } else if (sub === "/Form" && !seen.has(ref ?? x)) {
+            seen.add(ref ?? x);
+            const mArr = resolve(x.dict.get(PDFName.of("Matrix")));
+            const m = mArr instanceof PDFArray && mArr.size() === 6 ? [0, 1, 2, 3, 4, 5].map((i) => resolve(mArr.get(i)).asNumber()) : [1, 0, 0, 1, 0, 0];
+            let bytes;
+            try {
+              bytes = decodePDFRawStream(x).decode();
+            } catch {
+              warnings.push(`Form ${name} could not be decoded; check it by eye`);
+              continue;
+            }
+            visit([bytes], x.dict.get(PDFName.of("Resources")) ?? resources, mul(m, ctm), depth + 1);
+          }
+        }
+      }
+      nums.length = 0;
+    }
+  };
+  const contents = [];
+  const c = resolve(page.node.get(PDFName.of("Contents")));
+  const streams = c instanceof PDFArray ? c.asArray().map(resolve) : [c];
+  for (const s of streams) {
+    if (s instanceof PDFRawStream) {
+      try {
+        contents.push(decodePDFRawStream(s).decode());
+      } catch {
+        warnings.push("A page content stream could not be decoded; check it by eye");
+      }
+    } else if (s && typeof s.getContents === "function") contents.push(s.getContents());
+  }
+  visit(contents, page.node.get(PDFName.of("Resources")), [1, 0, 0, 1, 0, 0], 0);
+  return { fonts: [...fonts.values()], images, inlineImages, textOps, warnings };
+}
+async function inspectPdfMaster(pdfLib, bytes, target) {
+  const r = { kind: "pdf", ok: false, errors: [], warnings: [] };
+  if (bytes.length > MAX_MASTER_BYTES) {
+    r.errors.push("file_too_large");
+    return r;
+  }
+  const text = new TextDecoder("latin1").decode(bytes);
+  if (/\/Encrypt\s/.test(text)) {
+    r.errors.push("pdf_encrypted");
+    return r;
+  }
+  if (/\/(JavaScript|JS|Launch)\b/.test(text)) r.errors.push("pdf_contains_actions");
+  let doc;
+  try {
+    doc = await pdfLib.PDFDocument.load(bytes, { updateMetadata: false });
+  } catch {
+    r.errors.push("pdf_unreadable");
+    return r;
+  }
+  r.pages = doc.getPageCount();
+  if (r.pages !== 1) {
+    r.errors.push(`master_pages_${r.pages}`);
+    return r;
+  }
+  const page = doc.getPage(0);
+  const crop = page.getCropBox();
+  r.pageMm = { w: round2(crop.width / MM), h: round2(crop.height / MM) };
+  r.aspect = { file: round2(crop.width / crop.height, 4), trim: round2(target.trimMm.w / target.trimMm.h, 4), diff: round2(Math.abs(crop.width / crop.height - target.trimMm.w / target.trimMm.h) / (target.trimMm.w / target.trimMm.h), 4) };
+  let printScale = 1;
+  try {
+    const plan = planPlacement(pdfLib, page, target);
+    r.mode = plan.mode;
+    r.scale = round2(plan.scale, 5);
+    printScale = plan.scale;
+    if (plan.mode === "trim" && Math.abs(plan.scale - 1) > 1e-3) r.warnings.push(`Not the exact metric trim: scaled ${round2((plan.scale - 1) * 100, 2)} % to ${target.trimMm.w} × ${target.trimMm.h} mm`);
+    if (plan.mode === "trim") r.warnings.push(`No bleed in the file: a ${BLEED_MM} mm white bleed is added. Keep artwork at least ${SAFE_MM} mm inside the trim.`);
+  } catch (e) {
+    if (e instanceof PrintFileError) r.errors.push(e.message);
+    else throw e;
+  }
+  const w = walk(pdfLib, doc, page, printScale);
+  r.fonts = w.fonts;
+  r.images = w.images;
+  r.warnings.push(...w.warnings);
+  r.outlinedText = w.fonts.length === 0 && w.textOps === 0;
+  for (const f of w.fonts) if (!f.embedded) r.errors.push(`font_not_embedded:${f.name}`);
+  for (const i of w.images) {
+    if (i.dpi != null && i.dpi < MIN_DPI) r.errors.push(`image_${i.name}_${i.dpi}dpi_below_${MIN_DPI}`);
+    else if (i.dpi != null && i.dpi < GOOD_DPI) r.warnings.push(`Image ${i.name} prints at ${i.dpi} dpi (300 recommended)`);
+    else if (i.dpi == null) r.warnings.push(`Image ${i.name}: print resolution unknown; check it`);
+  }
+  if (w.inlineImages) r.warnings.push(`${w.inlineImages} inline image(s): resolution not measured; check them`);
+  r.outputIntent = /\/OutputIntents\b/.test(text);
+  if (!r.outputIntent) r.warnings.push("No PDF/X output intent (Gelato recommends PDF/X-4, GRACoL 2006). Accepted, as for the existing wall art.");
+  r.ok = r.errors.length === 0;
+  return r;
+}
+var UNIT_MM = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 / 6, px: 25.4 / 96 };
+function lengthMm(v) {
+  const m = v?.trim().match(/^([0-9]*\.?[0-9]+)\s*(mm|cm|in|pt|pc|px)?$/i);
+  if (!m) return null;
+  const unit = (m[2] ?? "px").toLowerCase();
+  return { mm: Number(m[1]) * UNIT_MM[unit], unit };
+}
+function inspectSvgMaster(bytes, target) {
+  const r = { kind: "svg", ok: false, errors: [], warnings: [] };
+  if (bytes.length > MAX_MASTER_BYTES) {
+    r.errors.push("file_too_large");
+    return r;
+  }
+  const s = new TextDecoder("utf-8").decode(bytes);
+  const root = s.match(/<svg\b([^>]*)>/i);
+  if (!root) {
+    r.errors.push("svg_unreadable");
+    return r;
+  }
+  const attr = (name) => root[1].match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i"))?.[1];
+  if (/<script\b/i.test(s) || /\son[a-z]+\s*=/i.test(s)) r.errors.push("svg_contains_script");
+  if (/<!ENTITY/i.test(s)) r.errors.push("svg_contains_entities");
+  if (/(?:xlink:)?href\s*=\s*["'](?!#|data:)/i.test(s) || /url\(\s*["']?(?!#|data:)/i.test(s) || /@import/i.test(s)) r.errors.push("svg_external_reference");
+  r.outlinedText = !/<(text|tspan|textPath)\b/i.test(s) && !/@font-face/i.test(s);
+  if (!r.outlinedText) r.errors.push("svg_text_not_outlined");
+  if (/<image\b/i.test(s)) r.warnings.push("Embedded raster image: check its resolution at print size (300 dpi recommended)");
+  if (/<(filter|mask|foreignObject)\b/i.test(s)) r.warnings.push("Filters, masks or foreignObject: check the PDF export carefully");
+  const vb = attr("viewBox")?.trim().split(/[\s,]+/).map(Number);
+  const wl = lengthMm(attr("width"));
+  const hl = lengthMm(attr("height"));
+  let w = 0;
+  let h = 0;
+  if (wl && hl && !/%/.test(attr("width") ?? "")) {
+    w = wl.mm;
+    h = hl.mm;
+    if (wl.unit === "px" || hl.unit === "px") r.warnings.push("Size given in px (read as 96 px per inch); export with mm or in units");
+  } else if (vb && vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
+    w = vb[2];
+    h = vb[3];
+    r.warnings.push("No physical width/height: only the viewBox aspect ratio was checked");
+  } else {
+    r.errors.push("svg_no_size");
+  }
+  if (w && h) {
+    const t = target.trimMm;
+    r.pageMm = { w: round2(w), h: round2(h) };
+    const exactTrim = Math.abs(w - t.w) <= 0.6 && Math.abs(h - t.h) <= 0.6;
+    const withBleed = Math.abs(w - t.w - 2 * BLEED_MM) <= 0.6 && Math.abs(h - t.h - 2 * BLEED_MM) <= 0.6;
+    const ratio = w / h;
+    const trimRatio = t.w / t.h;
+    r.aspect = { file: round2(ratio, 4), trim: round2(trimRatio, 4), diff: round2(Math.abs(ratio - trimRatio) / trimRatio, 4) };
+    if (w >= h) r.errors.push("master_not_portrait");
+    else if (withBleed) r.mode = "bleed";
+    else if (exactTrim) r.mode = "trim";
+    else if (r.aspect.diff > 5e-3) r.errors.push(`aspect_mismatch_${round2(r.aspect.diff * 100)}pct`);
+    else r.warnings.push(`Not the exact metric trim (${round2(w)} × ${round2(h)} mm)`);
+  }
+  r.warnings.push("SVG kept as the editable vector source. Upload the matching PDF master to build the production file.");
+  r.ok = r.errors.length === 0;
+  return r;
+}
+async function inspectMaster(pdfLib, bytes, target) {
+  const kind = sniffKind(bytes);
+  if (kind === "pdf") return inspectPdfMaster(pdfLib, bytes, target);
+  if (kind === "svg") return inspectSvgMaster(bytes, target);
+  return { kind: "pdf", ok: false, errors: ["not_pdf_or_svg"], warnings: [] };
+}
+
 // supabase/functions/_shared/wall-art/admin-handler.ts
-var ARTWORK_BUCKET = "gelato-print-files";
+var IMAGE_BUCKET = "wall-art-images";
 var DRAFT_FILE_URL_SECONDS = 7 * 24 * 3600;
 var LINK_SECONDS = 600;
 var MAX_QUANTITY = 5;
+var MAX_IMAGES = 12;
+var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var NUM = /^\d{1,20}$/;
+var SHA = /^[0-9a-f]{64}$/;
 var DIGITAL_LISTING_ID = "1045453719";
 var json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 var liveGelato = (fetchFn, key) => ({
@@ -517,27 +930,39 @@ var PREVIEW_RECIPIENT = {
   country: "US",
   email: "quote@example.com"
 };
-function parseEtsyWallArt(t) {
+var artworkName = (title) => title.replace(/\s+framed wall art$/i, "").trim();
+function parseEtsyWallArt(t, variants, group) {
   const problems = [];
-  const bySku = t.sku ? variantBySku(t.sku) : null;
   const sizeText = (t.variations ?? []).map((v) => decodeEtsyText(`${v.formatted_name ?? ""}: ${v.formatted_value ?? ""}`)).find((s) => /size/i.test(s)) ?? "";
-  const bySize = sizeText ? variantBySizeText(sizeText.split(":").slice(1).join(":")) : null;
+  const size = sizeText ? frameSizeFromText(sizeText.split(":").slice(1).join(":")) : null;
+  const { bySku, bySize, foreignSku } = variantFromSkuOrSize(variants, group, t.sku, size);
+  if (foreignSku) problems.push(`SKU ${t.sku} belongs to another design than this listing's`);
   if (bySku && bySize && bySku !== bySize) problems.push(`SKU ${t.sku} and the Size variation (${sizeText}) disagree`);
-  const variant = bySku ?? bySize;
-  if (!variant) problems.push(`Size not recognized (SKU ${t.sku || "none"}, variation "${sizeText || "none"}")`);
+  const variant = foreignSku ? null : bySku ?? bySize;
+  if (!variant && !foreignSku) problems.push(`Size not recognized (SKU ${t.sku || "none"}, variation "${sizeText || "none"}")`);
+  if (variant && !variant.productionPath) problems.push(`${variant.label} has no approved production file`);
   const frame = (t.variations ?? []).find((v) => /frame|finish|color|colour/i.test(v.formatted_name ?? ""));
   if (frame && !/natural|wood|oak/i.test(decodeEtsyText(frame.formatted_value ?? ""))) problems.push(`Frame "${decodeEtsyText(frame.formatted_value ?? "")}" is not offered (natural wood only)`);
   const quantity = Number.isInteger(t.quantity) && t.quantity > 0 ? t.quantity : 1;
   if (quantity > MAX_QUANTITY) problems.push(`Quantity ${quantity} is above ${MAX_QUANTITY}: check with the buyer first`);
   return { variant, quantity, problems };
 }
+var str = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
+var nowIso = () => (/* @__PURE__ */ new Date()).toISOString();
+var inList = (xs) => `(${xs.map((x) => `"${x}"`).join(",")})`;
 function createWallArtAdminHandler(deps) {
-  const slugs = WALL_ART_VARIANTS.map((v) => v.slug);
-  const inSlugs = `(${slugs.join(",")})`;
-  async function mappings() {
+  async function load() {
+    const [designs, rows] = await Promise.all([
+      deps.db.select("shop_wall_art_designs", "select=*&order=created_at"),
+      deps.db.select("shop_wall_art_variants", "select=*")
+    ]);
+    return { designs, rows, variants: toVariants(designs, rows) };
+  }
+  async function mappings(slugs) {
+    if (!slugs.length) return [];
     const rows = await deps.db.select(
       "shop_products",
-      `select=id,slug,active,stock,price_cents,shop_gelato_products(product_uid,storage_object_path,enabled)&slug=in.${inSlugs}`
+      `select=id,slug,active,stock,price_cents,shop_gelato_products(product_uid,storage_object_path,enabled)&slug=in.${inList(slugs)}`
     );
     return rows.map((r) => ({
       id: r.id,
@@ -550,53 +975,81 @@ function createWallArtAdminHandler(deps) {
       enabled: r.shop_gelato_products?.enabled ?? null
     }));
   }
+  async function approvedPaths(slugs) {
+    if (!slugs.length) return /* @__PURE__ */ new Map();
+    const rows = await deps.db.select("shop_wall_art_print_files", `select=storage_object_path,sha256&product_slug=in.${inList(slugs)}&approved=eq.true`);
+    return new Map(rows.map((r) => [r.storage_object_path, r.sha256]));
+  }
+  const findVariant = (variants, slug) => typeof slug === "string" ? variants.find((v) => v.slug === slug) ?? null : null;
   async function refresh() {
-    const results = await deps.gelato.check(WALL_ART_VARIANTS.map((v) => v.productUid));
-    const rows = results.map((r) => ({ ...r, slug: WALL_ART_VARIANTS.find((v) => v.productUid === r.product_uid).slug, available: isAvailable(r) }));
-    const applied = await deps.db.rpc("shop_wall_art_record_availability", { p: rows.map((r) => ({ slug: r.slug, stock_status: r.stock_status, us_supported: r.us_supported, error: r.error })) });
-    return { variants: rows, applied };
+    const { variants } = await load();
+    const uids = [...new Set(variants.map((v) => v.productUid))];
+    const results = uids.length ? await deps.gelato.check(uids) : [];
+    const rows = results.flatMap((r) => variantsForFrame(variants, r.product_uid).map((v) => ({ ...r, slug: v.slug, design: v.design, available: isAvailable(r) })));
+    const applied = rows.length ? await deps.db.rpc("shop_wall_art_record_availability", { p: rows.map((r) => ({ slug: r.slug, stock_status: r.stock_status, us_supported: r.us_supported, error: r.error })) }) : [];
+    return { variants: rows, frames: results, applied };
   }
   async function quoteShipping2(body) {
     const addresses = parseAddresses(body.addresses);
     if (!addresses) return json({ error: "invalid_addresses" }, 400);
     const quotes = [];
-    for (const v of WALL_ART_VARIANTS) {
-      const results = await Promise.all(addresses.map((a) => deps.gelato.quote(v.productUid, a)));
-      quotes.push(...results.map((r) => ({ ...r, slug: v.slug })));
+    for (const f of FRAMES) {
+      const results = await Promise.all(addresses.map((a) => deps.gelato.quote(frameUid(f), a)));
+      quotes.push(...results.map((r) => ({ ...r, size: f.size })));
     }
     return json({ ok: true, quotes });
   }
-  async function preparePrintFiles() {
+  async function preparePrintFiles(body) {
+    const { designs, variants } = await load();
+    const targets = variants.filter((v) => (body.product_slug ? v.slug === body.product_slug : body.design ? v.design === body.design : true) && v.masterPath && /\.pdf$/i.test(v.masterPath));
+    if (!targets.length) return json({ error: "no_pdf_master", detail: "Upload and validate a PDF master for the size first." }, 409);
     const out = [];
-    for (const v of WALL_ART_VARIANTS) {
+    for (const v of targets) {
+      const d = designs.find((x) => x.slug === v.design);
       const master = await deps.storage.download(v.masterPath);
-      const file = await buildProductionPdf(deps.pdfLib, master, v);
-      const [existing] = await deps.db.select("shop_wall_art_print_files", `select=sha256&storage_object_path=eq.${encodeURIComponent(v.productionPath)}`);
-      if (existing && existing.sha256 !== file.sha256) {
-        out.push({ slug: v.slug, error: "version_exists_with_other_bytes", detail: "Bump the production file version instead of overwriting." });
+      let file;
+      try {
+        file = await buildProductionPdf(deps.pdfLib, master, { label: v.label, trimMm: v.trimMm, title: artworkName(d.title), background: d.background });
+      } catch (e) {
+        if (e instanceof PrintFileError) {
+          out.push({ slug: v.slug, error: "print_file_check_failed", code: e.message });
+          continue;
+        }
+        throw e;
+      }
+      const existing = await deps.db.select("shop_wall_art_print_files", `select=storage_object_path,sha256&product_slug=eq.${v.slug}`);
+      const same = existing.find((x) => x.sha256 === file.sha256);
+      if (same) {
+        out.push({ slug: v.slug, path: same.storage_object_path, already_stored: true, sha256: file.sha256 });
         continue;
       }
-      const uploaded = existing ? false : await deps.storage.upload(v.productionPath, file.bytes);
-      if (!existing) {
-        await deps.insert("shop_wall_art_print_files", {
-          storage_object_path: v.productionPath,
-          product_slug: v.slug,
-          master_path: v.masterPath,
-          master_sha256: file.masterSha256,
-          sha256: file.sha256,
-          byte_size: file.bytes.length,
-          page_mm: file.pageMm,
-          trim_mm: file.trimMm,
-          bleed_mm: file.bleedMm,
-          master_mm: file.masterMm,
-          scale: file.scale
-        });
+      const version = Math.max(0, ...existing.map((x) => versionOf(x.storage_object_path))) + 1;
+      const path = productionPath(v.design, v.slug, version);
+      const uploaded = await deps.storage.upload(path, file.bytes);
+      if (!uploaded) {
+        out.push({ slug: v.slug, error: "version_exists_with_other_bytes", detail: "Another file holds this version; nothing was overwritten." });
+        continue;
       }
+      await deps.insert("shop_wall_art_print_files", {
+        storage_object_path: path,
+        product_slug: v.slug,
+        design_slug: v.design,
+        master_path: v.masterPath,
+        master_sha256: file.masterSha256,
+        sha256: file.sha256,
+        byte_size: file.bytes.length,
+        page_mm: file.pageMm,
+        trim_mm: file.trimMm,
+        bleed_mm: file.bleedMm,
+        master_mm: file.masterMm,
+        scale: file.scale,
+        mode: file.mode
+      });
       out.push({
         slug: v.slug,
-        path: v.productionPath,
+        path,
         uploaded,
-        already_stored: !!existing,
+        version,
         sha256: file.sha256,
         master_sha256: file.masterSha256,
         bytes: file.bytes.length,
@@ -604,68 +1057,72 @@ function createWallArtAdminHandler(deps) {
         trim_mm: file.trimMm,
         master_mm: file.masterMm,
         scale: file.scale,
-        aspect_diff: file.aspectDiff
+        aspect_diff: file.aspectDiff,
+        mode: file.mode
       });
     }
     return json({ ok: out.every((x) => !("error" in x)), files: out });
   }
   async function printFileLinks(body) {
-    const kind = body.kind === "master" ? "master" : body.kind === "production" ? "production" : null;
-    if (!kind) return json({ error: "invalid_kind" }, 400);
-    const links = [];
-    for (const v of WALL_ART_VARIANTS) links.push({ slug: v.slug, path: kind === "master" ? v.masterPath : v.productionPath, url: await deps.storage.sign(kind === "master" ? v.masterPath : v.productionPath, LINK_SECONDS) });
-    return json({ ok: true, expires_in: LINK_SECONDS, links });
+    const { variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: "unknown_product" }, 404);
+    let path = null;
+    if (body.kind === "master") path = v.masterPath;
+    else if (body.kind === "production") path = v.productionPath;
+    else if (typeof body.path === "string") {
+      const [pf] = await deps.db.select("shop_wall_art_print_files", `select=storage_object_path&storage_object_path=eq.${encodeURIComponent(body.path)}&product_slug=eq.${v.slug}`);
+      const [m] = pf ? [] : await deps.db.select("shop_wall_art_masters", `select=storage_object_path&storage_object_path=eq.${encodeURIComponent(body.path)}&design_slug=eq.${v.design}&size=eq.${v.size}`);
+      path = pf?.storage_object_path ?? m?.storage_object_path ?? null;
+    }
+    if (!path) return json({ error: "no_file" }, 404);
+    return json({ ok: true, expires_in: LINK_SECONDS, path, url: await deps.storage.sign(path, LINK_SECONDS) });
   }
-  async function preparedFiles(items) {
-    const rows = await mappings();
+  async function preparedFiles(items, variants, requireApproved = true) {
+    const rows = await mappings([...new Set(items.map((i) => i.slug))]);
+    const approved = await approvedPaths([...new Set(items.map((i) => i.slug))]);
     const problems = [];
     const files = /* @__PURE__ */ new Map();
     for (const { slug } of items) {
-      const v = variantBySlug(slug);
+      const v = variants.find((x) => x.slug === slug);
       if (!v) {
         problems.push(`${slug}: not a wall art product`);
         continue;
       }
-      problems.push(...mappingProblems(rows.find((r) => r.slug === slug), v));
       if (files.has(slug)) continue;
-      const [pf] = await deps.db.select("shop_wall_art_print_files", `select=sha256&storage_object_path=eq.${encodeURIComponent(v.productionPath)}&approved=eq.true`);
-      if (!pf) {
+      problems.push(...mappingProblems(rows.find((r) => r.slug === slug), v));
+      const sha = v.productionPath ? approved.get(v.productionPath) : void 0;
+      if (requireApproved && !sha) {
         problems.push(`${slug}: production file not generated or not approved`);
         continue;
       }
-      files.set(slug, { v, url: "", sha256: pf.sha256 });
+      files.set(slug, { v, url: "", sha256: sha ?? null });
     }
     if (problems.length) return { problems, files };
     for (const f of files.values()) f.url = await deps.storage.sign(f.v.productionPath, DRAFT_FILE_URL_SECONDS);
     return { problems, files };
   }
-  async function previewDrafts(caller) {
-    const out = [];
-    for (const v of WALL_ART_VARIANTS) {
-      const reference = `preview-${v.slug}`;
-      const [existing] = await deps.db.select("shop_wall_art_drafts", `select=gelato_order_id,status&reference=eq.${reference}`);
-      if (existing) {
-        out.push({ slug: v.slug, skipped: "already_created", ...existing });
-        continue;
-      }
-      const prepared = await preparedFiles([{ slug: v.slug }]);
-      if (prepared.problems.length) {
-        out.push({ slug: v.slug, error: "not_ready", problems: prepared.problems });
-        continue;
-      }
-      const f = prepared.files.get(v.slug);
-      const id = deps.newId();
-      await deps.insert("shop_wall_art_drafts", { id, kind: "preview", reference, product_slug: v.slug, quantity: 1, print_sha256: f.sha256, created_by: caller.kind === "admin" ? caller.userId : null });
-      const result = await deps.gelato.draft(draftPayload(
-        `omc-${reference}-${id.slice(0, 8)}`,
-        "omc-print-preview",
-        [{ itemReferenceId: id, productUid: v.productUid, quantity: 1, fileUrl: f.url }],
-        PREVIEW_RECIPIENT
-      ));
-      await deps.update("shop_wall_art_drafts", `id=eq.${id}`, result.ok ? { status: "draft", gelato_order_id: result.id, updated_at: (/* @__PURE__ */ new Date()).toISOString() } : { status: result.uncertain ? "needs_review" : "failed", error_code: result.code, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
-      out.push({ slug: v.slug, ...result.ok ? { gelato_order_id: result.id } : { error: result.code } });
-    }
-    return json({ ok: out.every((x) => !("error" in x)), order_type: "draft", drafts: out });
+  async function previewDrafts(body, caller) {
+    const { variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: "unknown_product" }, 404);
+    const path = typeof body.path === "string" ? body.path : v.productionPath;
+    const [pf] = path ? await deps.db.select("shop_wall_art_print_files", `select=storage_object_path,sha256&storage_object_path=eq.${encodeURIComponent(path)}&product_slug=eq.${v.slug}`) : [];
+    if (!pf) return json({ error: "no_production_file" }, 404);
+    const reference = `preview-${v.slug}-v${versionOf(pf.storage_object_path)}`;
+    const [existing] = await deps.db.select("shop_wall_art_drafts", `select=gelato_order_id,status&reference=eq.${reference}`);
+    if (existing) return json({ ok: true, skipped: "already_created", ...existing });
+    const id = deps.newId();
+    await deps.insert("shop_wall_art_drafts", { id, kind: "preview", reference, product_slug: v.slug, quantity: 1, print_sha256: pf.sha256, created_by: caller.kind === "admin" ? caller.userId : null });
+    const url = await deps.storage.sign(pf.storage_object_path, DRAFT_FILE_URL_SECONDS);
+    const result = await deps.gelato.draft(draftPayload(
+      `omc-${reference}-${id.slice(0, 8)}`,
+      "omc-print-preview",
+      [{ itemReferenceId: id, productUid: v.productUid, quantity: 1, fileUrl: url }],
+      PREVIEW_RECIPIENT
+    ));
+    await deps.update("shop_wall_art_drafts", `id=eq.${id}`, result.ok ? { status: "draft", gelato_order_id: result.id, updated_at: nowIso() } : { status: result.uncertain ? "needs_review" : "failed", error_code: result.code, updated_at: nowIso() });
+    return result.ok ? json({ ok: true, order_type: "draft", gelato_order_id: result.id, reference }) : json({ error: result.code }, 502);
   }
   async function gelatoOrder(body) {
     const id = typeof body.gelato_order_id === "string" ? body.gelato_order_id : "";
@@ -674,14 +1131,279 @@ function createWallArtAdminHandler(deps) {
     if (!known) return json({ error: "unknown_gelato_order" }, 404);
     return json({ ok: true, order: await deps.gelato.order(id) });
   }
+  async function designSave(body) {
+    const input = body.design ?? {};
+    const { designs } = await load();
+    const slug = str(input.slug, 60).toLowerCase();
+    const existing = designs.find((d) => d.slug === slug);
+    const details = Array.isArray(input.details) ? input.details.map((x) => str(x, 160)).filter(Boolean).slice(0, 10) : [];
+    const fields = {
+      title: str(input.title, 120),
+      collection: str(input.collection, 80) || null,
+      description: str(input.description, 600),
+      story: str(input.story, 2e3) || null,
+      details,
+      seo_title: str(input.seo_title, 70) || null,
+      seo_description: str(input.seo_description, 170) || null,
+      background: input.background === "full-bleed" ? "full-bleed" : "white",
+      attribution: str(input.attribution, 200) || null
+    };
+    if (fields.title.length < 3) return json({ error: "title_required" }, 400);
+    if (existing) {
+      if (existing.legacy_page) return json({ error: "legacy_design", detail: "This design has its own hand-built page; edit it in code." }, 409);
+      if (fields.background !== existing.background && (await approvedPaths((await load()).rows.filter((r) => r.design_slug === slug).map((r) => r.product_slug))).size) {
+        return json({ error: "background_locked", detail: "Production files are approved; upload new masters as a new design version instead." }, 409);
+      }
+      await deps.update("shop_wall_art_designs", `slug=eq.${slug}`, { ...fields, updated_at: nowIso() });
+      return json({ ok: true, slug, created: false });
+    }
+    if (!DESIGN_SLUG.test(slug)) return json({ error: "invalid_slug", detail: "Lowercase words joined by hyphens, e.g. you-belong-here." }, 400);
+    const code = str(input.sku_code, 8).toUpperCase();
+    if (!SKU_CODE.test(code)) return json({ error: "invalid_sku_code", detail: "2–8 capital letters or digits, e.g. YBH." }, 400);
+    if (designs.some((d) => d.sku_code === code)) return json({ error: "sku_code_taken" }, 409);
+    const taken = await deps.db.select("shop_products", `select=slug&slug=like.${productGroup(slug)}-*`);
+    if (taken.length) return json({ error: "product_slugs_taken", slugs: taken.map((t) => t.slug) }, 409);
+    await deps.db.rpc("shop_wall_art_create_design", { p: {
+      slug,
+      sku_code: code,
+      artwork_name: artworkName(fields.title),
+      ...fields,
+      sizes: FRAMES.map((f) => ({
+        size: f.size,
+        label: f.label,
+        uid: frameUid(f),
+        price_cents: f.defaultPriceCents,
+        etsy_price_cents: f.defaultEtsyPriceCents,
+        paper: `Paper ${f.trimMm.w / 10} × ${f.trimMm.h / 10} cm (about ${f.label})`
+      }))
+    } });
+    return json({ ok: true, slug, created: true });
+  }
+  async function sizeSave(body) {
+    const { designs, variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: "unknown_product" }, 404);
+    const d = designs.find((x) => x.slug === v.design);
+    const productPatch = {};
+    const variantPatch = {};
+    const warnings = [];
+    if (body.price_cents !== void 0) {
+      const price = Number(body.price_cents);
+      if (!Number.isInteger(price) || price < 1e3 || price > 1e5) return json({ error: "invalid_price" }, 400);
+      const m = margin(price, frameCosts(v.frame, v.frameLine));
+      if (m.status === "refused") return json({ error: "price_below_margin_floor", margin: m }, 422);
+      if (m.status === "below_target") warnings.push(`Contribution ${(m.margin * 100).toFixed(1)} % is below the 30 % target`);
+      productPatch.price_cents = price;
+    }
+    if (body.stock !== void 0) {
+      const stock = Number(body.stock);
+      if (!Number.isInteger(stock) || stock < 0 || stock > 1e3) return json({ error: "invalid_stock" }, 400);
+      productPatch.stock = stock;
+    }
+    if (body.etsy_price_cents !== void 0) {
+      const e = body.etsy_price_cents === null ? null : Number(body.etsy_price_cents);
+      if (e !== null && (!Number.isInteger(e) || e < 1e3 || e > 1e5)) return json({ error: "invalid_etsy_price" }, 400);
+      variantPatch.etsy_price_cents = e;
+    }
+    if (body.offered !== void 0) {
+      if (d.legacy_page) return json({ error: "legacy_design", detail: `${d.title} has a hand-built page: its sizes are switched on and off in Products & stock.` }, 409);
+      variantPatch.offered = body.offered === true;
+      if (body.offered !== true) productPatch.active = false;
+    }
+    if (Object.keys(productPatch).length) await deps.update("shop_products", `slug=eq.${v.slug}`, { ...productPatch, updated_at: nowIso() });
+    if (Object.keys(variantPatch).length) await deps.update("shop_wall_art_variants", `product_slug=eq.${v.slug}`, { ...variantPatch, updated_at: nowIso() });
+    return json({ ok: true, warnings });
+  }
+  async function imageUploadUrl(body) {
+    const { designs } = await load();
+    const d = designs.find((x) => x.slug === body.design);
+    if (!d || d.legacy_page) return json({ error: "unknown_design" }, 404);
+    const ext = { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "png" }[String(body.content_type)];
+    if (!ext) return json({ error: "jpeg_webp_or_png_only" }, 400);
+    if (!deps.storage.signUpload) return json({ error: "uploads_not_configured" }, 503);
+    const path = `${d.slug}/${deps.newId()}.${ext}`;
+    return json({ ok: true, path, upload_url: await deps.storage.signUpload(path, IMAGE_BUCKET) });
+  }
+  const sniffImage = (b) => b[0] === 255 && b[1] === 216 ? "jpg" : b[0] === 137 && b[1] === 80 ? "png" : b[8] === 87 && b[9] === 69 && b[10] === 66 && b[11] === 80 ? "webp" : null;
+  async function imageAdd(body) {
+    const { designs } = await load();
+    const d = designs.find((x) => x.slug === body.design);
+    if (!d || d.legacy_page) return json({ error: "unknown_design" }, 404);
+    const path = str(body.path, 200);
+    if (!new RegExp(`^${d.slug}/[0-9a-f-]{36}\\.(jpg|webp|png)$`).test(path)) return json({ error: "invalid_path" }, 400);
+    const alt = str(body.alt, 200);
+    if (alt.length < 8) return json({ error: "alt_text_required", detail: "Describe the photo for screen readers and Pinterest (8+ characters)." }, 400);
+    if (d.images.length >= MAX_IMAGES) return json({ error: "too_many_images" }, 409);
+    const bytes = await deps.storage.download(path, IMAGE_BUCKET);
+    if (bytes.length > MAX_IMAGE_BYTES) return json({ error: "image_too_large" }, 422);
+    if (sniffImage(bytes) !== path.split(".").pop()) return json({ error: "not_an_image" }, 422);
+    if (!deps.storage.publicUrl) return json({ error: "uploads_not_configured" }, 503);
+    const kind = ["product", "lifestyle", "detail"].includes(String(body.kind)) ? String(body.kind) : "lifestyle";
+    const image = { src: deps.storage.publicUrl(path, IMAGE_BUCKET), alt, caption: str(body.caption, 120) || void 0, kind };
+    await deps.update("shop_wall_art_designs", `slug=eq.${d.slug}`, { images: [...d.images, image], updated_at: nowIso() });
+    return json({ ok: true, image });
+  }
+  async function imageEdit(body, action) {
+    const { designs } = await load();
+    const d = designs.find((x) => x.slug === body.design);
+    if (!d || d.legacy_page) return json({ error: "unknown_design" }, 404);
+    let images = d.images;
+    if (action === "image-remove") images = images.filter((i) => i.src !== body.src);
+    else {
+      const order = Array.isArray(body.srcs) ? body.srcs.map(String) : [];
+      if (order.length !== images.length || !images.every((i) => order.includes(i.src))) return json({ error: "order_must_list_every_image" }, 400);
+      images = order.map((s) => images.find((i) => i.src === s));
+    }
+    if (!images.length && d.status === "active") return json({ error: "design_on_sale_needs_a_photo" }, 409);
+    await deps.update("shop_wall_art_designs", `slug=eq.${d.slug}`, { images, updated_at: nowIso() });
+    return json({ ok: true, images });
+  }
+  async function masterUploadUrl(body) {
+    const { variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: "unknown_product" }, 404);
+    const kind = body.kind === "svg" ? "svg" : body.kind === "pdf" ? "pdf" : null;
+    const sha = str(body.sha256, 64).toLowerCase();
+    if (!kind || !SHA.test(sha)) return json({ error: "kind_and_sha256_required" }, 400);
+    const path = masterPath(v.design, v.size, sha, kind);
+    const [known] = await deps.db.select("shop_wall_art_masters", `select=storage_object_path&storage_object_path=eq.${encodeURIComponent(path)}`);
+    if (known) return json({ ok: true, path, already_registered: true });
+    if (!deps.storage.signUpload) return json({ error: "uploads_not_configured" }, 503);
+    return json({ ok: true, path, upload_url: await deps.storage.signUpload(path, ARTWORK_BUCKET) });
+  }
+  async function masterRegister(body, caller) {
+    const { designs, variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: "unknown_product" }, 404);
+    const d = designs.find((x) => x.slug === v.design);
+    const path = str(body.path, 200);
+    if (!isManagedPath(path) || !path.startsWith(`wall-art/${v.design}/masters/${v.size}-`)) return json({ error: "path_not_for_this_size" }, 400);
+    const [known] = await deps.db.select("shop_wall_art_masters", `select=ok,report&storage_object_path=eq.${encodeURIComponent(path)}`);
+    if (known) return json({ ok: known.ok, path, report: known.report, already_registered: true });
+    const bytes = await deps.storage.download(path);
+    const sha = await sha256Hex(bytes);
+    if (!path.includes(`-${sha.slice(0, 12)}.`)) return json({ error: "hash_mismatch" }, 422);
+    const kind = sniffKind(bytes);
+    if (!kind || !path.endsWith(`.${kind}`)) return json({ error: "file_type_mismatch" }, 422);
+    const report = await inspectMaster(deps.pdfLib, bytes, { label: v.label, trimMm: v.trimMm, background: d.background });
+    await deps.insert("shop_wall_art_masters", {
+      storage_object_path: path,
+      design_slug: v.design,
+      size: v.size,
+      kind,
+      sha256: sha,
+      byte_size: bytes.length,
+      ok: report.ok,
+      report,
+      original_name: str(body.original_name, 200) || null,
+      uploaded_by: caller.userId
+    });
+    if (report.ok && kind === "pdf") await deps.update("shop_wall_art_variants", `product_slug=eq.${v.slug}`, { master_path: path, updated_at: nowIso() });
+    return json({ ok: report.ok, path, report, used_for_production: report.ok && kind === "pdf" });
+  }
+  async function approveFile(body, caller) {
+    const path = str(body.path, 200);
+    const [pf] = await deps.db.select("shop_wall_art_print_files", `select=storage_object_path,product_slug,sha256,approved&storage_object_path=eq.${encodeURIComponent(path)}`);
+    if (!pf) return json({ error: "file_not_found" }, 404);
+    const check = body.preview_check ?? null;
+    const margins = check?.inkMarginsMm ? Object.values(check.inkMarginsMm).map(Number) : [];
+    if (margins.length !== 4 || margins.some((n) => !Number.isFinite(n))) return json({ error: "preview_check_required", detail: "Open the production preview and run its check first." }, 400);
+    const note = str(body.note, 300);
+    if (Math.min(...margins) < 4 && note.length < 10) return json({ error: "artwork_inside_safe_area", detail: "Ink is within 4 mm of the trim. Fix the master, or explain why it is intended (a full-bleed background) in the note." }, 422);
+    const bytes = await deps.storage.download(path);
+    if (await sha256Hex(bytes) !== pf.sha256) return json({ error: "stored_file_changed" }, 409);
+    const r = await deps.db.rpc("shop_wall_art_approve_file", { p_path: path, p_user: caller.userId, p_check: check, p_note: note || null });
+    return r.ok ? json(r) : json(r, 409);
+  }
+  async function adoptFile(body) {
+    const { designs, variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: "unknown_product" }, 404);
+    const d = designs.find((x) => x.slug === v.design);
+    if (!d.legacy_page || !v.productionPath || !LEGACY_PRODUCTION_PATH.test(v.productionPath)) return json({ error: "nothing_to_adopt", detail: "Only a legacy design's pre-system production file can be adopted." }, 409);
+    const bytes = await deps.storage.download(v.productionPath);
+    const sha = await sha256Hex(bytes);
+    const existing = await deps.db.select("shop_wall_art_print_files", `select=storage_object_path,sha256&product_slug=eq.${v.slug}`);
+    const same = existing.find((x) => x.sha256 === sha);
+    if (same) return json({ ok: true, path: same.storage_object_path, already_stored: true, sha256: sha });
+    let doc;
+    try {
+      doc = await deps.pdfLib.PDFDocument.load(bytes, { updateMetadata: false });
+    } catch {
+      return json({ error: "pdf_unreadable" }, 422);
+    }
+    if (doc.getPageCount() !== 1) return json({ error: `pages_${doc.getPageCount()}` }, 422);
+    const box = doc.getPage(0).getMediaBox();
+    const pageMm = { w: Math.round(box.width / MM * 100) / 100, h: Math.round(box.height / MM * 100) / 100 };
+    const near2 = (a, b) => Math.abs(a - b) <= 0.6;
+    const bleed = near2(pageMm.w, v.trimMm.w + 2 * BLEED_MM) && near2(pageMm.h, v.trimMm.h + 2 * BLEED_MM) ? BLEED_MM : near2(pageMm.w, v.trimMm.w) && near2(pageMm.h, v.trimMm.h) ? 0 : null;
+    if (bleed === null) return json({ error: "file_not_this_size", detail: `Page ${pageMm.w} × ${pageMm.h} mm is neither the ${v.label} trim nor trim + 4 mm bleed.` }, 422);
+    const version = Math.max(0, ...existing.map((x) => versionOf(x.storage_object_path))) + 1;
+    const path = productionPath(v.design, v.slug, version);
+    if (!await deps.storage.upload(path, bytes)) return json({ error: "version_exists_with_other_bytes" }, 409);
+    await deps.insert("shop_wall_art_print_files", {
+      storage_object_path: path,
+      product_slug: v.slug,
+      design_slug: v.design,
+      master_path: v.productionPath,
+      master_sha256: sha,
+      sha256: sha,
+      byte_size: bytes.length,
+      page_mm: pageMm,
+      trim_mm: v.trimMm,
+      bleed_mm: bleed,
+      master_mm: pageMm,
+      scale: 1,
+      mode: "adopted"
+    });
+    return json({
+      ok: true,
+      path,
+      version,
+      sha256: sha,
+      page_mm: pageMm,
+      bleed_mm: bleed,
+      warnings: bleed ? [] : ["No bleed in this file: Gelato asks for 4 mm. Approve only if its preview shows nothing important near the edge."]
+    });
+  }
+  async function setSales(body) {
+    const { designs, variants } = await load();
+    const d = designs.find((x) => x.slug === body.design);
+    if (!d) return json({ error: "unknown_design" }, 404);
+    if (d.legacy_page) return json({ error: "legacy_design", detail: `${d.title} has a hand-built page: it is switched on and off in Products & stock.` }, 409);
+    if (body.on !== true) {
+      const off = await deps.db.rpc("shop_wall_art_set_sales", { p_design: d.slug, p_on: false });
+      const rebuilt = deps.publishSite ? await deps.publishSite().catch(() => false) : false;
+      return json({ ...off, site_rebuild: rebuilt ? "started" : "scheduled" });
+    }
+    const own = variants.filter((v) => v.design === d.slug);
+    const maps = await mappings(own.map((v) => v.slug));
+    const approved = await approvedPaths(own.map((v) => v.slug));
+    const problems = launchProblems(d, own, { mappings: maps, approved: new Set(approved.keys()) });
+    for (const r2 of (await load()).rows.filter((r3) => r3.design_slug === d.slug)) problems.push(...variantNamingProblems(d, r2));
+    const offered = own.filter((v) => v.offered);
+    for (const v of offered) {
+      const m = margin(maps.find((x) => x.slug === v.slug)?.price_cents ?? 0, frameCosts(v.frame, v.frameLine));
+      if (m.status === "refused") problems.push(`${v.label}: price is below the margin floor`);
+    }
+    const avail = offered.length ? await deps.gelato.check([...new Set(offered.map((v) => v.productUid))]) : [];
+    for (const v of offered) if (!isAvailable(avail.find((a) => a.product_uid === v.productUid) ?? { stock_status: "unknown", us_supported: false })) problems.push(`${v.label}: Gelato can't fulfill it in the US right now`);
+    if (problems.length) return json({ error: "not_ready", problems }, 422);
+    if (body.confirm !== true) return json({ error: "confirm_required" }, 400);
+    const r = await deps.db.rpc("shop_wall_art_set_sales", { p_design: d.slug, p_on: true });
+    const zeroCap = offered.filter((v) => (maps.find((m) => m.slug === v.slug)?.stock ?? 0) <= 0).map((v) => v.label);
+    const published = deps.publishSite ? await deps.publishSite().catch(() => false) : false;
+    return json({ ...r, site_rebuild: published ? "started" : "scheduled", warnings: zeroCap.length ? [`Sales cap is 0 for ${zeroCap.join(", ")}: shown as sold out until you raise it`] : [] });
+  }
   async function orderDraft(body) {
     const id = body.order_id;
     if (typeof id !== "string" || !UUID.test(id)) return json({ error: "invalid_order_id" }, 400);
     const [order] = await deps.db.select("shop_orders", `id=eq.${id}&select=*,shop_order_items(*)`);
     if (!order) return json({ error: "not_found" }, 404);
     if (order.payment_status !== "paid" || order.digital || order.fulfillment_status !== "unfulfilled") return json({ error: "order_not_eligible", payment_status: order.payment_status, fulfillment_status: order.fulfillment_status }, 409);
+    const { variants } = await load();
     const items = order.shop_order_items;
-    if (!items.length || items.some((i) => !slugs.includes(i.product_slug))) return json({ error: "not_a_wall_art_order" }, 422);
+    if (!items.length || items.some((i) => !variants.some((v) => v.slug === i.product_slug))) return json({ error: "not_a_wall_art_order" }, 422);
     if (items.some((i) => i.quantity > MAX_QUANTITY)) return json({ error: "quantity_too_large" }, 422);
     const a = order.shipping_address;
     const parts = (order.shipping_name || order.customer_name || "").trim().split(/\s+/);
@@ -697,9 +1419,9 @@ function createWallArtAdminHandler(deps) {
       phone: order.phone ?? ""
     });
     if (!recipient || (a?.country ?? "").toUpperCase() !== "US") return json({ error: "incomplete_shipping_address" }, 422);
-    const prepared = await preparedFiles(items.map((i) => ({ slug: i.product_slug })));
+    const prepared = await preparedFiles(items.map((i) => ({ slug: i.product_slug })), variants);
     if (prepared.problems.length) return json({ error: "mapping_not_ready", problems: prepared.problems }, 422);
-    const availability = await deps.gelato.check([...new Set(items.map((i) => variantBySlug(i.product_slug).productUid))]).catch(() => []);
+    const availability = await deps.gelato.check([...new Set([...prepared.files.values()].map((f) => f.v.productUid))]).catch(() => []);
     const claimed = await deps.db.rpc("shop_gelato_claim", { p_order: order.id });
     if (!claimed) return json({ error: "already_claimed_or_not_paid" }, 409);
     const result = await deps.gelato.draft(draftPayload(
@@ -720,10 +1442,15 @@ function createWallArtAdminHandler(deps) {
       ok: true,
       status: "draft",
       gelato_order_id: result.id,
-      availability_warning: availability.some((r) => !isAvailable(r)) ? "Gelato does not report this size as in stock for the US right now; check the draft in Gelato." : null
+      items: [...prepared.files.values()].map((f) => ({ slug: f.v.slug, design: f.v.design, size: f.v.size, sha256: f.sha256 })),
+      availability_warning: availability.some((r) => !isAvailable(r)) ? "Gelato does not report one of these sizes as in stock for the US right now; check the draft in Gelato." : null
     });
   }
-  const registeredListings = () => deps.db.select("shop_etsy_listings", `select=listing_id&product_slug=eq.${PRODUCT_GROUP}`).then((r) => r.map((x) => x.listing_id));
+  async function registeredListings(groups) {
+    if (!groups.length) return /* @__PURE__ */ new Map();
+    const rows = await deps.db.select("shop_etsy_listings", `select=listing_id,product_slug&product_slug=in.${inList(groups)}`);
+    return new Map(rows.map((r) => [r.listing_id, r.product_slug]));
+  }
   const etsyRow = async (id) => {
     const tx = typeof id === "string" || typeof id === "number" ? String(id) : "";
     if (!NUM.test(tx)) return null;
@@ -734,6 +1461,9 @@ function createWallArtAdminHandler(deps) {
   async function etsyListingRegister(body, caller) {
     const id = typeof body.listing_id === "string" || typeof body.listing_id === "number" ? String(body.listing_id).trim() : "";
     if (!NUM.test(id)) return json({ error: "invalid_listing_id" }, 400);
+    const { designs, variants } = await load();
+    const d = designs.find((x) => x.slug === (typeof body.design === "string" ? body.design : "family-definition"));
+    if (!d) return json({ error: "unknown_design" }, 404);
     if (!deps.etsy) return json({ error: "etsy_not_configured" }, 503);
     const listing = await deps.etsy.get(`listings/${id}`);
     if (String(listing.shop_id) !== await deps.etsy.shopId()) return json({ error: "listing_not_in_shop" }, 422);
@@ -742,35 +1472,43 @@ function createWallArtAdminHandler(deps) {
     const problems = [];
     const warnings = [];
     const seen = /* @__PURE__ */ new Set();
+    const own = variants.filter((v) => v.group === d.product_group);
     for (const p of (inv.products ?? []).filter((x) => !x.is_deleted)) {
-      const size = p.property_values.find((x) => /size/i.test(x.property_name ?? ""))?.values[0] ?? "";
-      const v = (p.sku ? variantBySku(p.sku) : null) ?? variantBySizeText(size);
+      const sizeText = p.property_values.find((x) => /size/i.test(x.property_name ?? ""))?.values[0] ?? "";
+      const { bySku, bySize, foreignSku } = variantFromSkuOrSize(variants, d.product_group, p.sku, frameSizeFromText(sizeText));
+      if (foreignSku) {
+        problems.push(`SKU ${p.sku} belongs to another design`);
+        continue;
+      }
+      const v = bySku ?? bySize;
       if (!v) {
-        problems.push(`Product "${size || p.sku || "?"}" maps to no size`);
+        problems.push(`Product "${sizeText || p.sku || "?"}" maps to no size of ${d.title}`);
         continue;
       }
       if (p.sku !== v.sku) warnings.push(`${v.label}: SKU is "${p.sku ?? ""}", expected ${v.sku}`);
-      if (size && variantBySizeText(size) !== v) problems.push(`${v.label}: SKU and Size value disagree`);
+      if (bySku && bySize && bySku !== bySize) problems.push(`${v.label}: SKU and Size value disagree`);
+      if (!v.offered) warnings.push(`${v.label} is offered on Etsy but switched off here`);
       const o = p.offerings[0];
       const price = o ? Math.round(o.price.amount / o.price.divisor * 100) : 0;
-      if (price < v.etsyPriceCents) warnings.push(`${v.label}: Etsy price $${(price / 100).toFixed(2)} is below the planned $${(v.etsyPriceCents / 100).toFixed(2)}`);
+      if (v.etsyPriceCents && price < v.etsyPriceCents) warnings.push(`${v.label}: Etsy price $${(price / 100).toFixed(2)} is below the planned $${(v.etsyPriceCents / 100).toFixed(2)}`);
       seen.add(v.slug);
     }
-    for (const v of WALL_ART_VARIANTS) if (!seen.has(v.slug)) warnings.push(`${v.label} is not offered on this listing`);
+    for (const v of own.filter((x) => x.offered)) if (!seen.has(v.slug)) warnings.push(`${v.label} is not offered on this listing`);
     if (listing.is_personalizable) warnings.push("Personalization is on; this design has none");
-    const check = { problems, warnings, listing: { state: listing.state, title: listing.title, url: listing.url ?? null, tags: listing.tags ?? [], who_made: listing.who_made ?? null, production_partners: listing.production_partners ?? [] } };
+    const check = { problems, warnings, design: d.slug, listing: { state: listing.state, title: listing.title, url: listing.url ?? null, tags: listing.tags ?? [], who_made: listing.who_made ?? null, production_partners: listing.production_partners ?? [] } };
     if (problems.length || !seen.size) return json({ ok: false, registered: false, listing_id: id, check }, 422);
     const [existing] = await deps.db.select("shop_etsy_listings", `select=product_slug&listing_id=eq.${id}`);
-    if (existing && existing.product_slug !== PRODUCT_GROUP) return json({ error: "listing_registered_to_other_product", product_slug: existing.product_slug }, 409);
-    const row = { last_check: check, last_checked_at: (/* @__PURE__ */ new Date()).toISOString() };
+    if (existing && existing.product_slug !== d.product_group) return json({ error: "listing_registered_to_other_product", product_slug: existing.product_slug }, 409);
+    const row = { last_check: check, last_checked_at: nowIso() };
     if (existing) await deps.update("shop_etsy_listings", `listing_id=eq.${id}`, row);
-    else await deps.insert("shop_etsy_listings", { listing_id: id, product_slug: PRODUCT_GROUP, registered_by: caller.kind === "admin" ? caller.userId : null, ...row });
+    else await deps.insert("shop_etsy_listings", { listing_id: id, product_slug: d.product_group, registered_by: caller.kind === "admin" ? caller.userId : null, ...row });
     return json({ ok: true, registered: true, listing_id: id, check });
   }
   async function etsyImport() {
     if (!deps.etsy) return json({ error: "etsy_not_configured" }, 503);
-    const listings = await registeredListings();
-    if (!listings.length) return json({ error: "no_registered_listing" }, 409);
+    const { designs, variants } = await load();
+    const listings = await registeredListings(designs.map((d) => d.product_group));
+    if (!listings.size) return json({ error: "no_registered_listing" }, 409);
     const receipts = await deps.etsy.receipts();
     const summary = { receipts: receipts.length, queued: 0, ready: 0, held: 0, already_imported: 0, canceled_on_etsy: 0 };
     const open = /* @__PURE__ */ new Set();
@@ -778,14 +1516,15 @@ function createWallArtAdminHandler(deps) {
       if (receipt.is_paid === false || receipt.is_shipped === true || !NUM.test(String(receipt.receipt_id))) continue;
       open.add(String(receipt.receipt_id));
       for (const t of receipt.transactions ?? []) {
-        if (t.listing_id == null || !listings.includes(String(t.listing_id))) continue;
+        const group = t.listing_id == null ? void 0 : listings.get(String(t.listing_id));
+        if (!group) continue;
         const tx = String(t.transaction_id);
         if (!NUM.test(tx)) continue;
         if (await etsyRow(tx)) {
           summary.already_imported++;
           continue;
         }
-        const parsed = parseEtsyWallArt(t);
+        const parsed = parseEtsyWallArt(t, variants, group);
         const recipient = etsyRecipient(receipt, deps.etsyContactEmail);
         const problems = [...parsed.problems, ...addressProblems(recipient)];
         const status = parsed.variant && !problems.length ? "ready" : "needs_review";
@@ -821,7 +1560,7 @@ function createWallArtAdminHandler(deps) {
         await deps.update(
           "shop_etsy_wall_art_orders",
           `transaction_id=eq.${row.transaction_id}&draft_id=is.null`,
-          { status: "cancelled", problems: [...row.problems, state.reason], updated_at: (/* @__PURE__ */ new Date()).toISOString() }
+          { status: "cancelled", problems: [...row.problems, state.reason], updated_at: nowIso() }
         );
         summary.canceled_on_etsy++;
       }
@@ -840,18 +1579,21 @@ function createWallArtAdminHandler(deps) {
     const row = await etsyRow(body.transaction_id);
     if (!row) return json({ error: "not_found" }, 404);
     if (row.status !== "ready" || row.draft_id) return json({ error: "not_ready", status: row.status }, 409);
-    const v = row.product_slug ? variantBySlug(row.product_slug) : null;
+    const { designs, variants } = await load();
+    const v = row.product_slug ? variants.find((x) => x.slug === row.product_slug) ?? null : null;
     if (!v) return json({ error: "unmapped_variant" }, 422);
+    const listings = await registeredListings(designs.map((d) => d.product_group));
+    if (!row.listing_id || listings.get(row.listing_id) !== v.group) return json({ error: "listing_design_mismatch" }, 422);
     if (row.quantity > MAX_QUANTITY) return json({ error: "quantity_too_large" }, 422);
     const recipient = parseRecipient(row.recipient);
     if (!recipient || String(row.recipient?.country ?? "").toUpperCase() !== "US") return json({ error: "incomplete_shipping_address" }, 422);
     if (!deps.etsy) return json({ error: "etsy_not_configured" }, 503);
     const state = await receiptState(row.receipt_id);
     if (state.blocked) {
-      await deps.update("shop_etsy_wall_art_orders", `transaction_id=eq.${row.transaction_id}&draft_id=is.null`, { status: "cancelled", problems: [...row.problems, state.reason], updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+      await deps.update("shop_etsy_wall_art_orders", `transaction_id=eq.${row.transaction_id}&draft_id=is.null`, { status: "cancelled", problems: [...row.problems, state.reason], updated_at: nowIso() });
       return json({ error: "etsy_order_not_open", detail: state.reason }, 409);
     }
-    const prepared = await preparedFiles([{ slug: v.slug }]);
+    const prepared = await preparedFiles([{ slug: v.slug }], variants);
     if (prepared.problems.length) return json({ error: "mapping_not_ready", problems: prepared.problems }, 422);
     const [check] = await deps.gelato.check([v.productUid]);
     if (!isAvailable(check)) return json({ error: "sold_out", stock_status: check.stock_status }, 409);
@@ -866,34 +1608,76 @@ function createWallArtAdminHandler(deps) {
       if (/_409$/.test(e.message)) return json({ error: "already_approved" }, 409);
       throw e;
     }
-    await deps.update("shop_etsy_wall_art_orders", `transaction_id=eq.${row.transaction_id}`, { draft_id: draftId, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+    await deps.update("shop_etsy_wall_art_orders", `transaction_id=eq.${row.transaction_id}`, { draft_id: draftId, updated_at: nowIso() });
     const result = await deps.gelato.draft(draftPayload(
       `omc-${reference}`,
       "omc-etsy",
       [{ itemReferenceId: draftId, productUid: v.productUid, quantity: row.quantity, fileUrl: f.url }],
       recipient
     ));
-    const now = (/* @__PURE__ */ new Date()).toISOString();
+    const now = nowIso();
     await deps.update("shop_wall_art_drafts", `id=eq.${draftId}`, result.ok ? { status: "draft", gelato_order_id: result.id, updated_at: now } : { status: result.uncertain ? "needs_review" : "failed", error_code: result.code, updated_at: now });
     await deps.update("shop_etsy_wall_art_orders", `transaction_id=eq.${row.transaction_id}`, result.ok ? { status: "drafted", gelato_order_id: result.id, updated_at: now } : { status: "failed", error_code: result.code, updated_at: now });
     if (!result.ok) return json({ error: result.uncertain ? "gelato_response_uncertain" : "gelato_rejected", code: result.code, detail: "Check Gelato before anything else." }, 502);
     return json({ ok: true, gelato_order_id: result.id, order_type: "draft", reference: `omc-${reference}` });
   }
   async function overview() {
-    const rows = await mappings();
-    const products = WALL_ART_VARIANTS.map((v) => {
-      const r = rows.find((x) => x.slug === v.slug);
-      return { slug: v.slug, label: v.label, sku: v.sku, product_uid: v.productUid, active: r?.active ?? false, cap_remaining: r?.stock ?? 0, price_cents: r?.price_cents ?? null, problems: mappingProblems(r, v) };
-    });
-    const [status, files, drafts, orders, etsy, listings] = await Promise.all([
+    const { designs, rows, variants } = await load();
+    const slugs = variants.map((v) => v.slug);
+    const maps = await mappings(slugs);
+    const [status, files, masters, drafts, orders, etsy, listings] = await Promise.all([
       deps.db.select("shop_wall_art_status", "select=*"),
-      deps.db.select("shop_wall_art_print_files", "select=storage_object_path,product_slug,sha256,master_sha256,page_mm,trim_mm,approved,created_at&order=created_at"),
+      deps.db.select("shop_wall_art_print_files", "select=storage_object_path,product_slug,design_slug,sha256,master_sha256,master_path,page_mm,trim_mm,master_mm,scale,mode,approved,approved_at,approved_note,preview_check,created_at&order=created_at"),
+      deps.db.select("shop_wall_art_masters", "select=storage_object_path,design_slug,size,kind,sha256,byte_size,ok,report,original_name,created_at&order=created_at.desc&limit=200"),
       deps.db.select("shop_wall_art_drafts", "select=*&order=created_at.desc&limit=50"),
-      deps.db.select("shop_orders", `select=id,order_number,created_at,payment_status,fulfillment_status,shipping_name,shipping_address,refunded_cents,shop_order_items!inner(product_slug,quantity),shop_gelato_orders(status,gelato_order_id,error_code)&shop_order_items.product_slug=in.${inSlugs}&payment_status=neq.pending&payment_status=neq.expired&order=created_at.desc&limit=50`),
+      slugs.length ? deps.db.select("shop_orders", `select=id,order_number,created_at,payment_status,fulfillment_status,shipping_name,shipping_address,refunded_cents,shop_order_items!inner(product_slug,quantity),shop_gelato_orders(status,gelato_order_id,error_code)&shop_order_items.product_slug=in.${inList(slugs)}&payment_status=neq.pending&payment_status=neq.expired&order=created_at.desc&limit=50`) : [],
       deps.db.select("shop_etsy_wall_art_orders", "select=*&order=imported_at.desc&limit=100"),
-      deps.db.select("shop_etsy_listings", `select=*&product_slug=eq.${PRODUCT_GROUP}`)
+      deps.db.select("shop_etsy_listings", `select=*&product_slug=in.${inList(designs.map((d) => d.product_group))}`)
     ]);
-    return json({ ok: true, products, status, files, drafts, orders, etsy_orders: etsy, etsy_listings: listings, etsy_connected: !!deps.etsy });
+    const approved = new Set(files.filter((f) => f.approved).map((f) => f.storage_object_path));
+    const out = designs.map((d) => {
+      const own = variants.filter((v) => v.design === d.slug);
+      return {
+        ...d,
+        launch_problems: d.legacy_page ? [] : launchProblems(d, own, { mappings: maps, approved }),
+        naming_problems: rows.filter((r) => r.design_slug === d.slug).flatMap((r) => variantNamingProblems(d, r)),
+        sizes: own.map((v) => {
+          const m = maps.find((x) => x.slug === v.slug);
+          return {
+            product_slug: v.slug,
+            size: v.size,
+            label: v.label,
+            sku: v.sku,
+            offered: v.offered,
+            product_uid: v.productUid,
+            frame_line: v.frameLine,
+            trim_mm: v.trimMm,
+            active: m?.active ?? false,
+            cap_remaining: m?.stock ?? 0,
+            price_cents: m?.price_cents ?? null,
+            etsy_price_cents: v.etsyPriceCents,
+            master_path: v.masterPath,
+            production_path: v.productionPath,
+            margin: m ? margin(m.price_cents, frameCosts(v.frame, v.frameLine)) : null,
+            problems: v.productionPath || m?.enabled ? mappingProblems(m, v) : []
+          };
+        })
+      };
+    });
+    return json({
+      ok: true,
+      designs: out,
+      frames: FRAMES.map((f) => ({ ...f, uid: frameUid(f), margin_at_default: margin(f.defaultPriceCents, f) })),
+      status,
+      files,
+      masters,
+      drafts,
+      orders,
+      etsy_orders: etsy,
+      etsy_listings: listings,
+      etsy_connected: !!deps.etsy,
+      publish_configured: !!deps.publishSite
+    });
   }
   const cors = (req) => {
     const origin = req.headers.get("origin")?.replace(/\/$/, "");
@@ -904,18 +1688,32 @@ function createWallArtAdminHandler(deps) {
     try {
       const caller = await deps.authorize(req);
       if (!caller) return json({ error: "unauthorized_or_forbidden" }, 403);
-      const body = await req.json().catch(() => null);
-      const action = body?.action;
+      const body = await req.json().catch(() => null) ?? {};
+      const action = body.action;
       if (action === "refresh-availability") return json({ ok: true, ...await refresh() });
       if (action === "quote-shipping") return await quoteShipping2(body);
-      if (action === "prepare-print-files") return await preparePrintFiles();
+      if (action === "prepare-print-files") return await preparePrintFiles(body);
+      if (action === "adopt-file") return await adoptFile(body);
       if (action === "print-file-links") return await printFileLinks(body);
-      if (action === "preview-drafts") return await previewDrafts(caller);
+      if (action === "preview-drafts") return await previewDrafts(body, caller);
       if (action === "gelato-order") return await gelatoOrder(body);
-      if (action === "etsy-listing-register") return await etsyListingRegister(body, caller);
-      if (action === "etsy-listings") return json({ ok: true, listings: await deps.db.select("shop_etsy_listings", `select=*&product_slug=eq.${PRODUCT_GROUP}`) });
+      if (action === "etsy-listings") {
+        const { designs } = await load();
+        return json({ ok: true, listings: await deps.db.select("shop_etsy_listings", `select=*&product_slug=in.${inList(designs.map((d) => d.product_group))}`) });
+      }
       if (caller.kind !== "admin") return json({ error: "unauthorized_or_forbidden" }, 403);
       if (action === "overview") return await overview();
+      if (action === "design-save") return await designSave(body);
+      if (action === "size-save") return await sizeSave(body);
+      if (action === "image-upload-url") return await imageUploadUrl(body);
+      if (action === "image-add") return await imageAdd(body);
+      if (action === "image-remove" || action === "image-order") return await imageEdit(body, action);
+      if (action === "master-upload-url") return await masterUploadUrl(body);
+      if (action === "master-register") return await masterRegister(body, caller);
+      if (action === "approve-file") return await approveFile(body, caller);
+      if (action === "set-sales") return await setSales(body);
+      if (action === "publish-site") return json({ ok: deps.publishSite ? await deps.publishSite() : false, configured: !!deps.publishSite });
+      if (action === "etsy-listing-register") return await etsyListingRegister(body, caller);
       if (action === "order-draft") return await orderDraft(body);
       if (action === "etsy-import") return await etsyImport();
       if (action === "etsy-approve") return await etsyApprove(body, caller);
@@ -923,7 +1721,7 @@ function createWallArtAdminHandler(deps) {
         const row = await etsyRow(body.transaction_id);
         if (!row) return json({ error: "not_found" }, 404);
         if (!["needs_review", "ready", "failed"].includes(row.status) || row.draft_id) return json({ error: "not_cancellable", status: row.status }, 409);
-        await deps.update("shop_etsy_wall_art_orders", `transaction_id=eq.${row.transaction_id}&draft_id=is.null`, { status: "cancelled", updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+        await deps.update("shop_etsy_wall_art_orders", `transaction_id=eq.${row.transaction_id}&draft_id=is.null`, { status: "cancelled", updated_at: nowIso() });
         return json({ ok: true });
       }
       return json({ error: "invalid_action" }, 400);
@@ -959,7 +1757,7 @@ function signedStorageUrl(base, relative, bucket) {
   return url.toString();
 }
 var encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
-async function sha2562(text) {
+async function sha256(text) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -968,6 +1766,9 @@ async function update(table, filter, patch) {
   if (!r.ok) throw new Error(`update_${table}_${r.status}`);
 }
 var etsyKey = Deno.env.get("ETSY_API_KEY") || "";
+var deployHook = Deno.env.get("CLOUDFLARE_DEPLOY_HOOK_URL") || "";
+var dispatchToken = Deno.env.get("GITHUB_DISPATCH_TOKEN") || "";
+var SYNC_WORKFLOW = "https://api.github.com/repos/Mark-NYC/organized-mom-collective/actions/workflows/wall-art-sync.yml/dispatches";
 var etsySecret = Deno.env.get("ETSY_SHARED_SECRET") || "";
 Deno.serve(createWallArtAdminHandler({
   allowedOrigins: readEnv((k) => Deno.env.get(k)).allowedOrigins,
@@ -975,7 +1776,7 @@ Deno.serve(createWallArtAdminHandler({
     if (!supabaseUrl || !serviceKey) return null;
     const token = req.headers.get("x-lookup-token") || "";
     if (/^[A-Za-z0-9_-]{32,128}$/.test(token)) {
-      return await db.rpc("shop_gelato_lookup_token_valid", { p_hash: await sha2562(token) }) ? { kind: "token" } : null;
+      return await db.rpc("shop_gelato_lookup_token_valid", { p_hash: await sha256(token) }) ? { kind: "token" } : null;
     }
     const bearer = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!bearer) return null;
@@ -992,8 +1793,8 @@ Deno.serve(createWallArtAdminHandler({
   },
   update,
   storage: {
-    async download(path) {
-      const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, { headers: headers2, signal: AbortSignal.timeout(2e4) });
+    async download(path, bucket = ARTWORK_BUCKET) {
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${encodePath(path)}`, { headers: headers2, signal: AbortSignal.timeout(3e4) });
       if (!r.ok) throw new Error(`storage_download_${r.status}`);
       return new Uint8Array(await r.arrayBuffer());
     },
@@ -1024,17 +1825,40 @@ Deno.serve(createWallArtAdminHandler({
       const rel = data.signedURL ?? data.signedUrl;
       if (!rel) throw new Error("storage_sign_missing");
       return signedStorageUrl(supabaseUrl, rel, ARTWORK_BUCKET);
-    }
+    },
+    // One-time upload URL: the browser PUTs the file straight to private (or image) storage; never overwrites.
+    async signUpload(path, bucket) {
+      if (bucket !== ARTWORK_BUCKET && bucket !== IMAGE_BUCKET) throw new Error("bucket_not_allowed");
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/upload/sign/${bucket}/${encodePath(path)}`, {
+        method: "POST",
+        headers: { ...headers2, "x-upsert": "false" },
+        body: "{}",
+        signal: AbortSignal.timeout(15e3)
+      });
+      if (!r.ok) throw new Error(`storage_upload_sign_${r.status}`);
+      const data = await r.json();
+      if (!data.url) throw new Error("storage_upload_sign_missing");
+      const url = new URL(`/storage/v1${data.url.startsWith("/") ? "" : "/"}${data.url}`, supabaseUrl);
+      if (!url.pathname.startsWith(`/storage/v1/object/upload/sign/${bucket}/`) || !url.searchParams.get("token")) throw new Error("storage_upload_sign_unexpected");
+      return url.toString();
+    },
+    publicUrl: (path, bucket) => `${supabaseUrl}/storage/v1/object/public/${bucket}/${encodePath(path)}`
   },
   gelato: {
     check: (uids) => gelatoKey ? liveGelato(fetch, gelatoKey).check(uids) : Promise.reject(new Error("gelato_not_configured")),
     draft: (payload) => gelatoKey ? liveGelato(fetch, gelatoKey).draft(payload) : Promise.resolve({ ok: false, uncertain: false, code: "gelato_not_configured" }),
-    quote: (uid2, address) => quoteShipping(fetch, gelatoKey, uid2, address, () => crypto.randomUUID()),
+    quote: (uid, address) => quoteShipping(fetch, gelatoKey, uid, address, () => crypto.randomUUID()),
     order: (id) => gelatoKey ? getGelatoOrder(fetch, gelatoKey, id) : Promise.resolve({ error: "gelato_not_configured" })
   },
   pdfLib: PDFLib,
   newId: () => crypto.randomUUID(),
   // Read-only Etsy access through the shop connection authorized on /admin/etsy.
   etsy: etsyKey && etsySecret ? createEtsyReader({ fetch, keystring: etsyKey, sharedSecret: etsySecret, db, update }) : void 0,
-  etsyContactEmail: SUPPORT_EMAIL
+  etsyContactEmail: SUPPORT_EMAIL,
+  publishSite: deployHook ? async () => (await fetch(deployHook, { method: "POST", signal: AbortSignal.timeout(15e3) })).ok : dispatchToken ? async () => (await fetch(SYNC_WORKFLOW, {
+    method: "POST",
+    signal: AbortSignal.timeout(15e3),
+    headers: { Authorization: `Bearer ${dispatchToken}`, Accept: "application/vnd.github+json", "User-Agent": "omc-wall-art-admin" },
+    body: JSON.stringify({ ref: "main" })
+  })).status === 204 : void 0
 }));

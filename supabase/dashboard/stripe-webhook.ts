@@ -152,13 +152,18 @@ function splitName(name) {
 }
 var isCalendar = (slug) => slug.startsWith("calendar-");
 var PRINTED_TO_ORDER = /* @__PURE__ */ new Set(["family-values-poster", "family-house-rules"]);
-var isFramedArt = (slug) => /^family-definition-wood-/.test(slug);
+var FRAMED_ART = /^([a-z0-9-]+)-wood-(12x16|12x18|16x20|18x24|24x32|24x36)$/;
+var isFramedArt = (slug) => FRAMED_ART.test(slug);
 var allPrintedToOrder = (o) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));
 var allFramedArt = (o) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isFramedArt(i.product_slug));
 var hasCalendar = (o) => o.shop_order_items.some((i) => isCalendar(i.product_slug));
 var isPoster = (slug) => slug === "family-values-poster";
 var posterOnly = (o) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isPoster(i.product_slug));
-var thumb = (slug, siteUrl) => `${siteUrl}/email/${/^[a-z0-9-]{1,60}$/.test(slug) ? slug : "calendar-26-week"}.jpg`;
+var wallArtThumb = (slug) => {
+  const m = slug.match(FRAMED_ART);
+  return m && !/^(family-definition|heaven-home)$/.test(m[1]) ? `wall-art/${m[1]}` : null;
+};
+var thumb = (slug, siteUrl) => `${siteUrl}/email/${wallArtThumb(slug) ?? (/^[a-z0-9-]{1,60}$/.test(slug) ? slug : "calendar-26-week")}.jpg`;
 function itemRows(o, siteUrl, withPrices) {
   const html = o.shop_order_items.map((i) => {
     const [name, edition] = splitName(i.product_name);

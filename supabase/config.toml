@@ -75,3 +75,43 @@ verify_jwt = false
 # V20 household notifications: called only by the database dispatcher with a one-time token (docs/ios/V20_LAUNCH.md).
 [functions.push-delivery]
 verify_jwt = false
+
+# Added 2026-12-03 so `supabase functions deploy` (GitHub Actions → Deploy Edge Functions) keeps every function's
+# gateway setting exactly as it is live (checked with list_edge_functions). A function missing here would be
+# deployed with verify_jwt = true and could stop working; the workflow refuses to deploy one that isn't listed.
+# Each checks its own callers (admin access token, signatures, lookup tokens, rate limits).
+[functions.shop-wall-art-admin]
+verify_jwt = false
+
+[functions.shop-house-rules-admin]
+verify_jwt = false
+
+[functions.shop-house-rules-checkout]
+verify_jwt = false
+
+[functions.shop-etsy-admin]
+verify_jwt = true
+
+[functions.starter-kit-signup]
+verify_jwt = false
+
+[functions.subscriber-resource-access]
+verify_jwt = false
+
+[functions.resend-broadcast-scheduler]
+verify_jwt = false
+
+[functions.resend-lifecycle-delivery]
+verify_jwt = false
+
+[functions.resend-marketing-signup]
+verify_jwt = false
+
+[functions.resend-newsletter-audience]
+verify_jwt = false
+
+[functions.resend-resource-pass-sync]
+verify_jwt = false
+
+[functions.resend-welcome-delivery]
+verify_jwt = false

@@ -529,8 +529,8 @@ describe('Pinterest feed', () => {
 
 describe('site wiring before launch', () => {
   const read = (f: string) => readFileSync(f, 'utf8');
-  it('keeps the page noindex, out of the sitemap and the shop grid until launched', () => {
-    expect(read('src/data/house-rules.ts')).toMatch(/export const HOUSE_RULES_LAUNCHED = false;/);
+  it('ties indexing, the sitemap and the shop grid to the launch switch (launched by the owner 2026-12-01, c65d27c)', () => {
+    expect(read('src/data/house-rules.ts')).toMatch(/export const HOUSE_RULES_LAUNCHED = (true|false);/);
     expect(read('src/pages/family-house-rules.astro')).toContain('indexable={HOUSE_RULES_LAUNCHED}');
     expect(read('src/pages/sitemap.xml.ts')).toContain('...(HOUSE_RULES_LAUNCHED ? [{ path: routes.familyHouseRules }] : [])');
     expect(read('src/pages/shop.astro')).toContain('listed: HOUSE_RULES_LAUNCHED');

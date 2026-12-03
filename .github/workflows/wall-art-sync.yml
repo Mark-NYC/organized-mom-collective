@@ -1,0 +1,46 @@
+# Rebuilds the website when wall art goes on or off sale (supabase/DEPLOYMENT.md → Site rebuilds).
+#
+# Reads the public, read-only shop_wall_art_public_designs() (anon key: designs on sale or paused, sizes on sale,
+# no UIDs, files or stock), writes src/data/wall-art-designs.json and, ONLY if it changed, commits it to main.
+# Cloudflare Pages builds every push to main, so the product page, /shop card, sitemap entry and Pinterest feed
+# row appear (or the sizes disappear) within minutes. No new secrets: the built-in token commits the snapshot.
+#
+# Runs every 15 minutes, and at once when /admin/wall-art switches sales on or off if the shop-wall-art-admin
+# function has GITHUB_DISPATCH_TOKEN (or CLOUDFLARE_DEPLOY_HOOK_URL, which rebuilds directly).
+name: Wall art site sync
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: wall-art-sync
+  cancel-in-progress: false
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read designs on sale
+        run: node scripts/wall-art-snapshot.mjs
+      - name: Commit if anything changed (Cloudflare Pages then rebuilds)
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- src/data/wall-art-designs.json; then
+            echo "No change: nothing to rebuild." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          node -e "const d=JSON.parse(require('fs').readFileSync('src/data/wall-art-designs.json','utf8')); if(!Array.isArray(d)||d.some(x=>!/^[a-z0-9-]+$/.test(x.slug)))process.exit(1)"
+          git config user.name "omc-wall-art-sync"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/wall-art-designs.json
+          git commit -m "Wall art: designs on sale changed, rebuild site [wall-art sync]"
+          git push origin HEAD:main
+          git diff --stat HEAD~1 >> "$GITHUB_STEP_SUMMARY"

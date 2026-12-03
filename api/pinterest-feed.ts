@@ -135,7 +135,29 @@ export interface Catalog {
   poster?: PosterVariants | null;
   /** The house rules sign's variants from shop_house_rules_variants() (public RPC); absent if it couldn't be read. */
   houseRules?: HouseRulesVariants | null;
+  /** Framed wall art designs from shop_wall_art_public_designs() (public RPC); absent if it couldn't be read. */
+  wallArt?: WallArtFeedDesign[] | null;
 }
+
+/** What shop_wall_art_public_designs() returns, the fields the feed reads. */
+export interface WallArtFeedDesign {
+  slug: string; title: string; page_path: string; description: string; seo_description: string | null; legacy_page: boolean;
+  images: { src: string; alt: string }[]; sizes: { size: string; product_slug: string }[];
+}
+
+/**
+ * Framed wall art designs from /admin/wall-art (not the hand-built Family Definition, listed above): one item per
+ * size on sale, grouped per design. Copy and photos come from the design's record; price and availability from
+ * shop_catalog() like every other item. A design without photos is never exported.
+ */
+export const WALL_ART_FEED = {
+  sizeLabel: (size: string) => size.replace('x', ' × ') + ' in',
+  title: (title: string, size: string) => `${title}, Natural Wood Frame, ${size}`,
+  description: (d: WallArtFeedDesign) => `${(d.seo_description || d.description).trim()} Printed on 200 gsm matte paper behind a plexiglass front, ` +
+    'in a natural wood frame. Portrait. Made to order and shipped free within the US.',
+  productType: 'Home Decor > Wall Art > Framed Quote Prints',
+  googleProductCategory: 'Home & Garden > Decor > Artwork > Posters, Prints, & Visual Artwork',
+};
 
 /** What shop_house_rules_variants() returns. */
 export interface HouseRulesVariants {
@@ -229,7 +251,7 @@ function feedShipping(rates: CatalogShippingRate[], priceCents: number, currency
     .join(',');
 }
 
-const absolute = (path: string) => FEED_ORIGIN + path;
+const absolute = (path: string) => (/^https:\/\//.test(path) ? path : FEED_ORIGIN + path);
 
 /** The rows Pinterest should see right now. Pure: everything comes from `catalog`. */
 export function feedRows(catalog: Catalog): FeedRow[] {
@@ -307,6 +329,31 @@ export function feedRows(catalog: Catalog): FeedRow[] {
       });
     }
   }
+  for (const d of catalog.wallArt ?? []) {
+    if (d.legacy_page || !d.images.length || !/^\/[a-z0-9-]+-wall-art$/.test(d.page_path)) continue;
+    for (const s of d.sizes) {
+      const p = catalog.products.find((x) => x.slug === s.product_slug);
+      if (!p || FEED_PRODUCTS[p.slug] || !Number.isInteger(p.price_cents) || p.price_cents <= 0 || !/^[a-z]{3}$/i.test(p.currency)) continue;
+      const size = WALL_ART_FEED.sizeLabel(s.size);
+      rows.push({
+        id: p.slug,
+        title: WALL_ART_FEED.title(d.title, size),
+        description: WALL_ART_FEED.description(d),
+        link: absolute(d.page_path),
+        image_link: absolute(d.images[0].src),
+        price: feedPrice(p.price_cents, p.currency),
+        availability: open && p.available ? 'in stock' : 'out of stock',
+        brand: BRAND,
+        condition: 'new',
+        additional_image_link: d.images.slice(1, 11).map((i) => absolute(i.src)).join(','),
+        item_group_id: `${d.slug}-framed`,
+        size,
+        product_type: WALL_ART_FEED.productType,
+        google_product_category: WALL_ART_FEED.googleProductCategory,
+        shipping: feedShipping(catalog.shipping_rates ?? [], p.price_cents, p.currency),
+      });
+    }
+  }
   return rows;
 }
 
@@ -340,6 +387,20 @@ export async function loadCatalog(supabaseUrl: string, anonKey: string): Promise
       catalog.poster = poster && Array.isArray(poster.variants) ? poster : null;
     } catch {
       catalog.poster = null;
+    }
+  }
+  if (catalog.products.some((p) => /-wood-\d{2}x\d{2}$/.test(p.slug) && !FEED_PRODUCTS[p.slug])) {
+    try {
+      const r = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/shop_wall_art_public_designs`, {
+        method: 'POST',
+        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' },
+        body: '{}',
+        signal: AbortSignal.timeout(8000),
+      });
+      const designs = r.ok ? await r.json() : null;
+      catalog.wallArt = Array.isArray(designs) ? (designs as WallArtFeedDesign[]) : null;
+    } catch {
+      catalog.wallArt = null;
     }
   }
   if (catalog.products.some((p) => p.slug === HOUSE_RULES_SLUG)) {

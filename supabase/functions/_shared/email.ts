@@ -183,8 +183,9 @@ function splitName(name: string): [string, string | null] {
 const isCalendar = (slug: string) => slug.startsWith('calendar-');
 /** Personalized wall art printed to order by the print partner (not packed by hand). */
 const PRINTED_TO_ORDER = new Set(['family-values-poster', 'family-house-rules']);
-/** Fixed-design framed wall art (Family Definition), printed and framed to order by the print partner. */
-const isFramedArt = (slug: string) => /^family-definition-wood-/.test(slug);
+/** Framed wall art (every design, natural wood frame: <design>-wood-<size>), printed and framed to order by the print partner. */
+const FRAMED_ART = /^([a-z0-9-]+)-wood-(12x16|12x18|16x20|18x24|24x32|24x36)$/;
+const isFramedArt = (slug: string) => FRAMED_ART.test(slug);
 const allPrintedToOrder = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));
 const allFramedArt = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isFramedArt(i.product_slug));
 const hasCalendar = (o: OrderRow) => o.shop_order_items.some((i) => isCalendar(i.product_slug));
@@ -192,7 +193,15 @@ const hasCalendar = (o: OrderRow) => o.shop_order_items.some((i) => isCalendar(i
 const isPoster = (slug: string) => slug === 'family-values-poster';
 const posterOnly = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isPoster(i.product_slug));
 
-const thumb = (slug: string, siteUrl: string) => `${siteUrl}/email/${/^[a-z0-9-]{1,60}$/.test(slug) ? slug : 'calendar-26-week'}.jpg`;
+/**
+ * Designs from /admin/wall-art get one thumbnail per design, generated at build from the design's first photo
+ * (src/pages/email/wall-art/[design].jpg.ts). Family Definition and Heaven keep their own files.
+ */
+const wallArtThumb = (slug: string) => {
+  const m = slug.match(FRAMED_ART);
+  return m && !/^(family-definition|heaven-home)$/.test(m[1]) ? `wall-art/${m[1]}` : null;
+};
+const thumb = (slug: string, siteUrl: string) => `${siteUrl}/email/${wallArtThumb(slug) ?? (/^[a-z0-9-]{1,60}$/.test(slug) ? slug : 'calendar-26-week')}.jpg`;
 
 function itemRows(o: OrderRow, siteUrl: string, withPrices: boolean): Block {
   const html = o.shop_order_items

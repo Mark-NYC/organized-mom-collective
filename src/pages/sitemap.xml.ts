@@ -10,12 +10,14 @@ import { privacyPublished, routes } from '../routes';
 import { weeklyReset } from '../data/weekly-reset';
 import { mug } from '../data/mug';
 import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';
+import { getGeneratedDesigns } from '../data/wall-art';
 
 export const GET: APIRoute = async ({ site }) => {
   const articles = await getArticles();
   const used = new Set(articles.map((a) => a.data.pillar));
   const latest = articles.length ? isoDate(new Date(Math.max(...articles.map((a) => (a.data.updated ?? a.data.published).valueOf())))) : undefined;
 
+  const wallArt = await getGeneratedDesigns();
   const entries: { path: string; lastmod?: string }[] = [
     { path: routes.home },
     { path: routes.freeTools },
@@ -50,6 +52,9 @@ export const GET: APIRoute = async ({ site }) => {
     { path: routes.mealPlanner },
     { path: routes.mentalLoad },
     { path: routes.familyMeetingAgenda },
+    // Framed wall art: Family Definition's own page and every generated design page (src/data/wall-art.ts).
+    { path: routes.familyDefinitionPrint },
+    ...wallArt.map((d) => ({ path: d.page_path, lastmod: d.updated_at?.slice(0, 10) })),
     // Noindex until it can be bought (buyUrl set).
     ...(weeklyReset.buyUrl ? [{ path: routes.weeklyReset }] : []),
     ...(mug.buyUrl ? [{ path: routes.mug }] : []),
