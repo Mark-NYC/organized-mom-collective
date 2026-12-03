@@ -46,7 +46,9 @@ Without `SUPABASE_ACCESS_TOKEN` the workflow stops at "Access token present" and
 
 **Deployed 2026-12-03 from `main@6c70c19`** (pinned method): `shop-wall-art-admin` v3, `stripe-webhook` v52, `shop-admin` v51.
 
-Verified live the same day:
+**Later the same day:** `shop-wall-art-admin` v4, from `claude/wall-art-product-system-j6sa67@d450ebc` (pinned the same way, before merge), adds `import-repo-images`. Until that branch is merged, `main` lacks it: a deploy from `main` would remove the action, but nothing that already depends on it would break. Merge before the next deploy of this function.
+
+Verified live (v3):
 - `refresh-availability` with a lookup token returned 200 for all 12 design sizes, including Heaven's two `framed_poster_mounted_` UIDs, all in stock.
 - The same token calling `overview` is refused (403), and an unauthenticated call is refused (403).
 - `stripe-webhook` unsigned: 400 `invalid_signature`. `shop-admin` unauthenticated: 401.

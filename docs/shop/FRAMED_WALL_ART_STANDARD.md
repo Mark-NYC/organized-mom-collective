@@ -76,7 +76,10 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
 ## New design workflow (owner, `/admin/wall-art`)
 1. **New design.** Enter the slug, SKU code, title and collection. This creates six inactive products (sales cap 0) at the default prices, each with a disabled Gelato mapping.
 2. **Details.** Description (40+ characters), SEO title and description, story, paper background.
-3. **Photos.** Real mockups of this exact artwork only, each with alt text. The first photo becomes the main listing image, the /shop card and the Pinterest image.
+3. **Photos.** Real mockups of this exact artwork only, each with alt text. The first photo becomes the main listing image and the Pinterest image.
+   - Upload them in the admin, **or** commit processed copies to `design/wall-art/<folder>/` and run `import-repo-images` (owner, or a lookup token while the design is a draft). It copies them, content-addressed, into the public `wall-art-images` bucket and sets the gallery in the order given.
+   - Give the first photo a square `thumb` (a crop that keeps the whole framed artwork). It becomes the /shop card, the order-email thumbnail and the checkout image of every size.
+   - Designs in the same collection link to each other on their pages ("Also in …"), oldest first, so the first one created is the primary edition.
 4. **Sizes.** Untick sizes you won't sell, then set prices (margin shows live), Etsy prices and sales caps.
 5. **Masters.** Upload one vector PDF per size, plus an optional SVG as the editable source. Originals are kept.
    - **PDF checks:** single page, portrait; exact metric trim or trim + 4 mm bleed (a TrimBox is respected); aspect within 0.5 % and size within 5 %; fonts embedded or outlined; raster images refused under 150 dpi, warned under 300; no encryption or actions. A missing PDF/X output intent is a warning.
@@ -91,6 +94,8 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
    - The website rebuilds automatically. The **Wall art site sync** workflow sees the change within about 15 minutes and commits the snapshot; Cloudflare Pages builds `main`. It is instant if the function has `CLOUDFLARE_DEPLOY_HOOK_URL` or `GITHUB_DISPATCH_TOKEN` (supabase/DEPLOYMENT.md).
    - Switching off stops sales at once, and the page and shop update on the same sync.
 8. **Check live:** the page at `/<design>-wall-art`, its /shop card, one checkout session per size (then leave it), and the next scheduled availability check in the Sizes table.
+
+**Current designs in progress:** You Belong Here, Literary and Editorial editions (drafts). Launch record and open asset problems: [YOU_BELONG_HERE_LAUNCH.md](YOU_BELONG_HERE_LAUNCH.md).
 
 ## Artwork
 - Use licensed real fonts and keep the license provenance. Check phrase rights before sale.
