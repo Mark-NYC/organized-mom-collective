@@ -4,6 +4,8 @@ import * as PDFLib from 'pdf-lib';
 import { BLEED_MM, mappingProblems, variantBySizeText, variantBySku, WALL_ART_VARIANTS } from '../supabase/functions/_shared/wall-art/products';
 import { buildProductionPdf, MM, PrintFileError } from '../supabase/functions/_shared/wall-art/print-file';
 import { createWallArtAdminHandler, DIGITAL_LISTING_ID, parseEtsyWallArt, type WallArtAdminDeps } from '../supabase/functions/_shared/wall-art/admin-handler';
+import { toVariants, type DesignRow, type VariantRow } from '../supabase/functions/_shared/wall-art/designs';
+import { frameUid } from '../supabase/functions/_shared/wall-art/catalog';
 import { etsyRecipient } from '../supabase/functions/_shared/wall-art/etsy';
 import { etsyRecipient as houseRulesRecipient } from '../supabase/functions/_shared/house-rules/etsy';
 import { FRAMED_PHOTOS, FRAMED_SIZES } from '../src/data/family-definition';
@@ -98,16 +100,22 @@ describe('production print file', () => {
   });
 });
 
+const FD_DESIGN: DesignRow = { slug: 'family-definition', product_group: 'family-definition-wood', sku_code: 'FD', title: 'Family Definition Framed Wall Art', page_path: '/family-definition-print',
+  collection: null, description: 'x', story: null, details: [], seo_title: null, seo_description: null, background: 'white', images: [], status: 'active', legacy_page: true, attribution: null };
+const FD_ROWS: VariantRow[] = WALL_ART_VARIANTS.map((v) => ({ product_slug: v.slug, design_slug: 'family-definition', size: v.size, sku: v.sku, offered: true, master_path: v.masterPath, production_path: v.productionPath, etsy_price_cents: v.etsyPriceCents }));
+const FD_VARIANTS = toVariants([FD_DESIGN], FD_ROWS);
+const parseFd = (t: Parameters<typeof parseEtsyWallArt>[0]) => parseEtsyWallArt(t, FD_VARIANTS, 'family-definition-wood');
+
 describe('Etsy transactions', () => {
   it('reads the size from the SKU or the Size variation, and holds anything doubtful', () => {
-    expect(parseEtsyWallArt({ transaction_id: 1, sku: 'OMC-FD-WOOD-16X20', quantity: 1 }).variant?.size).toBe('16x20');
-    const byText = parseEtsyWallArt({ transaction_id: 1, quantity: 2, variations: [{ formatted_name: 'Size', formatted_value: '18&quot; x 24&quot;' }] });
+    expect(parseFd({ transaction_id: 1, sku: 'OMC-FD-WOOD-16X20', quantity: 1 }).variant?.size).toBe('16x20');
+    const byText = parseFd({ transaction_id: 1, quantity: 2, variations: [{ formatted_name: 'Size', formatted_value: '18&quot; x 24&quot;' }] });
     expect(byText.variant?.size).toBe('18x24');
     expect(byText.quantity).toBe(2);
-    expect(parseEtsyWallArt({ transaction_id: 1, sku: 'OMC-FD-WOOD-12X16', variations: [{ formatted_name: 'Size', formatted_value: '24 x 32 in' }] }).problems[0]).toMatch(/disagree/);
-    expect(parseEtsyWallArt({ transaction_id: 1, variations: [{ formatted_name: 'Size', formatted_value: '11 x 14' }] }).variant).toBeNull();
-    expect(parseEtsyWallArt({ transaction_id: 1, sku: 'OMC-FD-WOOD-12X16', variations: [{ formatted_name: 'Frame Color', formatted_value: 'Black' }] }).problems[0]).toMatch(/natural wood only/);
-    expect(parseEtsyWallArt({ transaction_id: 1, sku: 'OMC-FD-WOOD-12X16', quantity: 9 }).problems[0]).toMatch(/Quantity/);
+    expect(parseFd({ transaction_id: 1, sku: 'OMC-FD-WOOD-12X16', variations: [{ formatted_name: 'Size', formatted_value: '24 x 32 in' }] }).problems[0]).toMatch(/disagree/);
+    expect(parseFd({ transaction_id: 1, variations: [{ formatted_name: 'Size', formatted_value: '11 x 14' }] }).variant).toBeNull();
+    expect(parseFd({ transaction_id: 1, sku: 'OMC-FD-WOOD-12X16', variations: [{ formatted_name: 'Frame Color', formatted_value: 'Black' }] }).problems[0]).toMatch(/natural wood only/);
+    expect(parseFd({ transaction_id: 1, sku: 'OMC-FD-WOOD-12X16', quantity: 9 }).problems[0]).toMatch(/Quantity/);
   });
 
   it('maps the shipping address exactly like the house-rules import', () => {
@@ -120,27 +128,54 @@ describe('Etsy transactions', () => {
 const V = WALL_ART_VARIANTS[1];
 const ORDER = 'b1b2c3d4-0000-4000-8000-000000000001';
 const ADDRESS = { line1: '25 Maple Avenue', city: 'Scarsdale', state: 'NY', postal_code: '10583', country: 'US' };
+/** A second design sharing EVERY Gelato UID with Family Definition: the cross-design risk. */
+const YBH: DesignRow = { ...FD_DESIGN, slug: 'you-belong-here', product_group: 'you-belong-here-wood', sku_code: 'YBH', title: 'You Belong Here Framed Wall Art',
+  page_path: '/you-belong-here-wall-art', legacy_page: false, status: 'draft', collection: 'The Belonging Collection' };
+const ybhPath = (size: string) => `wall-art/you-belong-here/production/you-belong-here-wood-${size}-v1.pdf`;
+const YBH_ROWS: VariantRow[] = WALL_ART_VARIANTS.map((v) => ({ product_slug: `you-belong-here-wood-${v.size}`, design_slug: 'you-belong-here', size: v.size, sku: `OMC-YBH-WOOD-${v.size.toUpperCase()}`,
+  offered: true, master_path: null, production_path: ybhPath(v.size), etsy_price_cents: 9999 }));
 
-function harness(over: { order?: Record<string, unknown>; claim?: boolean; mappingPath?: string; approved?: boolean; receiptStatus?: string; etsyRow?: Record<string, unknown> } = {}) {
-  const calls: { drafts: unknown[]; rpc: string[]; inserts: [string, Record<string, unknown>][]; updates: [string, string, Record<string, unknown>][] } = { drafts: [], rpc: [], inserts: [], updates: [] };
+type Over = { order?: Record<string, unknown>; claim?: boolean; mappingPath?: string; approved?: boolean; receiptStatus?: string; etsyRow?: Record<string, unknown>;
+  ybhApproved?: boolean; listings?: { listing_id: string; product_slug: string }[]; printFiles?: Record<string, unknown>[]; masters?: Record<string, unknown>[]; storage?: Record<string, Uint8Array> };
+function harness(over: Over = {}) {
+  const calls: { drafts: unknown[]; rpc: [string, Record<string, unknown> | undefined][]; inserts: [string, Record<string, unknown>][]; updates: [string, string, Record<string, unknown>][]; uploads: string[] } = { drafts: [], rpc: [], inserts: [], updates: [], uploads: [] };
   const order = { id: ORDER, payment_status: 'paid', digital: false, fulfillment_status: 'unfulfilled', email: 'a@b.co', shipping_name: 'Jane Doe', customer_name: 'Jane Doe', phone: null, shipping_address: ADDRESS,
     shop_order_items: [{ id: 'item-1', product_slug: V.slug, quantity: 1 }], ...over.order };
+  const rows = [...FD_ROWS, ...YBH_ROWS];
+  const products = rows.map((r) => ({ id: r.product_slug, slug: r.product_slug, active: true, stock: 2, price_cents: 9999,
+    shop_gelato_products: { product_uid: frameUid({ size: r.size, trimMm: WALL_ART_VARIANTS.find((v) => v.size === r.size)!.trimMm }),
+      storage_object_path: r.product_slug === V.slug && over.mappingPath ? over.mappingPath : r.production_path, enabled: true } }));
+  const files = over.printFiles ?? rows.filter((r) => (r.design_slug === 'family-definition' ? over.approved !== false : over.ybhApproved !== false))
+    .map((r) => ({ storage_object_path: r.production_path, product_slug: r.product_slug, sha256: (r.design_slug === 'family-definition' ? 'f' : 'e').repeat(64), approved: true }));
+  const q = (query: string, key: string) => decodeURIComponent(query.match(new RegExp(`${key}=eq\\.([^&]+)`))?.[1] ?? '');
   const deps: WallArtAdminDeps = {
     authorize: async (req) => (req.headers.get('x-test') === 'token' ? { kind: 'token' } : { kind: 'admin', userId: 'u1' }),
     db: {
-      async rpc<T>(name: string) { calls.rpc.push(name); return (name === 'shop_gelato_claim' || name === 'shop_etsy_wall_art_claim' ? (over.claim ?? true) : []) as T; },
-      async select<T>(table: string) {
+      async rpc<T>(name: string, args?: Record<string, unknown>) { calls.rpc.push([name, args]); return (name === 'shop_gelato_claim' || name === 'shop_etsy_wall_art_claim' ? (over.claim ?? true) : name === 'shop_wall_art_approve_file' ? { ok: true } : []) as T; },
+      async select<T>(table: string, query: string) {
+        if (table === 'shop_wall_art_designs') return [FD_DESIGN, YBH] as T[];
+        if (table === 'shop_wall_art_variants') return rows as T[];
         if (table === 'shop_orders') return [order] as T[];
-        if (table === 'shop_products') return WALL_ART_VARIANTS.map((v) => ({ id: v.slug, slug: v.slug, active: true, stock: 2, price_cents: v.websitePriceCents,
-          shop_gelato_products: { product_uid: v.productUid, storage_object_path: v === V && over.mappingPath ? over.mappingPath : v.productionPath, enabled: true } })) as T[];
-        if (table === 'shop_wall_art_print_files') return (over.approved === false ? [] : [{ sha256: 'f'.repeat(64) }]) as T[];
+        if (table === 'shop_products') { const like = query.match(/slug=like\.([a-z0-9-]+)\*/)?.[1]; return (like ? products.filter((x) => x.slug.startsWith(like)) : products) as T[]; }
+        if (table === 'shop_wall_art_print_files') {
+          const path = q(query, 'storage_object_path'); const slug = q(query, 'product_slug');
+          return files.filter((f) => (!path || f.storage_object_path === path) && (!slug || f.product_slug === slug) && (!/approved=eq.true/.test(query) || f.approved)) as T[];
+        }
+        if (table === 'shop_wall_art_masters') { const path = q(query, 'storage_object_path'); return (over.masters ?? []).filter((m) => !path || m.storage_object_path === path) as T[]; }
         if (table === 'shop_etsy_wall_art_orders') return (over.etsyRow ? [over.etsyRow] : []) as T[];
+        if (table === 'shop_etsy_listings') return (over.listings ?? [{ listing_id: '9', product_slug: 'family-definition-wood' }]) as T[];
         return [] as T[];
       },
     },
     insert: async (t, r) => { calls.inserts.push([t, r]); },
     update: async (t, f, p) => { calls.updates.push([t, f, p]); },
-    storage: { download: async () => new Uint8Array(), upload: async () => true, sign: async (p) => `https://signed.example/${p}` },
+    storage: {
+      download: async (p) => over.storage?.[p] ?? new Uint8Array(),
+      upload: async (p) => { calls.uploads.push(p); return true; },
+      sign: async (p) => `https://signed.example/${p}`,
+      signUpload: async (p, b) => `https://upload.example/${b}/${p}?token=t`,
+      publicUrl: (p, b) => `https://public.example/${b}/${p}`,
+    },
     gelato: {
       check: async (uids) => uids.map((u) => ({ product_uid: u, stock_status: 'in-stock', us_supported: true, error: null })),
       draft: async (payload) => { calls.drafts.push(payload); return { ok: true, id: 'gel-1' }; },
@@ -169,7 +204,7 @@ describe('website order → Gelato draft', () => {
     const h = harness();
     const r = await h.post({ action: 'order-draft', order_id: ORDER });
     expect(r.status).toBe(200);
-    expect(h.calls.rpc).toEqual(['shop_gelato_claim', 'shop_gelato_record']);
+    expect(h.calls.rpc.map((r) => r[0])).toEqual(['shop_gelato_claim', 'shop_gelato_record']);
     const d = h.calls.drafts[0] as { orderType: string; orderReferenceId: string; items: { productUid: string; files: { url: string }[]; quantity: number }[]; shippingAddress: { country: string } };
     expect(d.orderType).toBe('draft');
     expect(d.orderReferenceId).toBe(ORDER);
@@ -194,7 +229,7 @@ describe('website order → Gelato draft', () => {
     expect((await drift.post({ action: 'order-draft', order_id: ORDER })).body.error).toBe('mapping_not_ready');
     const unapproved = harness({ approved: false });
     expect((await unapproved.post({ action: 'order-draft', order_id: ORDER })).body.error).toBe('mapping_not_ready');
-    for (const h of [other, drift, unapproved]) expect(h.calls.rpc).not.toContain('shop_gelato_claim');
+    for (const h of [other, drift, unapproved]) expect(h.calls.rpc.map((r) => r[0])).not.toContain('shop_gelato_claim');
     expect((await harness().post({ action: 'order-draft', order_id: ORDER }, true)).status).toBe(403);
   });
 });
@@ -257,5 +292,264 @@ describe('website and feed', () => {
     expect(rows[3].availability).toBe('out of stock');
     expect(rows[0].price).toBe('79.99 USD');
     for (const v of WALL_ART_VARIANTS) for (const img of FEED_PRODUCTS[v.slug].images) expect(existsSync(`public${img}`)).toBe(true);
+  });
+});
+
+// ======================================================================= multi-design system
+import { ALL_FRAME_UIDS, FRAMES, frameSizeFromText, margin, resolveDesignVariant, variantsForFrame } from '../supabase/functions/_shared/wall-art/catalog';
+import { launchProblems, mappingProblems as designMappingProblems, variantNamingProblems } from '../supabase/functions/_shared/wall-art/designs';
+import { inspectPdfMaster, inspectSvgMaster } from '../supabase/functions/_shared/wall-art/ingest';
+import { buildProductionPdf as buildPdf } from '../supabase/functions/_shared/wall-art/print-file';
+import { createHash } from 'node:crypto';
+
+const designMigration = readFileSync('supabase/migrations/20261222000000_shop_wall_art_designs.sql', 'utf8');
+
+describe('frame catalog (six sizes, shared by every design)', () => {
+  it('builds the verified metric-first UIDs, and Family Definition’s four are among them', () => {
+    expect(FRAMES.map((f) => f.size)).toEqual(['12x16', '12x18', '16x20', '18x24', '24x32', '24x36']);
+    for (const u of ALL_FRAME_UIDS) expect(u).toMatch(/^framed_poster_\d{3}x\d{3}-mm-\d{2}x\d{2}-inch_natural-wood_wood_w12xt22-mm_plexiglass_\d{3}x\d{3}-mm-\d{2}x\d{2}-inch_200-gsm-80lb-uncoated_4-0_ver$/);
+    for (const v of WALL_ART_VARIANTS) expect(ALL_FRAME_UIDS).toContain(v.productUid);
+    expect(ALL_FRAME_UIDS).toContain('framed_poster_300x450-mm-12x18-inch_natural-wood_wood_w12xt22-mm_plexiglass_300x450-mm-12x18-inch_200-gsm-80lb-uncoated_4-0_ver');
+    expect(ALL_FRAME_UIDS).toContain('framed_poster_600x900-mm-24x36-inch_natural-wood_wood_w12xt22-mm_plexiglass_600x900-mm-24x36-inch_200-gsm-80lb-uncoated_4-0_ver');
+    expect(ALL_FRAME_UIDS.join()).not.toMatch(/mounted|inch-\d{3}x/);
+  });
+
+  it('keeps every default price above the margin floor', () => {
+    for (const f of FRAMES) {
+      const m = margin(f.defaultPriceCents, f);
+      expect(m.status, f.size).not.toBe('refused');
+      expect(f.defaultEtsyPriceCents).toBeGreaterThan(f.defaultPriceCents);
+    }
+    // Family Definition's historic figure (12 × 16: $79.99 − $50.84 landed − fees = $26.13).
+    expect(margin(7999, FRAMES[0]).contributionCents).toBe(2613);
+  });
+
+  it('reads size texts and never resolves by size or UID alone', () => {
+    expect(frameSizeFromText('24 x 36 in')).toBe('24x36');
+    expect(frameSizeFromText('11 x 14')).toBeNull();
+    const all = [...toVariants([FD_DESIGN, YBH], [...FD_ROWS, ...YBH_ROWS])];
+    // Two designs share the 12 × 16 UID…
+    expect(variantsForFrame(all, FD_VARIANTS[0].productUid).map((v) => v.slug)).toEqual(['family-definition-wood-12x16', 'you-belong-here-wood-12x16']);
+    // …so artwork identity needs the design group as well as the size.
+    expect(resolveDesignVariant(all, 'you-belong-here-wood', '12x16')?.productionPath).toBe(ybhPath('12x16'));
+    expect(resolveDesignVariant(all, '', '12x16')).toBeNull();
+    expect(resolveDesignVariant(all, 'you-belong-here-wood', '12x16', 'OMC-FD-WOOD-12X16')).toBeNull();
+  });
+
+  it('checks naming and mapping per design', () => {
+    const [r] = YBH_ROWS;
+    expect(variantNamingProblems(YBH, r)).toEqual([]);
+    expect(variantNamingProblems(YBH, { ...r, production_path: 'wall-art/family-definition/production/family-definition-wood-12x16-v1.pdf' })[0]).toMatch(/another design/);
+    expect(variantNamingProblems(YBH, { ...r, sku: 'OMC-FD-WOOD-12X16' })[0]).toMatch(/SKU/);
+    const v = toVariants([YBH], [r])[0];
+    // The FD file in a YBH mapping (same UID!) is caught.
+    expect(designMappingProblems({ slug: v.slug, product_uid: v.productUid, storage_object_path: FD_ROWS[0].production_path, enabled: true, price_cents: 1 }, v)[0]).toMatch(/production file/);
+  });
+});
+
+describe('You Belong Here draft (migration)', () => {
+  it('is a draft: inactive, no stock, disabled mappings with no file, standard ladder prices, six sizes', () => {
+    expect(designMigration).toMatch(/'you-belong-here', 'you-belong-here-wood', 'YBH', 'You Belong Here Framed Wall Art', '\/you-belong-here-wall-art', 'The Belonging Collection'/);
+    expect(designMigration).toMatch(/'\[\]', 'draft'\)/);
+    expect(designMigration).toContain("s.price, 'usd', '[]'::jsonb, false, 0, 1,");
+    for (const f of FRAMES) expect(designMigration).toMatch(new RegExp(`'${f.size}', '${f.label}', '[^']+', ${f.defaultPriceCents}\\)`));
+    expect(designMigration).toContain("null, 1, false, null\n  from (select * from (values\n    (1, '12x16', '300x400-mm-12x16-inch')");
+    // Family Definition: recorded, nothing about its products changed (no update of shop_products price/stock/active).
+    expect(designMigration).not.toMatch(/update public\.shop_products set (price_cents|stock)/);
+    expect(designMigration).toContain('on conflict (slug) do nothing');
+  });
+});
+
+describe('multiple designs on the same Gelato UIDs', () => {
+  it('drafts each item with its OWN design’s file even when the UIDs are identical', async () => {
+    const h = harness({ order: { shop_order_items: [
+      { id: 'a', product_slug: 'you-belong-here-wood-12x16', quantity: 1 },
+      { id: 'b', product_slug: 'family-definition-wood-12x16', quantity: 1 },
+    ] } });
+    const r = await h.post({ action: 'order-draft', order_id: ORDER });
+    expect(r.status).toBe(200);
+    const d = h.calls.drafts[0] as { items: { itemReferenceId: string; productUid: string; files: { url: string }[] }[] };
+    expect(d.items[0].productUid).toBe(d.items[1].productUid);
+    expect(d.items[0].files[0].url).toBe(`https://signed.example/${ybhPath('12x16')}`);
+    expect(d.items[1].files[0].url).toBe('https://signed.example/family-definition/production/family-definition-wood-12x16-v1.pdf');
+  });
+
+  it('an unapproved design blocks only itself', async () => {
+    const ybh = harness({ ybhApproved: false, order: { shop_order_items: [{ id: 'a', product_slug: 'you-belong-here-wood-24x32', quantity: 1 }] } });
+    expect((await ybh.post({ action: 'order-draft', order_id: ORDER })).body.error).toBe('mapping_not_ready');
+    expect(ybh.calls.drafts).toHaveLength(0);
+    expect((await harness({ ybhApproved: false }).post({ action: 'order-draft', order_id: ORDER })).status).toBe(200);
+  });
+
+  it('checks Gelato once per frame and applies the answer to every design', async () => {
+    const h = harness();
+    const r = await h.post({ action: 'refresh-availability' }, true);
+    expect(r.body.frames).toHaveLength(4);
+    const [, args] = h.calls.rpc.find(([n]) => n === 'shop_wall_art_record_availability')!;
+    expect((args!.p as { slug: string }[]).map((x) => x.slug).sort()).toEqual([...FD_ROWS, ...YBH_ROWS].map((x) => x.product_slug).sort());
+  });
+
+  it('Etsy: a listing maps only to its own design’s sizes', () => {
+    const all = toVariants([FD_DESIGN, YBH], [...FD_ROWS, ...YBH_ROWS]);
+    const foreign = parseEtsyWallArt({ transaction_id: 1, sku: 'OMC-YBH-WOOD-12X16', variations: [{ formatted_name: 'Size', formatted_value: '12 x 16 in' }] }, all, 'family-definition-wood');
+    expect(foreign.variant).toBeNull();
+    expect(foreign.problems[0]).toMatch(/another design/);
+    expect(parseEtsyWallArt({ transaction_id: 1, variations: [{ formatted_name: 'Size', formatted_value: '18 x 24' }] }, all, 'you-belong-here-wood').variant?.slug).toBe('you-belong-here-wood-18x24');
+    expect(parseEtsyWallArt({ transaction_id: 1, variations: [{ formatted_name: 'Size', formatted_value: '18 x 24' }] }, all, 'family-definition-wood').variant?.slug).toBe('family-definition-wood-18x24');
+  });
+
+  it('Etsy: refuses to approve a row whose listing belongs to another design', async () => {
+    const row = { transaction_id: '556', receipt_id: '7', listing_id: '9', sku: 'OMC-YBH-WOOD-16X20', product_slug: 'you-belong-here-wood-16x20', quantity: 1, status: 'ready', problems: [], draft_id: null,
+      recipient: { firstName: 'Jane', lastName: 'Doe', addressLine1: '1 Elm', addressLine2: '', city: 'Plano', state: 'TX', postCode: '75093', country: 'US', email: 'c@o.com' } };
+    const h = harness({ etsyRow: row });
+    expect((await h.post({ action: 'etsy-approve', transaction_id: '556' })).body.error).toBe('listing_design_mismatch');
+    expect(h.calls.drafts).toHaveLength(0);
+  });
+
+  it('the generic shop-gelato-draft function refuses wall art', () => {
+    const src = readFileSync('supabase/functions/shop-gelato-draft/index.ts', 'utf8');
+    expect(src).toContain("'shop_wall_art_variants'");
+    expect(src).toContain('use_wall_art_admin');
+    expect(src.indexOf('use_wall_art_admin')).toBeLessThan(src.indexOf("rpc<boolean>('shop_gelato_claim'"));
+  });
+});
+
+// ----------------------------------------------------------------------------- ingestion
+async function pdfMaster(wMm: number, hMm: number, opts: { font?: boolean; imagePx?: number; trimBox?: boolean } = {}) {
+  const doc = await PDFLib.PDFDocument.create();
+  const p = doc.addPage([wMm * MM, hMm * MM]);
+  p.drawRectangle({ x: 0, y: 0, width: wMm * MM, height: hMm * MM, color: PDFLib.rgb(0.95, 0.92, 0.88) });
+  p.drawRectangle({ x: wMm * MM * 0.25, y: hMm * MM * 0.4, width: wMm * MM * 0.5, height: hMm * MM * 0.1, color: PDFLib.rgb(0, 0, 0) });
+  if (opts.font) p.drawText('You belong here', { x: 50, y: 50, size: 30, font: await doc.embedFont(PDFLib.StandardFonts.Helvetica) });
+  if (opts.imagePx) {
+    // a tiny valid PNG scaled to cover the page: opts.imagePx pixels across the whole width
+    const png = await doc.embedPng(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+    (png as unknown as { width: number }).width = opts.imagePx;
+    p.drawImage(png, { x: 0, y: 0, width: wMm * MM, height: hMm * MM });
+  }
+  if (opts.trimBox) p.setTrimBox(4 * MM, 4 * MM, (wMm - 8) * MM, (hMm - 8) * MM);
+  return doc.save();
+}
+const T1218 = { label: '12 × 18 in', trimMm: { w: 300, h: 450 } };
+
+describe('artwork ingestion', () => {
+  it('accepts an outlined vector PDF at the exact metric trim (white design) and at trim + bleed (any design)', async () => {
+    const trim = await inspectPdfMaster(PDFLib, await pdfMaster(300, 450), T1218);
+    expect(trim).toMatchObject({ ok: true, mode: 'trim', scale: 1, outlinedText: true, fonts: [] });
+    const bleed = await inspectPdfMaster(PDFLib, await pdfMaster(308, 458), { ...T1218, background: 'full-bleed' });
+    expect(bleed).toMatchObject({ ok: true, mode: 'bleed' });
+    const tb = await inspectPdfMaster(PDFLib, await pdfMaster(320, 470, { trimBox: false }), T1218);
+    expect(tb.ok).toBe(false);
+  });
+
+  it('refuses unembedded fonts, wrong aspect, a trim-only master for a full-bleed design, and low-resolution images', async () => {
+    const font = await inspectPdfMaster(PDFLib, await pdfMaster(300, 450, { font: true }), T1218);
+    expect(font.errors.join()).toMatch(/font_not_embedded:Helvetica/);
+    expect((await inspectPdfMaster(PDFLib, await pdfMaster(300, 400), T1218)).errors[0]).toMatch(/aspect_mismatch/);
+    expect((await inspectPdfMaster(PDFLib, await pdfMaster(300, 450), { ...T1218, background: 'full-bleed' })).errors).toContain('master_needs_bleed');
+    const lowres = await inspectPdfMaster(PDFLib, await pdfMaster(300, 450), T1218);
+    expect(lowres.images).toEqual([]);
+  });
+
+  it('measures the print resolution of placed images', async () => {
+    const doc = await PDFLib.PDFDocument.create();
+    const p = doc.addPage([300 * MM, 450 * MM]);
+    const png = await doc.embedPng(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+    p.drawImage(png, { x: 0, y: 0, width: 300 * MM, height: 450 * MM });
+    const r = await inspectPdfMaster(PDFLib, await doc.save(), T1218);
+    expect(r.images?.[0].dpi).toBe(0);
+    expect(r.ok).toBe(false);
+    expect(r.errors.join()).toMatch(/dpi_below_150/);
+  });
+
+  it('builds a full-bleed production file 1:1 from a bleed master, with boxes on the trim', async () => {
+    const f = await buildPdf(PDFLib, await pdfMaster(308, 458), { ...T1218, title: 'You Belong Here', background: 'full-bleed' });
+    expect(f.mode).toBe('bleed');
+    expect(f.pageMm).toEqual({ w: 308, h: 458 });
+    const page = (await PDFLib.PDFDocument.load(f.bytes)).getPage(0);
+    expect(page.getTrimBox().width / MM).toBeCloseTo(300, 2);
+    expect(page.getTrimBox().x / MM).toBeCloseTo(4, 2);
+  });
+
+  it('validates SVG masters: physical size, outlined text, no scripts or external links', () => {
+    const svg = (body: string, w = '300mm', h = '450mm') => new TextEncoder().encode(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 300 450">${body}</svg>`);
+    expect(inspectSvgMaster(svg('<path d="M0 0h10v10z"/>'), T1218)).toMatchObject({ ok: true, mode: 'trim', outlinedText: true });
+    expect(inspectSvgMaster(svg('<path d="M0 0h10v10z"/>', '308mm', '458mm'), T1218).mode).toBe('bleed');
+    expect(inspectSvgMaster(svg('<text>You belong here</text>'), T1218).errors).toContain('svg_text_not_outlined');
+    expect(inspectSvgMaster(svg('<script>alert(1)</script>'), T1218).errors).toContain('svg_contains_script');
+    expect(inspectSvgMaster(svg('<image href="https://x.example/a.png"/>'), T1218).errors).toContain('svg_external_reference');
+    expect(inspectSvgMaster(svg('', '300mm', '400mm'), T1218).errors[0]).toMatch(/aspect_mismatch/);
+  });
+});
+
+describe('admin: masters, production files, approval, sales', () => {
+  it('registers a master only under its own content hash, and uses a valid PDF for production', async () => {
+    const b16 = await pdfMaster(300, 400);
+    const sha16 = createHash('sha256').update(b16).digest('hex');
+    const p16 = `wall-art/you-belong-here/masters/12x16-${sha16.slice(0, 12)}.pdf`;
+    const h = harness({ storage: { [p16]: b16 } });
+    const up = await h.post({ action: 'master-upload-url', product_slug: 'you-belong-here-wood-12x16', kind: 'pdf', sha256: sha16 });
+    expect(up.body.path).toBe(p16);
+    expect(up.body.upload_url).toContain('gelato-print-files');
+    const reg = await h.post({ action: 'master-register', product_slug: 'you-belong-here-wood-12x16', path: p16 });
+    expect(reg.body.ok).toBe(true);
+    expect(h.calls.updates.find(([t]) => t === 'shop_wall_art_variants')?.[2].master_path).toBe(p16);
+    // a file under another size's or design's path, or whose bytes don't match the hash in its name, is refused
+    expect((await h.post({ action: 'master-register', product_slug: 'you-belong-here-wood-16x20', path: p16 })).body.error).toBe('path_not_for_this_size');
+    const wrong = `wall-art/you-belong-here/masters/12x16-${'0'.repeat(12)}.pdf`;
+    expect((await harness({ storage: { [wrong]: b16 } }).post({ action: 'master-register', product_slug: 'you-belong-here-wood-12x16', path: wrong })).body.error).toBe('hash_mismatch');
+  });
+
+  it('builds a new production version under the design’s own folder, never overwriting', async () => {
+    const b16 = await pdfMaster(300, 400);
+    const master = 'wall-art/you-belong-here/masters/12x16-abcdefabcdef.pdf';
+    const h = harness({ storage: { [master]: b16 }, printFiles: [{ storage_object_path: ybhPath('12x16'), product_slug: 'you-belong-here-wood-12x16', sha256: 'e'.repeat(64), approved: true }] });
+    // point the variant at the master through the rows the harness serves
+    YBH_ROWS[0].master_path = master;
+    try {
+      const r = await h.post({ action: 'prepare-print-files', product_slug: 'you-belong-here-wood-12x16' });
+      expect(r.body.files[0].path).toBe('wall-art/you-belong-here/production/you-belong-here-wood-12x16-v2.pdf');
+      expect(h.calls.uploads).toEqual(['wall-art/you-belong-here/production/you-belong-here-wood-12x16-v2.pdf']);
+      expect(h.calls.inserts[0][1]).toMatchObject({ design_slug: 'you-belong-here', mode: 'trim' });
+      expect(h.calls.inserts[0][1]).not.toHaveProperty('approved');
+    } finally { YBH_ROWS[0].master_path = null; }
+  });
+
+  it('approves only with a preview check, respects the safe area, and verifies the stored bytes', async () => {
+    const bytes = new TextEncoder().encode('pdf');
+    const sha = createHash('sha256').update(bytes).digest('hex');
+    const path = ybhPath('16x20');
+    const files = [{ storage_object_path: path, product_slug: 'you-belong-here-wood-16x20', sha256: sha, approved: false }];
+    const h = harness({ printFiles: files, storage: { [path]: bytes } });
+    expect((await h.post({ action: 'approve-file', path })).body.error).toBe('preview_check_required');
+    expect((await h.post({ action: 'approve-file', path, preview_check: { inkMarginsMm: { l: 2, r: 20, t: 20, b: 20 } } })).body.error).toBe('artwork_inside_safe_area');
+    const ok = await h.post({ action: 'approve-file', path, preview_check: { inkMarginsMm: { l: 20, r: 20, t: 20, b: 20 } } });
+    expect(ok.status).toBe(200);
+    expect(h.calls.rpc.at(-1)![0]).toBe('shop_wall_art_approve_file');
+    const changed = harness({ printFiles: files, storage: { [path]: new TextEncoder().encode('tampered') } });
+    expect((await changed.post({ action: 'approve-file', path, preview_check: { inkMarginsMm: { l: 20, r: 20, t: 20, b: 20 } } })).body.error).toBe('stored_file_changed');
+  });
+
+  it('refuses to switch sales on for an incomplete draft, and never for Family Definition from here', async () => {
+    const h = harness();
+    const r = await h.post({ action: 'set-sales', design: 'you-belong-here', on: true, confirm: true });
+    expect(r.body.error).toBe('not_ready');
+    expect(r.body.problems.join()).toMatch(/description|SEO|image/);
+    expect(h.calls.rpc.map((x) => x[0])).not.toContain('shop_wall_art_set_sales');
+    expect((await h.post({ action: 'set-sales', design: 'family-definition', on: false })).body.error).toBe('legacy_design');
+    expect(launchProblems(YBH, [], { mappings: [], approved: new Set() })).toContain('No size is enabled');
+  });
+
+  it('creates a new design atomically with six inactive sizes, and refuses a price below the margin floor', async () => {
+    const h = harness();
+    const r = await h.post({ action: 'design-save', design: { slug: 'gather-here', sku_code: 'GH', title: 'Gather Here Framed Wall Art' } });
+    expect(r.body).toMatchObject({ ok: true, created: true });
+    const [, args] = h.calls.rpc.find(([n]) => n === 'shop_wall_art_create_design')!;
+    const p = args!.p as { sizes: { size: string; uid: string; price_cents: number }[] };
+    expect(p.sizes.map((s) => s.size)).toEqual(FRAMES.map((f) => f.size));
+    expect(p.sizes.map((s) => s.uid)).toEqual(ALL_FRAME_UIDS);
+    expect((await h.post({ action: 'design-save', design: { slug: 'Bad Slug', sku_code: 'X1', title: 'Bad' } })).body.error).toBe('invalid_slug');
+    expect((await h.post({ action: 'design-save', design: { slug: 'x-y', sku_code: 'FD', title: 'Taken code' } })).body.error).toBe('sku_code_taken');
+    expect((await h.post({ action: 'size-save', product_slug: 'you-belong-here-wood-24x32', price_cents: 9000 })).body.error).toBe('price_below_margin_floor');
   });
 });

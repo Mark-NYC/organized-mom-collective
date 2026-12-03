@@ -1,6 +1,6 @@
-// Supabase Edge Function "shop-wall-art-admin": owner-only tools for fixed-design framed wall art
-// (Family Definition, natural wood): availability, print files, shipping quotes, unpaid Gelato DRAFTS for
-// website and Etsy orders. Never production orders. Verify JWT OFF: it checks the caller itself (signed-in
+// Supabase Edge Function "shop-wall-art-admin": owner-only tools for framed wall art, every design
+// (natural wood frame): designs, uploads, print files, availability, shipping quotes, unpaid Gelato DRAFTS
+// for website and Etsy orders. Never production orders. Verify JWT OFF: it checks the caller itself (signed-in
 // shop admin, or a short-lived lookup token for the read-only / preview actions and the scheduled job).
 // Logic: ../_shared/wall-art/admin-handler.ts. Plumbing mirrors shop-house-rules-admin/index.ts.
 import * as PDFLib from 'npm:pdf-lib@1.17.1';
@@ -8,7 +8,7 @@ import { createDb } from '../_shared/db.ts';
 import { readEnv } from '../_shared/env.ts';
 import { getGelatoOrder, quoteShipping } from '../_shared/house-rules/gelato-quote.ts';
 import { createEtsyReader } from '../_shared/house-rules/etsy-api.ts';
-import { ARTWORK_BUCKET, createWallArtAdminHandler, liveGelato } from '../_shared/wall-art/admin-handler.ts';
+import { ARTWORK_BUCKET, IMAGE_BUCKET, createWallArtAdminHandler, liveGelato } from '../_shared/wall-art/admin-handler.ts';
 
 const SUPPORT_EMAIL = 'contact@organizedmomcollective.com';
 const supabaseUrl = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
@@ -38,6 +38,8 @@ async function update(table: string, filter: string, patch: Record<string, unkno
   if (!r.ok) throw new Error(`update_${table}_${r.status}`);
 }
 const etsyKey = Deno.env.get('ETSY_API_KEY') || '';
+// Optional: Cloudflare Pages → Settings → Builds → Deploy hooks. Rebuilds the static site (pages, /shop, sitemap).
+const deployHook = Deno.env.get('CLOUDFLARE_DEPLOY_HOOK_URL') || '';
 const etsySecret = Deno.env.get('ETSY_SHARED_SECRET') || '';
 
 Deno.serve(createWallArtAdminHandler({
@@ -63,8 +65,8 @@ Deno.serve(createWallArtAdminHandler({
   },
   update,
   storage: {
-    async download(path) {
-      const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, { headers, signal: AbortSignal.timeout(20000) });
+    async download(path, bucket = ARTWORK_BUCKET) {
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${encodePath(path)}`, { headers, signal: AbortSignal.timeout(30000) });
       if (!r.ok) throw new Error(`storage_download_${r.status}`);
       return new Uint8Array(await r.arrayBuffer());
     },
@@ -90,6 +92,20 @@ Deno.serve(createWallArtAdminHandler({
       if (!rel) throw new Error('storage_sign_missing');
       return signedStorageUrl(supabaseUrl, rel, ARTWORK_BUCKET);
     },
+    // One-time upload URL: the browser PUTs the file straight to private (or image) storage; never overwrites.
+    async signUpload(path, bucket) {
+      if (bucket !== ARTWORK_BUCKET && bucket !== IMAGE_BUCKET) throw new Error('bucket_not_allowed');
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/upload/sign/${bucket}/${encodePath(path)}`, {
+        method: 'POST', headers: { ...headers, 'x-upsert': 'false' }, body: '{}', signal: AbortSignal.timeout(15000),
+      });
+      if (!r.ok) throw new Error(`storage_upload_sign_${r.status}`);
+      const data = await r.json() as { url?: string };
+      if (!data.url) throw new Error('storage_upload_sign_missing');
+      const url = new URL(`/storage/v1${data.url.startsWith('/') ? '' : '/'}${data.url}`, supabaseUrl);
+      if (!url.pathname.startsWith(`/storage/v1/object/upload/sign/${bucket}/`) || !url.searchParams.get('token')) throw new Error('storage_upload_sign_unexpected');
+      return url.toString();
+    },
+    publicUrl: (path, bucket) => `${supabaseUrl}/storage/v1/object/public/${bucket}/${encodePath(path)}`,
   },
   gelato: {
     check: (uids) => (gelatoKey ? liveGelato(fetch, gelatoKey).check(uids) : Promise.reject(new Error('gelato_not_configured'))),
@@ -102,4 +118,5 @@ Deno.serve(createWallArtAdminHandler({
   // Read-only Etsy access through the shop connection authorized on /admin/etsy.
   etsy: etsyKey && etsySecret ? createEtsyReader({ fetch, keystring: etsyKey, sharedSecret: etsySecret, db, update }) : undefined,
   etsyContactEmail: SUPPORT_EMAIL,
+  publishSite: deployHook ? async () => (await fetch(deployHook, { method: 'POST', signal: AbortSignal.timeout(15000) })).ok : undefined,
 }));

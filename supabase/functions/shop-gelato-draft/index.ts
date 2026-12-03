@@ -73,6 +73,12 @@ Deno.serve(async(req)=>{
       return json(req,{error:'order_not_eligible'},409);
     if(!order.email||!order.shipping_address||!order.shop_order_items.length)
       return json(req,{error:'missing_order_details'},422);
+    // Framed wall art designs share Gelato UIDs and need an APPROVED, design-specific production file:
+    // they are drafted only by shop-wall-art-admin (order-draft), which checks both. Never here.
+    const slugList=order.shop_order_items.map(i=>'"'+i.product_slug.replace(/[^a-z0-9-]/g,'')+'"').join(',');
+    const wallArt=await query<{product_slug:string}>('shop_wall_art_variants','select=product_slug&product_slug=in.('+slugList+')');
+    if(wallArt.length||order.shop_order_items.some(i=>/^family-definition-wood-/.test(i.product_slug)))
+      return json(req,{error:'use_wall_art_admin',detail:'Framed wall art is drafted from /admin/wall-art.'},409);
     const key=Deno.env.get('GELATO_API_KEY');
     if(!key) return json(req,{error:'gelato_not_configured'},503);
     const mappings=await query<Mapping>('shop_gelato_products','select=product_id,product_uid,storage_object_path,page_count&enabled=eq.true');
