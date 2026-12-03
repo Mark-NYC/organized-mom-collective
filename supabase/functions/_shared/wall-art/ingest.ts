@@ -2,7 +2,7 @@
  * Artwork ingestion checks for externally created masters (no artwork is created here).
  *
  *  PDF master (the production source): one portrait page, metric trim (or trim + 4 mm bleed, or a TrimBox),
- *    no rotation, every font embedded (or text outlined), raster images at least 150 dpi at print size
+ *    no rotation, every font that draws text embedded (or text outlined; a declared font that draws nothing warns), raster images at least 150 dpi at print size
  *    (300 recommended), no encryption, no JavaScript. The placement is decided by print-file.ts
  *    planPlacement, the same function the builder uses.
  *  SVG master (the editable vector source, preserved): physical width/height or a viewBox with the size's
@@ -197,8 +197,14 @@ export async function inspectPdfMaster(pdfLib: PdfLib, bytes: Uint8Array, target
   r.fonts = w.fonts;
   r.images = w.images;
   r.warnings.push(...w.warnings);
-  r.outlinedText = w.fonts.length === 0 && w.textOps === 0;
-  for (const f of w.fonts) if (!f.embedded) r.errors.push(`font_not_embedded:${f.name}`);
+  // Outlined = nothing on the page is drawn as text. Exporters (ReportLab) often declare a default font and set it
+  // without drawing a glyph; an unembedded font that draws nothing can't print wrong, so it's a warning, not a refusal.
+  r.outlinedText = w.textOps === 0;
+  for (const f of w.fonts) {
+    if (f.embedded) continue;
+    if (w.textOps) r.errors.push(`font_not_embedded:${f.name}`);
+    else r.warnings.push(`Font ${f.name} is declared but not embedded; no text is drawn on the page (lettering is outlined), so nothing prints in it`);
+  }
   for (const i of w.images) {
     if (i.dpi != null && i.dpi < MIN_DPI) r.errors.push(`image_${i.name}_${i.dpi}dpi_below_${MIN_DPI}`);
     else if (i.dpi != null && i.dpi < GOOD_DPI) r.warnings.push(`Image ${i.name} prints at ${i.dpi} dpi (300 recommended)`);

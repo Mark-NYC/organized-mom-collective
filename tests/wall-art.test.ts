@@ -763,3 +763,77 @@ describe('site: square card image and other editions', () => {
     expect(collectionSiblings(all[2], all)).toEqual([]);
   });
 });
+
+describe('import-repo-masters (committed artwork → private storage, draft designs)', () => {
+  const SHA1 = 'b'.repeat(40);
+  const DIR = 'artwork/wall-art/you-belong-here-literary';
+  /** An ivory full-bleed master like the owner's exports: trim + 4 mm bleed, outlined lettering, a declared font that draws nothing. */
+  const bleedMaster = async (wMm: number, hMm: number, opts: { drawText?: boolean } = {}) => {
+    const doc = await PDFLib.PDFDocument.create();
+    const p = doc.addPage([(wMm + 8) * MM, (hMm + 8) * MM]);
+    p.drawRectangle({ x: 0, y: 0, width: (wMm + 8) * MM, height: (hMm + 8) * MM, color: PDFLib.rgb(0.96, 0.94, 0.9) });
+    p.drawRectangle({ x: 60 * MM, y: 150 * MM, width: (wMm - 112) * MM, height: 40 * MM, color: PDFLib.rgb(0.16, 0.15, 0.12) });
+    const font = await doc.embedFont(PDFLib.StandardFonts.TimesRoman); // standard font: declared, never embedded
+    p.setFont(font);
+    if (opts.drawText) p.drawText('You belong here.', { x: 60 * MM, y: 100 * MM, size: 40, font });
+    p.setTrimBox(4 * MM, 4 * MM, wMm * MM, hMm * MM);
+    return doc.save();
+  };
+  const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="400mm" viewBox="0 0 300 400"><rect width="300" height="400" fill="#F5F0E6"/><path d="M0 0h10v10z"/></svg>');
+  const body = (files: Record<string, unknown>[], extra: Record<string, unknown> = {}) => ({ action: 'import-repo-masters', design: 'you-belong-here', commit: SHA1, files, ...extra });
+
+  it('stores each file privately under its own hash and makes the valid PDF the size\'s master; approves nothing', async () => {
+    const pdf = `${DIR}/you-belong-here-literary-12x16-bleed.pdf`;
+    const sv = `${DIR}/you-belong-here-literary-12x16.svg`;
+    const h = harness({ repo: { [pdf]: await bleedMaster(300, 400), [sv]: svg } });
+    const r = await h.post(body([{ product_slug: 'you-belong-here-wood-12x16', path: pdf }, { product_slug: 'you-belong-here-wood-12x16', path: sv }]), true);
+    expect(r.status).toBe(200);
+    expect(r.body.ok).toBe(true);
+    expect(h.calls.uploads).toHaveLength(2);
+    expect(h.calls.uploads[0]).toMatch(/^wall-art\/you-belong-here\/masters\/12x16-[0-9a-f]{12}\.pdf$/);
+    expect(h.calls.uploads[1]).toMatch(/^wall-art\/you-belong-here\/masters\/12x16-[0-9a-f]{12}\.svg$/);
+    expect(h.calls.uploadOpts.map((o) => (o as { bucket?: string; contentType: string }).bucket)).toEqual([undefined, undefined]); // default = private print-file bucket
+    expect(h.calls.uploadOpts.map((o) => (o as { contentType: string }).contentType)).toEqual(['application/pdf', 'image/svg+xml']);
+    const masters = h.calls.inserts.filter((i) => i[0] === 'shop_wall_art_masters').map((i) => i[1]);
+    expect(masters.map((m) => [m.kind, m.ok, m.uploaded_by, m.original_name])).toEqual([['pdf', true, null, 'you-belong-here-literary-12x16-bleed.pdf'], ['svg', true, null, 'you-belong-here-literary-12x16.svg']]);
+    const report = masters[0].report as { mode: string; outlinedText: boolean; warnings: string[] };
+    expect(report.mode).toBe('bleed'); // its own bleed is used 1:1, none added
+    expect(report.outlinedText).toBe(true);
+    expect(report.warnings.some((w) => /Times-Roman is declared but not embedded/.test(w))).toBe(true);
+    const variantUpdates = h.calls.updates.filter((u) => u[0] === 'shop_wall_art_variants');
+    expect(variantUpdates).toEqual([['shop_wall_art_variants', 'product_slug=eq.you-belong-here-wood-12x16', expect.objectContaining({ master_path: h.calls.uploads[0] })]]);
+    expect(h.calls.rpc.map((x) => x[0])).not.toContain('shop_wall_art_approve_file');
+    expect(h.calls.updates.some((u) => u[0] === 'shop_products' || u[0] === 'shop_gelato_products')).toBe(false);
+  });
+
+  it('a font that actually draws text must still be embedded', async () => {
+    const pdf = `${DIR}/you-belong-here-literary-12x16-bleed.pdf`;
+    const h = harness({ repo: { [pdf]: await bleedMaster(300, 400, { drawText: true }) } });
+    const r = await h.post(body([{ product_slug: 'you-belong-here-wood-12x16', path: pdf }]), true);
+    expect(r.body.ok).toBe(false);
+    expect((r.body.files[0].report as { errors: string[] }).errors).toContain('font_not_embedded:Times-Roman');
+    expect(h.calls.updates.filter((u) => u[0] === 'shop_wall_art_variants')).toHaveLength(0);
+  });
+
+  it('a file lands only on the size its name carries, in this design', async () => {
+    const ok = `${DIR}/you-belong-here-literary-12x16-bleed.pdf`;
+    const h = () => harness({ repo: {} });
+    expect((await h().post(body([{ product_slug: 'you-belong-here-wood-16x20', path: ok }]), true)).body.error).toBe('file_name_not_this_size');
+    expect((await h().post(body([{ product_slug: 'you-belong-here-wood-12x16', path: `${DIR}/ybh-12x16-or-24x36.pdf` }]), true)).body.error).toBe('file_name_not_this_size');
+    expect((await h().post(body([{ product_slug: 'family-definition-wood-12x16', path: ok }]), true)).body.error).toBe('product_not_in_design');
+    expect((await h().post(body([{ product_slug: 'you-belong-here-wood-12x16', path: ok }, { product_slug: 'you-belong-here-wood-12x16', path: `${DIR}/you-belong-here-literary-12x16.pdf` }]), true)).body.error).toBe('two_pdfs_for_one_size');
+    for (const path of ['design/wall-art/a/b-12x16.pdf', 'artwork/wall-art/a/../b-12x16.pdf', 'artwork/wall-art/a/b-12x16.png', 'https://x/artwork/wall-art/a/b-12x16.pdf']) {
+      expect((await h().post(body([{ product_slug: 'you-belong-here-wood-12x16', path }]), true)).body.error).toBe('invalid_path');
+    }
+    expect((await h().post(body([{ product_slug: 'you-belong-here-wood-12x16', path: ok }], { commit: 'main' }), true)).body.error).toBe('invalid_commit');
+  });
+
+  it('refuses a file that is not what its name says, and a token on a design that is on sale', async () => {
+    const pdf = `${DIR}/you-belong-here-literary-12x16-bleed.pdf`;
+    const h = harness({ repo: { [pdf]: svg } });
+    const r = await h.post(body([{ product_slug: 'you-belong-here-wood-12x16', path: pdf }]), true);
+    expect(r.body.files[0].error).toBe('file_type_mismatch');
+    expect(h.calls.uploads).toHaveLength(0);
+    expect((await harness({ repo: { [pdf]: await bleedMaster(300, 400) }, ybhStatus: 'active' }).post(body([{ product_slug: 'you-belong-here-wood-12x16', path: pdf }]), true)).status).toBe(403);
+  });
+});

@@ -823,8 +823,12 @@ async function inspectPdfMaster(pdfLib, bytes, target) {
   r.fonts = w.fonts;
   r.images = w.images;
   r.warnings.push(...w.warnings);
-  r.outlinedText = w.fonts.length === 0 && w.textOps === 0;
-  for (const f of w.fonts) if (!f.embedded) r.errors.push(`font_not_embedded:${f.name}`);
+  r.outlinedText = w.textOps === 0;
+  for (const f of w.fonts) {
+    if (f.embedded) continue;
+    if (w.textOps) r.errors.push(`font_not_embedded:${f.name}`);
+    else r.warnings.push(`Font ${f.name} is declared but not embedded; no text is drawn on the page (lettering is outlined), so nothing prints in it`);
+  }
   for (const i of w.images) {
     if (i.dpi != null && i.dpi < MIN_DPI) r.errors.push(`image_${i.name}_${i.dpi}dpi_below_${MIN_DPI}`);
     else if (i.dpi != null && i.dpi < GOOD_DPI) r.warnings.push(`Image ${i.name} prints at ${i.dpi} dpi (300 recommended)`);
@@ -913,6 +917,8 @@ var MAX_IMAGES = 12;
 var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 var REPO_IMAGE_PATH = /^design\/wall-art\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.(jpg|png|webp)$/;
 var COMMIT_SHA = /^[0-9a-f]{40}$/;
+var REPO_ARTWORK_PATH = /^artwork\/wall-art\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.(pdf|svg)$/;
+var MAX_REPO_MASTERS = 24;
 var IMAGE_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var NUM = /^\d{1,20}$/;
@@ -1328,20 +1334,11 @@ function createWallArtAdminHandler(deps) {
     if (!deps.storage.signUpload) return json({ error: "uploads_not_configured" }, 503);
     return json({ ok: true, path, upload_url: await deps.storage.signUpload(path, ARTWORK_BUCKET) });
   }
-  async function masterRegister(body, caller) {
-    const { designs, variants } = await load();
-    const v = findVariant(variants, body.product_slug);
-    if (!v) return json({ error: "unknown_product" }, 404);
-    const d = designs.find((x) => x.slug === v.design);
-    const path = str(body.path, 200);
-    if (!isManagedPath(path) || !path.startsWith(`wall-art/${v.design}/masters/${v.size}-`)) return json({ error: "path_not_for_this_size" }, 400);
-    const [known] = await deps.db.select("shop_wall_art_masters", `select=ok,report&storage_object_path=eq.${encodeURIComponent(path)}`);
-    if (known) return json({ ok: known.ok, path, report: known.report, already_registered: true });
-    const bytes = await deps.storage.download(path);
+  async function recordMaster(v, d, path, bytes, originalName, userId) {
     const sha = await sha256Hex(bytes);
-    if (!path.includes(`-${sha.slice(0, 12)}.`)) return json({ error: "hash_mismatch" }, 422);
+    if (!path.includes(`-${sha.slice(0, 12)}.`)) return { error: "hash_mismatch", status: 422 };
     const kind = sniffKind(bytes);
-    if (!kind || !path.endsWith(`.${kind}`)) return json({ error: "file_type_mismatch" }, 422);
+    if (!kind || !path.endsWith(`.${kind}`)) return { error: "file_type_mismatch", status: 422 };
     const report = await inspectMaster(deps.pdfLib, bytes, { label: v.label, trimMm: v.trimMm, background: d.background });
     await deps.insert("shop_wall_art_masters", {
       storage_object_path: path,
@@ -1352,11 +1349,79 @@ function createWallArtAdminHandler(deps) {
       byte_size: bytes.length,
       ok: report.ok,
       report,
-      original_name: str(body.original_name, 200) || null,
-      uploaded_by: caller.userId
+      original_name: originalName,
+      uploaded_by: userId
     });
     if (report.ok && kind === "pdf") await deps.update("shop_wall_art_variants", `product_slug=eq.${v.slug}`, { master_path: path, updated_at: nowIso() });
-    return json({ ok: report.ok, path, report, used_for_production: report.ok && kind === "pdf" });
+    return { ok: report.ok, path, sha256: sha, report, used_for_production: report.ok && kind === "pdf" };
+  }
+  const knownMaster = async (path) => (await deps.db.select("shop_wall_art_masters", `select=ok,report,sha256&storage_object_path=eq.${encodeURIComponent(path)}`))[0];
+  async function masterRegister(body, caller) {
+    const { designs, variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: "unknown_product" }, 404);
+    const d = designs.find((x) => x.slug === v.design);
+    const path = str(body.path, 200);
+    if (!isManagedPath(path) || !path.startsWith(`wall-art/${v.design}/masters/${v.size}-`)) return json({ error: "path_not_for_this_size" }, 400);
+    const known = await knownMaster(path);
+    if (known) return json({ ok: known.ok, path, report: known.report, already_registered: true });
+    const r = await recordMaster(v, d, path, await deps.storage.download(path), str(body.original_name, 200) || null, caller.userId);
+    return "error" in r ? json({ error: r.error }, r.status) : json(r);
+  }
+  async function importRepoMasters(body, caller) {
+    const { designs, variants } = await load();
+    const d = designs.find((x) => x.slug === body.design);
+    if (!d || d.legacy_page) return json({ error: "unknown_design" }, 404);
+    if (caller.kind === "token" && d.status !== "draft") return json({ error: "draft_only", detail: "Upload masters for a design on sale from /admin/wall-art." }, 403);
+    if (!deps.repoFile) return json({ error: "uploads_not_configured" }, 503);
+    const commit = str(body.commit, 40);
+    if (!COMMIT_SHA.test(commit)) return json({ error: "invalid_commit", detail: "A full 40-character commit SHA." }, 400);
+    const list = Array.isArray(body.files) ? body.files : [];
+    if (!list.length || list.length > MAX_REPO_MASTERS) return json({ error: "invalid_files", detail: `1–${MAX_REPO_MASTERS} files.` }, 400);
+    const plan = [];
+    const pdfSizes = /* @__PURE__ */ new Set();
+    for (const [i, x] of list.entries()) {
+      const path = str(x?.path, 200);
+      const v = variants.find((y) => y.slug === x?.product_slug && y.design === d.slug);
+      if (!v) return json({ error: "product_not_in_design", index: i }, 400);
+      if (!REPO_ARTWORK_PATH.test(path)) return json({ error: "invalid_path", index: i }, 400);
+      const file = path.split("/").pop();
+      if (!new RegExp(`-${v.size}[-.]`).test(file) || FRAME_SIZE_KEYS.some((s) => s !== v.size && new RegExp(`-${s}[-.]`).test(file))) return json({ error: "file_name_not_this_size", index: i, size: v.size }, 400);
+      if (file.endsWith(".pdf")) {
+        if (pdfSizes.has(v.size)) return json({ error: "two_pdfs_for_one_size", index: i, size: v.size }, 400);
+        pdfSizes.add(v.size);
+      }
+      plan.push({ v, path });
+    }
+    const out = [];
+    for (const { v, path: repoPath } of plan) {
+      const bytes = await deps.repoFile(commit, repoPath);
+      const kind = sniffKind(bytes);
+      if (!bytes.length || bytes.length > MAX_MASTER_BYTES) {
+        out.push({ slug: v.slug, repo_path: repoPath, error: "file_size" });
+        continue;
+      }
+      if (!kind || !repoPath.endsWith(`.${kind}`)) {
+        out.push({ slug: v.slug, repo_path: repoPath, error: "file_type_mismatch" });
+        continue;
+      }
+      const sha = await sha256Hex(bytes);
+      const path = masterPath(v.design, v.size, sha, kind);
+      const known = await knownMaster(path);
+      if (known) {
+        out.push({ slug: v.slug, repo_path: repoPath, path, sha256: sha, ok: known.ok, already_registered: true });
+        continue;
+      }
+      if (!await deps.storage.upload(path, bytes, { contentType: kind === "pdf" ? "application/pdf" : "image/svg+xml" })) {
+        if (await sha256Hex(await deps.storage.download(path)) !== sha) {
+          out.push({ slug: v.slug, repo_path: repoPath, path, error: "stored_object_differs" });
+          continue;
+        }
+      }
+      const r = await recordMaster(v, d, path, bytes, repoPath.split("/").pop(), caller.kind === "admin" ? caller.userId : null);
+      out.push({ slug: v.slug, repo_path: repoPath, ..."error" in r ? { path, error: r.error } : r });
+    }
+    return json({ ok: out.every((x) => !("error" in x) && x.ok !== false), commit, files: out });
   }
   async function approveFile(body, caller) {
     const path = str(body.path, 200);
@@ -1752,6 +1817,7 @@ function createWallArtAdminHandler(deps) {
       if (action === "prepare-print-files") return await preparePrintFiles(body);
       if (action === "adopt-file") return await adoptFile(body);
       if (action === "import-repo-images") return await importRepoImages(body, caller);
+      if (action === "import-repo-masters") return await importRepoMasters(body, caller);
       if (action === "print-file-links") return await printFileLinks(body);
       if (action === "preview-drafts") return await previewDrafts(body, caller);
       if (action === "gelato-order") return await gelatoOrder(body);
@@ -1914,7 +1980,7 @@ Deno.serve(createWallArtAdminHandler({
   pdfLib: PDFLib,
   // Photos committed to this (public) repository, at a pinned commit. Fixed origin; the handler validates the path.
   async repoFile(commit, path) {
-    if (!COMMIT_SHA.test(commit) || !REPO_IMAGE_PATH.test(path)) throw new Error("repo_path_not_allowed");
+    if (!COMMIT_SHA.test(commit) || !(REPO_IMAGE_PATH.test(path) || REPO_ARTWORK_PATH.test(path))) throw new Error("repo_path_not_allowed");
     const r = await fetch(`${REPO_RAW}/${commit}/${path}`, { redirect: "error", signal: AbortSignal.timeout(2e4) });
     if (!r.ok) throw new Error(`repo_file_${r.status}`);
     return new Uint8Array(await r.arrayBuffer());

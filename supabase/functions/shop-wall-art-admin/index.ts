@@ -8,7 +8,7 @@ import { createDb } from '../_shared/db.ts';
 import { readEnv } from '../_shared/env.ts';
 import { getGelatoOrder, quoteShipping } from '../_shared/house-rules/gelato-quote.ts';
 import { createEtsyReader } from '../_shared/house-rules/etsy-api.ts';
-import { ARTWORK_BUCKET, COMMIT_SHA, IMAGE_BUCKET, REPO_IMAGE_PATH, createWallArtAdminHandler, liveGelato } from '../_shared/wall-art/admin-handler.ts';
+import { ARTWORK_BUCKET, COMMIT_SHA, IMAGE_BUCKET, REPO_ARTWORK_PATH, REPO_IMAGE_PATH, createWallArtAdminHandler, liveGelato } from '../_shared/wall-art/admin-handler.ts';
 
 const SUPPORT_EMAIL = 'contact@organizedmomcollective.com';
 const supabaseUrl = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
@@ -124,7 +124,7 @@ Deno.serve(createWallArtAdminHandler({
   pdfLib: PDFLib,
   // Photos committed to this (public) repository, at a pinned commit. Fixed origin; the handler validates the path.
   async repoFile(commit, path) {
-    if (!COMMIT_SHA.test(commit) || !REPO_IMAGE_PATH.test(path)) throw new Error('repo_path_not_allowed');
+    if (!COMMIT_SHA.test(commit) || !(REPO_IMAGE_PATH.test(path) || REPO_ARTWORK_PATH.test(path))) throw new Error('repo_path_not_allowed');
     const r = await fetch(`${REPO_RAW}/${commit}/${path}`, { redirect: 'error', signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error(`repo_file_${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
