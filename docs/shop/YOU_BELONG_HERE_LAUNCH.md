@@ -70,7 +70,7 @@ Set up 2026-12-03. Both editions are **drafts**: not on sale, no public page, no
   - Warm near-black `#28251F` lettering on an ivory `#F5F0E6` background that covers the full bleed.
 - **Masters:** the 12 bleed PDFs (plus the 12 SVGs as editable sources) are in the private `gelato-print-files` bucket. Each copy matches the repo file byte for byte (SHA-256, MD5, size) and is registered as its size's master.
 - **Not imported:** the 12 trim-only PDFs are the same artwork without bleed, so they can't serve as masters for an ivory design.
-- **Repo:** all 24 PDFs were removed from the branch tree. They are still public in Git history at `fca9bf2`, and on `main` until the branch is merged. The SVGs, which are the full artwork too, are still in the tree.
+- **Repo:** all 24 PDFs were removed from the branch tree. They are still public in Git history at `fca9bf2`, and on `main` until the branch is merged. The SVGs were removed from the tree too (2026-12-03); both are still in Git history.
 - **Design changes:** both designs set to `background: full-bleed`. Copy corrected: ivory (not white), and the Editorial lettering is regular weight (not bold). Migration `20261225000000_shop_wall_art_ybh_artwork.sql`.
 - **Production files:** `wall-art/<design>/production/<product>-v1.pdf`, one per size, all twelve unapproved.
   - Each is the master's own page placed 1:1: page = trim + 8 mm, TrimBox and BleedBox set, scale 1.
