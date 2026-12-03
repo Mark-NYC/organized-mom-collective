@@ -1,0 +1,48 @@
+---
+import ProductListing from '../components/shop/ProductListing.astro';
+import PublicLayout from '../layouts/PublicLayout.astro';
+---
+<PublicLayout title="Our Children | Personalized Family Line Art" description="A delicate personalized line drawing celebrating the children you hold close." width="full" indexable={false} tracking={false}>
+<Fragment slot="head"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allison&amp;display=swap" /></Fragment>
+<div class="bg-paper text-warm-ink">
+<ProductListing>
+<div slot="gallery" id="children-preview" class="min-w-0 w-full">
+<div class="oc-frame"><canvas id="preview" width="800" height="1000" aria-label="Live personalized family artwork"></canvas></div>
+<p class="mt-3 text-center text-xs text-warm-soft">Live artwork preview. Frame shown for illustration.</p>
+</div>
+<p class="label text-warm-soft">THE BELONGING COLLECTION</p>
+<h1>Our Children</h1>
+<p class="mt-3 leading-7 text-warm-soft">Little hands. A lifetime of belonging. A personalized family print with each child's name in delicate handwritten lettering.</p>
+<div id="children-controls" class="mt-6 space-y-4">
+<label for="count" class="fd-label">Number of children</label><select id="count" class="fd-select"><option value="1">One child</option><option selected value="2">Two children</option><option value="3">Three children</option></select>
+<div id="names"></div>
+<label for="ink" class="fd-label">Line color</label><select id="ink" class="fd-select"><option value="#171717">Black</option><option value="#514035">Warm brown</option><option value="#454545">Charcoal</option></select>
+<label for="paper" class="fd-label">Background</label><select id="paper" class="fd-select"><option value="#ffffff">White</option><option value="#f8f3e8">Ivory</option></select>
+<label class="flex items-center gap-2"><input type="checkbox" id="heart" checked /> Include a small heart</label>
+<p id="status" role="status" class="text-xs text-warm-soft">Loading artwork and font…</p>
+<button type="button" id="see-preview" class="w-full rounded-full border border-warm-ink px-4 py-3 font-semibold lg:hidden">See your live preview</button>
+<p class="rounded-md bg-cream p-4 text-sm leading-6"><strong>Design preview.</strong> Ordering is not open yet. No payment is collected.</p>
+</div>
+<details class="fd-details"><summary>About the artwork</summary><p>Choose one, two or three children. Each design uses its own fine-line illustration and your children's names. The parents remain unnamed.</p></details>
+</ProductListing>
+</div>
+</PublicLayout>
+<style is:global>
+.oc-frame{border:10px solid #282522;box-shadow:0 8px 22px #0002;background:white;max-width:540px;margin:auto}
+.oc-frame canvas{display:block;width:100%;height:auto}
+#children-controls #names label{display:block;font-size:.875rem;font-weight:600;margin:.8rem 0 .35rem}
+#children-controls #names input{width:100%;border:1px solid #c9c3ba;border-radius:6px;background:white;padding:.75rem;font-size:16px}
+@media(min-width:1024px){#children-preview{position:sticky;top:24px}}
+</style>
+<script is:inline>
+const cfg={1:{s:.76,dx:35,dy:50,points:[[643,725,-48,260]]},2:{s:.85,dx:5,dy:35,points:[[171,537,-100,285],[755,477,-78,285]]},3:{s:.65,dx:100,dy:5,points:[[111,1012,-53,185],[465,1060,90,185],[798,1017,54,185]]}};
+const defaults={1:['Philip'],2:['Philip','Andrew'],3:['Philip','Andrew','Anna']};const $=id=>document.getElementById(id);let n=2,ready=false,generation=0;let state=structuredClone(defaults);const W=928,H=1160;
+function controls(){ $('names').innerHTML=state[n].map((v,i)=>`<label for="name${i}">Child ${i+1}</label><input id="name${i}" maxlength="24" autocomplete="off">`).join(''); state[n].forEach((v,i)=>{$('name'+i).value=v;$('name'+i).oninput=e=>{state[n][i]=e.target.value;draw()}});}
+const assets=new Map();
+async function imageFor(i,color){if(!assets.has(i)){assets.set(i,fetch('/images/shop/our-children/'+i+'.svg').then(r=>{if(!r.ok)throw Error('Artwork unavailable');return r.text()}).catch(e=>{assets.delete(i);throw e}));}const source=await assets.get(i);return new Promise((res,rej)=>{let im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source.replaceAll('currentColor',color));});}
+function paint(c,im){let ctx=c.getContext('2d'),f=c.width/W,a=cfg[n],ink=$('ink').value;ctx.setTransform(f,0,0,f,0,0);ctx.fillStyle=$('paper').value;ctx.fillRect(0,0,W,H);ctx.drawImage(im,a.dx,a.dy,928*a.s,1152*a.s);ctx.fillStyle=ink;ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.lineCap='round';a.points.forEach(([x,y,angle,max],i)=>{ctx.save();ctx.translate(a.dx+x*a.s,a.dy+y*a.s);ctx.rotate(angle*Math.PI/180);let name=state[n][i].trim()||'Name',font=ready?'Allison':'Georgia',size=ready?69:39;ctx.font=`${size}px ${font}`;let our=ctx.measureText('our '),nw=ctx.measureText(name),avail=max;let scale=Math.min(1,Math.max(.12,(avail-12-our.width)/Math.max(1,nw.width)));if(n===3&&i===0){const gap=7;ctx.textBaseline='alphabetic';ctx.textAlign='left';const right=Number.isFinite(nw.actualBoundingBoxRight)?nw.actualBoundingBoxRight:nw.width;const nameX=-gap-right*scale;ctx.fillText('our ',nameX-our.width,0);ctx.translate(nameX,0);ctx.scale(scale,1);ctx.fillText(name,0,0);ctx.restore();return;}let start=12;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(4,0,7,0,start,0);ctx.stroke();ctx.textBaseline='alphabetic';ctx.fillText('our ',start,0);ctx.translate(start+our.width,0);ctx.scale(scale,1);ctx.fillText(name,0,0);ctx.restore();});if($('heart').checked){let y=n===3?1100:1030;ctx.beginPath();ctx.moveTo(464,y+12);ctx.bezierCurveTo(439,y-7,449,y-24,464,y-10);ctx.bezierCurveTo(479,y-24,489,y-7,464,y+12);ctx.fill();}}
+async function draw(){let g=++generation;try{let im=await imageFor(n,$('ink').value);if(g===generation)paint($('preview'),im)}catch(e){$('status').textContent='Artwork could not load. Please refresh.'}}
+$('count').onchange=e=>{n=Number(e.target.value);controls();draw()};['ink','paper','heart'].forEach(k=>$(k).onchange=draw);controls();draw();document.fonts.load('69px Allison','our Philip').then(f=>{ready=f.length>0; $('status').textContent=ready?'Live preview ready.':'Allison unavailable. Preview font unavailable. Please refresh.';draw()}).catch(()=>{$('status').textContent='Allison unavailable. Preview font unavailable. Please refresh.'});
+
+document.getElementById('see-preview').addEventListener('click',()=>document.getElementById('children-preview').scrollIntoView({behavior:'smooth',block:'start'}));
+</script>
