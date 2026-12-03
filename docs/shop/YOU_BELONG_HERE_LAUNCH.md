@@ -88,8 +88,8 @@ Set up 2026-12-03. Both editions are **drafts**: not on sale, no public page, no
 ## What remains before each edition can go live
 1. ~~Final artwork~~ received; masters, production files and Gelato preview drafts done (above).
 2. **Owner:** decide on the Literary "h", record font licences, then `/admin/wall-art` → each size → check the production preview → **Check & approve** (12 approvals). Approval points each mapping at its file.
-3. Replace or recheck the photos against the approved artwork (problems 2–6 above) and re-import them.
-4. ~~Merge this branch to `main`.~~ Done 2026-12-03 (`6a6448d`).
+3. Photos: the owner keeps the current gallery (decision 2026-12-03).
+4. Merge this branch to `main`. That puts the PDF removal, `import-repo-masters` and the copy changes on `main`. The first merge was done 2026-12-03 (`6a6448d`).
 5. `/admin/wall-art` → Sales → **Switch sales on**. It re-checks mappings, files and Gelato stock. The site sync then publishes the page, /shop card, sitemap entry and feed rows.
 6. Live check (standard step 8): both pages, the /shop cards, one checkout per size, and the next availability run.
 7. Etsy: not set up. It needs 3000 × 2400 images and is a separate owner decision.
