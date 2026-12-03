@@ -15,7 +15,7 @@ export default function WallArtAdmin() {
 
 interface Margin { landedCents: number; feesCents: number; contributionCents: number; margin: number; status: 'ok' | 'below_target' | 'refused' }
 interface Size {
-  product_slug: string; size: string; label: string; sku: string; offered: boolean; product_uid: string; trim_mm: { w: number; h: number };
+  product_slug: string; size: string; label: string; sku: string; offered: boolean; product_uid: string; frame_line: 'unmounted' | 'mounted'; trim_mm: { w: number; h: number };
   active: boolean; cap_remaining: number; price_cents: number | null; etsy_price_cents: number | null;
   master_path: string | null; production_path: string | null; margin: Margin | null; problems: string[];
 }
@@ -251,7 +251,7 @@ function Sizes({ data, call, run, busy, design }: P & { design: Design }) {
           const masters = data.masters.filter((m) => m.design_slug === design.slug && m.size === s.size);
           return (
             <tr key={s.product_slug} className="border-b border-rule align-top">
-              <td className="py-2"><strong>{s.label}</strong><span className="block text-soft">{s.trim_mm.w} × {s.trim_mm.h} mm · {s.sku}</span><span className="block">{s.active ? 'On sale' : 'Not on sale'}</span></td>
+              <td className="py-2"><strong>{s.label}</strong><span className="block text-soft">{s.trim_mm.w} × {s.trim_mm.h} mm · {s.sku}</span><span className="block">{s.active ? 'On sale' : 'Not on sale'}</span>{s.frame_line === 'mounted' && <span className="block text-soft">mounted frame line</span>}</td>
               <td><input type="checkbox" aria-label={`Offer ${s.label}`} checked={s.offered} disabled={!!busy || design.legacy_page} onChange={(e) => run('offer', async () => { await call({ action: 'size-save', product_slug: s.product_slug, offered: e.target.checked }); })} /></td>
               <td><PriceInput value={s.price_cents} disabled={!!busy} onSave={(v) => run('price', async () => { const r = await call<{ warnings: string[] }>({ action: 'size-save', product_slug: s.product_slug, price_cents: v }); return r.warnings.join(' ') || 'Price saved.'; })} /></td>
               <td>{pct(s.margin)}<span className="block text-soft">{money(s.margin?.contributionCents)} · landed {money(s.margin?.landedCents)}</span>{s.margin?.status === 'below_target' && <strong className="block">below target</strong>}</td>
@@ -273,6 +273,13 @@ function Sizes({ data, call, run, busy, design }: P & { design: Design }) {
                   const f = r.files[0];
                   return f.error ? `${f.error} ${f.code ?? ''}` : f.already_stored ? 'This master’s production file already exists.' : `Built ${f.path}. Check it, then approve.`;
                 })}>Build production file</button>}
+                {design.legacy_page && s.production_path && !/^(family-definition|wall-art)\//.test(s.production_path) && !files.length && (
+                  <><p className="text-[0.82rem]">Selling with a file made before approvals existed. Adopt it (an exact copy, original kept), then check and approve it; until then Gelato drafts for this size are refused.</p>
+                  <button className={ghost} disabled={!!busy} onClick={() => run(`adopt-${s.size}`, async () => {
+                    const r = await call<{ path: string; already_stored?: boolean; warnings?: string[] }>({ action: 'adopt-file', product_slug: s.product_slug });
+                    return `${r.already_stored ? 'Already adopted' : 'Adopted'} as ${r.path}. Check it, then approve.${r.warnings?.length ? ` ${r.warnings.join(' ')}` : ''}`;
+                  })}>Adopt current file</button></>
+                )}
                 {s.problems.length > 0 && <p className="text-[0.82rem]"><strong>{s.problems.join('; ')}</strong></p>}
               </td>
             </tr>);
@@ -437,9 +444,9 @@ function Sales({ data, call, run, busy, design }: P & { design: Design }) {
       <div className="flex flex-wrap gap-2">
         <button className={button} disabled={!!busy || !sure || design.launch_problems.length > 0} onClick={() => run('sales-on', async () => {
           const r = await call<{ activated: number; site_rebuild: string; warnings: string[] }>({ action: 'set-sales', design: design.slug, on: true, confirm: true });
-          return `${r.activated} size(s) on sale. Website rebuild: ${r.site_rebuild === 'started' ? 'started (the page appears in a few minutes)' : 'not configured: redeploy the site in Cloudflare Pages'}. ${r.warnings.join(' ')}`;
+          return `${r.activated} size(s) on sale. Website: ${r.site_rebuild === 'started' ? 'rebuild started, the page appears in a few minutes' : 'the scheduled sync picks this up and rebuilds within about 15 minutes'}. ${r.warnings.join(' ')}`;
         })}>Switch sales on</button>
-        <button className={ghost} disabled={!!busy || !onSale.length} onClick={() => run('sales-off', async () => { const r = await call<{ deactivated: number }>({ action: 'set-sales', design: design.slug, on: false }); return `${r.deactivated} size(s) taken off sale. The page stays up, showing sold out.`; })}>Switch sales off</button>
+        <button className={ghost} disabled={!!busy || !onSale.length} onClick={() => run('sales-off', async () => { const r = await call<{ deactivated: number }>({ action: 'set-sales', design: design.slug, on: false }); return `${r.deactivated} size(s) taken off sale at once (checkout refuses them). The page shows sold out now and is rebuilt shortly.`; })}>Switch sales off</button>
         {data.publish_configured && <button className={ghost} disabled={!!busy} onClick={() => run('publish', async () => { await call({ action: 'publish-site' }); return 'Website rebuild started.'; })}>Rebuild website</button>}
       </div>
     </div>

@@ -5,7 +5,7 @@ import { BLEED_MM, mappingProblems, variantBySizeText, variantBySku, WALL_ART_VA
 import { buildProductionPdf, MM, PrintFileError } from '../supabase/functions/_shared/wall-art/print-file';
 import { createWallArtAdminHandler, DIGITAL_LISTING_ID, parseEtsyWallArt, type WallArtAdminDeps } from '../supabase/functions/_shared/wall-art/admin-handler';
 import { toVariants, type DesignRow, type VariantRow } from '../supabase/functions/_shared/wall-art/designs';
-import { frameUid } from '../supabase/functions/_shared/wall-art/catalog';
+import { frameBySize, frameCosts, frameUid } from '../supabase/functions/_shared/wall-art/catalog';
 import { etsyRecipient } from '../supabase/functions/_shared/wall-art/etsy';
 import { etsyRecipient as houseRulesRecipient } from '../supabase/functions/_shared/house-rules/etsy';
 import { FRAMED_PHOTOS, FRAMED_SIZES } from '../src/data/family-definition';
@@ -352,7 +352,8 @@ describe('You Belong Here draft (migration)', () => {
     expect(designMigration).toMatch(/'you-belong-here', 'you-belong-here-wood', 'YBH', 'You Belong Here Framed Wall Art', '\/you-belong-here-wall-art', 'The Belonging Collection'/);
     expect(designMigration).toMatch(/'\[\]', 'draft'\)/);
     expect(designMigration).toContain("s.price, 'usd', '[]'::jsonb, false, 0, 1,");
-    for (const f of FRAMES) expect(designMigration).toMatch(new RegExp(`'${f.size}', '${f.label}', '[^']+', ${f.defaultPriceCents}\\)`));
+    // Seeded at the ladder of the day; the 24 × 36 move to $199.99 is the second migration's (tested below).
+    for (const f of FRAMES) expect(designMigration).toMatch(new RegExp(`'${f.size}', '${f.label}', '[^']+', ${f.size === '24x36' ? 18999 : f.defaultPriceCents}\\)`));
     expect(designMigration).toContain("null, 1, false, null\n  from (select * from (values\n    (1, '12x16', '300x400-mm-12x16-inch')");
     // Family Definition: recorded, nothing about its products changed (no update of shop_products price/stock/active).
     expect(designMigration).not.toMatch(/update public\.shop_products set (price_cents|stock)/);
@@ -551,5 +552,139 @@ describe('admin: masters, production files, approval, sales', () => {
     expect((await h.post({ action: 'design-save', design: { slug: 'Bad Slug', sku_code: 'X1', title: 'Bad' } })).body.error).toBe('invalid_slug');
     expect((await h.post({ action: 'design-save', design: { slug: 'x-y', sku_code: 'FD', title: 'Taken code' } })).body.error).toBe('sku_code_taken');
     expect((await h.post({ action: 'size-save', product_slug: 'you-belong-here-wood-24x32', price_cents: 9000 })).body.error).toBe('price_below_margin_floor');
+  });
+});
+
+// ------------------------------------------------------------------ Heaven Is Our Home (legacy, mounted)
+describe('Heaven Is Our Home in the system (mounted frame line, adopted files)', () => {
+  const second = readFileSync('supabase/migrations/20261223000000_shop_wall_art_heaven_and_ladder.sql', 'utf8');
+  const HEAVEN: DesignRow = { ...FD_DESIGN, slug: 'heaven-home', product_group: 'heaven-home-wood', sku_code: 'HEAVEN', title: 'Heaven Must Be Our Home Framed Wall Art',
+    page_path: '/heaven-is-our-home-print', legacy_page: true, status: 'active', frame_line: 'mounted' };
+  const LEGACY = (size: string) => `heaven-is-our-home/heaven-wood-${size}-production.pdf`;
+  const ROWS: VariantRow[] = (['12x18', '24x36'] as const).map((size) => ({ product_slug: `heaven-home-wood-${size}`, design_slug: 'heaven-home', size, sku: `OMC-HEAVEN-WOOD-${size.toUpperCase()}`,
+    offered: true, master_path: null, production_path: LEGACY(size), etsy_price_cents: null }));
+  const mounted = (size: '12x18' | '24x36') => frameUid(frameBySize(size)!, 'mounted');
+
+  async function pdf(wMm: number, hMm: number) {
+    const d = await PDFLib.PDFDocument.create();
+    d.addPage([wMm * MM, hMm * MM]);
+    return new Uint8Array(await d.save());
+  }
+
+  function heaven(o: { files?: Record<string, unknown>[]; storage?: Record<string, Uint8Array>; rows?: VariantRow[]; items?: string[] } = {}) {
+    const calls = { rpc: [] as [string, unknown][], inserts: [] as [string, Record<string, unknown>][], uploads: [] as string[], drafts: [] as unknown[], checked: [] as string[] };
+    const rows = o.rows ?? ROWS;
+    const files = o.files ?? [];
+    const deps: WallArtAdminDeps = {
+      authorize: async (req) => (req.headers.get('x-test') === 'token' ? { kind: 'token' } : { kind: 'admin', userId: 'u1' }),
+      db: {
+        async rpc<T>(name: string, args?: Record<string, unknown>) { calls.rpc.push([name, args]); return (name === 'shop_gelato_claim' ? true : []) as T; },
+        async select<T>(table: string, query: string) {
+          if (table === 'shop_wall_art_designs') return [FD_DESIGN, HEAVEN] as T[];
+          if (table === 'shop_wall_art_variants') return [...FD_ROWS, ...rows] as T[];
+          if (table === 'shop_orders') return [{ id: ORDER, payment_status: 'paid', digital: false, fulfillment_status: 'unfulfilled', email: 'a@b.co', shipping_name: 'Jane Doe', customer_name: 'Jane Doe', phone: null,
+            shipping_address: ADDRESS, shop_order_items: (o.items ?? ['heaven-home-wood-12x18']).map((slug, i) => ({ id: `i${i}`, product_slug: slug, quantity: 1 })) }] as T[];
+          if (table === 'shop_products') return rows.map((r) => ({ id: r.product_slug, slug: r.product_slug, active: true, stock: 500000, price_cents: r.size === '12x18' ? 8499 : 18999,
+            shop_gelato_products: { product_uid: mounted(r.size as '12x18' | '24x36'), storage_object_path: r.production_path, enabled: true } })) as T[];
+          if (table === 'shop_wall_art_print_files') {
+            const slug = decodeURIComponent(query.match(/product_slug=(?:eq|in)\.\(?"?([^&")]+)/)?.[1] ?? '');
+            return files.filter((f) => (!slug || f.product_slug === slug) && (!/approved=eq.true/.test(query) || f.approved)) as T[];
+          }
+          return [] as T[];
+        },
+      },
+      insert: async (t, r) => { calls.inserts.push([t, r]); },
+      update: async () => {},
+      storage: { download: async (p) => o.storage?.[p] ?? new Uint8Array(), upload: async (p) => { calls.uploads.push(p); return true; }, sign: async (p) => `https://signed.example/${p}` },
+      gelato: {
+        check: async (uids) => { calls.checked.push(...uids); return uids.map((u) => ({ product_uid: u, stock_status: 'in-stock', us_supported: true, error: null })); },
+        draft: async (payload) => { calls.drafts.push(payload); return { ok: true, id: 'gel-h' }; },
+        quote: async () => { throw new Error('unused'); }, order: async () => ({}),
+      },
+      pdfLib: PDFLib, newId: () => '11111111-1111-4111-8111-111111111111', etsyContactEmail: 'contact@organizedmomcollective.com',
+    };
+    const handler = createWallArtAdminHandler(deps);
+    const post = async (body: Record<string, unknown>, token = false) => {
+      const res = await handler(new Request('https://x/fn', { method: 'POST', headers: token ? { 'x-test': 'token' } : {}, body: JSON.stringify(body) }));
+      return { status: res.status, body: await res.json() };
+    };
+    return { post, calls };
+  }
+
+  it('keeps Heaven on its mounted UIDs, with no mapping or naming problems', () => {
+    const vs = toVariants([HEAVEN], ROWS);
+    expect(vs.map((v) => v.productUid)).toEqual([mounted('12x18'), mounted('24x36')]);
+    expect(vs[0].productUid).toMatch(/^framed_poster_mounted_300x450-mm-12x18-inch_/);
+    for (const v of vs) {
+      expect(designMappingProblems({ slug: v.slug, product_uid: mounted(v.size as '12x18' | '24x36'), storage_object_path: v.productionPath, enabled: true, price_cents: 8499 }, v)).toEqual([]);
+      expect(variantNamingProblems(HEAVEN, ROWS.find((r) => r.product_slug === v.slug)!)).toEqual([]);
+      // the unmounted UID of the same size is NOT Heaven's: a swapped mapping is reported
+      expect(designMappingProblems({ slug: v.slug, product_uid: frameUid(v.frame), storage_object_path: v.productionPath, enabled: true, price_cents: 8499 }, v)[0]).toMatch(/UID differs/);
+    }
+    // the legacy path is only acceptable for a legacy design
+    expect(variantNamingProblems({ ...HEAVEN, legacy_page: false }, ROWS[0]).join()).toMatch(/not a managed production file/);
+  });
+
+  it('monitors availability on the mounted UIDs and records it for Heaven’s slugs', async () => {
+    const h = heaven();
+    const r = await h.post({ action: 'refresh-availability' }, true);
+    expect(r.status).toBe(200);
+    expect(h.calls.checked).toEqual(expect.arrayContaining([mounted('12x18'), mounted('24x36')]));
+    const rec = h.calls.rpc.find(([n]) => n === 'shop_wall_art_record_availability')![1] as { p: { slug: string }[] };
+    expect(rec.p.map((x) => x.slug)).toEqual(expect.arrayContaining(['heaven-home-wood-12x18', 'heaven-home-wood-24x36']));
+  });
+
+  it('refuses a Heaven draft until its file is approved, then drafts the mounted UID with the approved copy', async () => {
+    const refused = await heaven().post({ action: 'order-draft', order_id: ORDER });
+    expect(refused.status).toBe(422);
+    expect(JSON.stringify(refused.body)).toMatch(/not approved/);
+    const copy = 'wall-art/heaven-home/production/heaven-home-wood-12x18-v1.pdf';
+    const h = heaven({ rows: [{ ...ROWS[0], production_path: copy }, ROWS[1]], files: [{ storage_object_path: copy, product_slug: 'heaven-home-wood-12x18', sha256: 'a'.repeat(64), approved: true }] });
+    const ok = await h.post({ action: 'order-draft', order_id: ORDER });
+    expect(ok.status).toBe(200);
+    const d = h.calls.drafts[0] as { items: { productUid: string; files: { url: string }[] }[] };
+    expect(d.items[0].productUid).toBe(mounted('12x18'));
+    expect(d.items[0].files[0].url).toBe(`https://signed.example/${copy}`);
+  });
+
+  it('adopts the pre-system file byte for byte into a managed, UNAPPROVED version; never touches the original', async () => {
+    const bytes = await pdf(308, 458);
+    const h = heaven({ storage: { [LEGACY('12x18')]: bytes } });
+    const r = await h.post({ action: 'adopt-file', product_slug: 'heaven-home-wood-12x18' }, true);
+    expect(r.status).toBe(200);
+    expect(r.body.path).toBe('wall-art/heaven-home/production/heaven-home-wood-12x18-v1.pdf');
+    expect(r.body.bleed_mm).toBe(4);
+    expect(h.calls.uploads).toEqual([r.body.path]);
+    const [table, row] = h.calls.inserts[0];
+    expect(table).toBe('shop_wall_art_print_files');
+    expect(row).toMatchObject({ design_slug: 'heaven-home', master_path: LEGACY('12x18'), mode: 'adopted', bleed_mm: 4 });
+    expect(row.approved).toBeUndefined();
+    expect(row.sha256).toBe(r.body.sha256);
+    // No approval, no mapping change: those happen only in shop_wall_art_approve_file.
+    expect(h.calls.rpc.map(([n]) => n)).not.toContain('shop_wall_art_approve_file');
+  });
+
+  it('refuses to adopt a file of the wrong size, a non-legacy design or an already managed file', async () => {
+    const wrong = await heaven({ storage: { [LEGACY('12x18')]: await pdf(408, 508) } }).post({ action: 'adopt-file', product_slug: 'heaven-home-wood-12x18' }, true);
+    expect(wrong.body.error).toBe('file_not_this_size');
+    const ybh = await harness().post({ action: 'adopt-file', product_slug: 'you-belong-here-wood-12x16' });
+    expect(ybh.body.error).toBe('nothing_to_adopt');
+    const managed = await heaven({ rows: [{ ...ROWS[0], production_path: 'wall-art/heaven-home/production/heaven-home-wood-12x18-v1.pdf' }] }).post({ action: 'adopt-file', product_slug: 'heaven-home-wood-12x18' }, true);
+    expect(managed.body.error).toBe('nothing_to_adopt');
+  });
+
+  it('prices margins on mounted costs, and keeps Heaven’s customer prices (owner decision)', () => {
+    const f = frameBySize('24x36')!;
+    expect(frameCosts(f, 'mounted').productCents).toBe(9330);
+    expect(margin(18999, frameCosts(f, 'mounted')).margin).toBeLessThan(margin(18999, frameCosts(f)).margin);
+    expect(second).not.toMatch(/heaven-home-wood-[0-9x]+'[^\n]*price_cents/);
+    expect(second).not.toMatch(/update public\.shop_products set (stock|active|price_cents)[^;]*heaven/);
+    expect(second).toContain("'active', true, 'mounted')");
+  });
+
+  it('sets the 24 × 36 standard to $199.99 and moves only You Belong Here’s unsold, inactive 24 × 36', () => {
+    expect(frameBySize('24x36')!.defaultPriceCents).toBe(19999);
+    expect(margin(19999, frameCosts(frameBySize('24x36')!)).status).toBe('ok');
+    expect(second).toContain("set price_cents = 19999, updated_at = now()\n where slug = 'you-belong-here-wood-24x36' and price_cents = 18999 and not active;");
   });
 });

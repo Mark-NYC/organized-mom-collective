@@ -39,5 +39,34 @@
     "description": "Our black-and-white family definition print in a natural wood frame with a plexiglass front. Printed to order.",
     "legacy_page": true,
     "seo_description": "Our black-and-white family definition print, framed in natural wood with a plexiglass front. Four sizes, printed to order, free US shipping."
+  },
+  {
+    "slug": "heaven-home",
+    "sizes": [
+      {
+        "size": "12x18",
+        "available": true,
+        "price_cents": 8499,
+        "product_slug": "heaven-home-wood-12x18"
+      },
+      {
+        "size": "24x36",
+        "available": true,
+        "price_cents": 18999,
+        "product_slug": "heaven-home-wood-24x36"
+      }
+    ],
+    "story": null,
+    "title": "Heaven Must Be Our Home Framed Wall Art",
+    "images": [],
+    "details": [],
+    "page_path": "/heaven-is-our-home-print",
+    "seo_title": "Heaven Must Be Our Home Framed Wall Art",
+    "collection": null,
+    "updated_at": "2026-12-03T14:16:16.784778+00:00",
+    "attribution": null,
+    "description": "Minimalist Christian wall art with typewriter lettering, inspired by C. S. Lewis. Natural wood frame, printed to order.",
+    "legacy_page": true,
+    "seo_description": "Minimalist Christian wall art with typewriter lettering, inspired by C. S. Lewis."
   }
 ]

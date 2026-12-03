@@ -10,6 +10,8 @@
  *   quote-shipping { addresses? }       read-only Gelato quotes to sample US homes, per frame size
  *   prepare-print-files { design?, product_slug? }  build production PDFs from valid PDF masters (new version
  *                                       per new master; never overwrites; unapproved until the owner approves)
+ *   adopt-file { product_slug }         legacy design (Heaven): copy its pre-system production file, byte for byte,
+ *                                       to the next managed version, recorded UNAPPROVED (original untouched)
  *   print-file-links { product_slug, kind }  10-minute links to one variant's master or production file
  *   preview-drafts { product_slug }     one unpaid DO-NOT-SHIP Gelato draft per production file version
  *   gelato-order { gelato_order_id }    read-only status of a draft this tool created
@@ -22,7 +24,7 @@
  *   master-upload-url / master-register vector masters (PDF/SVG) to private storage, validated, never overwritten
  *   approve-file { path, preview_check }  approve a production file: points variant + Gelato mapping at it
  *   set-sales { design, on }            switch a whole design's sales on (only if every launch check passes) or off
- *   publish-site                        trigger the website rebuild (Cloudflare deploy hook), if configured
+ *   publish-site                        trigger the website rebuild now (Cloudflare deploy hook, or GitHub dispatch)
  *   order-draft { order_id }            paid website order → one unpaid Gelato DRAFT (shop_gelato_claim: once, ever)
  *   etsy-listing-register { listing_id, design }  /  etsy-import  /  etsy-approve  /  etsy-cancel
  *
@@ -31,15 +33,15 @@
 import type { Db } from '../db.ts';
 import { createDraft, draftPayload, isAvailable, parseRecipient, checkAvailability, type DraftResult, type VariantAvailability } from '../family-values/gelato.ts';
 import { parseAddresses, type QuoteAddress, type QuoteResult } from '../house-rules/gelato-quote.ts';
-import { FRAMES, FRAME_SIZE_KEYS, frameSizeFromText, frameUid, isFrameSize, margin, variantsForFrame, type FrameSize } from './catalog.ts';
+import { FRAMES, FRAME_SIZE_KEYS, frameCosts, frameSizeFromText, frameUid, isFrameSize, margin, variantsForFrame, type FrameSize } from './catalog.ts';
 import {
-  ARTWORK_BUCKET, DESIGN_SLUG, SKU_CODE, isManagedPath, launchProblems, mappingProblems, masterPath, productGroup, productionPath,
+  ARTWORK_BUCKET, DESIGN_SLUG, LEGACY_PRODUCTION_PATH, SKU_CODE, isManagedPath, launchProblems, mappingProblems, masterPath, productGroup, productionPath,
   toVariants, variantFromSkuOrSize, variantNamingProblems, versionOf,
   type DesignImage, type DesignRow, type MappingRow, type VariantRow, type WallArtVariant,
 } from './designs.ts';
 import { decodeEtsyText, etsyRecipient, type EtsyReceipt, type EtsyTransaction } from './etsy.ts';
 import { inspectMaster, sniffKind } from './ingest.ts';
-import { buildProductionPdf, PrintFileError, sha256Hex, type PdfLib } from './print-file.ts';
+import { BLEED_MM, buildProductionPdf, MM, PrintFileError, sha256Hex, type PdfLib } from './print-file.ts';
 
 export { ARTWORK_BUCKET };
 export const IMAGE_BUCKET = 'wall-art-images';
@@ -328,7 +330,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     if (body.price_cents !== undefined) {
       const price = Number(body.price_cents);
       if (!Number.isInteger(price) || price < 1000 || price > 100000) return json({ error: 'invalid_price' }, 400);
-      const m = margin(price, v.frame);
+      const m = margin(price, frameCosts(v.frame, v.frameLine));
       if (m.status === 'refused') return json({ error: 'price_below_margin_floor', margin: m }, 422);
       if (m.status === 'below_target') warnings.push(`Contribution ${(m.margin * 100).toFixed(1)} % is below the 30 % target`);
       productPatch.price_cents = price;
@@ -344,7 +346,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
       variantPatch.etsy_price_cents = e;
     }
     if (body.offered !== undefined) {
-      if (d.legacy_page) return json({ error: 'legacy_design', detail: 'Family Definition sizes are switched on and off in Products & stock.' }, 409);
+      if (d.legacy_page) return json({ error: 'legacy_design', detail: `${d.title} has a hand-built page: its sizes are switched on and off in Products & stock.` }, 409);
       variantPatch.offered = body.offered === true;
       // A size switched off stops selling at once.
       if (body.offered !== true) productPatch.active = false;
@@ -460,13 +462,54 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     return r.ok ? json(r) : json(r, 409);
   }
 
+  /**
+   * A legacy design's pre-system production file (Heaven Is Our Home) enters the approval workflow: the exact
+   * bytes are copied to the next managed version (the original is never touched or deleted), recorded UNAPPROVED
+   * with their hash and geometry, then checked and approved like any generated file. Approval points the variant
+   * and the Gelato mapping at the managed copy in one transaction.
+   */
+  async function adoptFile(body: Record<string, unknown>) {
+    const { designs, variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: 'unknown_product' }, 404);
+    const d = designs.find((x) => x.slug === v.design)!;
+    if (!d.legacy_page || !v.productionPath || !LEGACY_PRODUCTION_PATH.test(v.productionPath)) return json({ error: 'nothing_to_adopt', detail: 'Only a legacy design\'s pre-system production file can be adopted.' }, 409);
+    const bytes = await deps.storage.download(v.productionPath);
+    const sha = await sha256Hex(bytes);
+    const existing = await deps.db.select<{ storage_object_path: string; sha256: string }>('shop_wall_art_print_files', `select=storage_object_path,sha256&product_slug=eq.${v.slug}`);
+    const same = existing.find((x) => x.sha256 === sha);
+    if (same) return json({ ok: true, path: same.storage_object_path, already_stored: true, sha256: sha });
+    let doc;
+    try { doc = await deps.pdfLib.PDFDocument.load(bytes, { updateMetadata: false }); } catch { return json({ error: 'pdf_unreadable' }, 422); }
+    if (doc.getPageCount() !== 1) return json({ error: `pages_${doc.getPageCount()}` }, 422);
+    const box = doc.getPage(0).getMediaBox();
+    const pageMm = { w: Math.round(box.width / MM * 100) / 100, h: Math.round(box.height / MM * 100) / 100 };
+    const near = (a: number, b: number) => Math.abs(a - b) <= 0.6;
+    const bleed = near(pageMm.w, v.trimMm.w + 2 * BLEED_MM) && near(pageMm.h, v.trimMm.h + 2 * BLEED_MM) ? BLEED_MM
+      : near(pageMm.w, v.trimMm.w) && near(pageMm.h, v.trimMm.h) ? 0 : null;
+    if (bleed === null) return json({ error: 'file_not_this_size', detail: `Page ${pageMm.w} × ${pageMm.h} mm is neither the ${v.label} trim nor trim + 4 mm bleed.` }, 422);
+    const version = Math.max(0, ...existing.map((x) => versionOf(x.storage_object_path))) + 1;
+    const path = productionPath(v.design, v.slug, version);
+    if (!await deps.storage.upload(path, bytes)) return json({ error: 'version_exists_with_other_bytes' }, 409);
+    await deps.insert('shop_wall_art_print_files', {
+      storage_object_path: path, product_slug: v.slug, design_slug: v.design, master_path: v.productionPath, master_sha256: sha,
+      sha256: sha, byte_size: bytes.length, page_mm: pageMm, trim_mm: v.trimMm, bleed_mm: bleed, master_mm: pageMm, scale: 1, mode: 'adopted',
+    });
+    return json({ ok: true, path, version, sha256: sha, page_mm: pageMm, bleed_mm: bleed,
+      warnings: bleed ? [] : ['No bleed in this file: Gelato asks for 4 mm. Approve only if its preview shows nothing important near the edge.'] });
+  }
+
   // ------------------------------------------------------------------------------------ sales
   async function setSales(body: Record<string, unknown>) {
     const { designs, variants } = await load();
     const d = designs.find((x) => x.slug === body.design);
     if (!d) return json({ error: 'unknown_design' }, 404);
-    if (d.legacy_page) return json({ error: 'legacy_design', detail: 'Family Definition is switched on and off in Products & stock.' }, 409);
-    if (body.on !== true) return json(await deps.db.rpc('shop_wall_art_set_sales', { p_design: d.slug, p_on: false }));
+    if (d.legacy_page) return json({ error: 'legacy_design', detail: `${d.title} has a hand-built page: it is switched on and off in Products & stock.` }, 409);
+    if (body.on !== true) {
+      const off = await deps.db.rpc<Record<string, unknown>>('shop_wall_art_set_sales', { p_design: d.slug, p_on: false });
+      const rebuilt = deps.publishSite ? await deps.publishSite().catch(() => false) : false;
+      return json({ ...off, site_rebuild: rebuilt ? 'started' : 'scheduled' });
+    }
     const own = variants.filter((v) => v.design === d.slug);
     const maps = await mappings(own.map((v) => v.slug));
     const approved = await approvedPaths(own.map((v) => v.slug));
@@ -474,7 +517,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     for (const r of (await load()).rows.filter((r) => r.design_slug === d.slug)) problems.push(...variantNamingProblems(d, r));
     const offered = own.filter((v) => v.offered);
     for (const v of offered) {
-      const m = margin(maps.find((x) => x.slug === v.slug)?.price_cents ?? 0, v.frame);
+      const m = margin(maps.find((x) => x.slug === v.slug)?.price_cents ?? 0, frameCosts(v.frame, v.frameLine));
       if (m.status === 'refused') problems.push(`${v.label}: price is below the margin floor`);
     }
     const avail = offered.length ? await deps.gelato.check([...new Set(offered.map((v) => v.productUid))]) : [];
@@ -484,7 +527,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     const r = await deps.db.rpc<Record<string, unknown>>('shop_wall_art_set_sales', { p_design: d.slug, p_on: true });
     const zeroCap = offered.filter((v) => (maps.find((m) => m.slug === v.slug)?.stock ?? 0) <= 0).map((v) => v.label);
     const published = deps.publishSite ? await deps.publishSite().catch(() => false) : false;
-    return json({ ...r, site_rebuild: published ? 'started' : 'not_configured', warnings: zeroCap.length ? [`Sales cap is 0 for ${zeroCap.join(', ')}: shown as sold out until you raise it`] : [] });
+    return json({ ...r, site_rebuild: published ? 'started' : 'scheduled', warnings: zeroCap.length ? [`Sales cap is 0 for ${zeroCap.join(', ')}: shown as sold out until you raise it`] : [] });
   }
 
   // ---------------------------------------------------------------------------- website orders
@@ -724,10 +767,10 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
         sizes: own.map((v) => {
           const m = maps.find((x) => x.slug === v.slug);
           return {
-            product_slug: v.slug, size: v.size, label: v.label, sku: v.sku, offered: v.offered, product_uid: v.productUid, trim_mm: v.trimMm,
+            product_slug: v.slug, size: v.size, label: v.label, sku: v.sku, offered: v.offered, product_uid: v.productUid, frame_line: v.frameLine, trim_mm: v.trimMm,
             active: m?.active ?? false, cap_remaining: m?.stock ?? 0, price_cents: m?.price_cents ?? null, etsy_price_cents: v.etsyPriceCents,
             master_path: v.masterPath, production_path: v.productionPath,
-            margin: m ? margin(m.price_cents, v.frame) : null,
+            margin: m ? margin(m.price_cents, frameCosts(v.frame, v.frameLine)) : null,
             problems: v.productionPath || m?.enabled ? mappingProblems(m, v) : [],
           };
         }),
@@ -754,6 +797,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
       if (action === 'refresh-availability') return json({ ok: true, ...(await refresh()) });
       if (action === 'quote-shipping') return await quoteShipping(body);
       if (action === 'prepare-print-files') return await preparePrintFiles(body);
+      if (action === 'adopt-file') return await adoptFile(body);
       if (action === 'print-file-links') return await printFileLinks(body);
       if (action === 'preview-drafts') return await previewDrafts(body, caller);
       if (action === 'gelato-order') return await gelatoOrder(body);

@@ -15,7 +15,7 @@
  * The database (shop_wall_art_designs + shop_wall_art_variants) holds the live records; these helpers
  * name and check them. Family Definition predates the system and keeps its original names (LEGACY).
  */
-import { frameBySize, frameUid, isFrameSize, type FrameSize, type FrameSpec, type DesignVariant } from './catalog.ts';
+import { frameBySize, frameUid, isFrameSize, type FrameLine, type FrameSize, type FrameSpec, type DesignVariant } from './catalog.ts';
 
 export const DESIGN_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+){0,7}$/;
 export const SKU_CODE = /^[A-Z0-9]{2,8}$/;
@@ -44,6 +44,8 @@ export interface DesignRow {
   status: DesignStatus;
   legacy_page: boolean;
   attribution: string | null;
+  /** 'unmounted' (standard) or 'mounted' (Heaven Is Our Home only). Absent in old rows/tests = 'unmounted'. */
+  frame_line?: FrameLine;
 }
 
 /** A row of shop_wall_art_variants (one per design × size). */
@@ -70,6 +72,7 @@ export interface WallArtVariant extends DesignVariant {
   etsyPriceCents: number | null;
   offered: boolean;
   background: PaperBackground;
+  frameLine: FrameLine;
 }
 
 export const productGroup = (design: string) => `${design}-wood`;
@@ -81,6 +84,10 @@ export const productionPath = (design: string, slug: string, version: number) =>
 /** Paths the system may write. Anything else in the bucket (calendar, poster, legacy masters) is never touched. */
 export const MANAGED_PATH = /^wall-art\/[a-z0-9-]+\/(masters\/(12x16|12x18|16x20|18x24|24x32|24x36)-[0-9a-f]{12}\.(pdf|svg)|production\/[a-z0-9x-]+-v[0-9]{1,3}\.pdf)$/;
 export const PRODUCTION_PATH = /^(family-definition|wall-art\/[a-z0-9-]+)\/production\/[a-z0-9x-]+-v([0-9]{1,3})\.pdf$/;
+/** Heaven Is Our Home's production files from before the system. Kept as they are; adopted into a managed copy on approval. */
+export const LEGACY_PRODUCTION_PATH = /^heaven-is-our-home\/heaven-wood-(12x18|24x36)-production\.pdf$/;
+/** A production path a variant may point at: a managed version, or (legacy designs only) a pre-system file. */
+export const isKnownProductionPath = (path: string, legacy: boolean) => PRODUCTION_PATH.test(path) || (legacy && LEGACY_PRODUCTION_PATH.test(path));
 
 export const versionOf = (path: string | null) => Number(path?.match(PRODUCTION_PATH)?.[2] ?? 0);
 
@@ -93,8 +100,8 @@ export function toVariants(designs: readonly DesignRow[], rows: readonly Variant
     if (!d || !frame) continue;
     out.push({
       group: d.product_group, design: d.slug, designTitle: d.title, slug: r.product_slug, size: frame.size, sku: r.sku,
-      label: frame.label, trimMm: frame.trimMm, frame, productUid: frameUid(frame), masterPath: r.master_path,
-      productionPath: r.production_path, etsyPriceCents: r.etsy_price_cents, offered: r.offered, background: d.background,
+      label: frame.label, trimMm: frame.trimMm, frame, productUid: frameUid(frame, d.frame_line ?? 'unmounted'), masterPath: r.master_path,
+      productionPath: r.production_path, etsyPriceCents: r.etsy_price_cents, offered: r.offered, background: d.background, frameLine: d.frame_line ?? 'unmounted',
     });
   }
   return out;
@@ -106,7 +113,7 @@ export function variantNamingProblems(d: DesignRow, r: VariantRow): string[] {
   if (!isFrameSize(r.size)) return [`${r.product_slug}: size ${r.size} is not in the frame catalog`];
   if (r.product_slug !== `${d.product_group}-${r.size}`) p.push(`${r.product_slug}: slug should be ${d.product_group}-${r.size}`);
   if (!d.legacy_page && r.sku !== variantSku(d.sku_code, r.size)) p.push(`${r.product_slug}: SKU should be ${variantSku(d.sku_code, r.size)}`);
-  if (r.production_path && !PRODUCTION_PATH.test(r.production_path)) p.push(`${r.product_slug}: production path is not a managed production file`);
+  if (r.production_path && !isKnownProductionPath(r.production_path, d.legacy_page)) p.push(`${r.product_slug}: production path is not a managed production file`);
   if (r.production_path && !d.legacy_page && !r.production_path.startsWith(`wall-art/${d.slug}/production/${r.product_slug}-v`)) p.push(`${r.product_slug}: production file belongs to another design or size`);
   if (r.master_path && !d.legacy_page && !r.master_path.startsWith(`wall-art/${d.slug}/masters/${r.size}-`)) p.push(`${r.product_slug}: master belongs to another design or size`);
   return p;

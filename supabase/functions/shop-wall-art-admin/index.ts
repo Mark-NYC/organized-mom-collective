@@ -40,6 +40,11 @@ async function update(table: string, filter: string, patch: Record<string, unkno
 const etsyKey = Deno.env.get('ETSY_API_KEY') || '';
 // Optional: Cloudflare Pages → Settings → Builds → Deploy hooks. Rebuilds the static site (pages, /shop, sitemap).
 const deployHook = Deno.env.get('CLOUDFLARE_DEPLOY_HOOK_URL') || '';
+// Optional instant rebuild without Cloudflare access: a fine-grained GitHub token limited to this repository
+// with the single permission "Actions: read and write" starts the wall-art-sync workflow at once.
+// Without either secret the scheduled wall-art-sync workflow still rebuilds within about 15 minutes.
+const dispatchToken = Deno.env.get('GITHUB_DISPATCH_TOKEN') || '';
+const SYNC_WORKFLOW = 'https://api.github.com/repos/Mark-NYC/organized-mom-collective/actions/workflows/wall-art-sync.yml/dispatches';
 const etsySecret = Deno.env.get('ETSY_SHARED_SECRET') || '';
 
 Deno.serve(createWallArtAdminHandler({
@@ -118,5 +123,13 @@ Deno.serve(createWallArtAdminHandler({
   // Read-only Etsy access through the shop connection authorized on /admin/etsy.
   etsy: etsyKey && etsySecret ? createEtsyReader({ fetch, keystring: etsyKey, sharedSecret: etsySecret, db, update }) : undefined,
   etsyContactEmail: SUPPORT_EMAIL,
-  publishSite: deployHook ? async () => (await fetch(deployHook, { method: 'POST', signal: AbortSignal.timeout(15000) })).ok : undefined,
+  publishSite: deployHook
+    ? async () => (await fetch(deployHook, { method: 'POST', signal: AbortSignal.timeout(15000) })).ok
+    : dispatchToken
+      ? async () => (await fetch(SYNC_WORKFLOW, {
+        method: 'POST', signal: AbortSignal.timeout(15000),
+        headers: { Authorization: `Bearer ${dispatchToken}`, Accept: 'application/vnd.github+json', 'User-Agent': 'omc-wall-art-admin' },
+        body: JSON.stringify({ ref: 'main' }),
+      })).status === 204
+      : undefined,
 }));

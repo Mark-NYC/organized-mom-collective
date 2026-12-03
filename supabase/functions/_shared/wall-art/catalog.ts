@@ -21,8 +21,10 @@ export interface FrameSpec {
   label: string;
   /** Gelato's paper trim (what prints behind the frame), metric. */
   trimMm: { w: number; h: number };
-  /** Gelato product price, USD cents, US, 2026-12-03. */
+  /** Gelato product price, USD cents, US, 2026-12-03 (unmounted, the standard line). */
   productCents: number;
+  /** The same frame's MOUNTED twin (`framed_poster_mounted_…`), quote 2026-12-03. Only Heaven Is Our Home uses it. */
+  mountedProductCents: number;
   /** Cheapest ground shipping, live Gelato quote 2026-12-03 (Springfield, IL sample address; Gelato classed some sizes
    *  commercial). 12x18 = 18.90 and 24x36 = 39.90 (UPS Ground Residential): the two sizes FD does not sell. */
   shippingCents: number;
@@ -42,23 +44,34 @@ export const SAFE_MM = 4;
 export const FRAME_COVER_MM = 5;
 
 export const FRAMES: readonly FrameSpec[] = [
-  { size: '12x16', label: '12 × 16 in', trimMm: { w: 300, h: 400 }, productCents: 3654, shippingCents: 1390, defaultPriceCents: 7999, defaultEtsyPriceCents: 8999, weightG: 524 },
-  { size: '12x18', label: '12 × 18 in', trimMm: { w: 300, h: 450 }, productCents: 3482, shippingCents: 1890, defaultPriceCents: 8499, defaultEtsyPriceCents: 9499, weightG: 678 },
-  { size: '16x20', label: '16 × 20 in', trimMm: { w: 400, h: 500 }, productCents: 4415, shippingCents: 2190, defaultPriceCents: 9999, defaultEtsyPriceCents: 11499, weightG: 870 },
-  { size: '18x24', label: '18 × 24 in', trimMm: { w: 450, h: 600 }, productCents: 5177, shippingCents: 2190, defaultPriceCents: 11999, defaultEtsyPriceCents: 13499, weightG: 1054 },
-  { size: '24x32', label: '24 × 32 in', trimMm: { w: 600, h: 800 }, productCents: 7554, shippingCents: 2990, defaultPriceCents: 15999, defaultEtsyPriceCents: 17999, weightG: 2713 },
-  { size: '24x36', label: '24 × 36 in', trimMm: { w: 600, h: 900 }, productCents: 8819, shippingCents: 3990, defaultPriceCents: 18999, defaultEtsyPriceCents: 21499, weightG: 2708 },
+  { size: '12x16', label: '12 × 16 in', trimMm: { w: 300, h: 400 }, productCents: 3654, mountedProductCents: 4030, shippingCents: 1390, defaultPriceCents: 7999, defaultEtsyPriceCents: 8999, weightG: 524 },
+  { size: '12x18', label: '12 × 18 in', trimMm: { w: 300, h: 450 }, productCents: 3482, mountedProductCents: 3832, shippingCents: 1890, defaultPriceCents: 8499, defaultEtsyPriceCents: 9499, weightG: 678 },
+  { size: '16x20', label: '16 × 20 in', trimMm: { w: 400, h: 500 }, productCents: 4415, mountedProductCents: 4891, shippingCents: 2190, defaultPriceCents: 9999, defaultEtsyPriceCents: 11499, weightG: 870 },
+  { size: '18x24', label: '18 × 24 in', trimMm: { w: 450, h: 600 }, productCents: 5177, mountedProductCents: 5687, shippingCents: 2190, defaultPriceCents: 11999, defaultEtsyPriceCents: 13499, weightG: 1054 },
+  { size: '24x32', label: '24 × 32 in', trimMm: { w: 600, h: 800 }, productCents: 7554, mountedProductCents: 8031, shippingCents: 2990, defaultPriceCents: 15999, defaultEtsyPriceCents: 17999, weightG: 2713 },
+  { size: '24x36', label: '24 × 36 in', trimMm: { w: 600, h: 900 }, productCents: 8819, mountedProductCents: 9330, shippingCents: 3990, defaultPriceCents: 19999, defaultEtsyPriceCents: 21499, weightG: 2708 },
 ];
 
 export const isFrameSize = (s: unknown): s is FrameSize => typeof s === 'string' && (FRAME_SIZE_KEYS as readonly string[]).includes(s);
 export const frameBySize = (size: string): FrameSpec | null => FRAMES.find((f) => f.size === size) ?? null;
 
-/** The verified Gelato Product UID for a size. Built from the verified pattern, asserted by tests. */
-export function frameUid(frame: Pick<FrameSpec, 'size' | 'trimMm'>): string {
+/**
+ * Frame line. 'unmounted' is the standard for every design. 'mounted' (`framed_poster_mounted_…`, same frame,
+ * same paper, about $4–5 more) exists only so Heaven Is Our Home keeps the product it has always been sold as.
+ */
+export type FrameLine = 'unmounted' | 'mounted';
+export const FRAME_LINES: readonly FrameLine[] = ['unmounted', 'mounted'];
+
+/** The verified Gelato Product UID for a size and line. Built from the verified pattern, asserted by tests. */
+export function frameUid(frame: Pick<FrameSpec, 'size' | 'trimMm'>, line: FrameLine = 'unmounted'): string {
   const s = `${frame.trimMm.w}x${frame.trimMm.h}-mm-${frame.size}-inch`;
-  return `framed_poster_${s}_natural-wood_wood_w12xt22-mm_plexiglass_${s}_200-gsm-80lb-uncoated_4-0_ver`;
+  return `framed_poster_${line === 'mounted' ? 'mounted_' : ''}${s}_natural-wood_wood_w12xt22-mm_plexiglass_${s}_200-gsm-80lb-uncoated_4-0_ver`;
 }
-export const ALL_FRAME_UIDS = FRAMES.map(frameUid);
+
+/** Costs of a frame in a line (shipping is the same for both lines: same box, same weight class). */
+export const frameCosts = (f: FrameSpec, line: FrameLine = 'unmounted') =>
+  ({ productCents: line === 'mounted' ? f.mountedProductCents : f.productCents, shippingCents: f.shippingCents });
+export const ALL_FRAME_UIDS = FRAMES.map((f) => frameUid(f));
 
 /** "12 x 16 in", "12x16", "12″ × 16″", "12 by 16 inches (30 x 40 cm)": the first two numbers name the size. */
 export function frameSizeFromText(text: string): FrameSize | null {

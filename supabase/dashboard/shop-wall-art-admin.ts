@@ -341,20 +341,21 @@ var GELATO_SURCHARGE_CENTS = 40;
 var BLEED_MM = 4;
 var SAFE_MM = 4;
 var FRAMES = [
-  { size: "12x16", label: "12 × 16 in", trimMm: { w: 300, h: 400 }, productCents: 3654, shippingCents: 1390, defaultPriceCents: 7999, defaultEtsyPriceCents: 8999, weightG: 524 },
-  { size: "12x18", label: "12 × 18 in", trimMm: { w: 300, h: 450 }, productCents: 3482, shippingCents: 1890, defaultPriceCents: 8499, defaultEtsyPriceCents: 9499, weightG: 678 },
-  { size: "16x20", label: "16 × 20 in", trimMm: { w: 400, h: 500 }, productCents: 4415, shippingCents: 2190, defaultPriceCents: 9999, defaultEtsyPriceCents: 11499, weightG: 870 },
-  { size: "18x24", label: "18 × 24 in", trimMm: { w: 450, h: 600 }, productCents: 5177, shippingCents: 2190, defaultPriceCents: 11999, defaultEtsyPriceCents: 13499, weightG: 1054 },
-  { size: "24x32", label: "24 × 32 in", trimMm: { w: 600, h: 800 }, productCents: 7554, shippingCents: 2990, defaultPriceCents: 15999, defaultEtsyPriceCents: 17999, weightG: 2713 },
-  { size: "24x36", label: "24 × 36 in", trimMm: { w: 600, h: 900 }, productCents: 8819, shippingCents: 3990, defaultPriceCents: 18999, defaultEtsyPriceCents: 21499, weightG: 2708 }
+  { size: "12x16", label: "12 × 16 in", trimMm: { w: 300, h: 400 }, productCents: 3654, mountedProductCents: 4030, shippingCents: 1390, defaultPriceCents: 7999, defaultEtsyPriceCents: 8999, weightG: 524 },
+  { size: "12x18", label: "12 × 18 in", trimMm: { w: 300, h: 450 }, productCents: 3482, mountedProductCents: 3832, shippingCents: 1890, defaultPriceCents: 8499, defaultEtsyPriceCents: 9499, weightG: 678 },
+  { size: "16x20", label: "16 × 20 in", trimMm: { w: 400, h: 500 }, productCents: 4415, mountedProductCents: 4891, shippingCents: 2190, defaultPriceCents: 9999, defaultEtsyPriceCents: 11499, weightG: 870 },
+  { size: "18x24", label: "18 × 24 in", trimMm: { w: 450, h: 600 }, productCents: 5177, mountedProductCents: 5687, shippingCents: 2190, defaultPriceCents: 11999, defaultEtsyPriceCents: 13499, weightG: 1054 },
+  { size: "24x32", label: "24 × 32 in", trimMm: { w: 600, h: 800 }, productCents: 7554, mountedProductCents: 8031, shippingCents: 2990, defaultPriceCents: 15999, defaultEtsyPriceCents: 17999, weightG: 2713 },
+  { size: "24x36", label: "24 × 36 in", trimMm: { w: 600, h: 900 }, productCents: 8819, mountedProductCents: 9330, shippingCents: 3990, defaultPriceCents: 19999, defaultEtsyPriceCents: 21499, weightG: 2708 }
 ];
 var isFrameSize = (s) => typeof s === "string" && FRAME_SIZE_KEYS.includes(s);
 var frameBySize = (size) => FRAMES.find((f) => f.size === size) ?? null;
-function frameUid(frame) {
+function frameUid(frame, line = "unmounted") {
   const s = `${frame.trimMm.w}x${frame.trimMm.h}-mm-${frame.size}-inch`;
-  return `framed_poster_${s}_natural-wood_wood_w12xt22-mm_plexiglass_${s}_200-gsm-80lb-uncoated_4-0_ver`;
+  return `framed_poster_${line === "mounted" ? "mounted_" : ""}${s}_natural-wood_wood_w12xt22-mm_plexiglass_${s}_200-gsm-80lb-uncoated_4-0_ver`;
 }
-var ALL_FRAME_UIDS = FRAMES.map(frameUid);
+var frameCosts = (f, line = "unmounted") => ({ productCents: line === "mounted" ? f.mountedProductCents : f.productCents, shippingCents: f.shippingCents });
+var ALL_FRAME_UIDS = FRAMES.map((f) => frameUid(f));
 function frameSizeFromText(text) {
   const m = text.replace(/[″"']/g, " ").match(/(\d{1,2})\s*(?:x|×|by)\s*(\d{1,2})(?!\d)/i);
   if (!m) return null;
@@ -393,6 +394,8 @@ var masterPath = (design, size, sha2562, ext) => `wall-art/${design}/masters/${s
 var productionPath = (design, slug, version) => `wall-art/${design}/production/${slug}-v${version}.pdf`;
 var MANAGED_PATH = /^wall-art\/[a-z0-9-]+\/(masters\/(12x16|12x18|16x20|18x24|24x32|24x36)-[0-9a-f]{12}\.(pdf|svg)|production\/[a-z0-9x-]+-v[0-9]{1,3}\.pdf)$/;
 var PRODUCTION_PATH = /^(family-definition|wall-art\/[a-z0-9-]+)\/production\/[a-z0-9x-]+-v([0-9]{1,3})\.pdf$/;
+var LEGACY_PRODUCTION_PATH = /^heaven-is-our-home\/heaven-wood-(12x18|24x36)-production\.pdf$/;
+var isKnownProductionPath = (path, legacy) => PRODUCTION_PATH.test(path) || legacy && LEGACY_PRODUCTION_PATH.test(path);
 var versionOf = (path) => Number(path?.match(PRODUCTION_PATH)?.[2] ?? 0);
 function toVariants(designs, rows) {
   const out = [];
@@ -410,12 +413,13 @@ function toVariants(designs, rows) {
       label: frame.label,
       trimMm: frame.trimMm,
       frame,
-      productUid: frameUid(frame),
+      productUid: frameUid(frame, d.frame_line ?? "unmounted"),
       masterPath: r.master_path,
       productionPath: r.production_path,
       etsyPriceCents: r.etsy_price_cents,
       offered: r.offered,
-      background: d.background
+      background: d.background,
+      frameLine: d.frame_line ?? "unmounted"
     });
   }
   return out;
@@ -425,7 +429,7 @@ function variantNamingProblems(d, r) {
   if (!isFrameSize(r.size)) return [`${r.product_slug}: size ${r.size} is not in the frame catalog`];
   if (r.product_slug !== `${d.product_group}-${r.size}`) p.push(`${r.product_slug}: slug should be ${d.product_group}-${r.size}`);
   if (!d.legacy_page && r.sku !== variantSku(d.sku_code, r.size)) p.push(`${r.product_slug}: SKU should be ${variantSku(d.sku_code, r.size)}`);
-  if (r.production_path && !PRODUCTION_PATH.test(r.production_path)) p.push(`${r.product_slug}: production path is not a managed production file`);
+  if (r.production_path && !isKnownProductionPath(r.production_path, d.legacy_page)) p.push(`${r.product_slug}: production path is not a managed production file`);
   if (r.production_path && !d.legacy_page && !r.production_path.startsWith(`wall-art/${d.slug}/production/${r.product_slug}-v`)) p.push(`${r.product_slug}: production file belongs to another design or size`);
   if (r.master_path && !d.legacy_page && !r.master_path.startsWith(`wall-art/${d.slug}/masters/${r.size}-`)) p.push(`${r.product_slug}: master belongs to another design or size`);
   return p;
@@ -1186,7 +1190,7 @@ function createWallArtAdminHandler(deps) {
     if (body.price_cents !== void 0) {
       const price = Number(body.price_cents);
       if (!Number.isInteger(price) || price < 1e3 || price > 1e5) return json({ error: "invalid_price" }, 400);
-      const m = margin(price, v.frame);
+      const m = margin(price, frameCosts(v.frame, v.frameLine));
       if (m.status === "refused") return json({ error: "price_below_margin_floor", margin: m }, 422);
       if (m.status === "below_target") warnings.push(`Contribution ${(m.margin * 100).toFixed(1)} % is below the 30 % target`);
       productPatch.price_cents = price;
@@ -1202,7 +1206,7 @@ function createWallArtAdminHandler(deps) {
       variantPatch.etsy_price_cents = e;
     }
     if (body.offered !== void 0) {
-      if (d.legacy_page) return json({ error: "legacy_design", detail: "Family Definition sizes are switched on and off in Products & stock." }, 409);
+      if (d.legacy_page) return json({ error: "legacy_design", detail: `${d.title} has a hand-built page: its sizes are switched on and off in Products & stock.` }, 409);
       variantPatch.offered = body.offered === true;
       if (body.offered !== true) productPatch.active = false;
     }
@@ -1311,12 +1315,67 @@ function createWallArtAdminHandler(deps) {
     const r = await deps.db.rpc("shop_wall_art_approve_file", { p_path: path, p_user: caller.userId, p_check: check, p_note: note || null });
     return r.ok ? json(r) : json(r, 409);
   }
+  async function adoptFile(body) {
+    const { designs, variants } = await load();
+    const v = findVariant(variants, body.product_slug);
+    if (!v) return json({ error: "unknown_product" }, 404);
+    const d = designs.find((x) => x.slug === v.design);
+    if (!d.legacy_page || !v.productionPath || !LEGACY_PRODUCTION_PATH.test(v.productionPath)) return json({ error: "nothing_to_adopt", detail: "Only a legacy design's pre-system production file can be adopted." }, 409);
+    const bytes = await deps.storage.download(v.productionPath);
+    const sha = await sha256Hex(bytes);
+    const existing = await deps.db.select("shop_wall_art_print_files", `select=storage_object_path,sha256&product_slug=eq.${v.slug}`);
+    const same = existing.find((x) => x.sha256 === sha);
+    if (same) return json({ ok: true, path: same.storage_object_path, already_stored: true, sha256: sha });
+    let doc;
+    try {
+      doc = await deps.pdfLib.PDFDocument.load(bytes, { updateMetadata: false });
+    } catch {
+      return json({ error: "pdf_unreadable" }, 422);
+    }
+    if (doc.getPageCount() !== 1) return json({ error: `pages_${doc.getPageCount()}` }, 422);
+    const box = doc.getPage(0).getMediaBox();
+    const pageMm = { w: Math.round(box.width / MM * 100) / 100, h: Math.round(box.height / MM * 100) / 100 };
+    const near2 = (a, b) => Math.abs(a - b) <= 0.6;
+    const bleed = near2(pageMm.w, v.trimMm.w + 2 * BLEED_MM) && near2(pageMm.h, v.trimMm.h + 2 * BLEED_MM) ? BLEED_MM : near2(pageMm.w, v.trimMm.w) && near2(pageMm.h, v.trimMm.h) ? 0 : null;
+    if (bleed === null) return json({ error: "file_not_this_size", detail: `Page ${pageMm.w} × ${pageMm.h} mm is neither the ${v.label} trim nor trim + 4 mm bleed.` }, 422);
+    const version = Math.max(0, ...existing.map((x) => versionOf(x.storage_object_path))) + 1;
+    const path = productionPath(v.design, v.slug, version);
+    if (!await deps.storage.upload(path, bytes)) return json({ error: "version_exists_with_other_bytes" }, 409);
+    await deps.insert("shop_wall_art_print_files", {
+      storage_object_path: path,
+      product_slug: v.slug,
+      design_slug: v.design,
+      master_path: v.productionPath,
+      master_sha256: sha,
+      sha256: sha,
+      byte_size: bytes.length,
+      page_mm: pageMm,
+      trim_mm: v.trimMm,
+      bleed_mm: bleed,
+      master_mm: pageMm,
+      scale: 1,
+      mode: "adopted"
+    });
+    return json({
+      ok: true,
+      path,
+      version,
+      sha256: sha,
+      page_mm: pageMm,
+      bleed_mm: bleed,
+      warnings: bleed ? [] : ["No bleed in this file: Gelato asks for 4 mm. Approve only if its preview shows nothing important near the edge."]
+    });
+  }
   async function setSales(body) {
     const { designs, variants } = await load();
     const d = designs.find((x) => x.slug === body.design);
     if (!d) return json({ error: "unknown_design" }, 404);
-    if (d.legacy_page) return json({ error: "legacy_design", detail: "Family Definition is switched on and off in Products & stock." }, 409);
-    if (body.on !== true) return json(await deps.db.rpc("shop_wall_art_set_sales", { p_design: d.slug, p_on: false }));
+    if (d.legacy_page) return json({ error: "legacy_design", detail: `${d.title} has a hand-built page: it is switched on and off in Products & stock.` }, 409);
+    if (body.on !== true) {
+      const off = await deps.db.rpc("shop_wall_art_set_sales", { p_design: d.slug, p_on: false });
+      const rebuilt = deps.publishSite ? await deps.publishSite().catch(() => false) : false;
+      return json({ ...off, site_rebuild: rebuilt ? "started" : "scheduled" });
+    }
     const own = variants.filter((v) => v.design === d.slug);
     const maps = await mappings(own.map((v) => v.slug));
     const approved = await approvedPaths(own.map((v) => v.slug));
@@ -1324,7 +1383,7 @@ function createWallArtAdminHandler(deps) {
     for (const r2 of (await load()).rows.filter((r3) => r3.design_slug === d.slug)) problems.push(...variantNamingProblems(d, r2));
     const offered = own.filter((v) => v.offered);
     for (const v of offered) {
-      const m = margin(maps.find((x) => x.slug === v.slug)?.price_cents ?? 0, v.frame);
+      const m = margin(maps.find((x) => x.slug === v.slug)?.price_cents ?? 0, frameCosts(v.frame, v.frameLine));
       if (m.status === "refused") problems.push(`${v.label}: price is below the margin floor`);
     }
     const avail = offered.length ? await deps.gelato.check([...new Set(offered.map((v) => v.productUid))]) : [];
@@ -1334,7 +1393,7 @@ function createWallArtAdminHandler(deps) {
     const r = await deps.db.rpc("shop_wall_art_set_sales", { p_design: d.slug, p_on: true });
     const zeroCap = offered.filter((v) => (maps.find((m) => m.slug === v.slug)?.stock ?? 0) <= 0).map((v) => v.label);
     const published = deps.publishSite ? await deps.publishSite().catch(() => false) : false;
-    return json({ ...r, site_rebuild: published ? "started" : "not_configured", warnings: zeroCap.length ? [`Sales cap is 0 for ${zeroCap.join(", ")}: shown as sold out until you raise it`] : [] });
+    return json({ ...r, site_rebuild: published ? "started" : "scheduled", warnings: zeroCap.length ? [`Sales cap is 0 for ${zeroCap.join(", ")}: shown as sold out until you raise it`] : [] });
   }
   async function orderDraft(body) {
     const id = body.order_id;
@@ -1591,6 +1650,7 @@ function createWallArtAdminHandler(deps) {
             sku: v.sku,
             offered: v.offered,
             product_uid: v.productUid,
+            frame_line: v.frameLine,
             trim_mm: v.trimMm,
             active: m?.active ?? false,
             cap_remaining: m?.stock ?? 0,
@@ -1598,7 +1658,7 @@ function createWallArtAdminHandler(deps) {
             etsy_price_cents: v.etsyPriceCents,
             master_path: v.masterPath,
             production_path: v.productionPath,
-            margin: m ? margin(m.price_cents, v.frame) : null,
+            margin: m ? margin(m.price_cents, frameCosts(v.frame, v.frameLine)) : null,
             problems: v.productionPath || m?.enabled ? mappingProblems(m, v) : []
           };
         })
@@ -1633,6 +1693,7 @@ function createWallArtAdminHandler(deps) {
       if (action === "refresh-availability") return json({ ok: true, ...await refresh() });
       if (action === "quote-shipping") return await quoteShipping2(body);
       if (action === "prepare-print-files") return await preparePrintFiles(body);
+      if (action === "adopt-file") return await adoptFile(body);
       if (action === "print-file-links") return await printFileLinks(body);
       if (action === "preview-drafts") return await previewDrafts(body, caller);
       if (action === "gelato-order") return await gelatoOrder(body);
@@ -1706,6 +1767,8 @@ async function update(table, filter, patch) {
 }
 var etsyKey = Deno.env.get("ETSY_API_KEY") || "";
 var deployHook = Deno.env.get("CLOUDFLARE_DEPLOY_HOOK_URL") || "";
+var dispatchToken = Deno.env.get("GITHUB_DISPATCH_TOKEN") || "";
+var SYNC_WORKFLOW = "https://api.github.com/repos/Mark-NYC/organized-mom-collective/actions/workflows/wall-art-sync.yml/dispatches";
 var etsySecret = Deno.env.get("ETSY_SHARED_SECRET") || "";
 Deno.serve(createWallArtAdminHandler({
   allowedOrigins: readEnv((k) => Deno.env.get(k)).allowedOrigins,
@@ -1792,5 +1855,10 @@ Deno.serve(createWallArtAdminHandler({
   // Read-only Etsy access through the shop connection authorized on /admin/etsy.
   etsy: etsyKey && etsySecret ? createEtsyReader({ fetch, keystring: etsyKey, sharedSecret: etsySecret, db, update }) : void 0,
   etsyContactEmail: SUPPORT_EMAIL,
-  publishSite: deployHook ? async () => (await fetch(deployHook, { method: "POST", signal: AbortSignal.timeout(15e3) })).ok : void 0
+  publishSite: deployHook ? async () => (await fetch(deployHook, { method: "POST", signal: AbortSignal.timeout(15e3) })).ok : dispatchToken ? async () => (await fetch(SYNC_WORKFLOW, {
+    method: "POST",
+    signal: AbortSignal.timeout(15e3),
+    headers: { Authorization: `Bearer ${dispatchToken}`, Accept: "application/vnd.github+json", "User-Agent": "omc-wall-art-admin" },
+    body: JSON.stringify({ ref: "main" })
+  })).status === 204 : void 0
 }));
