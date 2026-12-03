@@ -61,9 +61,33 @@ Set up 2026-12-03. Both editions are **drafts**: not on sale, no public page, no
 - **Keyword candidates to research** (unverified, no volume claimed): "you belong here sign", "you belong here wall art", "entryway wall art", "family quote wall art", "welcome home print". Research Google and Pinterest intent separately before writing pins (PINTEREST_STRATEGY.md).
 - **Pins:** wait for the real artwork mockups. Don't pin concept images.
 
+## Production artwork (2026-12-03)
+- **Received:** `artwork/wall-art/you-belong-here-{literary,editorial}/` at commit `fca9bf2`. Per size: a trim PDF, a bleed PDF and an SVG.
+- **Checked:**
+  - Metric trims (300 × 400 … 600 × 900 mm). Bleed PDFs are exactly trim + 8 mm, with the TrimBox at 4 mm.
+  - Lettering is outlined: no text is drawn, and the only font is an unused, unembedded Times-Roman that ReportLab adds.
+  - The ink sits at least 39 mm inside the trim on every side and size.
+  - Warm near-black `#28251F` lettering on an ivory `#F5F0E6` background that covers the full bleed.
+- **Masters:** the 12 bleed PDFs (plus the 12 SVGs as editable sources) are in the private `gelato-print-files` bucket. Each copy matches the repo file byte for byte (SHA-256, MD5, size) and is registered as its size's master.
+- **Not imported:** the 12 trim-only PDFs are the same artwork without bleed, so they can't serve as masters for an ivory design.
+- **Repo:** all 24 PDFs were removed from the branch tree. They are still public in Git history at `fca9bf2`, and on `main` until the branch is merged. The SVGs, which are the full artwork too, are still in the tree.
+- **Design changes:** both designs set to `background: full-bleed`. Copy corrected: ivory (not white), and the Editorial lettering is regular weight (not bold). Migration `20261225000000_shop_wall_art_ybh_artwork.sql`.
+- **Production files:** `wall-art/<design>/production/<product>-v1.pdf`, one per size, all twelve unapproved.
+  - Each is the master's own page placed 1:1: page = trim + 8 mm, TrimBox and BleedBox set, scale 1.
+  - The source content stream is embedded unchanged, so no bleed is added twice.
+- **Gelato previews:** 12 unpaid drafts, reference `preview-<product>-v1`, recipient "OMC Print Preview / DO NOT SHIP". All read back as draft / draft / draft with the right frame UID per size.
+  - Gelato's renders show the ivory to the frame edge with no white border, and the same layout at every size.
+  - Delete them in the Gelato dashboard after approval. Never convert them.
+- **Mockups vs Gelato previews:** the layout, ivory and frame match. The AI letterforms only approximate the real fonts, worst in the 05 close-ups. The owner keeps all images as they are (decision 2026-12-03).
+
+## Approval blockers found in the artwork
+1. **Literary "here.":** the italic **h** is closed in the real artwork at every size, so it reads "bere." The Gelato previews show it the same way. Only the owner can decide whether it's acceptable or the italic gets changed; it wasn't changed here.
+2. **Fonts:** the font names and licences aren't recorded anywhere (lettering is outlined, no metadata). Record the font and licence for each edition before sale (standard → Artwork).
+3. **No PDF/X output intent:** accepted, as for the existing wall art.
+
 ## What remains before each edition can go live
-1. Final artwork: licensed fonts, one vector PDF master per size (or per aspect, laid out per size), white or full-bleed decided.
-2. `/admin/wall-art` → Masters → upload. Then Build production file → Gelato preview draft → **Check & approve**. This is the owner's step.
+1. ~~Final artwork~~ received; masters, production files and Gelato preview drafts done (above).
+2. **Owner:** decide on the Literary "h", record font licences, then `/admin/wall-art` → each size → check the production preview → **Check & approve** (12 approvals). Approval points each mapping at its file.
 3. Replace or recheck the photos against the approved artwork (problems 2–6 above) and re-import them.
 4. ~~Merge this branch to `main`.~~ Done 2026-12-03 (`6a6448d`).
 5. `/admin/wall-art` → Sales → **Switch sales on**. It re-checks mappings, files and Gelato stock. The site sync then publishes the page, /shop card, sitemap entry and feed rows.

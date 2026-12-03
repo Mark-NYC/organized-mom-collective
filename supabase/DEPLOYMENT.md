@@ -48,6 +48,8 @@ Without `SUPABASE_ACCESS_TOKEN` the workflow stops at "Access token present" and
 
 **Later the same day:** `shop-wall-art-admin` v4, from `claude/wall-art-product-system-j6sa67@d450ebc` (pinned the same way, before merge), adds `import-repo-images`. That commit was fast-forwarded onto `main` the same day, so the live function matches `main`. The workflow run for the merge passed tests and stopped at "Access token present", as expected until the token is added.
 
+**v5, same day:** from `claude/wall-art-product-system-j6sa67@d7da162` (pinned), adds `import-repo-masters` and the outlined-text check. Merge the branch before the next deploy of this function.
+
 Verified live (v3):
 - `refresh-availability` with a lookup token returned 200 for all 12 design sizes, including Heaven's two `framed_poster_mounted_` UIDs, all in stock.
 - The same token calling `overview` is refused (403), and an unauthenticated call is refused (403).

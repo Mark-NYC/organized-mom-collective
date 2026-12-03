@@ -98,6 +98,9 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
 **Current designs in progress:** You Belong Here, Literary and Editorial editions (drafts). Launch record and open asset problems: [YOU_BELONG_HERE_LAUNCH.md](YOU_BELONG_HERE_LAUNCH.md).
 
 ## Artwork
+- **Masters from the repository:** commit the files under `artwork/wall-art/<folder>/` (size in each file name), then run `import-repo-masters` at that commit (owner, or a lookup token while the design is a draft). Each file goes to the private print-file bucket under its own hash, through the same checks as an admin upload. Verify the copies, then remove the PDFs from the tree; they stay readable in Git history.
+- A master with its own 4 mm bleed (page = trim + 8 mm) is placed 1:1 and nothing is added. A coloured or ivory background needs `background: full-bleed` and such a master.
+- A font declared in the PDF but never used to draw text (ReportLab adds one) is a warning, not a refusal. Any font that draws text must be embedded.
 - Use licensed real fonts and keep the license provenance. Check phrase rights before sale.
 - Keep an editable vector master per aspect ratio, laid out optically per size, never stretched.
 - Use the exact metric trim, a 4 mm bleed on each side and at least a 4 mm safe area inside the trim. The frame hides about 4–5 mm, so prefer generous margins.
