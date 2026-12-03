@@ -49,6 +49,7 @@ function paintSignature(ctx,ink){
  const p=layer.getContext('2d');p.scale(2,2);p.font=size+'px '+font;p.textBaseline='alphabetic';p.fillStyle=ink;
  const baseline=112, left=40, prefix=family.slice(0,-3);
  const width=p.measureText(family).width;
+ layer.width=Math.ceil((width+100)*2);p.scale(2,2);p.font=size+'px '+font;p.textBaseline='alphabetic';p.fillStyle=ink;
  p.fillText(family,left,baseline);
  // Find the isolated dot in the actual rasterized i glyph, rather than assuming a fixed font position.
  const guess=left+p.measureText(prefix).width;
@@ -66,7 +67,7 @@ function paintSignature(ctx,ink){
  }
  const dot=components.sort((a,b)=>Math.abs((a.l+a.r)/4-guess)-Math.abs((b.l+b.r)/4-guess))[0];
  if(dot){const x=(dot.l+dot.r)/4,y=(dot.t+dot.b)/4;for(const k of dot.q)data.data[k*4+3]=0;p.putImageData(data,0,0);p.strokeStyle=ink;p.lineWidth=1.7;p.lineCap='round';p.lineJoin='round';p.beginPath();p.moveTo(x,y+5);p.bezierCurveTo(x-12,y-2,x-7,y-10,x,y-4);p.bezierCurveTo(x+8,y-12,x+12,y-2,x,y+5);p.stroke();}
- const scale=Math.min(1,690/Math.max(1,width));ctx.save();ctx.translate(464-width*scale/2, n===3?1125:1065);ctx.scale(scale,scale);ctx.drawImage(layer,0,0,900,170,-left,-baseline,900,170);ctx.restore();
+ const scale=Math.min(1,690/Math.max(1,width));ctx.save();ctx.translate(464-width*scale/2, n===3?1110:1000);ctx.scale(scale,scale);ctx.drawImage(layer,0,0,layer.width,layer.height,-left,-baseline,layer.width/2,layer.height/2);ctx.restore();
 }
 async function draw(){let g=++generation;try{let im=await imageFor(n,$('ink').value);if(g===generation)paint($('preview'),im)}catch(e){$('status').textContent='Artwork could not load. Please refresh.'}}
 $('count').onchange=e=>{n=Number(e.target.value);controls();draw()};['ink','paper'].forEach(k=>$(k).onchange=draw);$('surname').oninput=draw;controls();draw();document.fonts.load('69px Allison','our Philip Smith family').then(f=>{ready=f.length>0; $('status').textContent=ready?'Live preview ready.':'Allison unavailable. Preview font unavailable. Please refresh.';draw()}).catch(()=>{$('status').textContent='Allison unavailable. Preview font unavailable. Please refresh.'});
