@@ -455,7 +455,7 @@ Status 2026-12-01. Page `/family-definition-print`, listed on `/shop` and in the
 * One shop product per size (`family-definition-wood-<size>`), sold through the **generic** `/checkout?product=<slug>` (shop-checkout unchanged). Free US shipping comes from the shop's existing $0 "Free US Shipping" rate. `includes_companion = false`; the companion is never granted by these products (access is by calendar slug, `src/lib/companion.ts`).
 * **Sales cap:** `shop_products.stock` (2 per size at launch; each paid order uses one; abandoned checkouts give theirs back). `max_per_order = 1`.
 * **Availability:** `shop-wall-art-admin` `refresh-availability` (pg_cron `omc-wall-art-availability`, `37 */3 * * *`, 15-minute lookup token) checks US-CA stock + US support. A size Gelato can't fulfill is set inactive (`shop_wall_art_status.auto_paused`) and resumed when it's back; a size the owner switched off is never resumed.
-* **Fulfillment:** paid order → **Create Gelato draft** on `/admin/wall-art` (`order-draft`): mapping must equal products.ts, the production file must be approved, then `shop_gelato_claim` (once per order, ever), then an unpaid draft with a 7-day signed link. Refunded / canceled / shipped orders are refused. Convert in Gelato by hand. The older generic `shop-gelato-draft` function also accepts these mappings but has no UI; use the wall-art page.
+* **Fulfillment:** paid order → **Create Gelato draft** on `/admin/wall-art` (`order-draft`): mapping must equal products.ts, the production file must be approved, then `shop_gelato_claim` (once per order, ever), then an unpaid draft with a 7-day signed link. Refunded / canceled / shipped orders are refused. Convert in Gelato by hand. Since 2026-12-03 the generic `shop-gelato-draft` refuses any wall art order (409 `use_wall_art_admin`).
 
 ### Verified Gelato products (Product Catalog + Quote APIs, 2026-12-01)
 
@@ -498,3 +498,49 @@ Four unpaid drafts (`preview-drafts`, placeholder recipient "OMC Print Preview /
 ### Etsy
 
 Read-only (scopes `shops_r listings_r transactions_r`). `etsy-listing-register` refuses the digital listing 1045453719 and any listing whose products don't all map to a size. `etsy-import` queues each transaction once (`shop_etsy_wall_art_orders`), sets aside receipts canceled/refunded/shipped on Etsy, `etsy-approve` re-reads the receipt and creates one draft per transaction (`shop_wall_art_drafts.reference` unique `etsy-tx-<id>`).
+
+## Framed wall art system (every design): built 2026-12-03
+
+The architecture, verified size ladder and owner workflow are in `docs/shop/FRAMED_WALL_ART_STANDARD.md`.
+
+**Migration** `20261222000000_shop_wall_art_designs.sql`, applied live 2026-12-03 and additive only:
+- Tables: `shop_wall_art_designs`, `shop_wall_art_variants`, `shop_wall_art_masters`.
+- RPCs: `shop_wall_art_create_design`, `shop_wall_art_approve_file`, `shop_wall_art_set_sales`, `shop_wall_art_public_designs` (anon; returns no UIDs, files or stock).
+- `shop_wall_art_record_availability` is now generic.
+- Public bucket `wall-art-images`.
+
+**Verified after the migration:**
+- **Family Definition**, recorded as a legacy design, is unchanged: 4 active sizes, stock 2, v1 files approved and enabled.
+- **Heaven** is untouched.
+- **You Belong Here** (`/you-belong-here-wall-art`, The Belonging Collection, SKU code YBH) was added as a draft:
+  - six inactive products, stock 0, standard prices
+  - Gelato mappings disabled, with the verified UIDs and no file
+  - no artwork, no images, status `draft`
+
+**Deployments:**
+- `shop-gelato-draft` v21 (2026-12-03) now refuses orders that contain wall art. Before this, it would have drafted them from the shared mapping without the approved-file check.
+- The multi-design `shop-wall-art-admin` is in `supabase/dashboard/shop-wall-art-admin.ts`. Deploy it by pasting it in the dashboard, with Verify JWT off.
+  - Until then, the deployed v2 keeps serving Family Definition; the schema changes are compatible.
+  - The new `/admin/wall-art` page needs the new function.
+- `stripe-webhook` and `shop-admin` were regenerated because the email copy now covers every framed design. Redeploy them before the first new design goes on sale.
+- Optional `shop-wall-art-admin` secret `CLOUDFLARE_DEPLOY_HOOK_URL`: when set, switching sales on rebuilds the site.
+
+### Verified 2026-12-03 (Product Catalog, stock and Quote APIs, read-only)
+All six unmounted natural wood UIDs are activated, US-supported and in stock in US-CA.
+
+| Size | Gelato product | Cheapest ground |
+|---|---:|---:|
+| 12×16 | 36.54 | 13.90 |
+| 12×18 | 34.82 | 18.90 |
+| 16×20 | 44.15 | 21.90 |
+| 18×24 | 51.77 | 21.90 |
+| 24×32 | 75.54 | 29.90 |
+| 24×36 | 88.19 | 39.90 |
+
+Shipping was quoted by the deployed read-only `shop-gelato-catalog` to the Springfield, IL sample address. At $189.99, 24×36 earns 28.8 %, below the 30 % target.
+
+### Findings
+- **Mounted vs unmounted.** Heaven sells the `_mounted_` UIDs, about $4–5 more. The standard and every new design use unmounted.
+- **Heaven gaps.** Stock is 500000, so there is no real sales cap. Its private files (`heaven-is-our-home/…`) have no approved-file record, and it has no availability monitoring. It is drafted through the generic function, which still accepts it because it isn't registered wall art. Bringing it into the system is an owner decision.
+- **Generic-function bypass.** Fixed, as above.
+- **Size-only lookups (audit).** `variantBySizeText` in `products.ts` serves only Family Definition's own Etsy listings. Every new path is design-scoped.

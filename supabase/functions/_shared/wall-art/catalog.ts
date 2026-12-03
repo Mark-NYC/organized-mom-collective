@@ -23,7 +23,8 @@ export interface FrameSpec {
   trimMm: { w: number; h: number };
   /** Gelato product price, USD cents, US, 2026-12-03. */
   productCents: number;
-  /** Cheapest ground shipping to sample US homes, USD cents, 2026-12-03. */
+  /** Cheapest ground shipping, live Gelato quote 2026-12-03 (Springfield, IL sample address; Gelato classed some sizes
+   *  commercial). 12x18 = 18.90 and 24x36 = 39.90 (UPS Ground Residential): the two sizes FD does not sell. */
   shippingCents: number;
   /** Default website price (US shipping included) for a new design. */
   defaultPriceCents: number;
@@ -42,11 +43,11 @@ export const FRAME_COVER_MM = 5;
 
 export const FRAMES: readonly FrameSpec[] = [
   { size: '12x16', label: '12 × 16 in', trimMm: { w: 300, h: 400 }, productCents: 3654, shippingCents: 1390, defaultPriceCents: 7999, defaultEtsyPriceCents: 8999, weightG: 524 },
-  { size: '12x18', label: '12 × 18 in', trimMm: { w: 300, h: 450 }, productCents: 3482, shippingCents: 1390, defaultPriceCents: 8499, defaultEtsyPriceCents: 9499, weightG: 678 },
+  { size: '12x18', label: '12 × 18 in', trimMm: { w: 300, h: 450 }, productCents: 3482, shippingCents: 1890, defaultPriceCents: 8499, defaultEtsyPriceCents: 9499, weightG: 678 },
   { size: '16x20', label: '16 × 20 in', trimMm: { w: 400, h: 500 }, productCents: 4415, shippingCents: 2190, defaultPriceCents: 9999, defaultEtsyPriceCents: 11499, weightG: 870 },
   { size: '18x24', label: '18 × 24 in', trimMm: { w: 450, h: 600 }, productCents: 5177, shippingCents: 2190, defaultPriceCents: 11999, defaultEtsyPriceCents: 13499, weightG: 1054 },
   { size: '24x32', label: '24 × 32 in', trimMm: { w: 600, h: 800 }, productCents: 7554, shippingCents: 2990, defaultPriceCents: 15999, defaultEtsyPriceCents: 17999, weightG: 2713 },
-  { size: '24x36', label: '24 × 36 in', trimMm: { w: 600, h: 900 }, productCents: 8819, shippingCents: 2990, defaultPriceCents: 18999, defaultEtsyPriceCents: 21499, weightG: 2708 },
+  { size: '24x36', label: '24 × 36 in', trimMm: { w: 600, h: 900 }, productCents: 8819, shippingCents: 3990, defaultPriceCents: 18999, defaultEtsyPriceCents: 21499, weightG: 2708 },
 ];
 
 export const isFrameSize = (s: unknown): s is FrameSize => typeof s === 'string' && (FRAME_SIZE_KEYS as readonly string[]).includes(s);
