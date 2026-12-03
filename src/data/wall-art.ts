@@ -15,7 +15,8 @@ import snapshot from './wall-art-designs.json';
 import { FRAMES, frameBySize } from '../../supabase/functions/_shared/wall-art/catalog';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabase-config';
 
-export interface PublicDesignImage { src: string; alt: string; caption?: string; kind?: string }
+/** thumb: optional square version of the photo that shows the whole framed artwork (shop card, order email). */
+export interface PublicDesignImage { src: string; alt: string; caption?: string; kind?: string; thumb?: string }
 export interface PublicDesignSize { size: string; product_slug: string; price_cents: number; available: boolean }
 export interface PublicDesign {
   slug: string;
@@ -57,6 +58,14 @@ async function fetchDesigns(): Promise<PublicDesign[] | null> {
 export function getWallArtDesigns(): Promise<PublicDesign[]> {
   cache ??= fetchDesigns().then((live) => (live ?? (snapshot as PublicDesign[])).filter((d) => d && typeof d.slug === 'string'));
   return cache;
+}
+
+/** The square card image for a design: its first photo's square version when it has one. */
+export const cardImage = (d: Pick<PublicDesign, 'images'>) => ({ src: d.images[0].thumb || d.images[0].src, alt: d.images[0].alt });
+
+/** Other generated designs in the same collection (e.g. the editions of one phrase), oldest first: the first is the primary edition. */
+export function collectionSiblings(d: PublicDesign, all: PublicDesign[]): PublicDesign[] {
+  return d.collection ? all.filter((x) => x.slug !== d.slug && x.collection === d.collection) : [];
 }
 
 /** Designs whose page is generated from the shared template (not hand-built ones like Family Definition). */

@@ -8,7 +8,7 @@ import { createDb } from '../_shared/db.ts';
 import { readEnv } from '../_shared/env.ts';
 import { getGelatoOrder, quoteShipping } from '../_shared/house-rules/gelato-quote.ts';
 import { createEtsyReader } from '../_shared/house-rules/etsy-api.ts';
-import { ARTWORK_BUCKET, IMAGE_BUCKET, createWallArtAdminHandler, liveGelato } from '../_shared/wall-art/admin-handler.ts';
+import { ARTWORK_BUCKET, COMMIT_SHA, IMAGE_BUCKET, REPO_IMAGE_PATH, createWallArtAdminHandler, liveGelato } from '../_shared/wall-art/admin-handler.ts';
 
 const SUPPORT_EMAIL = 'contact@organizedmomcollective.com';
 const supabaseUrl = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
@@ -46,6 +46,7 @@ const deployHook = Deno.env.get('CLOUDFLARE_DEPLOY_HOOK_URL') || '';
 const dispatchToken = Deno.env.get('GITHUB_DISPATCH_TOKEN') || '';
 const SYNC_WORKFLOW = 'https://api.github.com/repos/Mark-NYC/organized-mom-collective/actions/workflows/wall-art-sync.yml/dispatches';
 const etsySecret = Deno.env.get('ETSY_SHARED_SECRET') || '';
+const REPO_RAW = 'https://raw.githubusercontent.com/Mark-NYC/organized-mom-collective';
 
 Deno.serve(createWallArtAdminHandler({
   allowedOrigins: readEnv((k) => Deno.env.get(k)).allowedOrigins,
@@ -75,9 +76,11 @@ Deno.serve(createWallArtAdminHandler({
       if (!r.ok) throw new Error(`storage_download_${r.status}`);
       return new Uint8Array(await r.arrayBuffer());
     },
-    async upload(path, bytes) {
-      const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, {
-        method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: bytes, signal: AbortSignal.timeout(20000),
+    async upload(path, bytes, opts) {
+      const bucket = opts?.bucket ?? ARTWORK_BUCKET;
+      if (bucket !== ARTWORK_BUCKET && bucket !== IMAGE_BUCKET) throw new Error('bucket_not_allowed');
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${encodePath(path)}`, {
+        method: 'POST', headers: { ...headers, 'Content-Type': opts?.contentType ?? 'application/pdf', 'x-upsert': 'false' }, body: bytes, signal: AbortSignal.timeout(20000),
       });
       if (r.status === 409 || r.status === 400) {
         const t = await r.text();
@@ -119,6 +122,13 @@ Deno.serve(createWallArtAdminHandler({
     order: (id) => (gelatoKey ? getGelatoOrder(fetch, gelatoKey, id) : Promise.resolve({ error: 'gelato_not_configured' })),
   },
   pdfLib: PDFLib,
+  // Photos committed to this (public) repository, at a pinned commit. Fixed origin; the handler validates the path.
+  async repoFile(commit, path) {
+    if (!COMMIT_SHA.test(commit) || !REPO_IMAGE_PATH.test(path)) throw new Error('repo_path_not_allowed');
+    const r = await fetch(`${REPO_RAW}/${commit}/${path}`, { redirect: 'error', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`repo_file_${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  },
   newId: () => crypto.randomUUID(),
   // Read-only Etsy access through the shop connection authorized on /admin/etsy.
   etsy: etsyKey && etsySecret ? createEtsyReader({ fetch, keystring: etsyKey, sharedSecret: etsySecret, db, update }) : undefined,

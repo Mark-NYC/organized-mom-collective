@@ -16,7 +16,7 @@ import { weeklyReset, weeklyResetAssets } from '../data/weekly-reset';
 import { mug, mugImage } from '../data/mug';
 import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';
 import { FAMILY_DEFINITION_IMAGE, fromPrice } from '../data/family-definition';
-import { getGeneratedDesigns, listingModel } from '../data/wall-art';
+import { cardImage, getGeneratedDesigns, listingModel } from '../data/wall-art';
 import { scheduler } from '../data/scheduler';
 import { POLICY } from '../data/support';
 import { clubEnabled, CLUB_OFFER, CLUB_OFFER_LINE } from '../data/club/config';
@@ -152,7 +152,7 @@ const wallArtCards: Product[] = (await getGeneratedDesigns()).map((d) => {
   const l = listingModel(d);
   return {
     id: `wall-art-${d.slug}`, name: l.title, price: l.fromPriceCents != null ? `From ${formatPrice(l.fromPriceCents / 100)}` : 'Sold out for now',
-    meta: 'Natural wood frame · Free US shipping', image: l.photos[0].src, alt: l.photos[0].alt, href: d.page_path, badge: 'Framed',
+    meta: 'Natural wood frame · Free US shipping', image: cardImage(d).src, alt: cardImage(d).alt, href: d.page_path, badge: 'Framed',
     categories: ['wall-art', 'gifts'], listed: websiteCheckout,
   };
 });

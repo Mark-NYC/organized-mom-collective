@@ -9,16 +9,17 @@
 import ProductListing from '../components/shop/ProductListing.astro';
 import ProductGallery from '../components/shop/ProductGallery.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
-import { getGeneratedDesigns, listingModel, type PublicDesign } from '../data/wall-art';
+import { cardImage, collectionSiblings, getGeneratedDesigns, listingModel, type PublicDesign } from '../data/wall-art';
 import { framedCheckoutUrl } from '../data/family-definition';
 import { money } from '../lib/shop';
 import { routes } from '../routes';
 
 export async function getStaticPaths() {
-  return (await getGeneratedDesigns()).map((design) => ({ params: { wallArt: design.page_path.slice(1) }, props: { design } }));
+  const all = await getGeneratedDesigns();
+  return all.map((design) => ({ params: { wallArt: design.page_path.slice(1) }, props: { design, siblings: collectionSiblings(design, all) } }));
 }
 
-const { design } = Astro.props as { design: PublicDesign };
+const { design, siblings } = Astro.props as { design: PublicDesign; siblings: PublicDesign[] };
 const l = listingModel(design);
 const first = l.sizes.find((s) => s.available) ?? l.sizes[0];
 const firstCheckout = first && first.available ? framedCheckoutUrl(first.slug) : null;
@@ -75,6 +76,21 @@ const jsonLd = [{
         {l.story && <><h2 class="font-serif text-3xl">{l.collection ?? 'About this print'}</h2><p class="mt-4 max-w-2xl leading-7 text-warm-soft">{l.story}</p></>}
         {l.attribution && <p class="mt-5 text-sm leading-6 text-warm-soft">{l.attribution}</p>}
       </div>
+    </section>
+  )}
+  {siblings.length > 0 && (
+    <section class="mx-auto max-w-5xl px-5 pt-12 sm:px-8" aria-labelledby="other-editions">
+      <h2 id="other-editions" class="font-serif text-3xl">Also in {l.collection}</h2>
+      <ul class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {siblings.map((s) => (
+          <li>
+            <a href={s.page_path} class="group block">
+              <img src={cardImage(s).src} alt={cardImage(s).alt} width="480" height="480" loading="lazy" class="aspect-square w-full object-cover ring-1 ring-warm-rule/60" />
+              <span class="mt-2 block font-semibold group-hover:underline">{s.title}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   )}
   <section class="mx-auto max-w-5xl px-5 py-12 sm:px-8">

@@ -911,10 +911,20 @@ var LINK_SECONDS = 600;
 var MAX_QUANTITY = 5;
 var MAX_IMAGES = 12;
 var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+var REPO_IMAGE_PATH = /^design\/wall-art\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.(jpg|png|webp)$/;
+var COMMIT_SHA = /^[0-9a-f]{40}$/;
+var IMAGE_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var NUM = /^\d{1,20}$/;
 var SHA = /^[0-9a-f]{64}$/;
 var DIGITAL_LISTING_ID = "1045453719";
+var ImportError = class extends Error {
+  constructor(code, path) {
+    super(code);
+    this.path = path;
+  }
+  path;
+};
 var json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 var liveGelato = (fetchFn, key) => ({
   check: (uids) => checkAvailability(fetchFn, key, uids),
@@ -930,7 +940,7 @@ var PREVIEW_RECIPIENT = {
   country: "US",
   email: "quote@example.com"
 };
-var artworkName = (title) => title.replace(/\s+framed wall art$/i, "").trim();
+var artworkName = (title) => title.replace(/\s+framed wall art(?=,|$)/i, "").trim();
 function parseEtsyWallArt(t, variants, group) {
   const problems = [];
   const sizeText = (t.variations ?? []).map((v) => decodeEtsyText(`${v.formatted_name ?? ""}: ${v.formatted_value ?? ""}`)).find((s) => /size/i.test(s)) ?? "";
@@ -1242,6 +1252,53 @@ function createWallArtAdminHandler(deps) {
     const image = { src: deps.storage.publicUrl(path, IMAGE_BUCKET), alt, caption: str(body.caption, 120) || void 0, kind };
     await deps.update("shop_wall_art_designs", `slug=eq.${d.slug}`, { images: [...d.images, image], updated_at: nowIso() });
     return json({ ok: true, image });
+  }
+  async function importRepoImages(body, caller) {
+    const { designs, variants } = await load();
+    const d = designs.find((x) => x.slug === body.design);
+    if (!d || d.legacy_page) return json({ error: "unknown_design" }, 404);
+    if (caller.kind === "token" && d.status !== "draft") return json({ error: "draft_only", detail: "Change the photos of a design on sale from /admin/wall-art." }, 403);
+    if (!deps.repoFile || !deps.storage.publicUrl) return json({ error: "uploads_not_configured" }, 503);
+    const commit = str(body.commit, 40);
+    if (!COMMIT_SHA.test(commit)) return json({ error: "invalid_commit", detail: "A full 40-character commit SHA." }, 400);
+    const list = Array.isArray(body.images) ? body.images : [];
+    if (!list.length || list.length > MAX_IMAGES) return json({ error: "invalid_images", detail: `1–${MAX_IMAGES} photos.` }, 400);
+    for (const [i, x] of list.entries()) {
+      if (!REPO_IMAGE_PATH.test(str(x?.path, 200)) || x.thumb !== void 0 && !REPO_IMAGE_PATH.test(str(x.thumb, 200))) return json({ error: "invalid_path", index: i }, 400);
+      if (str(x.alt, 200).length < 8) return json({ error: "alt_text_required", index: i }, 400);
+    }
+    const copied = /* @__PURE__ */ new Map();
+    const copy = async (path) => {
+      if (copied.has(path)) return copied.get(path);
+      const bytes = await deps.repoFile(commit, path);
+      const ext = path.split(".").pop();
+      if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) throw new ImportError("image_size", path);
+      if (sniffImage(bytes) !== ext) throw new ImportError("not_an_image", path);
+      const dest = `${d.slug}/${(await sha256Hex(bytes)).slice(0, 16)}.${ext}`;
+      await deps.storage.upload(dest, bytes, { bucket: IMAGE_BUCKET, contentType: IMAGE_TYPES[ext] });
+      const url = deps.storage.publicUrl(dest, IMAGE_BUCKET);
+      copied.set(path, url);
+      return url;
+    };
+    const images = [];
+    try {
+      for (const x of list) {
+        const kind = ["product", "lifestyle", "detail"].includes(String(x.kind)) ? String(x.kind) : "lifestyle";
+        const image = { src: await copy(str(x.path, 200)), alt: str(x.alt, 200), kind };
+        const caption = str(x.caption, 120);
+        if (caption) image.caption = caption;
+        if (x.thumb !== void 0) image.thumb = await copy(str(x.thumb, 200));
+        images.push(image);
+      }
+    } catch (e) {
+      if (e instanceof ImportError) return json({ error: e.message, path: e.path }, 422);
+      throw e;
+    }
+    await deps.update("shop_wall_art_designs", `slug=eq.${d.slug}`, { images, updated_at: nowIso() });
+    const card = [{ src: images[0].thumb ?? images[0].src, alt: images[0].alt }];
+    const slugs = variants.filter((v) => v.design === d.slug).map((v) => v.slug);
+    if (slugs.length) await deps.update("shop_products", `slug=in.${inList(slugs)}`, { images: card, updated_at: nowIso() });
+    return json({ ok: true, commit, images, product_image: card[0] });
   }
   async function imageEdit(body, action) {
     const { designs } = await load();
@@ -1694,6 +1751,7 @@ function createWallArtAdminHandler(deps) {
       if (action === "quote-shipping") return await quoteShipping2(body);
       if (action === "prepare-print-files") return await preparePrintFiles(body);
       if (action === "adopt-file") return await adoptFile(body);
+      if (action === "import-repo-images") return await importRepoImages(body, caller);
       if (action === "print-file-links") return await printFileLinks(body);
       if (action === "preview-drafts") return await previewDrafts(body, caller);
       if (action === "gelato-order") return await gelatoOrder(body);
@@ -1770,6 +1828,7 @@ var deployHook = Deno.env.get("CLOUDFLARE_DEPLOY_HOOK_URL") || "";
 var dispatchToken = Deno.env.get("GITHUB_DISPATCH_TOKEN") || "";
 var SYNC_WORKFLOW = "https://api.github.com/repos/Mark-NYC/organized-mom-collective/actions/workflows/wall-art-sync.yml/dispatches";
 var etsySecret = Deno.env.get("ETSY_SHARED_SECRET") || "";
+var REPO_RAW = "https://raw.githubusercontent.com/Mark-NYC/organized-mom-collective";
 Deno.serve(createWallArtAdminHandler({
   allowedOrigins: readEnv((k) => Deno.env.get(k)).allowedOrigins,
   async authorize(req) {
@@ -1798,10 +1857,12 @@ Deno.serve(createWallArtAdminHandler({
       if (!r.ok) throw new Error(`storage_download_${r.status}`);
       return new Uint8Array(await r.arrayBuffer());
     },
-    async upload(path, bytes) {
-      const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, {
+    async upload(path, bytes, opts) {
+      const bucket = opts?.bucket ?? ARTWORK_BUCKET;
+      if (bucket !== ARTWORK_BUCKET && bucket !== IMAGE_BUCKET) throw new Error("bucket_not_allowed");
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${encodePath(path)}`, {
         method: "POST",
-        headers: { ...headers2, "Content-Type": "application/pdf", "x-upsert": "false" },
+        headers: { ...headers2, "Content-Type": opts?.contentType ?? "application/pdf", "x-upsert": "false" },
         body: bytes,
         signal: AbortSignal.timeout(2e4)
       });
@@ -1851,6 +1912,13 @@ Deno.serve(createWallArtAdminHandler({
     order: (id) => gelatoKey ? getGelatoOrder(fetch, gelatoKey, id) : Promise.resolve({ error: "gelato_not_configured" })
   },
   pdfLib: PDFLib,
+  // Photos committed to this (public) repository, at a pinned commit. Fixed origin; the handler validates the path.
+  async repoFile(commit, path) {
+    if (!COMMIT_SHA.test(commit) || !REPO_IMAGE_PATH.test(path)) throw new Error("repo_path_not_allowed");
+    const r = await fetch(`${REPO_RAW}/${commit}/${path}`, { redirect: "error", signal: AbortSignal.timeout(2e4) });
+    if (!r.ok) throw new Error(`repo_file_${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  },
   newId: () => crypto.randomUUID(),
   // Read-only Etsy access through the shop connection authorized on /admin/etsy.
   etsy: etsyKey && etsySecret ? createEtsyReader({ fetch, keystring: etsyKey, sharedSecret: etsySecret, db, update }) : void 0,

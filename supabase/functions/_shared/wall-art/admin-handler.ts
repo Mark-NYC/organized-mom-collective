@@ -16,6 +16,11 @@
  *   preview-drafts { product_slug }     one unpaid DO-NOT-SHIP Gelato draft per production file version
  *   gelato-order { gelato_order_id }    read-only status of a draft this tool created
  *   etsy-listings
+ *   import-repo-images { design, commit, images: [{ path, alt, caption?, kind?, thumb? }] }
+ *                                       set a DRAFT design's gallery from photos committed to this repository under
+ *                                       design/wall-art/ at one pinned commit: copied (content-addressed, never
+ *                                       overwritten) into the public wall-art-images bucket, in the order given.
+ *                                       A signed-in owner may also use it on a design that is on sale or paused.
  * Signed-in owner only:
  *   overview                            designs, sizes, margins, mappings, files, masters, orders, drafts, Etsy
  *   design-save { design }              create a design (six inactive products, disabled mappings) or edit its copy
@@ -50,6 +55,10 @@ export const LINK_SECONDS = 600;
 export const MAX_QUANTITY = 5;
 export const MAX_IMAGES = 12;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+/** Photos the owner committed for a design: design/wall-art/<folder>/<file>.jpg|png|webp (lowercase, no dots or slashes beyond these). */
+export const REPO_IMAGE_PATH = /^design\/wall-art\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.(jpg|png|webp)$/;
+export const COMMIT_SHA = /^[0-9a-f]{40}$/;
+const IMAGE_TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NUM = /^\d{1,20}$/;
 const SHA = /^[0-9a-f]{64}$/;
@@ -66,8 +75,8 @@ export interface WallArtAdminDeps {
   update(table: string, filter: string, patch: Record<string, unknown>): Promise<void>;
   storage: {
     download(path: string, bucket?: string): Promise<Uint8Array>;
-    /** Uploads without overwriting; resolves false when the object already exists. */
-    upload(path: string, bytes: Uint8Array): Promise<boolean>;
+    /** Uploads without overwriting; resolves false when the object already exists. Default: private print files (PDF). */
+    upload(path: string, bytes: Uint8Array, opts?: { bucket?: string; contentType?: string }): Promise<boolean>;
     sign(path: string, seconds: number): Promise<string>;
     /** A one-time URL the browser PUTs a file to (never overwrites). */
     signUpload?(path: string, bucket: string): Promise<string>;
@@ -84,9 +93,16 @@ export interface WallArtAdminDeps {
   etsy?: { receipts(): Promise<EtsyReceipt[]>; shopId(): Promise<string>; get<T>(path: string): Promise<T> };
   /** Gelato needs a recipient email; Etsy doesn't share buyers' emails, so the shop's support address stands in. */
   etsyContactEmail: string;
+  /**
+   * Reads one file of THIS repository at a pinned commit (raw.githubusercontent.com, fixed origin). Only paths that
+   * pass REPO_IMAGE_PATH are ever requested, so callers can't make the function fetch anything else.
+   */
+  repoFile?(commit: string, path: string): Promise<Uint8Array>;
   /** Cloudflare Pages deploy hook (rebuilds the static site so a design's page, shop card and sitemap entry appear). */
   publishSite?(): Promise<boolean>;
 }
+
+class ImportError extends Error { constructor(code: string, readonly path: string) { super(code); } }
 
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -102,8 +118,8 @@ export const PREVIEW_RECIPIENT = {
   postCode: '62701', country: 'US' as const, email: 'quote@example.com',
 };
 
-/** "You Belong Here Framed Wall Art" → "You Belong Here" (the production PDF's title). */
-export const artworkName = (title: string) => title.replace(/\s+framed wall art$/i, '').trim();
+/** "You Belong Here Framed Wall Art" → "You Belong Here"; "…Framed Wall Art, Literary Edition" → "You Belong Here, Literary Edition". */
+export const artworkName = (title: string) => title.replace(/\s+framed wall art(?=,|$)/i, '').trim();
 
 export interface EtsyWallArtRow {
   transaction_id: string; receipt_id: string; listing_id: string | null; sku: string | null; product_slug: string | null;
@@ -387,6 +403,56 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     const image: DesignImage = { src: deps.storage.publicUrl(path, IMAGE_BUCKET), alt, caption: str(body.caption, 120) || undefined, kind };
     await deps.update('shop_wall_art_designs', `slug=eq.${d.slug}`, { images: [...d.images, image], updated_at: nowIso() });
     return json({ ok: true, image });
+  }
+
+  /** Copies committed photos into the public bucket and makes them the design's gallery, in order (see header). */
+  async function importRepoImages(body: Record<string, unknown>, caller: Caller) {
+    const { designs, variants } = await load();
+    const d = designs.find((x) => x.slug === body.design);
+    if (!d || d.legacy_page) return json({ error: 'unknown_design' }, 404);
+    if (caller.kind === 'token' && d.status !== 'draft') return json({ error: 'draft_only', detail: 'Change the photos of a design on sale from /admin/wall-art.' }, 403);
+    if (!deps.repoFile || !deps.storage.publicUrl) return json({ error: 'uploads_not_configured' }, 503);
+    const commit = str(body.commit, 40);
+    if (!COMMIT_SHA.test(commit)) return json({ error: 'invalid_commit', detail: 'A full 40-character commit SHA.' }, 400);
+    const list = Array.isArray(body.images) ? body.images as Record<string, unknown>[] : [];
+    if (!list.length || list.length > MAX_IMAGES) return json({ error: 'invalid_images', detail: `1–${MAX_IMAGES} photos.` }, 400);
+    for (const [i, x] of list.entries()) {
+      if (!REPO_IMAGE_PATH.test(str(x?.path, 200)) || (x.thumb !== undefined && !REPO_IMAGE_PATH.test(str(x.thumb, 200)))) return json({ error: 'invalid_path', index: i }, 400);
+      if (str(x.alt, 200).length < 8) return json({ error: 'alt_text_required', index: i }, 400);
+    }
+    const copied = new Map<string, string>();
+    const copy = async (path: string) => {
+      if (copied.has(path)) return copied.get(path)!;
+      const bytes = await deps.repoFile!(commit, path);
+      const ext = path.split('.').pop()!;
+      if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) throw new ImportError('image_size', path);
+      if (sniffImage(bytes) !== ext) throw new ImportError('not_an_image', path);
+      const dest = `${d.slug}/${(await sha256Hex(bytes)).slice(0, 16)}.${ext}`;
+      await deps.storage.upload(dest, bytes, { bucket: IMAGE_BUCKET, contentType: IMAGE_TYPES[ext] }); // false = already there (same bytes)
+      const url = deps.storage.publicUrl!(dest, IMAGE_BUCKET);
+      copied.set(path, url);
+      return url;
+    };
+    const images: DesignImage[] = [];
+    try {
+      for (const x of list) {
+        const kind = ['product', 'lifestyle', 'detail'].includes(String(x.kind)) ? String(x.kind) as DesignImage['kind'] : 'lifestyle';
+        const image: DesignImage = { src: await copy(str(x.path, 200)), alt: str(x.alt, 200), kind };
+        const caption = str(x.caption, 120);
+        if (caption) image.caption = caption;
+        if (x.thumb !== undefined) image.thumb = await copy(str(x.thumb, 200));
+        images.push(image);
+      }
+    } catch (e) {
+      if (e instanceof ImportError) return json({ error: e.message, path: e.path }, 422);
+      throw e;
+    }
+    await deps.update('shop_wall_art_designs', `slug=eq.${d.slug}`, { images, updated_at: nowIso() });
+    // Checkout and order history show the product's own image: the first photo's square version, for this design's sizes only.
+    const card = [{ src: images[0].thumb ?? images[0].src, alt: images[0].alt }];
+    const slugs = variants.filter((v) => v.design === d.slug).map((v) => v.slug);
+    if (slugs.length) await deps.update('shop_products', `slug=in.${inList(slugs)}`, { images: card, updated_at: nowIso() });
+    return json({ ok: true, commit, images, product_image: card[0] });
   }
 
   async function imageEdit(body: Record<string, unknown>, action: 'image-remove' | 'image-order') {
@@ -798,6 +864,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
       if (action === 'quote-shipping') return await quoteShipping(body);
       if (action === 'prepare-print-files') return await preparePrintFiles(body);
       if (action === 'adopt-file') return await adoptFile(body);
+      if (action === 'import-repo-images') return await importRepoImages(body, caller);
       if (action === 'print-file-links') return await printFileLinks(body);
       if (action === 'preview-drafts') return await previewDrafts(body, caller);
       if (action === 'gelato-order') return await gelatoOrder(body);

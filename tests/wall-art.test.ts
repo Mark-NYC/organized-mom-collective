@@ -136,9 +136,9 @@ const YBH_ROWS: VariantRow[] = WALL_ART_VARIANTS.map((v) => ({ product_slug: `yo
   offered: true, master_path: null, production_path: ybhPath(v.size), etsy_price_cents: 9999 }));
 
 type Over = { order?: Record<string, unknown>; claim?: boolean; mappingPath?: string; approved?: boolean; receiptStatus?: string; etsyRow?: Record<string, unknown>;
-  ybhApproved?: boolean; listings?: { listing_id: string; product_slug: string }[]; printFiles?: Record<string, unknown>[]; masters?: Record<string, unknown>[]; storage?: Record<string, Uint8Array> };
+  ybhApproved?: boolean; listings?: { listing_id: string; product_slug: string }[]; printFiles?: Record<string, unknown>[]; masters?: Record<string, unknown>[]; storage?: Record<string, Uint8Array>; repo?: Record<string, Uint8Array>; ybhStatus?: string };
 function harness(over: Over = {}) {
-  const calls: { drafts: unknown[]; rpc: [string, Record<string, unknown> | undefined][]; inserts: [string, Record<string, unknown>][]; updates: [string, string, Record<string, unknown>][]; uploads: string[] } = { drafts: [], rpc: [], inserts: [], updates: [], uploads: [] };
+  const calls: { drafts: unknown[]; rpc: [string, Record<string, unknown> | undefined][]; inserts: [string, Record<string, unknown>][]; updates: [string, string, Record<string, unknown>][]; uploads: string[]; uploadOpts: unknown[]; repo: string[] } = { drafts: [], rpc: [], inserts: [], updates: [], uploads: [], uploadOpts: [], repo: [] };
   const order = { id: ORDER, payment_status: 'paid', digital: false, fulfillment_status: 'unfulfilled', email: 'a@b.co', shipping_name: 'Jane Doe', customer_name: 'Jane Doe', phone: null, shipping_address: ADDRESS,
     shop_order_items: [{ id: 'item-1', product_slug: V.slug, quantity: 1 }], ...over.order };
   const rows = [...FD_ROWS, ...YBH_ROWS];
@@ -153,7 +153,7 @@ function harness(over: Over = {}) {
     db: {
       async rpc<T>(name: string, args?: Record<string, unknown>) { calls.rpc.push([name, args]); return (name === 'shop_gelato_claim' || name === 'shop_etsy_wall_art_claim' ? (over.claim ?? true) : name === 'shop_wall_art_approve_file' ? { ok: true } : []) as T; },
       async select<T>(table: string, query: string) {
-        if (table === 'shop_wall_art_designs') return [FD_DESIGN, YBH] as T[];
+        if (table === 'shop_wall_art_designs') return [FD_DESIGN, { ...YBH, status: over.ybhStatus ?? YBH.status }] as T[];
         if (table === 'shop_wall_art_variants') return rows as T[];
         if (table === 'shop_orders') return [order] as T[];
         if (table === 'shop_products') { const like = query.match(/slug=like\.([a-z0-9-]+)\*/)?.[1]; return (like ? products.filter((x) => x.slug.startsWith(like)) : products) as T[]; }
@@ -171,7 +171,7 @@ function harness(over: Over = {}) {
     update: async (t, f, p) => { calls.updates.push([t, f, p]); },
     storage: {
       download: async (p) => over.storage?.[p] ?? new Uint8Array(),
-      upload: async (p) => { calls.uploads.push(p); return true; },
+      upload: async (p, _b, o) => { calls.uploads.push(p); calls.uploadOpts.push(o); return true; },
       sign: async (p) => `https://signed.example/${p}`,
       signUpload: async (p, b) => `https://upload.example/${b}/${p}?token=t`,
       publicUrl: (p, b) => `https://public.example/${b}/${p}`,
@@ -183,6 +183,7 @@ function harness(over: Over = {}) {
       order: async () => ({}),
     },
     pdfLib: PDFLib,
+    repoFile: async (commit, path) => { calls.repo.push(`${commit}:${path}`); const b = over.repo?.[path]; if (!b) throw new Error('repo_file_404'); return b; },
     newId: () => '11111111-1111-4111-8111-111111111111',
     etsy: {
       receipts: async () => [],
@@ -686,5 +687,79 @@ describe('Heaven Is Our Home in the system (mounted frame line, adopted files)',
     expect(frameBySize('24x36')!.defaultPriceCents).toBe(19999);
     expect(margin(19999, frameCosts(frameBySize('24x36')!)).status).toBe('ok');
     expect(second).toContain("set price_cents = 19999, updated_at = now()\n where slug = 'you-belong-here-wood-24x36' and price_cents = 18999 and not active;");
+  });
+});
+
+describe('import-repo-images (committed photos → public bucket, draft designs)', () => {
+  const SHA1 = 'a'.repeat(40);
+  const jpg = (n: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, n, n, n]);
+  const HERO = 'design/wall-art/you-belong-here-literary/01-entryway-hero.jpg';
+  const THUMB = 'design/wall-art/you-belong-here-literary/00-shop-thumb-square.jpg';
+  const DETAIL = 'design/wall-art/you-belong-here-literary/05-artwork-detail.jpg';
+  const repo = { [HERO]: jpg(1), [THUMB]: jpg(2), [DETAIL]: jpg(3) };
+  const body = (images: Record<string, unknown>[], extra: Record<string, unknown> = {}) => ({ action: 'import-repo-images', design: 'you-belong-here', commit: SHA1, images, ...extra });
+  const hero = { path: HERO, thumb: THUMB, alt: 'You Belong Here print above an entryway table', caption: 'Entryway', kind: 'lifestyle' };
+
+  it('copies each photo once, content-addressed, into the public bucket and sets the gallery in order', async () => {
+    const h = harness({ repo });
+    const r = await h.post(body([hero, { path: DETAIL, alt: 'Close-up of the lettering', kind: 'detail' }]), true);
+    expect(r.status).toBe(200);
+    expect(h.calls.repo).toEqual([`${SHA1}:${HERO}`, `${SHA1}:${THUMB}`, `${SHA1}:${DETAIL}`]);
+    expect(h.calls.uploads.every((p) => /^you-belong-here\/[0-9a-f]{16}\.jpg$/.test(p))).toBe(true);
+    expect(new Set(h.calls.uploads).size).toBe(3);
+    expect(h.calls.uploadOpts.every((o) => (o as { bucket: string }).bucket === 'wall-art-images' && (o as { contentType: string }).contentType === 'image/jpeg')).toBe(true);
+    const gallery = h.calls.updates.find((u) => u[0] === 'shop_wall_art_designs')!;
+    expect(gallery[1]).toBe('slug=eq.you-belong-here');
+    const images = gallery[2].images as { src: string; thumb?: string; alt: string; kind: string }[];
+    expect(images.map((i) => i.kind)).toEqual(['lifestyle', 'detail']);
+    expect(images[0].src).toMatch(/^https:\/\/public\.example\/wall-art-images\/you-belong-here\//);
+    expect(images[0].thumb).toMatch(/^https:\/\/public\.example\/wall-art-images\//);
+    expect(images[1].thumb).toBeUndefined();
+  });
+
+  it("points only this design's products at the square card image", async () => {
+    const h = harness({ repo });
+    await h.post(body([hero]), true);
+    const p = h.calls.updates.filter((u) => u[0] === 'shop_products');
+    expect(p).toHaveLength(1);
+    expect(p[0][1]).toContain('you-belong-here-wood-12x16');
+    expect(p[0][1]).not.toContain('family-definition');
+    expect((p[0][2].images as { src: string }[])[0].src).toBe((h.calls.updates[0][2].images as { thumb: string }[])[0].thumb);
+  });
+
+  it('refuses anything but repository photo paths at a full commit', async () => {
+    for (const path of ['public/images/x.jpg', '../secrets.jpg', 'design/wall-art/a/../../x.jpg', 'design/wall-art/A/b.jpg', 'https://evil.example/x.jpg', 'design/wall-art/a/b.svg']) {
+      expect((await harness({ repo }).post(body([{ ...hero, path }]), true)).body.error).toBe('invalid_path');
+    }
+    expect((await harness({ repo }).post(body([hero], { commit: 'main' }), true)).body.error).toBe('invalid_commit');
+    expect((await harness({ repo }).post(body([{ ...hero, alt: 'x' }]), true)).body.error).toBe('alt_text_required');
+  });
+
+  it('refuses files that are not the image their name says, and changes nothing', async () => {
+    const h = harness({ repo: { ...repo, [HERO]: new TextEncoder().encode('<svg/>') } });
+    const r = await h.post(body([hero]), true);
+    expect(r.status).toBe(422);
+    expect(r.body.error).toBe('not_an_image');
+    expect(h.calls.updates).toHaveLength(0);
+  });
+
+  it('a token can import only for a draft; legacy designs never', async () => {
+    expect((await harness({ repo, ybhStatus: 'active' }).post(body([hero]), true)).status).toBe(403);
+    expect((await harness({ repo, ybhStatus: 'active' }).post(body([hero]))).status).toBe(200);
+    expect((await harness({ repo }).post(body([hero], { design: 'family-definition' }), true)).body.error).toBe('unknown_design');
+  });
+});
+
+describe('site: square card image and other editions', () => {
+  it('uses the square version when there is one, and lists other designs of the same collection oldest first', async () => {
+    const { cardImage, collectionSiblings } = await import('../src/data/wall-art');
+    const img = { src: 'https://x/a.jpg', alt: 'A print on a wall', thumb: 'https://x/a-sq.jpg' };
+    expect(cardImage({ images: [img] }).src).toBe('https://x/a-sq.jpg');
+    expect(cardImage({ images: [{ ...img, thumb: undefined }] }).src).toBe('https://x/a.jpg');
+    const d = (slug: string, collection: string | null) => ({ slug, collection } as Parameters<typeof collectionSiblings>[0]);
+    const all = [d('you-belong-here', 'The Belonging Collection'), d('you-belong-here-editorial', 'The Belonging Collection'), d('other', null)];
+    expect(collectionSiblings(all[1], all).map((x) => x.slug)).toEqual(['you-belong-here']);
+    expect(collectionSiblings(all[0], all).map((x) => x.slug)).toEqual(['you-belong-here-editorial']);
+    expect(collectionSiblings(all[2], all)).toEqual([]);
   });
 });

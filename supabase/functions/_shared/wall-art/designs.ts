@@ -24,7 +24,8 @@ export const ARTWORK_BUCKET = 'gelato-print-files';
 export type DesignStatus = 'draft' | 'active' | 'paused' | 'retired';
 export type PaperBackground = 'white' | 'full-bleed';
 
-export interface DesignImage { src: string; alt: string; caption?: string; kind?: 'product' | 'lifestyle' | 'detail' }
+/** thumb: an optional square version (shop card, order email) that shows the whole framed artwork, never cropped into it. */
+export interface DesignImage { src: string; alt: string; caption?: string; kind?: 'product' | 'lifestyle' | 'detail'; thumb?: string }
 
 /** A row of shop_wall_art_designs. */
 export interface DesignRow {
