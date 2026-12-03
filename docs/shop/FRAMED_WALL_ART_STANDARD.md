@@ -70,7 +70,7 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
 - **Family Definition**: the first design; its `products.ts` mapping is unchanged.
 - **Heaven Is Our Home** (`heaven-home`, SKU code HEAVEN, mounted line, 12×18 and 24×36), registered 2026-12-03:
   - Availability is monitored with every other design.
-  - Its two pre-system production files were adopted: byte-identical copies at `wall-art/heaven-home/production/heaven-home-wood-<size>-v1.pdf`, recorded unapproved. The originals are kept.
+  - Its two pre-system production files were adopted live on 2026-12-03: byte-identical copies at `wall-art/heaven-home/production/heaven-home-wood-<size>-v1.pdf`, 4 mm bleed, recorded unapproved. The originals are kept.
   - Until the owner approves the copies (Sizes → Check & approve), Gelato drafts for Heaven are refused. Approval points the mapping at the copy.
 
 ## New design workflow (owner, `/admin/wall-art`)

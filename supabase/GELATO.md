@@ -214,7 +214,7 @@ Paid customer orders appear on the same page. **Create Gelato draft** renders th
 
 Poster-only orders get their own confirmation wording: printed to order, then shipped (never "packed by hand"), plus the final-sale line. Calendar, mug, mixed and digital emails are unchanged (`_shared/email.ts`, test in `tests/shop.test.ts`). Return terms: `/returns#personalized`, `src/data/support.ts` → `PERSONALIZED_POLICY`.
 
-**Deployed webhook differs from this repo.** The live `stripe-webhook` (v47 before this change) was an older build than `supabase/dashboard/stripe-webhook.ts`: no Help & Support footer line, no starter-kit or mailer send options. To avoid changing calendar emails, v48 was deployed as that live source plus only the poster changes, with calendar, mug, mixed and digital emails checked byte-identical before deploy. The same drift applies to `shop-admin` (v48), whose manual "resend confirmation" still uses the old calendar wording for posters. Deploying the repo bundles later will also ship the newer calendar footer; review that change on purpose.
+**Resolved 2026-12-03:** `stripe-webhook` v52 and `shop-admin` v51 are built from the repo (`main@6c70c19`), so the drift below no longer applies; calendar emails now carry the repo's Help & Support footer. *History:* **Deployed webhook differed from this repo.** The live `stripe-webhook` (v47 before this change) was an older build than `supabase/dashboard/stripe-webhook.ts`: no Help & Support footer line, no starter-kit or mailer send options. To avoid changing calendar emails, v48 was deployed as that live source plus only the poster changes, with calendar, mug, mixed and digital emails checked byte-identical before deploy. The same drift applies to `shop-admin` (v48), whose manual "resend confirmation" still uses the old calendar wording for posters. Deploying the repo bundles later will also ship the newer calendar footer; review that change on purpose.
 
 ### Database
 
@@ -521,6 +521,7 @@ The architecture, verified size ladder and owner workflow are in `docs/shop/FRAM
 - `shop-gelato-draft` v21 (2026-12-03) refuses orders that contain registered wall art (Family Definition, Heaven, every new design). Before this, it would have drafted them from the shared mapping without the approved-file check.
 - Functions deploy from `main` through the **Deploy Edge Functions** workflow (supabase/DEPLOYMENT.md). `supabase/dashboard/*.ts` stays as the paste-in fallback.
 - Website rebuilds on sales changes: the **Wall art site sync** workflow. Optional instant trigger: the `CLOUDFLARE_DEPLOY_HOOK_URL` or `GITHUB_DISPATCH_TOKEN` secret on `shop-wall-art-admin`.
+- **2026-12-03, from `main@6c70c19`:** `shop-wall-art-admin` v3, `stripe-webhook` v52 and `shop-admin` v51 deployed with the pinned-commit method (supabase/DEPLOYMENT.md → Until the token is added), because the workflow has no `SUPABASE_ACCESS_TOKEN` yet. Live checks passed (listed there). `adopt-file` created unapproved managed copies of both Heaven production files: `wall-art/heaven-home/production/heaven-home-wood-{12x18,24x36}-v1.pdf`, 4 mm bleed, byte-identical. The mapping still points at the originals until the owner approves.
 
 ### Verified 2026-12-03 (Product Catalog, stock and Quote APIs, read-only)
 All six unmounted natural wood UIDs are activated, US-supported and in stock in US-CA.

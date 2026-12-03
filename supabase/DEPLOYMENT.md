@@ -36,6 +36,23 @@ The job runs in the GitHub environment **production**.
 - No service-role key, Gelato key or Stripe key is involved: deploying code doesn't touch function secrets.
 - `permissions: contents: read`; the workflow can't push.
 
+### Until the token is added: the pinned-commit deploy (interim, used 2026-12-03)
+Without `SUPABASE_ACCESS_TOKEN` the workflow stops at "Access token present" and deploys nothing; the tests and bundle check still run. To ship a function from an agent session in the meantime, without pasting a bundle:
+- Deploy a small entry file via the Supabase MCP `deploy_edge_function` (verify_jwt as in `config.toml`). It is the function's own `index.ts` with every `'../_shared/` import rewritten to `https://raw.githubusercontent.com/Mark-NYC/organized-mom-collective/<merged main SHA>/supabase/functions/_shared/`.
+- This works because the repository is public and `_shared/` has no npm, jsr or URL imports. npm imports (such as `npm:pdf-lib` in `shop-wall-art-admin`) stay in the entry file.
+- Pin a full commit SHA on `main`, never a branch name, so the deployed code is exactly that commit and can't change underneath. Supabase bundles at deploy time, so the running function never fetches from GitHub.
+- A failed deploy leaves the previous version running.
+- Once the token exists, a normal workflow run replaces these with real bundles. Nothing else changes.
+
+**Deployed 2026-12-03 from `main@6c70c19`** (pinned method): `shop-wall-art-admin` v3, `stripe-webhook` v52, `shop-admin` v51.
+
+Verified live the same day:
+- `refresh-availability` with a lookup token returned 200 for all 12 design sizes, including Heaven's two `framed_poster_mounted_` UIDs, all in stock.
+- The same token calling `overview` is refused (403), and an unauthenticated call is refused (403).
+- `stripe-webhook` unsigned: 400 `invalid_signature`. `shop-admin` unauthenticated: 401.
+- `shop-checkout` opened live sessions for `heaven-home-wood-12x18` and `family-definition-wood-12x16`, and both were cancelled. `you-belong-here-wood-12x16` was refused with 409 `unavailable`.
+- `adopt-file` copied both Heaven production PDFs (4 mm bleed, no warnings). They await owner approval.
+
 ## Website rebuilds for wall art: the Wall art site sync workflow
 `.github/workflows/wall-art-sync.yml`
 
