@@ -518,12 +518,9 @@ The architecture, verified size ladder and owner workflow are in `docs/shop/FRAM
   - no artwork, no images, status `draft`
 
 **Deployments:**
-- `shop-gelato-draft` v21 (2026-12-03) now refuses orders that contain wall art. Before this, it would have drafted them from the shared mapping without the approved-file check.
-- The multi-design `shop-wall-art-admin` is in `supabase/dashboard/shop-wall-art-admin.ts`. Deploy it by pasting it in the dashboard, with Verify JWT off.
-  - Until then, the deployed v2 keeps serving Family Definition; the schema changes are compatible.
-  - The new `/admin/wall-art` page needs the new function.
-- `stripe-webhook` and `shop-admin` were regenerated because the email copy now covers every framed design. Redeploy them before the first new design goes on sale.
-- Optional `shop-wall-art-admin` secret `CLOUDFLARE_DEPLOY_HOOK_URL`: when set, switching sales on rebuilds the site.
+- `shop-gelato-draft` v21 (2026-12-03) refuses orders that contain registered wall art (Family Definition, Heaven, every new design). Before this, it would have drafted them from the shared mapping without the approved-file check.
+- Functions deploy from `main` through the **Deploy Edge Functions** workflow (supabase/DEPLOYMENT.md). `supabase/dashboard/*.ts` stays as the paste-in fallback.
+- Website rebuilds on sales changes: the **Wall art site sync** workflow. Optional instant trigger: the `CLOUDFLARE_DEPLOY_HOOK_URL` or `GITHUB_DISPATCH_TOKEN` secret on `shop-wall-art-admin`.
 
 ### Verified 2026-12-03 (Product Catalog, stock and Quote APIs, read-only)
 All six unmounted natural wood UIDs are activated, US-supported and in stock in US-CA.
@@ -539,8 +536,18 @@ All six unmounted natural wood UIDs are activated, US-supported and in stock in 
 
 Shipping was quoted by the deployed read-only `shop-gelato-catalog` to the Springfield, IL sample address. At $189.99, 24×36 earns 28.8 %, below the 30 % target.
 
+### Second pass, 2026-12-03 (migration `20261223000000_shop_wall_art_heaven_and_ladder.sql`, applied live)
+- **24 × 36 standard is $199.99.** Applied to You Belong Here's inactive 24 × 36 (was $189.99); the catalog default is the same for new designs.
+- **Frame line per design** (`shop_wall_art_designs.frame_line`). Mounted product costs, quote 2026-12-03, are in `catalog.ts` `mountedProductCents`.
+- **Heaven Is Our Home registered** (`heaven-home`, legacy page, mounted).
+  - Unchanged: prices $84.99 / $189.99, stock, mapping UIDs, page.
+  - Now monitored: auto-pause and resume, verified with a rolled-back dry run.
+  - Now approval-gated: its files are adopted into managed copies and must be approved before any draft.
+  - Heaven orders are drafted from `/admin/wall-art` (the generic function refuses them).
+  - Margins at current prices: 28.5 % and 26.1 % (mounted costs), below target. Owner decision: keep the prices.
+
 ### Findings
 - **Mounted vs unmounted.** Heaven sells the `_mounted_` UIDs, about $4–5 more. The standard and every new design use unmounted.
-- **Heaven gaps.** Stock is 500000, so there is no real sales cap. Its private files (`heaven-is-our-home/…`) have no approved-file record, and it has no availability monitoring. It is drafted through the generic function, which still accepts it because it isn't registered wall art. Bringing it into the system is an owner decision.
+- **Heaven gaps (closed 2026-12-03 except the cap).** It now has availability monitoring and the approval gate. Stock is still 500000, so there is no real sales cap. Gelato availability now pauses it automatically; set a cap in Products & stock if you want one.
 - **Generic-function bypass.** Fixed, as above.
 - **Size-only lookups (audit).** `variantBySizeText` in `products.ts` serves only Family Definition's own Etsy listings. Every new path is design-scoped.

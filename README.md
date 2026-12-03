@@ -22,7 +22,7 @@ npm run test:shop # shop end-to-end tests on a throwaway local Postgres + PostgR
 npm run test:admin-sql # admin database access + alert rules on a throwaway local Postgres (see supabase/ADMIN.md)
 npm run inventory # after a build: list every page for /admin → Pages & Funnels (page-inventory.json)
 npm run build:functions # rebuild the paste-ready Edge Function files in supabase/dashboard/ after editing supabase/functions/
-npm run wall-art:snapshot # refresh src/data/wall-art-designs.json (build fallback) after switching a wall art design on or off
+npm run wall-art:snapshot # refresh src/data/wall-art-designs.json by hand (the Wall art site sync workflow does it every 15 minutes)
 npm run build:app     # iPhone app bundle: dist-app/ → app-www/ (member pages only; fails on a leaked page, tracker or secret)
 npm run test:app-shell # after build:app: drive app-www/ at iPhone size in Chromium (needs `npm i --no-save playwright`)
 npm run ios:sync      # copy app-www/ into ios/App (the Xcode build runs in CI on macOS: .github/workflows/ios-app.yml)
@@ -39,7 +39,7 @@ npm test                              # whole unit suite; every test must pass (
 - `public/_headers`: security headers for `/admin` and `/survey/admin` (noindex, no-store, CSP, frame denial).
 - `functions/`: Pages Functions; today only `/pinterest-feed.csv` (`functions/pinterest-feed.csv.ts` → `api/pinterest-feed.ts`).
 - Build variables (`PUBLIC_*`, see `.env.example`) are set in Cloudflare Pages → Settings → Variables and Secrets, separately for Production and Preview, and baked in at build time: change one, then redeploy.
-- Server code isn't on Cloudflare: Edge Functions and the database are Supabase (`supabase/`).
+- Server code isn't on Cloudflare: Edge Functions and the database are Supabase (`supabase/`). How functions, migrations and wall art rebuilds deploy: [supabase/DEPLOYMENT.md](supabase/DEPLOYMENT.md).
 
 The site moved here from Vercel (`vercel.json` removed in `e0c1e94`). Some setup docs still say Vercel; they're listed for correction in [docs/club/IMPLEMENTATION_PLAN.md → Drift found](docs/club/IMPLEMENTATION_PLAN.md#drift-found-fix-or-confirm-before-building).
 

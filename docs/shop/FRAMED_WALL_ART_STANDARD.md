@@ -9,7 +9,7 @@ Every design reuses the Family Definition natural wood framed poster:
 - 200 gsm uncoated matte paper
 - portrait, no mat
 
-Do not substitute the premium oak frame (20 × 20 mm). The standard is the **unmounted** product line. Heaven Is Our Home uses the `_mounted_` twins instead (about $4–5 more). Gelato reports assembly `fixed_one_stack` for both lines; check the first real draft before promising ready-to-hang.
+Do not substitute the premium oak frame (20 × 20 mm). The standard is the **unmounted** product line; every new design uses it. Heaven Is Our Home stays on the `_mounted_` twins it has always sold (design `frame_line = 'mounted'`), about $4–5 more per print. Gelato reports assembly `fixed_one_stack` for both lines; check the first real draft before promising ready-to-hang.
 
 ## Verified size ladder (live Gelato APIs, 2026-12-03)
 The single source of truth is `FRAMES` in `catalog.ts`. The UID pattern is `framed_poster_{trim}-mm-{size}-inch_natural-wood_wood_w12xt22-mm_plexiglass_{same}_200-gsm-80lb-uncoated_4-0_ver`. All six UIDs:
@@ -27,13 +27,15 @@ Don't swap in the inch-first twins: Gelato lists the US as unsupported for them.
 | 16×20 | 400×500 | 44.15 | 21.90 USPS Ground Advantage | 66.45 | 99.99 | 29.84 (29.8 %) | 114.99 |
 | 18×24 | 450×600 | 51.77 | 21.90 UPS Ground Commercial | 74.07 | 119.99 | 41.54 (34.6 %) | 134.99 |
 | 24×32 | 600×800 | 75.54 | 29.90 UPS Ground Commercial | 105.84 | 159.99 | 48.41 (30.3 %) | 179.99 |
-| 24×36 | 600×900 | 88.19 | 39.90 UPS Ground Residential | 128.49 | 189.99 | 54.74 (28.8 %) | 214.99 |
+| 24×36 | 600×900 | 88.19 | 39.90 UPS Ground Residential | 128.49 | **199.99** | 64.40 (32.2 %) | 214.99 |
 
 Contribution is price minus landed cost, Stripe (2.9 % + $0.30) and Stripe Tax (0.5 %). It is before ads, returns and overhead.
 
 The target is 30 %. `/admin/wall-art` refuses any price under 15 % and flags anything below target.
 
-**24×36 at $189.99 is below target.** The earlier $29.90 shipping was an estimate; the real figure is $39.90. $199.99 would give 32.2 %. This is an owner decision, and no prices were changed.
+**24×36 standard price is $199.99** (owner decision 2026-12-03, after the real $39.90 shipping put $189.99 at 28.8 %). It's the default for every new design and was applied to You Belong Here's 24 × 36.
+
+**Mounted line (Heaven only)**, same shipping: product 40.30 / 38.32 / 48.91 / 56.87 / 80.31 / 93.30. Heaven keeps its customer prices (owner decision): 12×18 at $84.99 earns 28.5 % and 24×36 at $189.99 earns 26.1 %, both below target. Repricing it, or moving it to the unmounted line with new production files, is an owner decision.
 
 All quotes went to one sample address (Springfield, IL), and Gelato labels some lanes commercial. Check the shipping on the first real draft, and refresh costs before launch or any repricing.
 
@@ -64,9 +66,12 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
 - Data comes from `shop_wall_art_public_designs()` at build time. The fallback is `src/data/wall-art-designs.json`; refresh it with `npm run wall-art:snapshot`.
 - The same records feed `/shop`, the sitemap, the Pinterest feed, JSON-LD, the generic Stripe checkout `/checkout?product=<slug>`, confirmation emails (thumbnail `/email/wall-art/<design>.jpg`) and the order list in `/admin/wall-art`.
 
-**Legacy designs.**
-- **Family Definition** is the first design, marked legacy: it keeps its own page and its `products.ts` mapping.
-- **Heaven Is Our Home** is not in the system. It is on mounted UIDs, has no approved-file record and is still drafted by the generic function. Migrating it is an owner decision.
+**Legacy designs** (hand-built pages; sizes and prices changed in Products & stock, not the design editor).
+- **Family Definition**: the first design; its `products.ts` mapping is unchanged.
+- **Heaven Is Our Home** (`heaven-home`, SKU code HEAVEN, mounted line, 12×18 and 24×36), registered 2026-12-03:
+  - Availability is monitored with every other design.
+  - Its two pre-system production files were adopted: byte-identical copies at `wall-art/heaven-home/production/heaven-home-wood-<size>-v1.pdf`, recorded unapproved. The originals are kept.
+  - Until the owner approves the copies (Sizes → Check & approve), Gelato drafts for Heaven are refused. Approval points the mapping at the copy.
 
 ## New design workflow (owner, `/admin/wall-art`)
 1. **New design.** Enter the slug, SKU code, title and collection. This creates six inactive products (sales cap 0) at the default prices, each with a disabled Gelato mapping.
@@ -83,8 +88,9 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
    - Approve. A note is required if any ink sits inside the safe area.
 7. **Preview, then Sales → Switch sales on.**
    - Switching on re-checks launch problems, mappings and Gelato stock, and lists only offered sizes that have an approved file.
-   - If `CLOUDFLARE_DEPLOY_HOOK_URL` is set, the site rebuilds automatically; otherwise redeploy Cloudflare Pages.
-   - Then commit the `npm run wall-art:snapshot` output.
+   - The website rebuilds automatically. The **Wall art site sync** workflow sees the change within about 15 minutes and commits the snapshot; Cloudflare Pages builds `main`. It is instant if the function has `CLOUDFLARE_DEPLOY_HOOK_URL` or `GITHUB_DISPATCH_TOKEN` (supabase/DEPLOYMENT.md).
+   - Switching off stops sales at once, and the page and shop update on the same sync.
+8. **Check live:** the page at `/<design>-wall-art`, its /shop card, one checkout session per size (then leave it), and the next scheduled availability check in the Sizes table.
 
 ## Artwork
 - Use licensed real fonts and keep the license provenance. Check phrase rights before sale.

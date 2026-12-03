@@ -297,6 +297,11 @@ grant execute on function public.shop_wall_art_create_design(jsonb) to service_r
 -- 12. Public bucket for product and lifestyle photos (website, Pinterest). Uploaded only through
 -- one-time signed URLs minted by shop-wall-art-admin; no anon/authenticated write policies exist.
 -- Print files stay in the PRIVATE gelato-print-files bucket.
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('wall-art-images', 'wall-art-images', true, 8388608, array['image/jpeg', 'image/webp', 'image/png'])
-on conflict (id) do nothing;
+-- Guarded: test databases without Supabase Storage (scripts/test-household-sql.sh) skip it.
+do $$ begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('wall-art-images', 'wall-art-images', true, 8388608, array['image/jpeg', 'image/webp', 'image/png'])
+    on conflict (id) do nothing;
+  end if;
+end $$;
