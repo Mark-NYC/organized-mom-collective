@@ -17,7 +17,7 @@ import { scheduler } from '../data/scheduler';
 import { formatPrice } from '../lib/reorder';
 
 const featured = [
-  { id: 'values', name: 'Personalized Family Values Poster', price: 'From $44.99', href: routes.familyValuesPoster, x: 32, y: 42, image: '/images/shop/family-values/Personalized-Family-Poster.webp', detail: 'Put the words your family lives by on the wall.' },
+  { id: 'values', name: 'Our Family Values Poster', price: 'From $44.99', href: routes.familyValuesPoster, x: 32, y: 42, image: '/images/shop/family-values/Personalized-Family-Poster.webp', detail: 'Put the words your family lives by on the wall.' },
   { id: 'monthly', name: scheduler.name, price: formatPrice(scheduler.price), href: routes.scheduler, x: 52, y: 42, image: '/images/products/family-schedule-calendar-2027/family-wall-calendar-web-cover.webp', detail: 'See everyone’s schedule in one place.' },
   ...(HOUSE_RULES_LAUNCHED ? [{ id: 'rules', name: 'Personalized Family House Rules', price: 'From $69', href: routes.familyHouseRules, x: 65, y: 42, image: '/images/shop/house-rules/mockups/house-rules-canvas-slim-12x36-default.webp', detail: 'Make the rules you agree on together visible.' }] : []),
   { id: 'lewis', name: 'C. S. Lewis Inspired Wall Art', price: '', href: 'https://www.etsy.com/listing/4630740704/cs-lewis-inspired-christian-wall-art', x: 85, y: 37, image: '', detail: 'A framed reminder of what matters. Available on Etsy.' },
@@ -98,8 +98,14 @@ const jsonLd = [
       <div id="cc-product-preview" class="cc-preview" hidden aria-live="polite">
         {featured.map((p) => (
           <article data-cc-preview={p.id} hidden>
-            {p.image && <img src={p.image} alt="" loading="lazy" />}
-            <div><h3>{p.name}</h3>{p.price && <p class="cc-price">{p.price}</p>}<p>{p.detail}</p><a class="cc-buy" href={p.href} data-cta={`command-center-preview-${p.id}`}>View product ↗</a></div>
+            <div class="cc-preview-image relative aspect-square w-[38%] shrink-0 self-start overflow-hidden bg-white ring-1 ring-warm-rule/60">
+              {p.image ? <img src={p.image} alt={p.name} loading="lazy" class="h-full w-full object-contain" /> : <div class="cc-quote-thumb" role="img" aria-label="Framed C. S. Lewis artwork from the room photograph"></div>}
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col">
+              <h3 class="font-serif text-[1.15rem] leading-snug text-warm-ink sm:text-[1.3rem]">{p.name}</h3>
+              <p class="mt-1.5 text-sm text-warm-ink sm:text-base">{p.price && <strong>{p.price}</strong>} <span class="text-[#55684b]">{p.price ? '· Free US shipping' : 'Available on Etsy'}</span></p>
+              <a class="mt-auto inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-warm-ink px-3 text-sm font-semibold text-white hover:opacity-90 max-sm:mt-3 sm:min-h-12" href={p.href} data-cta={`command-center-preview-${p.id}`}>Shop now</a>
+            </div>
           </article>
         ))}
         <button type="button" class="cc-close" aria-label="Close product preview">×</button>
@@ -195,13 +201,13 @@ const jsonLd = [
   .cc-hotspot:hover span,.cc-hotspot[aria-expanded=true] span{transform:scale(1.15);background:#3f6b5a;color:white}
   .cc-hotspot:focus-visible{outline:2px solid #3f6b5a;outline-offset:2px}
   .cc-look figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:#6e6461;padding:10px 0}
-  .cc-preview{position:relative;border:1px solid #e2ddd5;background:white;padding:20px 54px 20px 20px;margin:10px 0}
-  .cc-preview article:not([hidden]){display:flex;align-items:center;gap:20px}
-  .cc-preview img{width:104px;height:104px;object-fit:contain}
-  .cc-preview h3{font-size:19px;font-weight:650;color:#3f3b39}
-  .cc-preview p{font-size:14px;margin:4px 0;color:#6e6461}
-  .cc-buy{display:inline-block;background:#3f6b5a;color:white;padding:10px 18px;margin-top:10px;text-decoration:none;font-weight:650;font-size:14px}
-  .cc-close{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:26px}
+  .cc-preview{position:relative;border-block:1px solid #ded8cf;background:white;padding:34px 0 20px;margin:10px 0}
+  .cc-preview article:not([hidden]){display:flex;align-items:stretch;gap:16px;max-width:640px;margin:0 auto}
+  .cc-preview-image{max-width:220px}
+  .cc-preview-image .cc-quote-thumb{height:100%;aspect-ratio:1}
+  .cc-preview article h3{margin:0}
+  .cc-preview article a{margin-top:12px}
+  .cc-close{position:absolute;right:0;top:0;width:44px;height:32px;font-size:24px;line-height:1;color:#514b45}
   .cc-look-shop{margin-top:38px}
   .cc-look-shop h2,.cc-steps h2,.cc-checklist-intro h2{font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.2;margin:0 0 8px}
   .cc-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:22px}
@@ -218,7 +224,7 @@ const jsonLd = [
   .cc-step-grid h3{font-size:20px;font-family:Georgia,serif;margin:6px 0}
   .cc-step-grid p{font-size:14px;line-height:1.65;color:#6e6461}
   .cc-checklist-intro h2{margin-top:8px}
-  @media(max-width:700px){.cc-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.cc-step-grid{grid-template-columns:1fr;gap:18px}.cc-hotspot span{width:24px;height:24px;font-size:19px}.cc-look figcaption{display:block}.cc-look figcaption span{display:block;margin-top:4px}.cc-preview img{width:70px;height:70px}.cc-editorial-head{margin-bottom:18px}}
+  @media(max-width:700px){.cc-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.cc-step-grid{grid-template-columns:1fr;gap:18px}.cc-hotspot span{width:24px;height:24px;font-size:19px}.cc-look figcaption{display:block}.cc-look figcaption span{display:block;margin-top:4px}.cc-editorial-head{margin-bottom:18px}}
  
   /* Command Center only. Keep the on-screen sheet and exported PNG identical. */
   .ccs-club-design {
