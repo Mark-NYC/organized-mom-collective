@@ -7,7 +7,7 @@
  * before it stores anything. Nothing on this page enables sales, writes to Etsy or pays Gelato:
  * provisioning creates INACTIVE products with disabled variant mappings, and Gelato orders are drafts.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminGate, { adminInput, type AdminContext } from './AdminGate';
 import StudioOps, { type OpsCatalog } from './StudioOps';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../../lib/supabase-config';
@@ -17,6 +17,7 @@ import { loadStudioFonts, type FontKey, type FontSet } from '../../../supabase/f
 import { exampleValues, normalizeValues, errorMessage, etsyInstructions, type Values } from '../../../supabase/functions/_shared/studio/personalization';
 import { renderSceneSvg } from '../../../supabase/functions/_shared/studio/render';
 import { frontMockup } from '../../../supabase/functions/_shared/studio/mockups';
+import { libraryFromRows } from '../../../supabase/functions/_shared/studio/registry';
 import { generateListing } from '../../../supabase/functions/_shared/studio/listing';
 import { etsyMargin, suggestPrice, websiteMargin } from '../../../supabase/functions/_shared/studio/pricing';
 import { recordProblems, stressValues, type DesignRecord } from '../../../supabase/functions/_shared/studio/design';
@@ -112,13 +113,13 @@ function Studio({ ctx }: { ctx: AdminContext }) {
       const size = line.sizes.find((s) => s.size === sizeKey) ?? line.sizes[0];
       if (!values.ok) return setPreview({ issues: [], error: values.text });
       const fonts = await fontsFor(engine.fonts(record.config));
-      const r = engine.render(record.config, values.value, { trimMm: size.trimMm, fonts, assets: {}, clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
+      const r = engine.render(record.config, values.value, { trimMm: size.trimMm, fonts, assets: libraryFromRows(ops?.assets as never), clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
       if (!live) return;
       const scene = r.ok ? r.scene : r.scene;
       setPreview({ svg: scene ? (framed ? frontMockup(scene, { w: 1000, h: 800 }) : renderSceneSvg(scene)) : undefined, issues: r.ok ? [] : r.issues });
     })().catch((e) => live && setPreview({ issues: [], error: `Preview unavailable: ${(e as Error).message}` }));
     return () => { live = false; };
-  }, [engine, line, record.config, values, sizeKey, framed]);
+  }, [engine, line, record.config, values, sizeKey, framed, ops?.assets]);
 
   const problems = useMemo(() => {
     try { return engine && line ? recordProblems(record, {}, { slugs: new Set(catalog?.filter((d) => d.slug !== record.slug).map((d) => d.slug)) }) : ['unknown engine or product line']; } catch (e) { return [(e as Error).message]; }
@@ -133,6 +134,7 @@ function Studio({ ctx }: { ctx: AdminContext }) {
   }
   useEffect(() => { void refresh(); }, []);
 
+  const call = useCallback((body: Record<string, unknown>) => studio(token, body), [token]);
   async function act(body: Record<string, unknown>, done: (r: Record<string, unknown>) => string) {
     setBusy(true); setServer('');
     try { setServer(done(await studio(token, body))); await refresh(); } catch (e) {
@@ -289,7 +291,7 @@ function Studio({ ctx }: { ctx: AdminContext }) {
         </div>}
       </section>
 
-      <StudioOps owner={owner} busy={busy} record={record} liveVersion={saved?.live_version ?? null} catalog={ops} act={act} say={setServer} />
+      <StudioOps owner={owner} busy={busy} record={record} liveVersion={saved?.live_version ?? null} versions={saved?.versions ?? []} catalog={ops} act={act} call={call} refresh={refresh} say={setServer} />
 
       <section className="space-y-2 border-t border-rule pt-6 text-sm">
         <h2 className="text-xl font-semibold">Existing products (unchanged)</h2>

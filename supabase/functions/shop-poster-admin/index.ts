@@ -54,7 +54,7 @@ Deno.serve(createPosterAdminHandler({
   storage: {
     async upload(path, bytes) {
       const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, {
-        method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: bytes, signal: AbortSignal.timeout(20000),
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: new Blob([bytes as Uint8Array<ArrayBuffer>]), signal: AbortSignal.timeout(20000),
       });
       if (!r.ok) throw new Error(`storage_upload_${r.status}`);
     },

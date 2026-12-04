@@ -6,6 +6,7 @@
 #
 # Gateway JWT settings come from supabase/config.toml; a function without its own [functions.<name>] block is
 # refused (the CLI would switch its JWT check on). Bundling happens on Supabase's side (--use-api, no Docker).
+# Supabase's bundler doesn't type-check, so every listed function passes `deno check` first.
 # Needs ONE repository secret: SUPABASE_ACCESS_TOKEN (a Supabase personal access token). The job runs in the
 # "production" environment, so the secret can be scoped there and the environment can require approval.
 name: Deploy Edge Functions
@@ -63,6 +64,17 @@ jobs:
       - name: Tests (shop, wall art, club billing)
         if: steps.pick.outputs.list != ''
         run: npx vitest run tests/wall-art.test.ts tests/shop.test.ts tests/club-billing-e2e.test.ts
+      - uses: denoland/setup-deno@v2
+        if: steps.pick.outputs.list != ''
+        with:
+          deno-version: v2.x
+      - name: Type-check the functions (Deno)
+        if: steps.pick.outputs.list != ''
+        env:
+          LIST: ${{ steps.pick.outputs.list }}
+        run: |
+          # shellcheck disable=SC2086
+          scripts/check-functions.sh $LIST
       - name: Dashboard bundles are current
         if: steps.pick.outputs.list != ''
         run: |
@@ -75,6 +87,14 @@ jobs:
         run: |
           if [ -z "${SUPABASE_ACCESS_TOKEN}" ]; then
             echo "::error::Repository secret SUPABASE_ACCESS_TOKEN is not set (supabase/DEPLOYMENT.md → One-time setup). Nothing was deployed."
+            exit 1
+          fi
+          # Prove the token reaches THIS project's functions before deploying anything (expired, revoked or
+          # wrongly scoped tokens fail here, not halfway through a multi-function deploy).
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "https://api.supabase.com/v1/projects/${PROJECT_REF}/functions")
+          if [ "$code" != 200 ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN can't list functions on ${PROJECT_REF} (HTTP $code): expired, revoked, or missing the Edge Functions permission for this project. Nothing was deployed."
             exit 1
           fi
       - uses: supabase/setup-cli@v1

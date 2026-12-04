@@ -1,7 +1,7 @@
 // Product Studio on the public site: one page template, a shop card drawn from the exact render, no product code.
 import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { studioCardImage, type StudioPublicDesign } from '../src/data/studio';
+import { galleryImages, studioCardImage, type StudioPublicDesign } from '../src/data/studio';
 
 const fromSeed = (slug: string): StudioPublicDesign => {
   const d = JSON.parse(readFileSync(`design/studio/designs/${slug}.json`, 'utf8'));
@@ -14,6 +14,19 @@ describe('studio storefront', () => {
     const img = await studioCardImage(fromSeed('family-name-script'));
     expect(img?.src.startsWith('data:image/svg+xml;base64,')).toBe(true);
     expect(Buffer.from(img!.src.split(',')[1], 'base64').toString()).toMatch(/^<svg[\s\S]*<path/);
+  });
+  it('the gallery shows only approved public files, labels the real photo, and the hero becomes the card', async () => {
+    const id = '0f8b1c2e-1111-4222-8333-944455556666';
+    const d = { ...fromSeed('family-name-script'), gallery: [
+      { slot: 'hero', src: `media/family-name-script/v1/${id}-web-0123456789ab.jpg`, pin: '', alt: 'Hero image' },
+      { slot: 'real-photo', src: `media/family-name-script/v1/${id}-web-ba9876543210.jpg`, pin: '', alt: 'Photo of the print' },
+      { slot: 'entryway', src: '../../secret/print.pdf', pin: '', alt: 'Bad path' },
+      { slot: 'closeup', src: `media/family-name-script/v1/${id}-web-0123456789ab.jpg`, pin: '', alt: '' },
+    ] };
+    const g = galleryImages(d);
+    expect(g.map((x) => [x.slot, x.ai])).toEqual([['hero', true], ['real-photo', false]]);
+    expect(g[0].url).toMatch(/\/storage\/v1\/object\/public\/studio-public\/media\/family-name-script\/v1\//);
+    expect(await studioCardImage(d)).toEqual({ src: g[0].url, alt: 'Hero image' });
   });
   it('one page template and one checkout serve every design; nothing is product-specific', () => {
     expect(existsSync('src/pages/personalized/[slug].astro')).toBe(true);

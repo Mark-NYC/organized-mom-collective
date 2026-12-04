@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))), byte => byte.toString(16).padStart(2, '0')).join('');
     if (!await db.rpc<boolean>('shop_gelato_lookup_token_valid', { p_hash: hash })) return Response.json({ error: 'forbidden' }, { status: 403 });
     const body = await req.json().catch(() => null);
-    const sample = body?.sample;
+    const sample: keyof typeof samples | undefined = body?.sample;
     if (sample !== 'elegant' && sample !== 'vintage' && sample !== 'rust') return Response.json({ error: 'invalid_sample' }, { status: 400 });
     if (!gelatoKey) return Response.json({ error: 'gelato_not_configured' }, { status: 503 });
 
@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
     const path = `personalized/family-years/proofs/${reference}.pdf`;
     const storage = `${origin}/storage/v1/object`;
     const upload = await fetch(`${storage}/${bucket}/${path}`, {
-      method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: bytes, signal: AbortSignal.timeout(15000),
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: new Blob([bytes as Uint8Array<ArrayBuffer>]), signal: AbortSignal.timeout(15000),
     });
     // The immutable upload also claims this sample. If any later request fails, reconcile
     // the reference in Gelato before retrying so an uncertain response cannot double-draft.

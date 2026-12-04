@@ -68,7 +68,7 @@
  *
  * Future areas (not built): auth/account routes such as /login and /account.
  */
-import { DAY_PARAMS } from './lib/dates';
+import { DAY_PARAMS } from './lib/dates.ts';
 
 export const routes = {
   /** Organized Family Club member pages (behind PUBLIC_CLUB_ENABLED; never linked from public pages). */
@@ -210,6 +210,3 @@ export const routes = {
 
 /** True for paths inside the companion app. */
 export const isAppPath = (path: string) => path === '/app' || path.startsWith('/app/');
-
-/** The privacy policy is live (owner-approved); until then /privacy is a noindex notice and nothing links to it. */
-export const privacyPublished = () => import.meta.env.PUBLIC_PRIVACY_POLICY_PUBLISHED === 'true' || Boolean(import.meta.env.DEV);

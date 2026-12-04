@@ -10,6 +10,7 @@
 import snapshot from './studio-designs.json';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabase-config';
 import type { DesignRecord } from '../../supabase/functions/_shared/studio/design';
+import type { PublicArtwork } from '../../supabase/functions/_shared/studio/registry';
 
 export interface StudioPublicDesign {
   slug: string;
@@ -23,6 +24,17 @@ export interface StudioPublicDesign {
   story: string | null;
   listing: DesignRecord['listing'];
   sizes: { size: string; variant_key: string; price_cents: number }[];
+  /** Website-licensed artwork outlines this version prints with (studio_public_designs). */
+  artwork?: PublicArtwork[];
+  /** Approved listing images in rank order (Gemini Listing Image Studio). Paths in the public studio-public bucket. */
+  gallery?: { slot: string; src: string; pin: string; alt: string }[];
+}
+
+/** Public URL of a gallery file. Paths are checked against the media path pattern before use. */
+const MEDIA_SRC = /^media\/[a-z0-9-]+\/v[0-9]{1,4}\/[0-9a-f-]{36}-web-[0-9a-f]{12}\.jpg$/;
+export function galleryImages(d: StudioPublicDesign) {
+  return (d.gallery ?? []).filter((g) => MEDIA_SRC.test(g.src) && g.alt)
+    .map((g) => ({ ...g, url: `${SUPABASE_URL}/storage/v1/object/public/studio-public/${g.src}`, ai: g.slot !== 'real-photo' }));
 }
 
 let cache: Promise<StudioPublicDesign[]> | null = null;
@@ -57,15 +69,19 @@ export function getStudioDesigns(): Promise<StudioPublicDesign[]> {
  * by the same engine and fonts as the print (never a photo or an approximation). Returns a data: URI.
  */
 export async function studioCardImage(d: StudioPublicDesign): Promise<{ src: string; alt: string } | null> {
-  const [{ readFile }, { default: fontkit }, { engineByRef }, { lineById }, { loadStudioFonts }, { exampleValues }, { frontMockup }] = await Promise.all([
+  const [{ readFile }, { default: fontkit }, { engineByRef }, { lineById }, { loadStudioFonts }, { exampleValues }, { frontMockup }, { libraryFromPublic }] = await Promise.all([
     import('node:fs/promises'), import('@pdf-lib/fontkit'), import('../../supabase/functions/_shared/studio/engines'), import('../../supabase/functions/_shared/studio/products'),
     import('../../supabase/functions/_shared/studio/fonts'), import('../../supabase/functions/_shared/studio/personalization'), import('../../supabase/functions/_shared/studio/mockups'),
+    import('../../supabase/functions/_shared/studio/registry'),
   ]);
+  // The approved hero image, when there is one; otherwise the exact framed render below.
+  const hero = galleryImages(d).find((g) => g.slot === 'hero');
+  if (hero) return { src: hero.url, alt: hero.alt };
   const engine = engineByRef(d.engine), line = lineById(d.line);
   const size = line?.sizes.find((s) => s.size === d.sizes[0]?.size);
   if (!engine || !line || !size) return null;
   const fonts = await loadStudioFonts(fontkit as never, async (file) => new Uint8Array(await readFile(`${process.cwd()}/public${file}`)), engine.fonts(d.config));
-  const r = engine.render(d.config, exampleValues(engine.schema(d.config)), { trimMm: size.trimMm, fonts, assets: {}, clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
+  const r = engine.render(d.config, exampleValues(engine.schema(d.config)), { trimMm: size.trimMm, fonts, assets: libraryFromPublic(d.artwork), clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
   if (!r.ok || !r.scene) return null;
   const svg = frontMockup(r.scene, { w: 960, h: 960 }, 0.8, '#f1f2f2');
   return { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, alt: `${d.title}, shown with example personalization in a natural wood frame` };

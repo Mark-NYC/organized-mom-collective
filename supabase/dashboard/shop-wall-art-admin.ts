@@ -1939,7 +1939,7 @@ Deno.serve(createWallArtAdminHandler({
       const r = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${encodePath(path)}`, {
         method: "POST",
         headers: { ...headers2, "Content-Type": opts?.contentType ?? "application/pdf", "x-upsert": "false" },
-        body: bytes,
+        body: new Blob([bytes]),
         signal: AbortSignal.timeout(2e4)
       });
       if (r.status === 409 || r.status === 400) {

@@ -7,17 +7,17 @@ import { useState } from 'react';
 import { adminInput } from './AdminGate';
 import { engineByRef } from '../../../supabase/functions/_shared/studio/engines';
 import { lineById } from '../../../supabase/functions/_shared/studio/products';
+import { SUGGESTED_TEMPLATE_LISTING } from '../../../supabase/functions/_shared/studio/etsy-writer';
 import { loadStudioFonts, type FontKey, type FontSet } from '../../../supabase/functions/_shared/studio/fonts';
 import { exampleValues } from '../../../supabase/functions/_shared/studio/personalization';
-import { closeupMockup, finishMockup, FORMATS, frontMockup, personalizationMockup, sizeComparisonMockup } from '../../../supabase/functions/_shared/studio/mockups';
 import type { DesignRecord } from '../../../supabase/functions/_shared/studio/design';
-import type { Scene } from '../../../supabase/functions/_shared/studio/scene';
 import StudioProduct from '../shop/StudioProduct';
+import ImageStudio, { type MediaCatalogRow } from './ImageStudio';
 
 export interface OpsCatalog {
-  assets: { kind: string; key: string; license_kind: string; license_source: string; licensed_uses: string[]; approved_at: string | null; retired_at: string | null }[];
+  assets: { kind: string; key: string; sha256: string; meta: Record<string, unknown>; license_kind: string; license_source: string; licensed_uses: string[]; approved_at: string | null; retired_at: string | null }[];
   etsy: { configured: boolean; settings: { template_listing_id: string | null; template_read_at: string | null } | null; listings: { design_slug: string; version: number; listing_id: string | null; state: string; step: string | null; error_code: string | null }[]; batches: { id: string; items: { slug: string; version: number }[]; approved_at: string | null }[] };
-  images: { design_slug: string; version: number; rank: number; kind: string }[];
+  media: MediaCatalogRow[];
   etsyOrders: { transaction_id: string; design_slug: string; product_slug: string | null; status: string; problems: string[] }[];
   samples: { id: string; design_slug: string; size: string; created_at: string }[];
 }
@@ -35,48 +35,12 @@ async function fonts(keys: FontKey[]) {
   return fontCache;
 }
 
-/** SVG (paths only, no fonts) → PNG at its own pixel size, as base64. */
-async function pngBase64(svg: string, w: number, h: number): Promise<string> {
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  try {
-    const img = new Image();
-    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = url; });
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d')!; g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), 'image/png'));
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(s);
-  } finally { URL.revokeObjectURL(url); }
-}
-
-/** The listing image set for one design version: exact renders of its example values (never a customer's data). */
-async function listingImages(d: DesignRecord) {
-  const engine = engineByRef(d.engine)!, line = lineById(d.line)!;
-  const f = await fonts([...engine.fonts(d.config), 'montserrat-400' as FontKey]);
-  const label = f['montserrat-400' as FontKey]!;
-  const offered = line.sizes.filter((s) => d.offers.some((o) => o.offered && o.size === s.size));
-  const scenes = new Map<string, Scene>();
-  for (const s of offered) {
-    const r = engine.render(d.config, exampleValues(engine.schema(d.config)), { trimMm: s.trimMm, fonts: f, assets: {}, clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
-    if (!r.ok || !r.scene) throw new Error(`render_failed_${s.size}`);
-    scenes.set(s.size, r.scene);
-  }
-  const hero = scenes.get('18x24') ?? scenes.get(offered.at(-1)!.size)!;
-  const schema = engine.schema(d.config);
-  const set: { kind: string; alt: string; svg: string }[] = [
-    { kind: 'hero', alt: `${d.title} framed print in a natural wood frame, shown with example text`, svg: frontMockup(hero, FORMATS.etsy) },
-    { kind: 'closeup', alt: `Close-up of the natural wood frame corner on the ${d.title} print`, svg: closeupMockup(hero, FORMATS.etsy, label) },
-    { kind: 'size', alt: `${d.title} available sizes shown to scale`, svg: sizeComparisonMockup((s) => scenes.get(s.size)!, offered, label) },
-    { kind: 'finish', alt: `${d.title} natural wood frame finish`, svg: finishMockup(hero, line, label) },
-    ...(schema.length ? [{ kind: 'personalization', alt: `What you can personalize on the ${d.title} print`, svg: personalizationMockup(hero, schema, label) }] : []),
-  ];
-  return Promise.all(set.map(async (x, i) => ({ rank: i + 1, kind: x.kind, alt: x.alt, base64: await pngBase64(x.svg, FORMATS.etsy.w, FORMATS.etsy.h) })));
-}
-
-export default function StudioOps({ owner, busy, record, liveVersion, catalog, act, say }: {
+export default function StudioOps({ owner, busy, record, liveVersion, versions, catalog, act, call, refresh, say }: {
   owner: boolean; busy: boolean; record: DesignRecord; liveVersion: number | null; catalog: OpsCatalog | null;
+  versions: { version: number; config_sha256: string; approved_at: string | null }[];
   act(body: Record<string, unknown>, done: (r: Record<string, unknown>) => string): Promise<void>;
+  call(body: Record<string, unknown>): Promise<Record<string, unknown>>;
+  refresh(): Promise<void>;
   say(message: string): void;
 }) {
   const [sample, setSample] = useState({ size: record.offers.find((o) => o.offered)?.size ?? '16x20', values: '', recipient: '{"firstName":"","lastName":"","addressLine1":"","city":"","state":"","postCode":"","country":"US","email":""}' });
@@ -88,7 +52,6 @@ export default function StudioOps({ owner, busy, record, liveVersion, catalog, a
   const [file, setFile] = useState<File | null>(null);
   const [customer, setCustomer] = useState(false);
   const live = liveVersion != null;
-  const images = catalog?.images.filter((i) => i.design_slug === record.slug && i.version === liveVersion) ?? [];
   const etsyRow = catalog?.etsy.listings.find((l) => l.design_slug === record.slug && l.version === liveVersion);
   const pct = (m: number) => `${(m * 100).toFixed(1)}%`;
 
@@ -117,15 +80,14 @@ export default function StudioOps({ owner, busy, record, liveVersion, catalog, a
         {!!catalog?.samples.length && <p className="text-sm text-soft">Recent: {catalog.samples.filter((s) => s.design_slug === record.slug).map((s) => `${s.id} (${s.size})`).join(', ') || 'none for this design'}</p>}
       </section>
 
+      <ImageStudio owner={owner} busy={busy} record={record} versions={versions} assets={(catalog?.assets ?? []) as never} media={catalog?.media ?? []} call={call} act={act} refresh={refresh} say={say} />
+
       <section className="space-y-3 border-t border-rule pt-6">
-        <h2 className="text-xl font-semibold">Etsy: listing images and draft</h2>
-        <p className="text-sm text-soft">Drafts only. A batch is proposed (you see exactly what will be sent), then approved by you as a separate step, then run. Publishing stays a manual act in Etsy.</p>
+        <h2 className="text-xl font-semibold">Etsy draft</h2>
+        <p className="text-sm text-soft">Drafts only. Uses the approved listing images above, in their order (a draft needs the hero and at least five; publishing needs the real photo and at least six, listed under publishBlockers). A batch is proposed (you see exactly what will be sent), then approved by you as a separate step, then run. Publishing stays a manual act in Etsy.</p>
         <div className="flex flex-wrap items-end gap-3">
-          <button className={quiet} disabled={!owner || busy || !live || images.length > 0} onClick={() => void (async () => {
-            try { const imgs = await listingImages(record); await act({ action: 'listing-images', slug: record.slug, version: liveVersion, images: imgs }, (r) => `Stored ${(r.stored as unknown[]).length} listing images.`); } catch (e) { say(`Listing images failed: ${(e as Error).message}`); }
-          })()}>Render and store listing images{images.length ? ` (${images.length} stored)` : ''}</button>
-          <label className="text-sm">Template listing id<input className={adminInput + ' w-44'} value={templateId} placeholder={catalog?.etsy.settings?.template_listing_id ?? 'an existing framed listing'} onChange={(e) => setTemplateId(e.target.value.trim())} /></label>
-          <button className={quiet} disabled={!owner || busy || !/^\d+$/.test(templateId)} onClick={() => void act({ action: 'etsy-template', listingId: templateId }, () => 'Template read from Etsy.')}>Read template</button>
+          <label className="text-sm">Template listing id<input className={adminInput + ' w-44'} value={templateId} placeholder={catalog?.etsy.settings?.template_listing_id ?? `${SUGGESTED_TEMPLATE_LISTING} (Our Children, framed)`} onChange={(e) => setTemplateId(e.target.value.trim())} /></label>
+          <button className={quiet} disabled={!owner || busy || !/^\d*$/.test(templateId)} onClick={() => void act({ action: 'etsy-template', listingId: templateId || SUGGESTED_TEMPLATE_LISTING }, () => 'Template read from Etsy.')}>Read template</button>
         </div>
         <div className="flex flex-wrap gap-3">
           <button className={quiet} disabled={!owner || busy || !live} onClick={() => void act({ action: 'etsy-batch-propose', items: [{ slug: record.slug, version: liveVersion }] }, (r) => { setPlans(r.plans); setBatchId(String(r.batchId)); return `Batch ${String(r.batchId)} proposed. Review the plan below, then approve.`; })}>Propose Etsy draft</button>

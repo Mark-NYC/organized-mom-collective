@@ -152,6 +152,13 @@ export function parseTransactionPersonalization(schema: readonly FieldSpec[], va
 
 // ------------------------------------------------------------------------------------ template + draft
 
+/**
+ * The recommended template (checked 2026-12-04 from the stored listing checks): the framed, Gelato-made, personalized
+ * Our Children listing. Shop-wide ids it shares with House Rules: shipping profile 188295645248 ("Gelato: Free shipping
+ * 2026"), return policy 1361129187531, processing profile 1538534445575 (made to order), production partner Gelato 4953108.
+ */
+export const SUGGESTED_TEMPLATE_LISTING = '4631935819';
+
 /** What a live listing tells us about the shop, read with getListing + getListingInventory. */
 export interface EtsyTemplate {
   listingId: string;
@@ -174,6 +181,8 @@ export function templateFrom(listingId: string, listing: Record<string, unknown>
   for (const k of ['taxonomy_id', 'shipping_profile_id']) if (!num(k)) problems.push(`template listing has no ${k}`);
   if (!Number.isSafeInteger(readiness) || readiness < 1) problems.push('template listing has no processing profile (readiness_state_id)');
   if (typeof listing.who_made !== 'string' || typeof listing.when_made !== 'string') problems.push('template listing has no who_made/when_made');
+  const partnerCount = Array.isArray(listing.production_partners) ? listing.production_partners.length : 0;
+  if (listing.who_made !== 'i_did' && !partnerCount) problems.push('template listing is made by someone else but names no production partner (Etsy requires one; ours is Gelato)');
   if (problems.length) return { ok: false, problems };
   const valueIds: Record<string, number[]> = {};
   for (const v of sizeProps) for (const [i, label] of (v.values ?? []).entries()) if (v.value_ids?.[i]) valueIds[sizeKey(label)] = [v.value_ids[i]];

@@ -25,11 +25,14 @@ The job runs in the GitHub environment **production**.
 **Manual run:** Actions → Deploy Edge Functions → Run workflow, with names such as `shop-wall-art-admin stripe-webhook shop-admin`. To roll back, run it from an older commit or tag (the "Use workflow from" selector).
 
 ### One-time setup (owner)
-1. Supabase → Account → Access Tokens → **Generate new token**. Name it `github-actions-deploy`, with an expiry you'll renew.
-2. GitHub → this repository → Settings → Environments → **production** (created by the first run) → Add environment secret `SUPABASE_ACCESS_TOKEN`.
-   - Alternatively, add it under Settings → Secrets and variables → Actions.
-   - Optionally add yourself as a required reviewer, so every production deploy waits for your click.
-3. Actions → Deploy Edge Functions → Run workflow with `shop-wall-art-admin stripe-webhook shop-admin`, to confirm it works.
+1. Supabase dashboard → Account → **Access Tokens** (supabase.com/dashboard/account/tokens) → **Generate new token**. Name it `github-actions-deploy`; set an expiry and a calendar reminder to renew it.
+   - If the form offers permissions (scoped tokens, rolling out as an alpha), scope it to **this project only** (`uvqhmlqwmgnohhduttip`) and grant **Edge Functions: Read & Write**, nothing else. A classic token works too but can touch every project you belong to.
+2. Copy the token (`sbp_…`) straight into GitHub, never into chat or a file: GitHub → this repository → Settings → Environments → **production** → **Add environment secret**, name `SUPABASE_ACCESS_TOKEN`.
+   - The `production` environment exists if an earlier run created it; otherwise create it with that exact name, or add a repository secret under Settings → Secrets and variables → Actions.
+   - Recommended: add yourself as a **required reviewer** on `production`, so every deploy waits for your click.
+3. Actions → Deploy Edge Functions → **Run workflow** with `studio-admin studio-checkout`. These match what's already live, so it's a no-risk test.
+   - "Access token present" now also calls the Management API; a 401/403 there means the token is wrong, expired or under-scoped, and nothing deploys.
+4. After that, each push to `main` that touches `supabase/functions/**` type-checks and deploys **every function whose code or shared imports changed**. The first such push will bring legacy functions up to `main` (they drifted while the token was missing); the tests and `deno check` gate it.
 
 **Security**
 - The token never leaves GitHub's secret store; logs show only function names.

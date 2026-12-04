@@ -39,7 +39,7 @@ export async function loadFonts(fontkit: Fontkit, load: (key: FontKey) => Promis
   for (const key of keys) {
     const bytes = await load(key);
     if ((await sha256Hex(bytes)) !== FONTS[key].sha256) throw new Error(`font_checksum_mismatch_${key}`);
-    out[key] = fontkit.create(bytes);
+    out[key] = fontkit.create(bytes) as FontkitFont;
   }
   return out;
 }

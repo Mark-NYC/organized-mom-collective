@@ -6,7 +6,8 @@
 import type { APIRoute } from 'astro';
 import { getArticles, isoDate } from '../lib/articles';
 import { pillars } from '../data/pillars';
-import { privacyPublished, routes } from '../routes';
+import { routes } from '../routes';
+import { privacyPublished } from '../lib/privacy';
 import { weeklyReset } from '../data/weekly-reset';
 import { mug } from '../data/mug';
 import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';

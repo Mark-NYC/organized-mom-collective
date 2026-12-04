@@ -11,6 +11,7 @@ import { loadStudioFonts, FONT_KEYS, sha256Hex } from '../_shared/studio/fonts.t
 import { loadAssetLibrary } from '../_shared/studio/assets.ts';
 import { libraryFromRegistry, ASSET_BUCKET, type AssetRow } from '../_shared/studio/registry.ts';
 import { createEtsyClient } from '../_shared/house-rules/etsy-api.ts';
+import { MEDIA_PUBLIC_BUCKET } from '../_shared/studio/image-plan.ts';
 import type { OrderLine } from '../_shared/studio/fulfillment.ts';
 import { offerSlugFromVariant, type BuildDeps } from '../_shared/studio/design.ts';
 
@@ -50,10 +51,21 @@ function bucket(name: string) {
       if (url.origin !== new URL(supabaseUrl).origin || !url.pathname.startsWith(`/storage/v1/object/sign/${name}/`)) throw new Error('storage_sign_unexpected');
       return url.toString();
     },
+    /** One-time upload URL for a NEW object (no upsert): the browser PUTs the file there with the anon key. */
+    async signUpload(path: string) {
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/upload/sign/${name}/${encodePath(path)}`, { method: 'POST', headers, body: '{}' });
+      if (!r.ok) throw new Error(`storage_sign_upload_${r.status}`);
+      const { url: rel } = await r.json() as { url?: string };
+      if (!rel) throw new Error('storage_sign_upload_missing');
+      const url = new URL(`/storage/v1${rel.startsWith('/') ? '' : '/'}${rel}`, supabaseUrl);
+      if (url.origin !== new URL(supabaseUrl).origin || !url.pathname.startsWith(`/storage/v1/object/upload/sign/${name}/`)) throw new Error('storage_sign_upload_unexpected');
+      return url.toString();
+    },
   };
 }
 const printFiles = bucket(BUCKET);
 const studioAssets = bucket(ASSET_BUCKET);
+const publicMedia = bucket(MEDIA_PUBLIC_BUCKET);
 
 let cached: BuildDeps | null = null;
 async function buildDeps(): Promise<BuildDeps> {
@@ -143,6 +155,7 @@ Deno.serve(createStudioAdminHandler({
   },
   storage: { upload: (p, b) => printFiles.upload(p, b), read: (p) => printFiles.read(p), sign: (p, s) => printFiles.sign(p, s) },
   assets: studioAssets,
+  publicMedia: { upload: (p, b, t) => publicMedia.upload(p, b, t) },
   etsy: Deno.env.get('ETSY_API_KEY') ? createEtsyClient({ fetch, keystring: Deno.env.get('ETSY_API_KEY') || '', sharedSecret: Deno.env.get('ETSY_SHARED_SECRET') || '', db,
     async update(table, filter, patch) { const r = await fetch(`${supabaseUrl}/rest/v1/${table}?${filter}`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(patch) }); if (!r.ok) throw new Error(`update_${table}_${r.status}`); } }) as never : undefined,
   buildDeps,

@@ -108,6 +108,22 @@ export async function libraryFromRegistry(rows: AssetRow[], read: (row: AssetRow
   return out;
 }
 
+/** Artwork as studio_public_designs() returns it: website-licensed, approved, the server-made outline. */
+export interface PublicArtwork { key: string; viewBox: { w: number; h: number }; rule: 'evenodd' | 'nonzero'; path: string; sha256: string }
+
+/** The public preview's library: the same vector outlines the print uses, for the artwork a design version prints with. */
+export function libraryFromPublic(list: PublicArtwork[] | null | undefined): AssetLibrary {
+  const out: AssetLibrary = {};
+  for (const a of list ?? []) out[a.key] = { key: a.key, viewBox: a.viewBox, cmds: parseArtPath(a.path), rule: a.rule, sha256: a.sha256, license: 'website' };
+  return out;
+}
+
+/** The admin preview's library: every unretired registered artwork with an outline (approval is checked at approve). */
+export function libraryFromRows(rows: Pick<AssetRow, 'kind' | 'key' | 'sha256' | 'meta' | 'retired_at'>[] | null | undefined): AssetLibrary {
+  return libraryFromPublic((rows ?? []).filter((r) => r.kind === 'artwork' && !r.retired_at && typeof r.meta?.path === 'string')
+    .map((r) => ({ key: r.key, sha256: r.sha256, path: r.meta.path as string, viewBox: r.meta.viewBox as PublicArtwork['viewBox'], rule: r.meta.rule as PublicArtwork['rule'] })));
+}
+
 /** A registered lifestyle photo as a mockup scene (listing use only). */
 export function sceneFromAsset(r: AssetRow): PhotoScene | null {
   if (r.kind !== 'lifestyle_photo' || !usable(r, 'listing')) return null;

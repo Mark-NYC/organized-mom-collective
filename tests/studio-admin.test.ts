@@ -18,10 +18,12 @@ beforeAll(async () => {
 });
 
 type Row = Record<string, unknown>;
-const KEYS: Record<string, string[]> = { studio_designs: ['slug'], studio_design_versions: ['design_slug', 'version'], studio_files: ['storage_object_path'], shop_products: ['slug'], shop_product_variants: ['product_id', 'variant_key'], shop_personalized_products: ['slug'], studio_etsy_listings: ['design_slug', 'version'], studio_etsy_orders: ['transaction_id'], studio_listing_images: ['design_slug', 'version', 'rank'], studio_sample_orders: ['id'], studio_assets: ['kind', 'key'], studio_etsy_settings: ['id'], studio_asset_uses: ['kind', 'key', 'design_slug', 'version', 'use'], studio_price_floors: ['product_id', 'variant_key'] };
+const KEYS: Record<string, string[]> = { studio_designs: ['slug'], studio_design_versions: ['design_slug', 'version'], studio_files: ['storage_object_path'], shop_products: ['slug'], shop_product_variants: ['product_id', 'variant_key'], shop_personalized_products: ['slug'], studio_etsy_listings: ['design_slug', 'version'], studio_etsy_orders: ['transaction_id'], studio_listing_images: ['design_slug', 'version', 'rank'], studio_sample_orders: ['id'], studio_assets: ['kind', 'key'], studio_etsy_settings: ['id'], studio_asset_uses: ['kind', 'key', 'design_slug', 'version', 'use'], studio_price_floors: ['product_id', 'variant_key'], studio_media: ['id'] };
 
 function fakeWorld() {
-  const t: Record<string, Row[]> = { studio_designs: [], studio_design_versions: [], studio_files: [], shop_products: [], shop_product_variants: [], shop_personalized_products: [], shop_wall_art_designs: [{ slug: 'you-belong-here-literary', sku_code: 'YBHL', title: 'x', status: 'draft' }], ledger: [] };
+  const t: Record<string, Row[]> = { studio_designs: [], studio_design_versions: [], studio_files: [], shop_products: [], shop_product_variants: [], shop_personalized_products: [], shop_wall_art_designs: [{ slug: 'you-belong-here-literary', sku_code: 'YBHL', title: 'x', status: 'draft' }], ledger: [],
+    // As the migration seeds them: every repository font, approved for every use.
+    studio_assets: FONT_KEYS.map((key) => ({ kind: 'font', key, approved_at: '2026-12-04T00:00:00Z', retired_at: null, licensed_uses: ['print', 'listing', 'website', 'pinterest'] })) };
   const match = (row: Row, q: string) => q.split('&').every((part) => {
     const [col, cond] = part.split('=');
     if (!cond || ['select', 'order'].includes(col) || col.includes('.') || !(col in row || cond.startsWith('is.') || cond.startsWith('not.'))) return true;
@@ -46,6 +48,15 @@ function fakeWorld() {
       db: {
         select: async <T,>(table: string, q: string) => (t[table] ?? []).filter((r) => match(r, q)).sort((a, b) => (q.includes('order=version.desc') ? Number(b.version) - Number(a.version) : 0)) as T[],
         rpc: async <T,>(name: string, a: Record<string, unknown>) => {
+          if (name === 'studio_media_approve') {
+            const m = t.studio_media.find((x) => x.id === a.p_id)!;
+            const prev = t.studio_media.find((x) => x.design_slug === m.design_slug && x.version === m.version && x.slot === m.slot && x.status === 'approved');
+            const rank = prev ? prev.rank : t.studio_media.filter((x) => x.design_slug === m.design_slug && x.status === 'approved').length + 1;
+            if (prev) Object.assign(prev, { status: 'replaced', rank: null });
+            Object.assign(m, { status: 'approved', rank, review: a.p_review, public_web: a.p_web, public_pin: a.p_pin });
+            return rank as T;
+          }
+          if (name === 'studio_media_reorder') { (a.p_ids as string[]).forEach((id, i) => { t.studio_media.find((x) => x.id === id)!.rank = i + 1; }); return null as T; }
           if (name === 'studio_fulfillment_claim') {
             if (t.ledger.some((r) => r.channel === a.p_channel && r.ref === a.p_ref)) return false as T;
             t.ledger.push({ channel: a.p_channel, ref: a.p_ref, state: 'claimed' }); return true as T;
@@ -191,6 +202,33 @@ const png = (w: number, h: number) => {
   const b = new Uint8Array(64); b.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
   new DataView(b.buffer).setUint32(16, w); new DataView(b.buffer).setUint32(20, h); return Buffer.from(b).toString('base64');
 };
+/** A minimal baseline JPEG header (SOF0) that image-plan.ts imageInfo reads. */
+const jpeg = (w: number, h: number, pad = 0) => {
+  const b = new Uint8Array(32 + pad); b.set([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255]); return b;
+};
+const pngBytes = (w: number, h: number) => Uint8Array.from(Buffer.from(png(w, h), 'base64'));
+const GEMINI_REVIEW = Object.fromEntries(['text_exact', 'artwork_exact', 'proportions', 'frame_spec', 'scale', 'crop_safe', 'no_false_claims', 'ai_artifacts', 'etsy_honest'].map((k) => [k, true]));
+const PHOTO_REVIEW = { real_unedited: true, matches_product: true, crop_safe: true, quality: true };
+/** The image studio's browser side: begin → PUT every part to its signed URL → commit. */
+async function uploadMedia(h: (r: Request) => Promise<Response>, files: Map<string, Uint8Array>, slug: string, slot: string, master = pngBytes(3000, 2400), parts: Partial<Record<'etsy' | 'website' | 'pinterest', Uint8Array>> = {}) {
+  const begin = await call(h, { action: 'media-begin', slug, version: 1, slot, masterType: 'image/png' });
+  if (begin.status !== 200) return begin;
+  const up = begin.body.uploads as Record<string, string>;
+  const bytes = { master, etsy: parts.etsy ?? jpeg(3000, 2400), website: parts.website ?? jpeg(1600, 1280), pinterest: parts.pinterest ?? jpeg(1000, 1500) };
+  for (const [k, url] of Object.entries(up)) files.set(url.replace('upload://', ''), bytes[k as keyof typeof bytes]);
+  return call(h, { action: 'media-commit', id: begin.body.id, slug, version: 1, slot, masterType: 'image/png', alt: `${slot} image`, promptSha256: slot === 'real-photo' ? undefined : 'a'.repeat(64) });
+}
+async function approvedSet(h: (r: Request) => Promise<Response>, files: Map<string, Uint8Array>, slug: string, slots = ['hero', 'real-photo', 'entryway', 'living-room', 'closeup', 'frame-detail']) {
+  for (const slot of slots) {
+    const up = await uploadMedia(h, files, slug, slot);
+    expect(up.status, slot).toBe(200);
+    expect((await call(h, { action: 'media-review', id: up.body.id, decision: 'approve', review: slot === 'real-photo' ? PHOTO_REVIEW : GEMINI_REVIEW })).status, slot).toBe(200);
+  }
+}
+const mediaStore = (files: Map<string, Uint8Array>, published?: Map<string, Uint8Array>) => ({
+  assets: { upload: async (p: string, b: Uint8Array) => { if (!files.has(p)) files.set(p, b); }, read: async (p: string) => files.get(p) ?? null, sign: async (p: string) => `signed://${p}`, signUpload: async (p: string) => `upload://${p}` },
+  publicMedia: { upload: async (p: string, b: Uint8Array) => { published?.set(p, b); } },
+});
 const TEMPLATE_LISTING = { listing_id: 111, type: 'physical', who_made: 'i_did', when_made: 'made_to_order', is_supply: false, taxonomy_id: 2078, shipping_profile_id: 555, return_policy_id: 777, readiness_state_id: 999 };
 const TEMPLATE_INV = { products: [{ property_values: [{ property_id: 100, property_name: 'Size', scale_id: 327, value_ids: [5001], values: ['12 x 16 in'] }], offerings: [{ readiness_state_id: 999 }] }] };
 
@@ -226,18 +264,19 @@ describe('Etsy drafts behind explicit batch approval', () => {
   it('propose shows the plan; run refuses until approved; then exactly one DRAFT per version, never active', async () => {
     const w = fakeWorld();
     const etsy = fakeEtsy();
-    const assets = new Map<string, Uint8Array>();
-    const store = { upload: async (p: string, b: Uint8Array) => { if (!assets.has(p)) assets.set(p, b); }, read: async (p: string) => assets.get(p) ?? null, sign: async () => 'https://x' };
-    const h = createStudioAdminHandler(w.deps(OWNER, { etsy: etsy.api, assets: store }) as never);
+    const files = new Map<string, Uint8Array>();
+    const h = createStudioAdminHandler(w.deps(OWNER, { etsy: etsy.api, ...mediaStore(files) }) as never);
     const d = await liveDesign(h);
     // No template, no images: the proposal is refused with reasons, nothing sent.
     const early = await call(h, { action: 'etsy-batch-propose', items: [{ slug: d.slug, version: 1 }] });
     expect(early.status).toBe(422);
     expect(JSON.stringify(early.body)).toMatch(/no template listing configured/);
     expect((await call(h, { action: 'etsy-template', listingId: '111' })).status).toBe(200);
-    const imgs = await call(h, { action: 'listing-images', slug: d.slug, version: 1, images: [{ rank: 1, kind: 'hero', alt: 'Framed family name print', base64: png(3000, 2400) }] });
-    expect(imgs.status).toBe(200);
-    expect((await call(h, { action: 'listing-images', slug: d.slug, version: 1, images: [{ rank: 2, kind: 'hero', alt: 'x', base64: png(600, 600) }] })).status).toBe(422);
+    // Images: only the hero so far, no real photo → refused with the reason.
+    await approvedSet(h, files, d.slug, ['hero']);
+    const thin = await call(h, { action: 'etsy-batch-propose', items: [{ slug: d.slug, version: 1 }] });
+    expect(JSON.stringify(thin.body)).toMatch(/no approved real photo/);
+    await approvedSet(h, files, d.slug, ['real-photo', 'entryway', 'living-room', 'closeup', 'frame-detail']);
     const prop = await call(h, { action: 'etsy-batch-propose', items: [{ slug: d.slug, version: 1 }] });
     expect(prop.status).toBe(200);
     const batchId = prop.body.batchId as string;
@@ -247,27 +286,31 @@ describe('Etsy drafts behind explicit batch approval', () => {
     expect((await call(h, { action: 'etsy-batch-approve', batchId })).status).toBe(200);
     const run = await call(h, { action: 'etsy-batch-run', batchId });
     expect(run.body.items).toEqual([{ slug: d.slug, version: 1, state: 'draft', listingId: '9001' }]);
-    expect(etsy.calls.map((c) => `${c.method} ${c.path.split('?')[0]}`)).toEqual(['POST shops/{shop_id}/listings', 'POST shops/{shop_id}/listings/9001/images', 'PUT listings/9001/inventory', 'POST shops/{shop_id}/listings/9001/personalization']);
+    expect(etsy.calls.map((c) => `${c.method} ${c.path.split('?')[0]}`)).toEqual(['POST shops/{shop_id}/listings', ...Array(6).fill('POST shops/{shop_id}/listings/9001/images'), 'PUT listings/9001/inventory', 'POST shops/{shop_id}/listings/9001/personalization']);
+    // Images go up in the approved order, as the Etsy JPEGs, ranks 1..n.
+    expect(etsy.calls.slice(1, 7).map((c) => (c.body as FormData).get('rank'))).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(((etsy.calls[1].body as FormData).get('image') as Blob).type).toBe('image/jpeg');
     const form = etsy.calls[0].body as URLSearchParams;
+    expect(form.get('description')).toMatch(/AI-generated images made from our exact artwork file/);
     expect(form.get('state')).toBeNull();
     expect(form.get('when_made')).toBe('made_to_order');
     expect(etsy.calls.every((c) => !String(c.body instanceof URLSearchParams ? c.body.toString() : typeof c.body === 'string' ? c.body : '').includes('active'))).toBe(true);
-    const inv = JSON.parse(etsy.calls[2].body as string);
+    const inv = JSON.parse(etsy.calls[7].body as string);
     expect(inv.products[0].property_values[0].values[0]).not.toMatch(/[()]/);
     expect(inv.products[0].property_values[0].value_ids).toEqual([5001]);
     // A second run of the same batch sends nothing.
     await call(h, { action: 'etsy-batch-run', batchId });
-    expect(etsy.calls.length).toBe(4);
+    expect(etsy.calls.length).toBe(9);
   }, 60000);
 
   it('an Etsy refusal is recorded with its step and never retried automatically past the listing', async () => {
     const w = fakeWorld();
     const etsy = fakeEtsy({ failAt: '/inventory', status: 400 });
-    const assets = new Map<string, Uint8Array>();
-    const h = createStudioAdminHandler(w.deps(OWNER, { etsy: etsy.api, assets: { upload: async (p: string, b: Uint8Array) => { assets.set(p, b); }, read: async (p: string) => assets.get(p) ?? null, sign: async () => '' } }) as never);
+    const files = new Map<string, Uint8Array>();
+    const h = createStudioAdminHandler(w.deps(OWNER, { etsy: etsy.api, ...mediaStore(files) }) as never);
     const d = await liveDesign(h);
     await call(h, { action: 'etsy-template', listingId: '111' });
-    await call(h, { action: 'listing-images', slug: d.slug, version: 1, images: [{ rank: 1, kind: 'hero', alt: 'Framed print', base64: png(2000, 2000) }] });
+    await approvedSet(h, files, d.slug);
     const prop = await call(h, { action: 'etsy-batch-propose', items: [{ slug: d.slug, version: 1 }] });
     w.t.studio_etsy_batches[0].id = prop.body.batchId;
     await call(h, { action: 'etsy-batch-approve', batchId: prop.body.batchId });
@@ -276,6 +319,58 @@ describe('Etsy drafts behind explicit batch approval', () => {
     const before = etsy.calls.length;
     await call(h, { action: 'etsy-batch-run', batchId: prop.body.batchId });
     expect(etsy.calls.length).toBe(before);
+  }, 60000);
+});
+
+describe('Gemini Listing Image Studio', () => {
+  it('measures what is stored, refuses wrong sizes, and only the owner approves with the full checklist', async () => {
+    const w = fakeWorld();
+    const files = new Map<string, Uint8Array>(), published = new Map<string, Uint8Array>();
+    const owner = createStudioAdminHandler(w.deps(OWNER, mediaStore(files, published)) as never);
+    const staff = createStudioAdminHandler(w.deps(STAFF, mediaStore(files, published)) as never);
+    const d = await liveDesign(owner);
+    // Staff may upload; a square Gemini image and a wrong-size Etsy file are refused with the measured reason.
+    const square = await uploadMedia(staff, files, d.slug, 'hero', pngBytes(2400, 2400));
+    expect(square.status).toBe(422);
+    expect(JSON.stringify(square.body)).toMatch(/landscape 5:4/);
+    const wrongEtsy = await uploadMedia(staff, files, d.slug, 'hero', pngBytes(3000, 2400), { etsy: jpeg(2000, 1600) });
+    expect(JSON.stringify(wrongEtsy.body)).toMatch(/exactly 3000 × 2400/);
+    const small = await uploadMedia(staff, files, d.slug, 'hero', pngBytes(2400, 1920));
+    expect(small.status).toBe(200);
+    expect(small.body.warnings).toEqual([expect.stringMatching(/upscaled/)]);
+    const heavy = await uploadMedia(staff, files, d.slug, 'entryway', pngBytes(3000, 2400), { etsy: jpeg(3000, 2400, 1_200_000) });
+    expect(heavy.body.warnings).toEqual([expect.stringMatching(/over 1 MB/)]);
+    // Staff can't decide; the owner can't approve without every checklist item.
+    expect((await call(staff, { action: 'media-review', id: small.body.id, decision: 'approve', review: GEMINI_REVIEW })).status).toBe(403);
+    const partial = await call(owner, { action: 'media-review', id: small.body.id, decision: 'approve', review: { ...GEMINI_REVIEW, text_exact: false } });
+    expect(partial.body).toMatchObject({ error: 'review_incomplete' });
+    expect(published.size).toBe(0);
+    // Approval publishes exactly the reviewed website and Pinterest JPEGs, nothing else.
+    expect((await call(owner, { action: 'media-review', id: small.body.id, decision: 'approve', review: GEMINI_REVIEW })).body).toMatchObject({ status: 'approved', rank: 1 });
+    expect([...published.keys()].map((k) => k.replace(/[0-9a-f-]{36}/, 'ID').replace(/[0-9a-f]{12}\.jpg$/, 'SHA.jpg'))).toEqual([`media/${d.slug}/v1/ID-web-SHA.jpg`, `media/${d.slug}/v1/ID-pin-SHA.jpg`]);
+    // A tampered file after review is refused at approval.
+    const other = await uploadMedia(staff, files, d.slug, 'closeup');
+    const row = w.t.studio_media.find((m) => m.id === other.body.id)!;
+    files.set((row.website as { path: string }).path, jpeg(1600, 1280, 9));
+    expect((await call(owner, { action: 'media-review', id: other.body.id, decision: 'approve', review: GEMINI_REVIEW })).status).toBe(500);
+    // A second hero replaces the first in place; reject is final.
+    const hero2 = await uploadMedia(staff, files, d.slug, 'hero');
+    await call(owner, { action: 'media-review', id: hero2.body.id, decision: 'approve', review: GEMINI_REVIEW });
+    expect(w.t.studio_media.find((m) => m.id === small.body.id)!.status).toBe('replaced');
+    expect((await call(owner, { action: 'media-review', id: heavy.body.id, decision: 'reject', note: 'frame too dark' })).body).toMatchObject({ status: 'rejected' });
+    expect((await call(owner, { action: 'media-review', id: heavy.body.id, decision: 'approve', review: GEMINI_REVIEW })).body).toMatchObject({ error: 'already_decided' });
+  }, 60000);
+
+  it('only an approved version gets images, and real photos are measured as photos', async () => {
+    const w = fakeWorld();
+    const files = new Map<string, Uint8Array>();
+    const h = createStudioAdminHandler(w.deps(OWNER, mediaStore(files)) as never);
+    expect((await call(h, { action: 'media-begin', slug: 'nope', version: 1, slot: 'hero', masterType: 'image/png' })).body).toEqual({ error: 'version_not_approved' });
+    const d = await liveDesign(h);
+    expect((await call(h, { action: 'media-begin', slug: d.slug, version: 1, slot: 'banner', masterType: 'image/png' })).status).toBe(400);
+    const tiny = await uploadMedia(h, files, d.slug, 'real-photo', pngBytes(1200, 900));
+    expect(JSON.stringify(tiny.body)).toMatch(/at least 2000 × 1600/);
+    expect((await uploadMedia(h, files, d.slug, 'real-photo', pngBytes(4032, 3024))).status).toBe(200);
   }, 60000);
 });
 
@@ -320,5 +415,47 @@ describe('owner sample orders', () => {
     const ok = await call(h, { action: 'sample-create', slug: d.slug, size: '16x20', values: { surname: 'Lopez', established: '2019' }, recipient });
     expect(ok.body).toMatchObject({ ok: true, channel: 'sample' });
     expect(w.t.studio_sample_orders[0]).toMatchObject({ design_slug: d.slug, version: 1, product_slug: `${d.slug}-wood-16x20` });
+  }, 60000);
+
+  it('a sample prints from an approved version before go-live, without putting anything on sale', async () => {
+    const w = fakeWorld();
+    const h = createStudioAdminHandler(w.deps(OWNER));
+    const d = seed('family-name-script');
+    await call(h, { action: 'save', design: d });
+    await call(h, { action: 'approve', slug: d.slug, version: 1 });
+    const recipient = { firstName: 'Ana', lastName: 'Lopez', addressLine1: '1 Main St', city: 'Springfield', state: 'IL', postCode: '62701', country: 'US' as const, email: 'ana@example.com' };
+    expect((await call(h, { action: 'sample-create', slug: d.slug, size: '16x20', values: {}, recipient })).body).toEqual({ error: 'needs_approved_version' });
+    const s = await call(h, { action: 'sample-create', slug: d.slug, version: 1, size: '16x20', values: { surname: 'Lopez', established: '2019' }, recipient });
+    expect(s.body).toMatchObject({ ok: true, channel: 'sample' });
+    const ref = s.body.externalRef as string;
+    w.orderLines.set(`sample:${ref}`, { channel: 'sample', externalRef: ref, productSlug: `${d.slug}-wood-16x20`, quantity: 1, designSlug: d.slug, designVersion: 1,
+      configSha256: await configHash(d), personalization: { surname: 'Lopez', established: '2019' }, paid: true, unitPriceCents: 9999, recipient });
+    const proof = await call(h, { action: 'proof', channel: 'sample', externalRef: ref });
+    await call(h, { action: 'approve-proof', path: proof.body.path, sha256: proof.body.sha256 });
+    const drafted = await call(h, { action: "draft", channel: "sample", externalRef: ref });
+    expect(drafted).toEqual({ status: 200, body: { state: 'drafted', gelatoOrderId: 'g-1' } });
+    expect(w.gelatoCalls[0]).toMatchObject({ orderType: 'draft' });
+    // Nothing was created or switched on to make it: no shop product, no variant, design not live.
+    expect(w.t.shop_products.length).toBe(0);
+    expect(w.t.shop_product_variants.length).toBe(0);
+    expect(w.t.studio_designs[0].live_version ?? null).toBeNull();
+    // Once provisioned (sales still off), a website line for the same product is refused while the size is off.
+    await call(h, { action: 'go-live', slug: d.slug, version: 1 });
+    await call(h, { action: 'provision', slug: d.slug });
+    w.orderLines.set('website:9f1c2d3e-0000-4000-8000-00000000abce', { ...w.orderLines.get(`sample:${ref}`)!, channel: 'website', externalRef: '9f1c2d3e-0000-4000-8000-00000000abce' });
+    const proofW = await call(h, { action: 'proof', channel: 'website', externalRef: '9f1c2d3e-0000-4000-8000-00000000abce' });
+    await call(h, { action: 'approve-proof', path: proofW.body.path, sha256: proofW.body.sha256 });
+    expect((await call(h, { action: 'draft', channel: 'website', externalRef: '9f1c2d3e-0000-4000-8000-00000000abce' })).body.problems).toContain('Gelato mapping disabled');
+  }, 60000);
+
+  it('approval refuses artwork that is not registered, approved and print-licensed', async () => {
+    const w = fakeWorld();
+    const h = createStudioAdminHandler(w.deps(OWNER));
+    w.t.studio_assets = w.t.studio_assets.filter((a) => a.key !== 'great-vibes');
+    const d = seed('family-name-script');
+    await call(h, { action: 'save', design: d });
+    const r = await call(h, { action: 'approve', slug: d.slug, version: 1 });
+    expect(r.body).toMatchObject({ error: 'assets_not_registered', problems: [expect.stringMatching(/great-vibes/)] });
+    expect(w.t.studio_design_versions[0].approved_at).toBeNull();
   }, 60000);
 });

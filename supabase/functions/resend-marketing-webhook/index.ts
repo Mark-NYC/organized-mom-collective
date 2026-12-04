@@ -7,7 +7,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
   status, headers: { 'content-type': 'application/json' },
 });
 const encoder = new TextEncoder();
-function b64Bytes(v: string): Uint8Array {
+function b64Bytes(v: string): Uint8Array<ArrayBuffer> {
   const bytes = atob(v.replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(bytes, c => c.charCodeAt(0));
 }

@@ -88,6 +88,51 @@ update public.shop_product_variants set enabled = true where product_id = (selec
 select pg_temp.expect((select public.studio_public_designs() -> 0 ->> 'design_version') = 'test-family-name@1', 'the storefront shows the live approved version');
 select pg_temp.expect((select public.studio_public_designs() -> 0 -> 'sizes' -> 0 ->> 'price_cents') = '10099' and position('gelato' in public.studio_public_designs()::text) = 0, 'with current prices and no fulfillment details');
 
+-- Public artwork: the storefront carries the outlines of website-licensed artwork the version prints with, and
+-- drops a design whose artwork can't be shown on the website.
+insert into public.studio_assets (kind, key, storage_path, sha256, media_type, license_kind, license_source, license_proof, licensed_uses, meta, approved_at)
+values ('artwork', 'test/sprig', 'artwork/test/sprig-' || repeat('4', 12) || '.svg', repeat('4', 64), 'image/svg+xml', 'licensed', 'Shop', 'invoice 7', array['print', 'website'], '{"viewBox":{"w":10,"h":10},"rule":"nonzero","path":"M0 0L10 0L10 10Z"}', now()),
+       ('artwork', 'test/print-only', 'artwork/test/print-only-' || repeat('5', 12) || '.svg', repeat('5', 64), 'image/svg+xml', 'licensed', 'Shop', 'invoice 8', array['print'], '{"viewBox":{"w":10,"h":10},"rule":"nonzero","path":"M0 0L1 1Z"}', now());
+insert into public.studio_asset_uses (kind, key, design_slug, version, use) values ('artwork', 'test/sprig', 'test-family-name', 1, 'print');
+select pg_temp.expect((public.studio_public_designs() -> 0 -> 'artwork' -> 0 ->> 'path') = 'M0 0L10 0L10 10Z', 'the storefront carries the website-licensed artwork outline');
+insert into public.studio_asset_uses (kind, key, design_slug, version, use) values ('artwork', 'test/print-only', 'test-family-name', 1, 'print');
+select pg_temp.expect(public.studio_public_designs() = '[]'::jsonb, 'a design printing artwork not licensed for the website is not listed');
+delete from public.studio_asset_uses where key = 'test/print-only';
+
+-- Listing media: pending on insert, files fixed, approval only through the full checklist, one per slot.
+create function pg_temp.media(p_slot text, p_source text) returns uuid language sql as $$
+  insert into public.studio_media (design_slug, version, slot, source, prompt_sha256, master, etsy, website, pinterest, alt_text, created_by)
+  values ('test-family-name', 1, p_slot, p_source, case when p_source = 'gemini' then repeat('6', 64) end, '{}', '{}', '{}', '{}', 'alt', gen_random_uuid()) returning id $$;
+create function pg_temp.review(p_source text) returns jsonb language sql as $$
+  select case when p_source = 'real_photo' then '{"real_unedited":true,"matches_product":true,"crop_safe":true,"quality":true}'::jsonb
+  else '{"text_exact":true,"artwork_exact":true,"proportions":true,"frame_spec":true,"scale":true,"crop_safe":true,"no_false_claims":true,"ai_artifacts":true,"etsy_honest":true}'::jsonb end $$;
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_media (design_slug, version, slot, source, prompt_sha256, master, etsy, website, pinterest, alt_text, created_by, status, rank) values ('test-family-name', 1, 'hero', 'gemini', repeat('6', 64), '{}', '{}', '{}', '{}', 'a', gen_random_uuid(), 'approved', 1)$$, 'studio_media_insert_pending_only'),
+  'an image can''t be inserted already approved');
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_media (design_slug, version, slot, source, master, etsy, website, pinterest, alt_text, created_by) values ('test-family-name', 1, 'real-photo', 'gemini', '{}', '{}', '{}', '{}', 'a', gen_random_uuid())$$, 'check'),
+  'the real-photo slot only takes real photos');
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_media (design_slug, version, slot, source, master, etsy, website, pinterest, alt_text, created_by) values ('test-family-name', 1, 'hero', 'gemini', '{}', '{}', '{}', '{}', 'a', gen_random_uuid())$$, 'check'),
+  'a Gemini image must record the prompt that made it');
+create temp table m as select pg_temp.media('hero', 'gemini') as hero1, pg_temp.media('hero', 'gemini') as hero2, pg_temp.media('real-photo', 'real_photo') as photo;
+select pg_temp.expect(pg_temp.raises($$update public.studio_media set etsy = '{"path":"x"}' where id = (select hero1 from m)$$, 'studio_media_immutable'), 'an uploaded file can''t be swapped');
+select pg_temp.expect(pg_temp.raises($$update public.studio_media set status = 'approved', rank = 1, reviewed_by = gen_random_uuid(), public_web = 'media/test-family-name/v1/' || (select hero1 from m) || '-web-' || repeat('a', 12) || '.jpg', public_pin = 'media/test-family-name/v1/' || (select hero1 from m) || '-pin-' || repeat('a', 12) || '.jpg', review = '{"text_exact":true}' where id = (select hero1 from m)$$, 'studio_media_review_incomplete'),
+  'approval without the full checklist is refused, even by a direct update');
+select pg_temp.expect(pg_temp.raises($$select public.studio_media_approve((select hero1 from m), (pg_temp.review('gemini') - 'etsy_honest'), null, gen_random_uuid(), 'w', 'p')$$, 'studio_media_review_incomplete'),
+  'the approve function refuses a missing checklist item');
+select pg_temp.expect(public.studio_media_approve((select hero1 from m), pg_temp.review('gemini'), null, gen_random_uuid(), 'media/test-family-name/v1/' || (select hero1 from m) || '-web-' || repeat('a', 12) || '.jpg', 'media/test-family-name/v1/' || (select hero1 from m) || '-pin-' || repeat('a', 12) || '.jpg') = 1,
+  'a fully reviewed image is approved in first place');
+select pg_temp.expect(public.studio_media_approve((select photo from m), pg_temp.review('real_photo'), null, gen_random_uuid(), 'media/test-family-name/v1/' || (select photo from m) || '-web-' || repeat('b', 12) || '.jpg', 'media/test-family-name/v1/' || (select photo from m) || '-pin-' || repeat('b', 12) || '.jpg') = 2,
+  'the real photo goes next');
+select pg_temp.expect(public.studio_media_approve((select hero2 from m), pg_temp.review('gemini'), 'sharper', gen_random_uuid(), 'media/test-family-name/v1/' || (select hero2 from m) || '-web-' || repeat('c', 12) || '.jpg', 'media/test-family-name/v1/' || (select hero2 from m) || '-pin-' || repeat('c', 12) || '.jpg') = 1,
+  'a replacement hero takes the old hero''s place');
+select pg_temp.expect((select status from public.studio_media where id = (select hero1 from m)) = 'replaced', 'and the old hero is marked replaced');
+select pg_temp.expect(pg_temp.raises($$update public.studio_media set status = 'approved', rank = 3 where id = (select hero1 from m)$$, 'studio_media_bad_transition'), 'a replaced image can''t come back');
+select pg_temp.expect(pg_temp.raises($$update public.studio_media set review = '{}' where id = (select hero2 from m)$$, 'studio_media_review_locked'), 'a review can''t be rewritten after the decision');
+select pg_temp.expect(pg_temp.raises($$select public.studio_media_reorder('test-family-name', 1, array[(select hero2 from m)])$$, 'studio_media_reorder_mismatch'), 'reordering must name exactly the approved images');
+select public.studio_media_reorder('test-family-name', 1, array[(select photo from m), (select hero2 from m)]);
+select pg_temp.expect((select public.studio_public_designs() -> 0 -> 'gallery' -> 0 ->> 'slot') = 'real-photo' and jsonb_array_length(public.studio_public_designs() -> 0 -> 'gallery') = 2,
+  'the storefront gallery shows only approved images, in the chosen order');
+select pg_temp.expect(pg_temp.raises($$delete from public.studio_media$$, 'studio_media_immutable'), 'listing images are never deleted');
+
 -- Asset registry: license and file are fixed at registration; approval and retirement are final.
 select pg_temp.expect(pg_temp.raises($$insert into public.studio_assets (kind, key, storage_path, sha256, media_type, license_kind, license_source, license_proof, licensed_uses) values ('artwork', 'x', 'artwork/x-' || repeat('1', 12) || '.svg', repeat('2', 64), 'image/svg+xml', 'licensed', 'Shop', 'invoice 1', array['print'])$$, 'check'),
   'an asset''s storage path must carry its own hash');
@@ -137,6 +182,8 @@ select pg_temp.expect(pg_temp.raises($$update public.studio_sample_orders set si
 set local role anon;
 select pg_temp.expect(jsonb_typeof(public.studio_public_designs()) = 'array', 'anon can read the storefront list');
 select pg_temp.expect(pg_temp.raises($$select * from public.studio_assets$$, 'permission'), 'anon can''t read the asset registry');
+select pg_temp.expect(pg_temp.raises($$select * from public.studio_media$$, 'permission'), 'anon can''t read listing media records');
+select pg_temp.expect(pg_temp.raises($$select public.studio_media_approve(gen_random_uuid(), '{}', null, null, null, null)$$, 'permission'), 'anon can''t approve listing images');
 reset role;
 
 -- Personalized checkout registry: exactly the two legacy slugs, studio products only by registration.

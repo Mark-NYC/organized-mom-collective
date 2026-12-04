@@ -5,11 +5,12 @@
  * the code does: change this page when the code changes. Required before customer accounts or the Club open
  * (supabase/ACCOUNTS.md, docs/club/MEMBERSHIP.md). Not legal advice; the owner has it reviewed before it ships:
  * until PUBLIC_PRIVACY_POLICY_PUBLISHED=true (set it on a Preview to review the page), it builds as a noindex notice
- * and nothing links to it (privacyPublished in src/routes.ts).
+ * and nothing links to it (privacyPublished in src/lib/privacy.ts).
  */
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { SUPPORT_EMAIL } from '../data/support';
-import { privacyPublished, routes } from '../routes';
+import { routes } from '../routes';
+import { privacyPublished } from '../lib/privacy';
 
 const published = privacyPublished();
 

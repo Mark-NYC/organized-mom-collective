@@ -19,7 +19,8 @@ export interface FontkitFont {
     advanceWidth: number;
   };
 }
-export interface Fontkit { create(bytes: Uint8Array): FontkitFont }
+/** Typed loosely: the npm package's own Glyph/Path types are wider than the parts used here (FontkitFont). */
+export interface Fontkit { create(bytes: Uint8Array): unknown }
 /** The parts of pdf-lib used here. */
 export interface PdfLib {
   PDFDocument: { create(): Promise<any> };
@@ -51,7 +52,7 @@ export async function loadFonts(fontkit: Fontkit, load: (key: FontKey) => Promis
     const bytes = await load(key);
     const hash = await sha256Hex(bytes);
     if (hash !== FONTS[key].sha256) throw new Error(`font_checksum_mismatch_${key}`);
-    out[key] = fontkit.create(bytes);
+    out[key] = fontkit.create(bytes) as FontkitFont;
   }
   return out;
 }

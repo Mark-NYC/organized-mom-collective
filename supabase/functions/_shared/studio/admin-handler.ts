@@ -14,7 +14,8 @@
  *   draft         → one unpaid Gelato DRAFT for one order line, through planDraft's gates and the ledger
  *   sample-create → an owner test line (channel 'sample') for the live version, to proof and draft like any order
  *   asset-*       → the asset registry: register (license + file, sha-pinned, never overwritten), approve, retire, link
- *   listing-images→ stores exact mockup renders (PNG, made in the browser from the print Scene) for a version
+ *   media-*       → Gemini Listing Image Studio: begin (signed upload URLs) → commit (server measures the stored files)
+ *                   → review (owner: full checklist; approve copies web/Pinterest JPEGs public) → order. Staff may upload.
  *   etsy-template → reads one existing Etsy listing as the shop template (taxonomy, shipping, return policy, …)
  *   etsy-batch-*  → propose (shows the exact plan) → approve (a separate owner act) → run (DRAFTS only, never active)
  *   etsy-import   → paid receipts on studio listings → studio_etsy_orders, insert-once
@@ -31,6 +32,8 @@ import { templateFrom } from './etsy-writer.ts';
 import { draftPlan, importOrders, runBatch, type EtsyWriter } from './etsy-ops.ts';
 import { assetPath, assetUses, registrationProblems, ASSET_KINDS, type AssetKind, type Registration } from './registry.ts';
 import { assetKeys } from './engines.ts';
+import { artPathFromSvg } from './geometry.ts';
+import { ALT_MAX, checkParts, IMAGE_PLAN_VERSION, MASTER, mediaPart, reviewComplete, SLOT_IDS, type DerivativeKind, type SlotId } from './image-plan.ts';
 import { auditPrices } from './pricing.ts';
 import { parseRecipient } from '../family-values/gelato.ts';
 import type { Db } from '../db.ts';
@@ -52,7 +55,11 @@ export interface StudioAdminDeps {
   loadOrderLine(channel: OrderLine['channel'], ref: string): Promise<OrderLine | null>;
   gelato: { fetch: typeof fetch; key: string };
   /** Private studio-assets bucket (registry files, listing images). */
-  assets?: { upload(path: string, bytes: Uint8Array, mediaType: string): Promise<void>; read(path: string): Promise<Uint8Array | null>; sign(path: string, seconds: number): Promise<string> };
+  assets?: { upload(path: string, bytes: Uint8Array, mediaType: string): Promise<void>; read(path: string): Promise<Uint8Array | null>; sign(path: string, seconds: number): Promise<string>;
+    /** One-time signed upload URL (the browser PUTs the file straight to storage; nothing large passes through here). */
+    signUpload?(path: string): Promise<string> };
+  /** Public studio-public bucket: approved website/Pinterest JPEGs only. */
+  publicMedia?: { upload(path: string, bytes: Uint8Array, mediaType: string): Promise<void> };
   /** Etsy, through the stored shop connection. Absent: every Etsy action answers etsy_not_configured. */
   etsy?: EtsyWriter;
 }
@@ -63,14 +70,11 @@ interface FileRow { storage_object_path: string; design_slug: string; version: n
 
 const enc = encodeURIComponent;
 const b64 = (s: string) => { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
-/** PNG signature + IHDR width/height, or null. Listing images are PNG only (made in the browser from the SVG mockup). */
-export function pngSize(b: Uint8Array): { w: number; h: number } | null {
-  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
-  if (b.length < 24 || sig.some((x, i) => b[i] !== x) || String.fromCharCode(...b.slice(12, 16)) !== 'IHDR') return null;
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  return { w: dv.getUint32(16), h: dv.getUint32(20) };
-}
-const IMAGE_KINDS = ['hero', 'closeup', 'size', 'finish', 'personalization', 'lifestyle'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+interface MediaPartRec { path: string; sha256: string; type: string; w: number; h: number; bytes: number }
+interface MediaDbRow { id: string; design_slug: string; version: number; slot: SlotId; source: 'gemini' | 'real_photo'; status: string; rank: number | null; alt_text: string;
+  master: MediaPartRec; etsy: MediaPartRec; website: MediaPartRec; pinterest: MediaPartRec; checks: { ok?: boolean } }
 const toRecord = (d: DesignRow, v: VersionRow): DesignRecord => ({ slug: d.slug, skuCode: d.sku_code, title: d.title, collection: d.collection, engine: v.engine, config: v.config, line: d.line, offers: d.offers, listing: d.listing });
 
 export function createStudioAdminHandler(deps: StudioAdminDeps) {
@@ -91,7 +95,7 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
       deps.db.select('studio_etsy_settings', 'select=template_listing_id,template,template_read_at'),
       deps.db.select('studio_etsy_listings', 'select=design_slug,version,batch_id,listing_id,state,step,error_code,created_at&order=created_at.desc'),
       deps.db.select('studio_etsy_batches', 'select=id,items,proposed_at,approved_at&order=proposed_at.desc&limit=20'),
-      deps.db.select('studio_listing_images', 'select=design_slug,version,rank,kind,alt_text,width,height,sha256&order=design_slug,version,rank'),
+      deps.db.select('studio_media', 'select=id,design_slug,version,slot,source,status,rank,alt_text,checks,prompt_sha256,plan_version,review_note,reviewed_at,created_at,public_web,public_pin&order=design_slug,version,created_at'),
       deps.db.select('studio_etsy_orders', 'select=transaction_id,receipt_id,listing_id,product_slug,design_slug,design_version,quantity,status,problems,imported_at&order=imported_at.desc&limit=50'),
       deps.db.select('studio_sample_orders', 'select=id,design_slug,version,size,product_slug,created_at&order=created_at.desc&limit=20'),
     ]);
@@ -99,7 +103,7 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
       engines: ENGINES.map((e) => ({ ref: e.ref, label: e.label, summary: e.summary })), legacy: LEGACY_ENGINES,
       lines: PRODUCT_LINES.map((l) => ({ id: l.id, label: l.label, forNewDesigns: l.forNewDesigns, sizes: l.sizes.map((s) => ({ size: s.size, label: s.label, productCents: s.productCents, shippingCents: s.shippingCents, defaultPriceCents: s.defaultPriceCents, defaultEtsyPriceCents: s.defaultEtsyPriceCents })) })),
       designs: designs.map((d) => ({ ...d, versions: versions.filter((v) => v.design_slug === d.slug) })),
-      wallArt, assets, etsy: { settings: settings[0] ?? null, listings: etsyListings, batches, configured: !!deps.etsy }, images, etsyOrders, samples,
+      wallArt, assets, etsy: { settings: settings[0] ?? null, listings: etsyListings, batches, configured: !!deps.etsy }, media: images, etsyOrders, samples,
     };
   }
 
@@ -143,17 +147,20 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     const bd = await deps.buildDeps();
     const b = await buildDesign(rec, ver, bd, isPersonalized(rec) ? stressValues(rec) : undefined);
     if (!b.ok) return { status: 422, body: { error: 'build_failed', problems: [...b.problems, ...b.prices.flatMap((p) => p.problems)] } };
+    // Every registered asset this version prints with, so a license problem traces to every listing (and the public
+    // preview knows which artwork to show). All must be registered, approved and print-licensed BEFORE approval.
+    const uses = assetUses(bd.fonts ? Object.keys(bd.fonts).filter((k) => JSON.stringify(rec.config).includes(`"${k}"`)) : [], assetKeys(rec.config));
+    const registered = uses.length ? await deps.db.select<{ kind: string; key: string; approved_at: string | null; retired_at: string | null; licensed_uses: string[] }>('studio_assets', 'select=kind,key,approved_at,retired_at,licensed_uses') : [];
+    const unregistered = uses.filter((u) => !registered.some((a) => a.kind === u.kind && a.key === u.key && a.approved_at && !a.retired_at && a.licensed_uses.includes(u.use)));
+    if (unregistered.length) return { status: 422, body: { error: 'assets_not_registered', problems: unregistered.map((u) => `${u.kind} ${u.key}: not registered, approved and licensed for ${u.use}`) } };
     if (!isPersonalized(rec)) {
       for (const s of b.sizes) {
         await deps.storage.upload(s.storagePath!, s.pdf!.bytes);
         await deps.insert('studio_files', { storage_object_path: s.storagePath, design_slug: slug, version: ver, size: s.size.size, kind: 'static', sha256: s.pdf!.sha256, approved_by: caller.userId, approved_at: new Date().toISOString() }, { ignoreDuplicates: true });
       }
     }
+    for (const u of uses) await deps.insert('studio_asset_uses', { kind: u.kind, key: u.key, design_slug: slug, version: ver, use: u.use }, { ignoreDuplicates: true });
     await deps.update('studio_design_versions', `design_slug=eq.${enc(slug)}&version=eq.${ver}&approved_at=is.null`, { approved_by: caller.userId, approved_at: new Date().toISOString() });
-    // Every registered asset this version prints with, so a license problem traces to every listing.
-    for (const u of assetUses(bd.fonts ? Object.keys(bd.fonts).filter((k) => JSON.stringify(rec.config).includes(`"${k}"`)) : [], assetKeys(rec.config))) {
-      await deps.insert('studio_asset_uses', { kind: u.kind, key: u.key, design_slug: slug, version: ver, use: u.use }, { ignoreDuplicates: true }).catch(() => []);
-    }
     return { status: 200, body: { ok: true, sizes: b.sizes.map((s) => ({ size: s.size.size, sku: s.sku, product: s.productSlug, sha256: s.pdf?.sha256, path: s.storagePath ?? null })), prices: b.prices } };
   }
 
@@ -221,7 +228,10 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     const pl = rec ? lineById(rec.line) : null;
     const offer = rec && pl ? rec.offers.find((o) => productSlug(rec, pl, o.size) === line.productSlug) : undefined;
     const approvedFile = rec && isPersonalized(rec) ? files.find((f) => f.kind === 'proof' && f.order_ref === `${channel}:${ref}`) : files.find((f) => f.kind === 'static' && f.size === offer?.size);
-    const variants = rec && pl && offer ? await deps.db.select<{ gelato_product_uid: string; enabled: boolean }>('shop_product_variants', `variant_key=eq.${pl.skuPart.toLowerCase()}-${offer.size}&select=gelato_product_uid,enabled,shop_products!inner(slug)&shop_products.slug=eq.${enc(rec.slug)}`) : [];
+    // Samples never touch the shop: their mapping is the verified product-line UID itself, so nothing has to be
+    // provisioned, switched on or made live to print one. Website and Etsy lines need the shop's enabled mapping.
+    const sampleUid = channel === 'sample' && pl && offer ? pl.sizes.find((s) => s.size === offer.size)?.productUid : undefined;
+    const variants = sampleUid ? [{ gelato_product_uid: sampleUid, enabled: true }] : rec && pl && offer ? await deps.db.select<{ gelato_product_uid: string; enabled: boolean }>('shop_product_variants', `variant_key=eq.${pl.skuPart.toLowerCase()}-${offer.size}&select=gelato_product_uid,enabled,shop_products!inner(slug)&shop_products.slug=eq.${enc(rec.slug)}`) : [];
     const plan = await planDraft(line, {
       version: rec && v ? { design: rec, version: v.version, configSha256: v.config_sha256 } : null,
       approval: approvedFile ? { fileSha256: approvedFile.sha256, approvedBy: 'owner' } : null,
@@ -261,7 +271,10 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     const path = assetPath(r.kind, r.key, sha, r.mediaType);
     await deps.assets.upload(path, bytes, r.mediaType);
     await deps.insert('studio_assets', { kind: r.kind, key: r.key, storage_path: path, sha256: sha, media_type: r.mediaType, license_kind: r.license.kind, license_source: r.license.source.trim(),
-      license_proof: r.license.proof.trim(), licensed_uses: r.license.uses, attribution: r.license.attribution ?? null, restrictions: r.license.restrictions ?? null, meta: r.meta ?? {}, registered_by: caller.userId });
+      license_proof: r.license.proof.trim(), licensed_uses: r.license.uses, attribution: r.license.attribution ?? null, restrictions: r.license.restrictions ?? null,
+      // Artwork: the server's own outline of the uploaded bytes (never the client's), locked at approval. The public
+      // preview draws it, and only for artwork licensed for website use (studio_public_designs).
+      meta: r.kind === 'artwork' ? { ...(r.meta ?? {}), path: artPathFromSvg(new TextDecoder().decode(bytes)) } : r.meta ?? {}, registered_by: caller.userId });
     return { status: 200, body: { ok: true, kind: r.kind, key: r.key, sha256: sha, approved: false } };
   }
 
@@ -278,9 +291,12 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
   async function sampleCreate(body: Record<string, unknown>, caller: Caller) {
     const slug = String(body.slug ?? ''), size = String(body.size ?? '');
     const d = await design(slug);
-    if (!d || d.live_version == null) return { status: 409, body: { error: 'needs_live_approved_version' } };
-    const v = await version(slug, d.live_version);
-    if (!v?.approved_at) return { status: 409, body: { error: 'needs_live_approved_version' } };
+    // Any APPROVED version (default: the live one), so a design can be test-printed before go-live. Samples never
+    // touch shop_products or variants: nothing is put on sale to print one.
+    const ver = body.version === undefined || body.version === null ? d?.live_version : Number(body.version);
+    if (!d || ver == null || !Number.isInteger(ver)) return { status: 409, body: { error: 'needs_approved_version' } };
+    const v = await version(slug, ver);
+    if (!v?.approved_at) return { status: 409, body: { error: 'needs_approved_version' } };
     const rec = toRecord(d, v);
     const pl = lineById(rec.line)!;
     if (!rec.offers.some((o) => o.offered && o.size === size)) return { status: 422, body: { error: 'size_not_offered' } };
@@ -293,31 +309,77 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     return { status: 200, body: { ok: true, channel: 'sample', externalRef: id } };
   }
 
-  // ---------------------------------------------------------------- listing images
+  // ---------------------------------------------------------------- listing media (Gemini Listing Image Studio)
+  // The browser makes the derivatives and uploads every part straight to private storage with one-time URLs; the
+  // server then measures what is actually stored. Approval (owner, full checklist) copies the website and Pinterest
+  // JPEGs to the public bucket and records the order in one SQL transaction (studio_media_approve).
 
-  async function listingImages(body: Record<string, unknown>) {
-    if (!deps.assets) return { status: 503, body: { error: 'assets_not_configured' } };
-    const slug = String(body.slug ?? ''), ver = Number(body.version);
+  async function mediaBegin(body: Record<string, unknown>) {
+    if (!deps.assets?.signUpload) return { status: 503, body: { error: 'assets_not_configured' } };
+    const slug = String(body.slug ?? ''), ver = Number(body.version), slot = String(body.slot ?? '') as SlotId, masterType = String(body.masterType ?? '');
+    if (!SLOT_IDS.includes(slot) || !(MASTER.types as readonly string[]).includes(masterType)) return { status: 400, body: { error: 'invalid_media' } };
     const v = await version(slug, ver);
     if (!v?.approved_at) return { status: 409, body: { error: 'version_not_approved' } };
-    const list = Array.isArray(body.images) ? body.images as { rank: number; kind: string; alt: string; base64: string; sceneKey?: string }[] : [];
-    if (!list.length || list.length > 10) return { status: 400, body: { error: 'one_to_ten_images' } };
-    const stored: unknown[] = [];
-    for (const img of list) {
-      if (!Number.isInteger(img.rank) || img.rank < 1 || img.rank > 10 || !IMAGE_KINDS.includes(img.kind) || typeof img.alt !== 'string' || !img.alt.trim() || img.alt.length > 500 || typeof img.base64 !== 'string') return { status: 422, body: { error: 'image_invalid', rank: img.rank } };
-      if (img.kind === 'lifestyle') return { status: 422, body: { error: 'lifestyle_needs_registered_photo', rank: img.rank } };
-      const bytes = b64(img.base64);
-      const dim = pngSize(bytes);
-      if (!dim || dim.w < 1000 || dim.h < 1000 || dim.w > 4000 || dim.h > 4000 || bytes.length > 20_000_000) return { status: 422, body: { error: 'image_png_1000_to_4000px', rank: img.rank } };
-      const sha = await deps.sha256(bytes);
-      const path = `listing/${slug}/v${ver}/${img.rank}-${sha.slice(0, 12)}.png`;
-      const existing = (await deps.db.select<{ sha256: string }>('studio_listing_images', `design_slug=eq.${enc(slug)}&version=eq.${ver}&rank=eq.${img.rank}&select=sha256`))[0];
-      if (existing) { stored.push({ rank: img.rank, sha256: existing.sha256, kept: true }); continue; }
-      await deps.assets.upload(path, bytes, 'image/png');
-      await deps.insert('studio_listing_images', { design_slug: slug, version: ver, rank: img.rank, storage_path: path, sha256: sha, kind: img.kind, alt_text: img.alt.trim(), width: dim.w, height: dim.h, scene_key: img.sceneKey ?? null });
-      stored.push({ rank: img.rank, sha256: sha });
+    const id = crypto.randomUUID();
+    const parts = { master: mediaPart(slug, ver, id, 'master', EXT[masterType]), etsy: mediaPart(slug, ver, id, 'etsy', 'jpg'), website: mediaPart(slug, ver, id, 'website', 'jpg'), pinterest: mediaPart(slug, ver, id, 'pinterest', 'jpg') };
+    const uploads: Record<string, string> = {};
+    for (const [k, p] of Object.entries(parts)) uploads[k] = await deps.assets.signUpload(p);
+    return { status: 200, body: { ok: true, id, uploads } };
+  }
+
+  async function mediaCommit(body: Record<string, unknown>, caller: Caller) {
+    if (!deps.assets) return { status: 503, body: { error: 'assets_not_configured' } };
+    const id = String(body.id ?? ''), slug = String(body.slug ?? ''), ver = Number(body.version), slot = String(body.slot ?? '') as SlotId;
+    const masterType = String(body.masterType ?? ''), alt = typeof body.alt === 'string' ? body.alt.trim() : '';
+    const promptSha = typeof body.promptSha256 === 'string' && /^[0-9a-f]{64}$/.test(body.promptSha256) ? body.promptSha256 : null;
+    if (!UUID.test(id) || !SLOT_IDS.includes(slot) || !EXT[masterType] || !alt || alt.length > ALT_MAX) return { status: 400, body: { error: 'invalid_media' } };
+    if (slot !== 'real-photo' && !promptSha) return { status: 400, body: { error: 'prompt_sha256_required' } };
+    const v = await version(slug, ver);
+    if (!v?.approved_at) return { status: 409, body: { error: 'version_not_approved' } };
+    const paths = { master: mediaPart(slug, ver, id, 'master', EXT[masterType]), etsy: mediaPart(slug, ver, id, 'etsy', 'jpg'), website: mediaPart(slug, ver, id, 'website', 'jpg'), pinterest: mediaPart(slug, ver, id, 'pinterest', 'jpg') };
+    const bytes = { master: await deps.assets.read(paths.master), etsy: await deps.assets.read(paths.etsy), website: await deps.assets.read(paths.website), pinterest: await deps.assets.read(paths.pinterest) };
+    const checked = checkParts(slot, bytes);
+    if (!checked.ok) return { status: 422, body: { error: 'media_invalid', parts: checked.parts } };
+    const rec = async (k: 'master' | DerivativeKind): Promise<MediaPartRec> => { const c = checked.parts.find((x) => x.part === k)!; return { path: paths[k], sha256: await deps.sha256(bytes[k]!), type: c.type!, w: c.w, h: c.h, bytes: c.bytes }; };
+    const row = { id, design_slug: slug, version: ver, slot, source: slot === 'real-photo' ? 'real_photo' : 'gemini', prompt_sha256: slot === 'real-photo' ? null : promptSha,
+      plan_version: IMAGE_PLAN_VERSION, master: await rec('master'), etsy: await rec('etsy'), website: await rec('website'), pinterest: await rec('pinterest'),
+      alt_text: alt, checks: { ok: true, parts: checked.parts }, status: 'pending', created_by: caller.userId };
+    await deps.insert('studio_media', row);
+    return { status: 200, body: { ok: true, id, status: 'pending', warnings: checked.parts.flatMap((p) => p.warnings) } };
+  }
+
+  async function mediaReview(body: Record<string, unknown>, caller: Caller) {
+    const id = String(body.id ?? ''), decision = body.decision, note = typeof body.note === 'string' ? body.note.slice(0, 1000) : null;
+    if (!UUID.test(id) || (decision !== 'approve' && decision !== 'reject')) return { status: 400, body: { error: 'invalid_review' } };
+    const [m] = await deps.db.select<MediaDbRow>('studio_media', `id=eq.${id}&select=*`);
+    if (!m) return { status: 404, body: { error: 'not_found' } };
+    if (m.status !== 'pending') return { status: 409, body: { error: 'already_decided' } };
+    if (decision === 'reject') {
+      await deps.update('studio_media', `id=eq.${id}&status=eq.pending`, { status: 'rejected', review: body.review ?? {}, review_note: note, reviewed_by: caller.userId, reviewed_at: new Date().toISOString() });
+      return { status: 200, body: { ok: true, status: 'rejected' } };
     }
-    return { status: 200, body: { ok: true, stored } };
+    if (!reviewComplete(m.slot, body.review)) return { status: 422, body: { error: 'review_incomplete', detail: 'tick every checklist item after comparing with the references' } };
+    if (!m.checks?.ok || !deps.assets || !deps.publicMedia) return { status: 409, body: { error: deps.publicMedia ? 'media_checks_failed' : 'public_bucket_not_configured' } };
+    // Re-read and re-hash what was reviewed: what goes public is byte-for-byte what was measured.
+    const copy = async (part: 'website' | 'pinterest', tag: 'web' | 'pin') => {
+      const b = await deps.assets!.read(m[part].path);
+      if (!b || (await deps.sha256(b)) !== m[part].sha256) throw new Error(`media_${part}_changed`);
+      const path = `media/${m.design_slug}/v${m.version}/${m.id}-${tag}-${m[part].sha256.slice(0, 12)}.jpg`;
+      await deps.publicMedia!.upload(path, b, 'image/jpeg');
+      return path;
+    };
+    const web = await copy('website', 'web'), pin = await copy('pinterest', 'pin');
+    const rank = await deps.db.rpc<number>('studio_media_approve', { p_id: id, p_review: body.review, p_note: note, p_user: caller.userId, p_web: web, p_pin: pin });
+    return { status: 200, body: { ok: true, status: 'approved', rank } };
+  }
+
+  async function mediaLinks(body: Record<string, unknown>) {
+    if (!deps.assets) return { status: 503, body: { error: 'assets_not_configured' } };
+    const slug = String(body.slug ?? ''), ver = Number(body.version);
+    const rows = await deps.db.select<MediaDbRow>('studio_media', `design_slug=eq.${enc(slug)}&version=eq.${ver}&status=in.(pending,approved)&select=id,etsy,website,pinterest,master`);
+    const links: Record<string, Record<string, string>> = {};
+    for (const r of rows.slice(0, 40)) links[r.id] = { etsy: await deps.assets.sign(r.etsy.path, PROOF_LINK_SECONDS), pinterest: await deps.assets.sign(r.pinterest.path, PROOF_LINK_SECONDS), master: await deps.assets.sign(r.master.path, PROOF_LINK_SECONDS) };
+    return { status: 200, body: { ok: true, links } };
   }
 
   // ---------------------------------------------------------------- Etsy
@@ -382,6 +444,10 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
         const d = body.design as DesignRecord;
         return json(d && typeof d === 'object' ? validate(d, { slugs: new Set(), codes: new Set() }) : { error: 'invalid_design' }, d ? 200 : 400);
       }
+      // Anyone on the shop team may upload listing images and see them; only the owner decides.
+      if (action === 'media-begin') { const r = await mediaBegin(body); return json(r.body, r.status); }
+      if (action === 'media-commit') { const r = await mediaCommit(body, caller); return json(r.body, r.status); }
+      if (action === 'media-links') { const r = await mediaLinks(body); return json(r.body, r.status); }
       if (caller.role !== 'owner') return json({ error: 'owner_required' }, 403);
       const slug = typeof body.slug === 'string' ? body.slug : '';
       const ver = Number(body.version);
@@ -405,7 +471,11 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
       else if (action === 'asset-link' && deps.assets) {
         const [a] = await deps.db.select<{ storage_path: string | null }>('studio_assets', `kind=eq.${enc(String(body.kind))}&key=eq.${enc(String(body.key ?? ''))}&select=storage_path`);
         r = a?.storage_path ? { status: 200, body: { ok: true, link: await deps.assets.sign(a.storage_path, PROOF_LINK_SECONDS) } } : { status: 404, body: { error: 'not_found' } };
-      } else if (action === 'listing-images') r = await listingImages(body);
+      } else if (action === 'media-review') r = await mediaReview(body, caller);
+      else if (action === 'media-order' && slug && Number.isInteger(ver) && Array.isArray(body.ids) && body.ids.every((x) => typeof x === 'string' && UUID.test(x))) {
+        await deps.db.rpc('studio_media_reorder', { p_slug: slug, p_version: ver, p_ids: body.ids });
+        r = { status: 200, body: { ok: true } };
+      }
       else if (action === 'price-audit') r = await priceAudit();
       else if (String(action).startsWith('etsy-') && !deps.etsy) r = { status: 503, body: { error: 'etsy_not_configured' } };
       else if (action === 'etsy-template' && typeof body.listingId === 'string' && /^[0-9]{1,20}$/.test(body.listingId)) r = await etsyTemplate(body.listingId, caller);

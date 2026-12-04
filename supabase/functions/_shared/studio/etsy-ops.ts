@@ -19,6 +19,7 @@ import { generateListing } from './listing.ts';
 import { productSlug, sku, type DesignRecord } from './design.ts';
 import { buildEtsyDraft, etsyWriteGate, parseTransactionPersonalization, sizeKey, PERSONALIZATION_PROPERTY_ID, type EtsyTemplate, type EtsyVariation } from './etsy-writer.ts';
 import { etsyRecipient } from '../wall-art/etsy.ts';
+import { mediaStatus, type MediaRow } from './image-plan.ts';
 import type { Db } from '../db.ts';
 
 export const ETSY_FALLBACK_EMAIL = 'contact@organizedmomcollective.com';
@@ -51,6 +52,8 @@ interface DesignRow { slug: string; sku_code: string; title: string; collection:
 interface VersionRow { design_slug: string; version: number; engine: string; config: DesignRecord['config']; approved_at: string | null }
 interface ListingRow { design_slug: string; version: number; listing_id: string | null; state: string }
 interface ImageRow { rank: number; storage_path: string; alt_text: string }
+/** Appended to the Etsy description when Gemini images are in the set (Etsy asks sellers to disclose AI use). */
+export const AI_IMAGE_DISCLOSURE = 'About the photos: the room and detail scenes are AI-generated images made from our exact artwork file and the frame\u2019s real measurements, and checked by hand. One photo is an unedited photo of the actual framed print. Your print is made from the artwork file, never from these images.';
 
 const enc = encodeURIComponent;
 /** Only a run Etsy refused outright (4xx, no listing id) may be run again; anything else needs the owner to look in Etsy. */
@@ -71,14 +74,20 @@ export async function draftPlan(deps: OpsDeps, slug: string, version: number, ct
   if (!engine || !line) return { slug, version, problems: ['unknown engine or product line'], plan: null, images: [] as ImageRow[] };
   const schema = engine.schema(x.rec.config);
   const copy = generateListing({ title: x.rec.title, brief: x.rec.listing, fields: schema, line, offeredSizes: x.rec.offers.filter((o) => o.offered).map((o) => o.size) });
-  const images = await deps.db.select<ImageRow>('studio_listing_images', `design_slug=eq.${enc(slug)}&version=eq.${version}&select=rank,storage_path,alt_text&order=rank`);
+  // Listing images: the owner-approved media set (Gemini Listing Image Studio), in the chosen order, Etsy JPEGs.
+  const media = await deps.db.select<MediaRow & { alt_text: string; etsy: { path: string } }>('studio_media', `design_slug=eq.${enc(slug)}&version=eq.${version}&status=in.(approved,pending)&select=id,slot,source,status,rank,alt_text,etsy`);
+  const status = mediaStatus(media);
+  const approved = media.filter((m) => m.status === 'approved').sort((a, b) => a.rank! - b.rank!);
+  const images: ImageRow[] = approved.map((m, i) => ({ rank: i + 1, storage_path: m.etsy.path, alt_text: m.alt_text }));
   const existing = await deps.db.select<ListingRow>('studio_etsy_listings', `design_slug=eq.${enc(slug)}&version=eq.${version}&select=design_slug,version,listing_id,state`);
   const plan = ctx.template ? buildEtsyDraft(copy, line, x.rec.offers, (s) => sku(x.rec, line, s), schema, ctx.template) : null;
+  if (plan && approved.some((m) => m.source === 'gemini')) plan.listing.description = `${plan.listing.description}\n\n${AI_IMAGE_DISCLOSURE}`;
   const problems = etsyWriteGate({
     grantedScopes: ctx.scopes, batchApproved: ctx.batchApproved, designLiveAndApproved: x.d.live_version === version && !!x.v.approved_at,
-    template: !!ctx.template, images: images.length, planProblems: [...copy.problems, ...(plan?.problems ?? [])], alreadyCreated: existing.some(retryBlocked),
+    template: !!ctx.template, images: images.length, planProblems: [...copy.problems, ...(plan?.problems ?? []), ...status.problems.map((p) => `images: ${p}`)], alreadyCreated: existing.some(retryBlocked),
   });
-  return { slug, version, problems, plan, images, copy: { title: copy.etsyTitle, tags: copy.tags } };
+  // Shown with the plan: the draft can be made, but don't publish it in Etsy until these are cleared.
+  return { slug, version, problems, publishBlockers: status.publishBlockers.map((p) => `images: ${p}`), plan, images, copy: { title: copy.etsyTitle, tags: copy.tags } };
 }
 
 const isUncertain = (e: unknown) => !(e && typeof e === 'object' && 'status' in e && Number((e as { status: number }).status) >= 400 && Number((e as { status: number }).status) < 500);
@@ -118,7 +127,7 @@ export async function runBatch(deps: OpsDeps, batchId: string, by: string) {
         const bytes = await deps.readAsset(img.storage_path);
         if (!bytes) throw new Error('image_missing');
         const form = new FormData();
-        form.append('image', new Blob([bytes as Uint8Array<ArrayBuffer>], { type: img.storage_path.endsWith('.png') ? 'image/png' : 'image/jpeg' }), img.storage_path.split('/').pop()!);
+        form.append('image', new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }), `${item.slug}-${img.rank}.jpg`);
         form.append('rank', String(img.rank));
         form.append('alt_text', img.alt_text);
         await deps.etsy.send('POST', `shops/{shop_id}/listings/${listingId}/images`, form);

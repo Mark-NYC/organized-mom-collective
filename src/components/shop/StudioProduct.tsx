@@ -11,6 +11,7 @@ import { lineById } from '../../../supabase/functions/_shared/studio/products';
 import { loadStudioFonts, type FontKey, type FontSet } from '../../../supabase/functions/_shared/studio/fonts';
 import { errorMessage, exampleValues, normalizeValues, type FieldSpec } from '../../../supabase/functions/_shared/studio/personalization';
 import { frontMockup } from '../../../supabase/functions/_shared/studio/mockups';
+import { libraryFromPublic } from '../../../supabase/functions/_shared/studio/registry';
 import type { Issue } from '../../../supabase/functions/_shared/studio/scene';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../../lib/supabase-config';
 import { cancelCheckout, loadStripe, previewToken } from '../../lib/shop';
@@ -92,12 +93,12 @@ export default function StudioProduct({ design, checkout = true }: { design: Stu
       if (!engine || !line || !spec) return setPreview({ issues: [], error: 'This design can’t be shown right now.' });
       if (!values.ok) return setPreview((p) => ({ ...p, issues: [], error: values.errors.map((e) => errorMessage(schema, e)).join(' ') }));
       const fonts = await fontsFor(engine.fonts(design.config));
-      const r = engine.render(design.config, values.value, { trimMm: spec.trimMm, fonts, assets: {}, clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
+      const r = engine.render(design.config, values.value, { trimMm: spec.trimMm, fonts, assets: libraryFromPublic(design.artwork), clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
       if (!live) return;
       setPreview({ svg: r.scene ? frontMockup(r.scene, { w: 1000, h: 1000 }, 0.82, '#f1f2f2') : undefined, issues: r.ok ? [] : r.issues });
     })().catch(() => live && setPreview({ issues: [], error: 'The preview didn’t load. Please refresh the page.' }));
     return () => { live = false; };
-  }, [engine, line, spec, values, schema, design.config]);
+  }, [engine, line, spec, values, schema, design.config, design.artwork]);
 
   useEffect(() => { setConfirmed(false); }, [draft, size]);
   useEffect(() => () => { if (session.current) { cancelCheckout(session.current.id); session.current.destroy(); } }, []);

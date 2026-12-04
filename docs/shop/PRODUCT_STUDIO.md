@@ -34,7 +34,8 @@ Rendering: every engine produces one `Scene`, made of vector shapes in mm, with 
 5. **Save**: creates a new version only when the config hash changes. Asset and rights gaps are allowed in a draft.
 6. **Approve vN**: builds every offered size plus the long-input stress render, checks each PDF (page = trim + bleed, TrimBox/BleedBox, one page, no fonts/images/actions), and stores static files privately at `studio/<slug>/v<n>/<size>-<sha12>.pdf`. Files are never overwritten.
 7. **Make live → Provision**: creates an inactive `shop_products` row (stock 0) and variants with `enabled=false`, and registers the slug for personalized checkout. **Sales stay off.**
-8. **Test**: render a proof for a sample line, approve it, and create one Gelato **draft**. Check it in Gelato, then cancel it.
+8. **Test**: create a sample line for any approved version (no need to make it live or enable anything), render its proof, approve it, and create one Gelato **draft**. Check it in Gelato, then cancel it. Samples print from the verified line product UID, never from shop variants, so a sample can't make a product purchasable.
+8a. **Listing images**: Gemini Listing Image Studio (below). An Etsy draft needs the approved hero and at least five approved images; publishing it needs the approved real photo and at least six.
 9. **Owner turns sales on** in Products & stock: raise the cap, then enable variants. This step is deliberately not in the Studio.
 
 Batch: `node --experimental-strip-types scripts/studio-build.mjs` builds every seed. It writes print PDFs, listing copy, mockups and a proof sheet to `design/studio/out/` (git-ignored), plus `report.{json,md}`. `runBatch` refuses duplicate slugs/SKUs and flags catalog conflicts.
@@ -76,24 +77,47 @@ One table for everything a listing or print file is made from: `font` (the 11 li
 
 `/personalized/<slug>` is one template for every design. The page exists only while `studio_public_designs()` returns the design: product active, at least one enabled size, live approved version. Read at build time, with the committed snapshot `src/data/studio-designs.json`, refreshed by the wall-art sync workflow. The form comes from the schema. The preview is the same engine, fonts and Scene as the print file. She confirms the spelling, then pays in Stripe embedded checkout. `studio-checkout` reloads the live version, re-checks its hash, normalizes and re-lays-out the values, re-checks Gelato availability and charges the database price. The `studio_line_guard` trigger refuses any line not naming the live version and hash. The /shop card is the exact render (data URI), not a photo. Admin → Customer view shows the same component with checkout off.
 
-Limit: designs that use registry artwork can't render on the public page yet (the bucket is private). Today's engines with artwork have no licensed art, so none can be approved anyway.
+Registry artwork on the public page: `studio_public_designs()` returns each website-licensed artwork outline the live version prints with (`artwork`), and the preview draws from it (`libraryFromPublic`). A design whose artwork isn't approved, unretired, website-licensed and outlined is not listed at all. Approval refuses a version whose fonts or artwork aren't registered, approved, unretired and print-licensed (`assets_not_registered`).
+
+Gallery: the feed also returns approved listing images in rank order (`gallery`). The page shows them under the form (website derivative, 1600 × 1280) with an AI disclosure whenever a Gemini image is shown; the real photo is captioned as a photo of the actual print. The /shop card uses the approved hero (cover-cropped to its centre square, which is the safe square), else the exact render.
 
 ## Etsy
 
 Verified against the Etsy Open API v3 spec (OAS 3.0.0, read 2026-12-04, `ETSY_SPEC` in `etsy-writer.ts`): `createDraftListing` (form), `uploadListingImage` (multipart), `updateListingInventory` (JSON; Size values without parentheses), `updateListingPersonalization` (1–5 questions; `supports_multiple_personalization_questions=true` when needed; legacy personalization fields are refused by Etsy now). `state=active` is **never** sent: publishing stays a manual act in Etsy.
 
 Flow (owner, `/admin/product-studio` → Etsy):
-1. **Read template**: one existing framed listing's shop fields (taxonomy, shipping profile, return policy, processing profile, production partner, Size property). Stored in `studio_etsy_settings`.
-2. **Render and store listing images**: exact mockups of the approved version, rendered in the browser to 3000 × 2400 PNG and stored content-addressed (`studio_listing_images`, insert-only). Lifestyle images need a registered licensed photo.
+1. **Read template**: one existing framed listing's shop fields (taxonomy, shipping profile, return policy, processing profile, production partner, Size property). Stored in `studio_etsy_settings`. Default template: **Our Children, listing 4631935819** (framed, fulfilled by Gelato): shipping profile 188295645248 "Gelato: Free shipping 2026", return policy 1361129187531, processing profile 1538534445575, production partner 4953108 (Gelato). Left empty, "Read template" uses it (`SUGGESTED_TEMPLATE_LISTING`). A template made by someone else without a production partner is refused.
+2. **Listing images**: the approved images from the Gemini Listing Image Studio, in their order, uploaded as JPEG (`<slug>-<rank>.jpg`). When any Gemini image is used, the AI disclosure is appended to the description (`AI_IMAGE_DISCLOSURE`).
 3. **Propose** a batch (1–25 versions): shows the exact form, inventory and personalization questions, and every blocking reason.
 4. **Approve** the batch: a separate owner act, final.
 5. **Run**: for each item, it claims `studio_etsy_listings` (one per design version) **before** calling Etsy, then createDraftListing → images → inventory → personalization → `draft`. Each step is recorded. A 4xx before a listing exists is `failed` and can be re-run. Anything after the listing exists, or with an unknown outcome, is `failed`/`uncertain` with the step, and is never retried automatically. A legacy listing id can never be claimed.
 
 **Order importer** (`etsy-import`): paid, unshipped receipts → one `studio_etsy_orders` row per transaction on a studio listing. Size comes from SKU and Size variation; they must agree. Personalization is matched to the exact question texts. The address must be in the US and the price in USD. Rows are insert-once; anything unclear goes to `review` with reasons, never guessed. The database refuses transactions held by the three legacy Etsy tables and listings that aren't studio listings. Drafting an Etsy line then goes through the same ledger (`studio_fulfillment`, claimed before Gelato is called).
 
+## Listing images: Gemini Listing Image Studio (`image-plan.ts`, `ImageStudio.tsx`, `studio_media`)
+
+Customer-facing listing images are made in Gemini. The renderer keeps production artwork, the exact reference images Gemini works from, and validation. **Gemini output is never a print file**: print files come only from the renderer (`studio_files`).
+
+Per design (Product Studio → Listing images, for the approved version matching the current config):
+1. **References**: exact renders downloaded as PNG: artwork, framed front, frame detail, size lineup (offered sizes only, one shared scale) and up to two option renders (choice values, or alternate example personalizations). "Download all" gets every file.
+2. **Ten prompts**, generated from the product: hero, entryway, living room, alternative setting, close-up, frame detail, size comparison, personalization, options, gifting. Each prompt stands alone: product, frame spec, which files to attach, every word of text in quotes, colours, canvas 3000 × 2400 with the centred 2400 × 2400 safe square, and a NEVER list (no other sizes, frames, mats, hanging hardware, changed text). Sizes, options and personal fields come from what is on sale; nothing unoffered appears. Copy-prompt buttons per slot.
+3. **Upload** (per slot, or bulk: files are matched to slots by name, e.g. `hero.png`, `03-living-room.jpg`). The browser makes the derivatives: Etsy 3000 × 2400 JPEG (aimed at ≤ 1 MB), website 1600 × 1280, Pinterest 1000 × 1500 (centre square plus a title band). Files go straight to private storage via signed URLs; the server re-reads and measures every file and refuses wrong sizes, ratios or types. Masters under 3000 px wide are upscaled with a warning.
+4. **Real photo** (slot 11): a photo of the actual sample print, centre-cropped to 5:4, no other edits.
+5. **Review** (owner): side by side with the exact framed reference, with the safe square overlaid. Every checklist item must be ticked: text and spelling exact, colours, proportions, frame (natural wood, no mat, no hardware), scale, nothing unoffered, safe square, quality, no watermark or AI artefacts; for the real photo, unedited, matches the product, crop-safe, quality. Approve or reject with a note. Approval copies the website and Pinterest JPEGs (re-hashed) to the public bucket `studio-public`; nothing is public before.
+6. **Order** with up/down; the order is the Etsy rank and the website gallery order. **Replace** uploads a new image to the same slot; approving it retires the old one (`replaced`) and takes its rank.
+
+Status per product: images per slot (pending / approved), stale prompts (the plan changed since the image was made) and readiness. **Draft-ready** = approved hero + at least 5 approved images. **Publish-ready** = also the approved real photo and at least 6 (shown as `publishBlockers` on the Etsy plan).
+
+Enforced in the database: inserts are pending; files are immutable; approval needs a complete review for its source; one approved image per slot; unique ranks; the review locks after the decision; public paths are set once. Service role only.
+
+Etsy policy (searched 2026-12-04; Etsy's pages block automated reading, so check them by hand before the first upload):
+- At least one real, unedited photo of the item is required. Cropping and resizing are allowed. The rule was updated 2026-10-22; enforcement is planned for early 2027 ([Listing image requirements](https://www.etsy.com/legal/policy/listing-image-requirements/253962679005), [PPC Land](https://ppc.land/etsy-plans-to-enforce-its-unedited-photo-rule-from-early-2027/)).
+- AI-generated images must be disclosed in the description ([AI on Etsy](https://www.etsy.com/seller-handbook/article/1522733284810)).
+- Up to 20 images, at least 2000 px recommended; files over about 1 MB may not upload ([image requirements](https://help.etsy.com/hc/en-us/articles/115015663347-Requirements-and-Best-Practices-for-Images-in-Your-Etsy-Shop)).
+
 ## Mockups
 
-`mockups.ts` draws exact framed renders from the print Scene. It includes front, corner close-up, size comparison at one shared scale, finish (natural wood only, captioned honestly) and a personalization guide, in Etsy 3000×2400, square 2000 and Pinterest 1000×1500. Lifestyle and alternate-room scenes need **licensed photos with a measured frame aperture** (`PhotoScene` plus license, aspect within 1%). There are none yet, so there are no lifestyle mockups and no AI approximations.
+`mockups.ts` draws exact framed renders from the print Scene (now the reference images for Gemini). It includes front, corner close-up, size comparison at one shared scale, finish (natural wood only, captioned honestly) and a personalization guide, in Etsy 3000×2400, square 2000 and Pinterest 1000×1500. Lifestyle and alternate-room scenes need **licensed photos with a measured frame aperture** (`PhotoScene` plus license, aspect within 1%). There are none yet, so there are no lifestyle mockups and no AI approximations.
 
 ## Deploy record (2026-12-04)
 
@@ -107,20 +131,22 @@ Flow (owner, `/admin/product-studio` → Etsy):
 
 ## Acceptance test runbook (owner, timed)
 
-Goal: one new personalized product from config only, through the website and Etsy to an approved, unpaid Gelato draft. Start a timer at step 1; stop it at step 12. Only the clicks below are hands-on.
+Goal: one new personalized product from config only, through the website and Etsy to an approved, unpaid Gelato draft. Start a timer at step 1; stop it at step 11. Only the clicks below are hands-on.
 
 1. `/admin/product-studio` → Start from a seed → change slug, SKU code, title, fonts/palette/fields in the config JSON; check the preview with Longest input.
 2. Prices: Suggest, or set prices at or above the floors above.
 3. **Save draft** → **Approve v1** (builds every size plus the stress render) → **Make v1 live** → **Provision (inactive)**.
 4. Customer view: type a name, check the preview.
-5. Etsy: **Read template** (an existing framed listing id) → **Render and store listing images** → **Propose Etsy draft** → read the plan → **Approve batch** → **Create Etsy draft**. Open the draft in Etsy and check it. **Don't publish.**
-6. Sample: enter your address → **Create sample line**.
+5. Listing images: download references → paste each prompt into Gemini with its attachments → upload the 10 results (bulk) → photograph the sample print for the real photo → review and approve each → order.
+5a. Etsy: **Read template** (leave empty for the Our Children template) → **Propose Etsy draft** → read the plan → **Approve batch** → **Create Etsy draft**. Open the draft in Etsy and check it. **Don't publish.**
+6. Sample: enter your address → **Create sample line** (works for any approved version; nothing is enabled).
 7. Proof: channel Sample, the sample id → **Render proof** → open the PDF, read every name → **Approve proof**.
-8. Products & stock: enable the size you ordered (leave the product **inactive**, cap 0; it stays off sale).
-9. **Create Gelato draft** → check it in Gelato's dashboard (unpaid draft). Cancel it there, or keep it for a paid sample with your approval.
-10. Website lifecycle to sale (only when you choose to sell): activate the product and raise the cap. The page appears at `/personalized/<slug>` after the next sync (≤ 15 min).
-11. Check the ledger: `select * from studio_fulfillment where channel = 'sample';` shows exactly one `drafted` row.
-12. Stop the timer.
+8. **Create Gelato draft** → check it in Gelato's dashboard (unpaid draft). Cancel it there, or keep it for a paid sample with your approval.
+9. Website lifecycle to sale (only when you choose to sell): activate the product and raise the cap. The page appears at `/personalized/<slug>` after the next sync (≤ 15 min).
+10. Check the ledger: `select * from studio_fulfillment where channel = 'sample';` shows exactly one `drafted` row.
+11. Stop the timer.
+
+The real photo comes from the printed sample, which needs a paid Gelato order (your approval). Until it's approved the Etsy draft can be made but must not be published.
 
 ## Tests
 

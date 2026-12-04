@@ -80,7 +80,7 @@ Deno.serve(createWallArtAdminHandler({
       const bucket = opts?.bucket ?? ARTWORK_BUCKET;
       if (bucket !== ARTWORK_BUCKET && bucket !== IMAGE_BUCKET) throw new Error('bucket_not_allowed');
       const r = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${encodePath(path)}`, {
-        method: 'POST', headers: { ...headers, 'Content-Type': opts?.contentType ?? 'application/pdf', 'x-upsert': 'false' }, body: bytes, signal: AbortSignal.timeout(20000),
+        method: 'POST', headers: { ...headers, 'Content-Type': opts?.contentType ?? 'application/pdf', 'x-upsert': 'false' }, body: new Blob([bytes as Uint8Array<ArrayBuffer>]), signal: AbortSignal.timeout(20000),
       });
       if (r.status === 409 || r.status === 400) {
         const t = await r.text();

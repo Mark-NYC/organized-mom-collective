@@ -186,7 +186,7 @@ const wallArtCards: Product[] = (await getGeneratedDesigns()).map((d) => {
 });
 products.splice(products.findIndex((p) => p.id === 'motherhood-mug'), 0, ...wallArtCards);
 
-// Product Studio designs on sale (src/data/studio.ts): the card picture is the exact render, not a photo.
+// Product Studio designs on sale (src/data/studio.ts): the card picture is the approved hero image, else the exact render.
 const studioCards: Product[] = (await Promise.all((await getStudioDesigns()).map(async (d): Promise<Product | null> => {
   const img = await studioCardImage(d);
   if (!img) return null;

@@ -8,8 +8,8 @@
  * that exist (the cleaning companion is a website, never an app), and change the policy terms
  * here only when the owner approves new ones: the pages read them from POLICY.
  */
-import { ETSY_SHOP_URL } from './reviews';
-import { routes } from '../routes';
+import { ETSY_SHOP_URL } from './reviews.ts';
+import { routes } from '../routes.ts';
 
 /** The customer-facing address, already published across the site. Replies reach the owner. */
 export const SUPPORT_EMAIL = 'contact@organizedmomcollective.com';
