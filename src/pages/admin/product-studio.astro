@@ -1,0 +1,7 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import ProductStudio from '../../components/admin/ProductStudio';
+---
+<AdminLayout title="Product Studio" section="product-studio">
+  <ProductStudio client:only="react" />
+</AdminLayout>

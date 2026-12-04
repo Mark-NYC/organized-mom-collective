@@ -29,6 +29,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { id: 'products', label: 'Products & stock', href: '/admin/orders?tab=inventory', description: 'Inventory and catalog' },
       { id: 'etsy', label: 'Etsy', href: '/admin/etsy', description: 'Read-only Etsy connection and imports' },
       { id: 'poster', label: 'Poster samples', href: '/admin/poster', description: 'Family Values Poster availability and Gelato drafts' },
+      { id: 'product-studio', label: 'Product Studio', href: '/admin/product-studio', description: 'Create and review product drafts' },
       { id: 'wall-art', label: 'Framed wall art', href: '/admin/wall-art', description: 'Every framed wall art design: designs, artwork, sizes and prices, print files, sales, Gelato drafts, Etsy orders' },
       { id: 'house-rules', label: 'House rules', href: '/admin/house-rules', description: 'Family House Rules availability, proofs and Gelato drafts' },
       { id: 'our-children', label: 'Our Children Etsy orders', href: '/admin/our-children', description: 'Review Etsy personalization, proofs and unpaid Gelato drafts' },
