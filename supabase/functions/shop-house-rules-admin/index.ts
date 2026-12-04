@@ -60,7 +60,7 @@ Deno.serve(createHouseRulesAdminHandler({
   storage: {
     async upload(path, bytes) {
       const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, {
-        method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: bytes, signal: AbortSignal.timeout(20000),
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: Uint8Array.from(bytes), signal: AbortSignal.timeout(20000),
       });
       if (!r.ok) throw new Error(`storage_upload_${r.status}`);
     },
@@ -93,7 +93,7 @@ Deno.serve(createHouseRulesAdminHandler({
     order: (id) => (gelatoKey ? getGelatoOrder(fetch, gelatoKey, id) : Promise.resolve({ error: 'gelato_not_configured' })),
   },
   pdfLib: PDFLib,
-  fontkit,
+  fontkit: fontkit as unknown as Parameters<typeof createHouseRulesAdminHandler>[0]['fontkit'],
   async fontBytes(key: FontKey) {
     const r = await fetch(`${fontOrigin}${FONTS[key].path}${key}.ttf`, { signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(`font_fetch_${key}_${r.status}`);

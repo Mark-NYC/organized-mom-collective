@@ -314,8 +314,8 @@ export function etsyRecipient(r: EtsyReceipt, fallbackEmail: string) {
 
 /** True when a transaction is a house-rules order: it comes from a registered listing, or answers our questions. */
 export const isHouseRulesTransaction = (t: EtsyTransaction, registeredListingIds: string[] = []) =>
-  (t.listing_id != null && registeredListingIds.includes(String(t.listing_id)))
-  || !!(findValue(t, ['Color Combination']) || findValue(t, ['Design Style']) || findValue(t, ['Family Rules']));
+  String(t.listing_id) !== '4631935819' && ((t.listing_id != null && registeredListingIds.includes(String(t.listing_id)))
+  || !!(findValue(t, ['Color Combination']) || findValue(t, ['Design Style']) || findValue(t, ['Family Rules'])));
 
 // ------------------------------------------------------------- the owner's listing (read-only check)
 

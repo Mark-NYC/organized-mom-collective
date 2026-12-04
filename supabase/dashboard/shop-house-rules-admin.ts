@@ -1028,7 +1028,7 @@ function etsyRecipient(r, fallbackEmail) {
     email: r.buyer_email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.buyer_email) ? r.buyer_email : fallbackEmail
   };
 }
-var isHouseRulesTransaction = (t, registeredListingIds = []) => t.listing_id != null && registeredListingIds.includes(String(t.listing_id)) || !!(findValue(t, ["Color Combination"]) || findValue(t, ["Design Style"]) || findValue(t, ["Family Rules"]));
+var isHouseRulesTransaction = (t, registeredListingIds = []) => String(t.listing_id) !== "4631935819" && (t.listing_id != null && registeredListingIds.includes(String(t.listing_id)) || !!(findValue(t, ["Color Combination"]) || findValue(t, ["Design Style"]) || findValue(t, ["Family Rules"])));
 var ETSY_TEXT_LIMITS = { heading: LIMITS.heading, family: LIMITS.family, rules: LIMITS.maxRules * LIMITS.rule + (LIMITS.maxRules - 1) };
 function checkEtsyListing(questions, products) {
   const problems = [];
@@ -1994,7 +1994,7 @@ Deno.serve(createHouseRulesAdminHandler({
       const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, {
         method: "POST",
         headers: { ...headers2, "Content-Type": "application/pdf", "x-upsert": "false" },
-        body: bytes,
+        body: Uint8Array.from(bytes),
         signal: AbortSignal.timeout(2e4)
       });
       if (!r.ok) throw new Error(`storage_upload_${r.status}`);

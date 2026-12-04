@@ -1,3 +1,4 @@
+import { createEtsyReader } from '../_shared/house-rules/etsy-api.ts';
 // Supabase Edge Function "shop-our-children-admin": owner-only Our Children tools (availability, proofs,
 // sample, order and preview DRAFTS in Gelato; never production orders). Verify JWT OFF: it checks the caller
 // itself (signed-in shop admin; the scheduled availability job and owner tooling use a 15-minute lookup token
@@ -45,7 +46,25 @@ Deno.serve(createOurChildrenAdminHandler({
     if (!user.id || !UUID.test(user.id)) return null;
     return (await db.rpc<boolean>('shop_is_admin_user', { p_user: user.id })) ? { kind: 'admin', userId: user.id } : null;
   },
+  async consumeEtsyRegistrationToken(req) {
+    const token = req.headers.get('x-lookup-token') ?? '';
+    if (!supabaseUrl || !serviceKey || !/^[A-Za-z0-9_-]{32,128}$/.test(token)) return false;
+    const hash = await sha256(`our-children-etsy-registration:${token}`);
+    const r = await fetch(`${supabaseUrl}/rest/v1/shop_gelato_lookup_tokens?token_hash=eq.${hash}&expires_at=gt.now&select=token_hash`, {
+      method: 'DELETE', headers: { ...headers, Prefer: 'return=representation' }, signal: AbortSignal.timeout(15000),
+    });
+    return r.ok && (await r.json()).length === 1;
+  },
   db,
+  etsy: createEtsyReader({
+    fetch, db, keystring: Deno.env.get('ETSY_API_KEY') || '', sharedSecret: Deno.env.get('ETSY_SHARED_SECRET') || '',
+    async update(table, filter, patch) {
+      const r = await fetch(`${supabaseUrl}/rest/v1/${table}?${filter}`, {
+        method: 'PATCH', headers, body: JSON.stringify(patch), signal: AbortSignal.timeout(15000),
+      });
+      if (!r.ok) throw new Error(`etsy_connection_update_${r.status}`);
+    },
+  }),
   async insert(table, row) {
     const r = await fetch(`${supabaseUrl}/rest/v1/${table}`, { method: 'POST', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(row) });
     if (!r.ok) throw new Error(`insert_${table}_${r.status}`);
@@ -57,7 +76,7 @@ Deno.serve(createOurChildrenAdminHandler({
   storage: {
     async upload(path, bytes) {
       const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, {
-        method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: bytes, signal: AbortSignal.timeout(20000),
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: Uint8Array.from(bytes), signal: AbortSignal.timeout(20000),
       });
       if (!r.ok) throw new Error(`storage_upload_${r.status}`);
     },
