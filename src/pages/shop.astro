@@ -10,6 +10,9 @@
  * here must match the product page it links to; Etsy figures carry REVIEWS_DISCLAIMER.
  */
 import PublicLayout from '../layouts/PublicLayout.astro';
+import { getImage } from 'astro:assets';
+import familyYearsHero from '../../design/wall-art/the-years-that-made-us/1.webp';
+const familyYearsShopImage = await getImage({src:familyYearsHero,width:640,format:'webp'});
 import { calendarOptions, formatPrice } from '../lib/reorder';
 import { shopConfigured, shopEnabled } from '../lib/shop';
 import { weeklyReset, weeklyResetAssets } from '../data/weekly-reset';
@@ -133,6 +136,18 @@ const products: Product[] = [
     badge: 'Framed',
     categories: ['wall-art', 'gifts'],
     listed: websiteCheckout,
+  },
+  {
+    id: 'the-years-that-made-us',
+    name: 'The Years That Made Us',
+    price: 'See price on Etsy',
+    meta: 'Personalized · Natural wood frame',
+    image: familyYearsShopImage.src,
+    alt: 'Personalized family milestone years print in a natural wood frame',
+    href: '/the-years-that-made-us/',
+    badge: 'Personalized',
+    categories: ['wall-art', 'gifts'],
+    listed: true,
   },
   {
     id: 'motherhood-mug',
