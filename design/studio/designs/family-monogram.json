@@ -1,0 +1,125 @@
+{
+  "slug": "family-monogram",
+  "skuCode": "FMG",
+  "title": "Personalized Family Monogram",
+  "collection": "Family Names",
+  "engine": "family-names@2",
+  "line": "framed-natural-wood",
+  "config": {
+    "palette": {
+      "paper": "#faf8f2",
+      "ink": "#171513"
+    },
+    "margin": 0.06,
+    "align": "center",
+    "fields": [
+      {
+        "id": "surname",
+        "label": "Family name",
+        "type": "text",
+        "maxLength": 14,
+        "charset": "name",
+        "example": "Hanson"
+      },
+      {
+        "id": "established",
+        "label": "Established date (YYYY-MM-DD or year)",
+        "type": "text",
+        "maxLength": 10,
+        "charset": "date",
+        "example": "2025-04-27"
+      }
+    ],
+    "elements": [
+      {
+        "type": "text",
+        "text": "{surname}",
+        "style": {
+          "font": "libre-baskerville",
+          "em": 0.3
+        }
+      },
+      {
+        "type": "text",
+        "text": "{surname}",
+        "style": {
+          "font": "allison",
+          "em": 0.18
+        }
+      },
+      {
+        "type": "text",
+        "text": "{established}",
+        "style": {
+          "font": "cormorant-garamond",
+          "em": 0.04
+        }
+      }
+    ]
+  },
+  "listing": {
+    "primary": {
+      "search": "personalized family monogram sign",
+      "buyer": "wedding or housewarming gift"
+    },
+    "secondary": [
+      {
+        "search": "last name initial print",
+        "buyer": "newlyweds"
+      },
+      {
+        "search": "established date wall art",
+        "buyer": "anniversary"
+      }
+    ],
+    "style": [
+      "classic serif",
+      "handwritten script"
+    ],
+    "story": "An oversized family initial, flowing handwritten surname and meaningful established date.",
+    "tags": [
+      "monogram wall art",
+      "family name sign",
+      "wedding gift",
+      "housewarming gift"
+    ]
+  },
+  "offers": [
+    {
+      "size": "12x16",
+      "offered": true,
+      "priceCents": 7999,
+      "etsyPriceCents": 8999
+    },
+    {
+      "size": "12x18",
+      "offered": false,
+      "priceCents": 8499,
+      "etsyPriceCents": 9499
+    },
+    {
+      "size": "16x20",
+      "offered": true,
+      "priceCents": 9999,
+      "etsyPriceCents": 11499
+    },
+    {
+      "size": "18x24",
+      "offered": true,
+      "priceCents": 11999,
+      "etsyPriceCents": 13499
+    },
+    {
+      "size": "24x32",
+      "offered": true,
+      "priceCents": 15999,
+      "etsyPriceCents": 17999
+    },
+    {
+      "size": "24x36",
+      "offered": false,
+      "priceCents": 19999,
+      "etsyPriceCents": 21499
+    }
+  ]
+}
