@@ -12,6 +12,7 @@ const db = createDb(origin, serviceKey);
 const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
 const samples = {
   elegant: { family: 'The Parkers', years: '1984, 1986, 2014, 2018, 2023', size: '12x16', style: 'e', palette: 'ivory' },
+  rust: { family: 'The Bennetts', years: '1988, 1990, 2021', size: '12x16', style: 'v', palette: 'rust' },
   vintage: { family: 'The Santiago-Montgomery Family', years: '1987, 1989, 2018, 2018, 2024', size: '18x24', style: 'v', palette: 'olive' },
 };
 
@@ -24,7 +25,7 @@ Deno.serve(async (req: Request) => {
     if (!await db.rpc<boolean>('shop_gelato_lookup_token_valid', { p_hash: hash })) return Response.json({ error: 'forbidden' }, { status: 403 });
     const body = await req.json().catch(() => null);
     const sample = body?.sample;
-    if (sample !== 'elegant' && sample !== 'vintage') return Response.json({ error: 'invalid_sample' }, { status: 400 });
+    if (sample !== 'elegant' && sample !== 'vintage' && sample !== 'rust') return Response.json({ error: 'invalid_sample' }, { status: 400 });
     if (!gelatoKey) return Response.json({ error: 'gelato_not_configured' }, { status: 503 });
 
     const { bytes, productUid } = await renderFamilyYearsPdf(pdf, samples[sample]);
