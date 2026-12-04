@@ -95,6 +95,12 @@ verify_jwt = false
 [functions.shop-our-children-checkout]
 verify_jwt = false
 
+[functions.studio-admin]
+verify_jwt = false
+
+[functions.studio-checkout]
+verify_jwt = false
+
 [functions.shop-etsy-admin]
 verify_jwt = true
 

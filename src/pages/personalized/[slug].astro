@@ -1,0 +1,32 @@
+---
+/**
+ * The ONE page template for every Product Studio design (/personalized/<slug>). A page exists only while the
+ * design's product is active with an enabled size (studio_public_designs(), src/data/studio.ts); nothing here is
+ * design-specific. The form, preview, sizes and checkout are the shared StudioProduct component.
+ */
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import StudioProduct from '../../components/shop/StudioProduct.tsx';
+import { getStudioDesigns, studioPath, type StudioPublicDesign } from '../../data/studio';
+import { engineByRef } from '../../../supabase/functions/_shared/studio/engines';
+import { lineById } from '../../../supabase/functions/_shared/studio/products';
+import { generateListing } from '../../../supabase/functions/_shared/studio/listing';
+
+export async function getStaticPaths() {
+  return (await getStudioDesigns()).map((design) => ({ params: { slug: design.slug }, props: { design } }));
+}
+const { design } = Astro.props as { design: StudioPublicDesign };
+const site = 'https://www.organizedmomcollective.com';
+const engine = engineByRef(design.engine), line = lineById(design.line);
+const copy = engine && line ? generateListing({ title: design.title, brief: design.listing, fields: engine.schema(design.config), line, offeredSizes: design.sizes.map((s) => s.size) }) : null;
+const seoTitle = copy?.seoTitle ?? design.title;
+const seoDescription = copy?.seoDescription ?? design.story ?? design.title;
+const jsonLd = [{
+  '@context': 'https://schema.org', '@type': 'Product', name: design.title, description: seoDescription, brand: { '@type': 'Brand', name: 'Organized Mom Collective' },
+  offers: design.sizes.map((s) => ({ '@type': 'Offer', name: `${design.title}, ${s.size}`, price: (s.price_cents / 100).toFixed(2), priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `${site}${studioPath(design.slug)}` })),
+}];
+---
+<PublicLayout title={seoTitle} description={seoDescription} width="full" indexable={true} jsonLd={jsonLd}>
+  <div class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+    <StudioProduct client:load design={design} />
+  </div>
+</PublicLayout>

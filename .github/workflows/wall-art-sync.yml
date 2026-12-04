@@ -31,16 +31,19 @@ jobs:
           node-version: 22
       - name: Read designs on sale
         run: node scripts/wall-art-snapshot.mjs
+      - name: Read Product Studio designs on sale
+        run: node scripts/studio-snapshot.mjs
       - name: Commit if anything changed (Cloudflare Pages then rebuilds)
         run: |
           set -euo pipefail
-          if git diff --quiet -- src/data/wall-art-designs.json; then
+          if git diff --quiet -- src/data/wall-art-designs.json src/data/studio-designs.json; then
             echo "No change: nothing to rebuild." >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           node -e "const d=JSON.parse(require('fs').readFileSync('src/data/wall-art-designs.json','utf8')); if(!Array.isArray(d)||d.some(x=>!/^[a-z0-9-]+$/.test(x.slug)))process.exit(1)"
           git config user.name "omc-wall-art-sync"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/wall-art-designs.json
+          node -e "const d=JSON.parse(require('fs').readFileSync('src/data/studio-designs.json','utf8')); if(!Array.isArray(d)||d.some(x=>!/^[a-z0-9-]+$/.test(x.slug)))process.exit(1)"
+          git add src/data/wall-art-designs.json src/data/studio-designs.json
           git commit -m "Wall art: designs on sale changed, rebuild site [wall-art sync]"
           git push origin HEAD:main
           git diff --stat HEAD~1 >> "$GITHUB_STEP_SUMMARY"

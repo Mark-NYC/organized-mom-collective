@@ -11,6 +11,7 @@ import { weeklyReset } from '../data/weekly-reset';
 import { mug } from '../data/mug';
 import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';
 import { getGeneratedDesigns } from '../data/wall-art';
+import { getStudioDesigns, studioPath } from '../data/studio';
 
 export const GET: APIRoute = async ({ site }) => {
   const articles = await getArticles();
@@ -18,6 +19,7 @@ export const GET: APIRoute = async ({ site }) => {
   const latest = articles.length ? isoDate(new Date(Math.max(...articles.map((a) => (a.data.updated ?? a.data.published).valueOf())))) : undefined;
 
   const wallArt = await getGeneratedDesigns();
+  const studio = await getStudioDesigns();
   const entries: { path: string; lastmod?: string }[] = [
     { path: routes.home },
     { path: routes.freeTools },
@@ -55,6 +57,8 @@ export const GET: APIRoute = async ({ site }) => {
     // Framed wall art: Family Definition's own page and every generated design page (src/data/wall-art.ts).
     { path: routes.familyDefinitionPrint },
     ...wallArt.map((d) => ({ path: d.page_path, lastmod: d.updated_at?.slice(0, 10) })),
+    // Product Studio designs on sale (src/data/studio.ts).
+    ...studio.map((d) => ({ path: studioPath(d.slug) })),
     // Noindex until it can be bought (buyUrl set).
     ...(weeklyReset.buyUrl ? [{ path: routes.weeklyReset }] : []),
     ...(mug.buyUrl ? [{ path: routes.mug }] : []),

@@ -23,7 +23,8 @@
     "test:club": "bash scripts/test-club.sh",
     "inventory": "node scripts/page-inventory.mjs",
     "check:article-photos": "node scripts/prepare-if13-hero.mjs && node scripts/check-article-photos.mjs",
-    "wall-art:snapshot": "node scripts/wall-art-snapshot.mjs"
+    "wall-art:snapshot": "node scripts/wall-art-snapshot.mjs",
+    "studio:snapshot": "node scripts/studio-snapshot.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.3",

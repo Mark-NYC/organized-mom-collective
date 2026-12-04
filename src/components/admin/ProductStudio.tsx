@@ -9,6 +9,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import AdminGate, { adminInput, type AdminContext } from './AdminGate';
+import StudioOps, { type OpsCatalog } from './StudioOps';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../../lib/supabase-config';
 import { ENGINES, LEGACY_ENGINES, engineByRef } from '../../../supabase/functions/_shared/studio/engines';
 import { PRODUCT_LINES, lineById } from '../../../supabase/functions/_shared/studio/products';
@@ -72,6 +73,7 @@ function Studio({ ctx }: { ctx: AdminContext }) {
   const [framed, setFramed] = useState(true);
   const [preview, setPreview] = useState<{ svg?: string; issues: Issue[]; error?: string }>({ issues: [] });
   const [catalog, setCatalog] = useState<CatalogDesign[] | null>(null);
+  const [ops, setOps] = useState<OpsCatalog | null>(null);
   const [server, setServer] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const [offsite, setOffsite] = useState(false);
@@ -127,7 +129,7 @@ function Studio({ ctx }: { ctx: AdminContext }) {
   }, [engine, line, record, schema]);
 
   async function refresh() {
-    try { setCatalog((await studio<{ designs: CatalogDesign[] }>(token, { action: 'catalog' })).designs); } catch (e) { setServer(`Catalog unavailable (${(e as Error).message}). Is studio-admin deployed?`); }
+    try { const c = await studio<{ designs: CatalogDesign[] } & OpsCatalog>(token, { action: 'catalog' }); setCatalog(c.designs); setOps(c); } catch (e) { setServer(`Catalog unavailable (${(e as Error).message}). Is studio-admin deployed?`); }
   }
   useEffect(() => { void refresh(); }, []);
 
@@ -147,7 +149,7 @@ function Studio({ ctx }: { ctx: AdminContext }) {
     <div className="mt-6 space-y-8">
       <p className="max-w-3xl text-soft">
         Pick an engine, configure the design, check the preview and margins, then save, approve and provision. New products start
-        inactive with Gelato mappings disabled. Etsy writes are blocked until the API spec is verified (docs/shop/PRODUCT_STUDIO.md).
+        inactive with Gelato mappings disabled. Etsy listings are created as drafts only, after you approve each batch (docs/shop/PRODUCT_STUDIO.md).
         {!owner && ' You have read-only access: saving and approving need the owner role.'}
       </p>
 
@@ -287,13 +289,15 @@ function Studio({ ctx }: { ctx: AdminContext }) {
         </div>}
       </section>
 
+      <StudioOps owner={owner} busy={busy} record={record} liveVersion={saved?.live_version ?? null} catalog={ops} act={act} say={setServer} />
+
       <section className="space-y-2 border-t border-rule pt-6 text-sm">
         <h2 className="text-xl font-semibold">Existing products (unchanged)</h2>
         <p className="text-soft">These keep their own tools and order flows until each is migrated onto a studio engine.</p>
         <ul className="list-disc pl-5">
           {LEGACY_ENGINES.map((l) => <li key={l.id}>{l.label}{l.admin && <> · <a className="text-link" href={l.admin}>open</a></>}</li>)}
         </ul>
-        <p><a className="text-link" href="/admin/etsy">Etsy connection and imports</a> · Etsy listing writes stay manual for now.</p>
+        <p><a className="text-link" href="/admin/etsy">Etsy connection</a> · Existing Etsy listings are never touched by the Studio.</p>
       </section>
     </div>
   );
