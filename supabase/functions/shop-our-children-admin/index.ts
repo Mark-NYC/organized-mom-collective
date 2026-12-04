@@ -46,6 +46,15 @@ Deno.serve(createOurChildrenAdminHandler({
     if (!user.id || !UUID.test(user.id)) return null;
     return (await db.rpc<boolean>('shop_is_admin_user', { p_user: user.id })) ? { kind: 'admin', userId: user.id } : null;
   },
+  async consumeEtsyRegistrationToken(req) {
+    const token = req.headers.get('x-lookup-token') ?? '';
+    if (!supabaseUrl || !serviceKey || !/^[A-Za-z0-9_-]{32,128}$/.test(token)) return false;
+    const hash = await sha256(`our-children-etsy-registration:${token}`);
+    const r = await fetch(`${supabaseUrl}/rest/v1/shop_gelato_lookup_tokens?token_hash=eq.${hash}&expires_at=gt.now&select=token_hash`, {
+      method: 'DELETE', headers: { ...headers, Prefer: 'return=representation' }, signal: AbortSignal.timeout(15000),
+    });
+    return r.ok && (await r.json()).length === 1;
+  },
   db,
   etsy: createEtsyReader({
     fetch, db, keystring: Deno.env.get('ETSY_API_KEY') || '', sharedSecret: Deno.env.get('ETSY_SHARED_SECRET') || '',
