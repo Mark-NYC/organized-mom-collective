@@ -1,3 +1,4 @@
+import { createEtsyReader } from '../_shared/house-rules/etsy-api.ts';
 // Supabase Edge Function "shop-our-children-admin": owner-only Our Children tools (availability, proofs,
 // sample, order and preview DRAFTS in Gelato; never production orders). Verify JWT OFF: it checks the caller
 // itself (signed-in shop admin; the scheduled availability job and owner tooling use a 15-minute lookup token
@@ -46,6 +47,15 @@ Deno.serve(createOurChildrenAdminHandler({
     return (await db.rpc<boolean>('shop_is_admin_user', { p_user: user.id })) ? { kind: 'admin', userId: user.id } : null;
   },
   db,
+  etsy: createEtsyReader({
+    fetch, db, keystring: Deno.env.get('ETSY_API_KEY') || '', sharedSecret: Deno.env.get('ETSY_SHARED_SECRET') || '',
+    async update(table, filter, patch) {
+      const r = await fetch(`${supabaseUrl}/rest/v1/${table}?${filter}`, {
+        method: 'PATCH', headers, body: JSON.stringify(patch), signal: AbortSignal.timeout(15000),
+      });
+      if (!r.ok) throw new Error(`etsy_connection_update_${r.status}`);
+    },
+  }),
   async insert(table, row) {
     const r = await fetch(`${supabaseUrl}/rest/v1/${table}`, { method: 'POST', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(row) });
     if (!r.ok) throw new Error(`insert_${table}_${r.status}`);
