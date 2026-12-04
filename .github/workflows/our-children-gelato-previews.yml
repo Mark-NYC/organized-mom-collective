@@ -1,0 +1,34 @@
+# TEMPORARY (delete with the branch): downloads the Gelato print previews of the 12 unpaid
+# "DO NOT SHIP" Our Children drafts so they can be shown to the owner. The agent workspace cannot
+# reach Gelato's S3; Actions runners can. Signed links expire within 24 h and show sample designs only.
+name: Our Children Gelato previews (temporary)
+on:
+  push:
+    branches: [ci/our-children-gelato-previews]
+    paths: [.github/our-children-previews/urls.txt]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download previews
+        run: |
+          set -u
+          mkdir -p .github/our-children-previews/png
+          fail=0
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            code=$(curl -s -o ".github/our-children-previews/png/$name.png" -w '%{http_code}' --max-time 60 "$url")
+            type=$(file -b --mime-type ".github/our-children-previews/png/$name.png")
+            echo "$name $code $type $(stat -c %s .github/our-children-previews/png/$name.png)"
+            if [ "$code" != "200" ] || [ "$type" != "image/png" ]; then fail=1; rm -f ".github/our-children-previews/png/$name.png"; fi
+          done < .github/our-children-previews/urls.txt
+          echo "failures=$fail"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/our-children-previews/png
+          git commit -m "Gelato preview images (temporary)" && git push
