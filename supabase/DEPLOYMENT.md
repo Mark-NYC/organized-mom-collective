@@ -50,6 +50,8 @@ Without `SUPABASE_ACCESS_TOKEN` the workflow stops at "Access token present" and
 
 **v5, same day:** from `claude/wall-art-product-system-j6sa67@d7da162` (pinned), adds `import-repo-masters` and the outlined-text check. Merge the branch before the next deploy of this function.
 
+**Deployed 2026-12-04 from `main@974ff31d`** (pinned method, after workflow run 47405577447 stopped at "Access token present"): new functions `studio-admin` v1 and `studio-checkout` v1 (Verify JWT off). No other function redeployed. Live checks: [PRODUCT_STUDIO.md → Deploy record](../docs/shop/PRODUCT_STUDIO.md).
+
 Verified live (v3):
 - `refresh-availability` with a lookup token returned 200 for all 12 design sizes, including Heaven's two `framed_poster_mounted_` UIDs, all in stock.
 - The same token calling `overview` is refused (403), and an unauthenticated call is refused (403).
