@@ -41,6 +41,108 @@
     "seo_description": "Our black-and-white family definition print, framed in natural wood with a plexiglass front. Four sizes, printed to order, free US shipping."
   },
   {
+    "slug": "you-belong-here",
+    "sizes": [
+      {
+        "size": "12x16",
+        "available": true,
+        "price_cents": 7999,
+        "product_slug": "you-belong-here-wood-12x16"
+      },
+      {
+        "size": "12x18",
+        "available": true,
+        "price_cents": 8499,
+        "product_slug": "you-belong-here-wood-12x18"
+      },
+      {
+        "size": "16x20",
+        "available": true,
+        "price_cents": 9999,
+        "product_slug": "you-belong-here-wood-16x20"
+      },
+      {
+        "size": "18x24",
+        "available": true,
+        "price_cents": 11999,
+        "product_slug": "you-belong-here-wood-18x24"
+      },
+      {
+        "size": "24x32",
+        "available": true,
+        "price_cents": 15999,
+        "product_slug": "you-belong-here-wood-24x32"
+      },
+      {
+        "size": "24x36",
+        "available": true,
+        "price_cents": 19999,
+        "product_slug": "you-belong-here-wood-24x36"
+      }
+    ],
+    "story": "The Belonging Collection is about what a home says back to the people in it. Organized moms raise organized families, and that starts with everyone knowing they have a place here: a hook for their backpack, a part in the plan and a wall that says it plainly. The Literary Edition is the softer of the two You Belong Here prints, with the feel of a favorite line from a book. For the same words in a larger, magazine-style setting, see the Editorial Edition.",
+    "title": "You Belong Here Framed Wall Art, Literary Edition",
+    "images": [
+      {
+        "alt": "You Belong Here Literary Edition print in a natural wood frame above an oak entryway console with an olive branch vase",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here/1887d305061fc9cf.jpg",
+        "kind": "lifestyle",
+        "thumb": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here/d238166b8af73d9c.jpg",
+        "caption": "Entryway"
+      },
+      {
+        "alt": "You Belong Here Literary Edition framed print on a white wall, “You belong” in serif with “here.” in italic",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here/d03207f6d213ba56.jpg",
+        "kind": "product",
+        "caption": "The framed print"
+      },
+      {
+        "alt": "Literary Edition You Belong Here print above an oak sideboard in a sunlit living room",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here/abc72f39a71cb3ac.jpg",
+        "kind": "lifestyle",
+        "caption": "Living room"
+      },
+      {
+        "alt": "Close-up of the serif lettering and italic “here.” on matte paper inside the natural wood frame",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here/ab73aaf09073e21e.jpg",
+        "kind": "detail",
+        "caption": "Lettering detail"
+      },
+      {
+        "alt": "Corner of the natural wood frame and plexiglass front of the You Belong Here print",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here/e5b884f9796868be.jpg",
+        "kind": "detail",
+        "caption": "Natural wood frame"
+      },
+      {
+        "alt": "You Belong Here print above an oak dresser in a child’s bedroom with green striped wallpaper",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here/2bb53f1e1e471c10.jpg",
+        "kind": "lifestyle",
+        "caption": "Child’s bedroom"
+      },
+      {
+        "alt": "Literary Edition print at the center of a gallery wall of black and white family photos",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here/9820ae76ec5916e3.jpg",
+        "kind": "lifestyle",
+        "caption": "Gallery wall"
+      }
+    ],
+    "details": [
+      "Lettering: “You belong” in a classic serif, with “here.” in italic below it",
+      "Warm near-black lettering centered on an ivory background, with generous space around it",
+      "The ivory runs to the edge of the paper, so no white border shows inside the frame",
+      "Six sizes, from 12 × 16 in to 24 × 36 in"
+    ],
+    "page_path": "/you-belong-here-wall-art",
+    "seo_title": "You Belong Here Framed Wall Art Print, Literary Serif Edition",
+    "collection": "The Belonging Collection",
+    "updated_at": "2026-12-04T14:28:43.297504+00:00",
+    "attribution": null,
+    "description": "A quiet welcome for the wall your family walks past every day. “You belong” is set in a classic book serif and “here.” follows in a flowing italic, warm near-black on an ivory background printed edge to edge on matte paper. Framed in natural wood behind plexiglass and printed to order in the US, it suits an entryway, a family room or a child’s bedroom.",
+    "legacy_page": false,
+    "seo_description": "“You belong here.” in a classic book serif with an italic finish, framed in natural wood. Entryway and family room wall art in six sizes, printed to order."
+  },
+  {
     "slug": "heaven-home",
     "sizes": [
       {
@@ -68,5 +170,113 @@
     "description": "Minimalist Christian wall art with typewriter lettering, inspired by C. S. Lewis. Natural wood frame, printed to order.",
     "legacy_page": true,
     "seo_description": "Minimalist Christian wall art with typewriter lettering, inspired by C. S. Lewis."
+  },
+  {
+    "slug": "you-belong-here-editorial",
+    "sizes": [
+      {
+        "size": "12x16",
+        "available": true,
+        "price_cents": 7999,
+        "product_slug": "you-belong-here-editorial-wood-12x16"
+      },
+      {
+        "size": "12x18",
+        "available": true,
+        "price_cents": 8499,
+        "product_slug": "you-belong-here-editorial-wood-12x18"
+      },
+      {
+        "size": "16x20",
+        "available": true,
+        "price_cents": 9999,
+        "product_slug": "you-belong-here-editorial-wood-16x20"
+      },
+      {
+        "size": "18x24",
+        "available": true,
+        "price_cents": 11999,
+        "product_slug": "you-belong-here-editorial-wood-18x24"
+      },
+      {
+        "size": "24x32",
+        "available": true,
+        "price_cents": 15999,
+        "product_slug": "you-belong-here-editorial-wood-24x32"
+      },
+      {
+        "size": "24x36",
+        "available": true,
+        "price_cents": 19999,
+        "product_slug": "you-belong-here-editorial-wood-24x36"
+      }
+    ],
+    "story": "The Belonging Collection is about what a home says back to the people in it: everyone here has a place and a part to play. The Editorial Edition sets the words like a magazine cover, so they read clearly from across the room. If you prefer something softer, the Literary Edition sets the same line in a classic book serif with an italic finish.",
+    "title": "You Belong Here Framed Wall Art, Editorial Edition",
+    "images": [
+      {
+        "alt": "You Belong Here Editorial Edition print, stacked bold serif lettering, in a natural wood frame above an entryway console",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/3b20ea5dbb003647.jpg",
+        "kind": "lifestyle",
+        "thumb": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/9834471d1df7d027.jpg",
+        "caption": "Entryway"
+      },
+      {
+        "alt": "Editorial Edition framed print on a white wall, “You belong here.” stacked in a bold serif with a short line underneath",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/b65359b4dccbbc8d.jpg",
+        "kind": "product",
+        "caption": "The framed print"
+      },
+      {
+        "alt": "Editorial Edition You Belong Here print above an oak sideboard in a bright living room with paneled walls",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/3b944cf3b6422ff3.jpg",
+        "kind": "lifestyle",
+        "caption": "Living room"
+      },
+      {
+        "alt": "Close-up of the bold stacked serif lettering and short underline of the Editorial Edition print",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/07d78122489d903c.jpg",
+        "kind": "detail",
+        "caption": "Lettering detail"
+      },
+      {
+        "alt": "Corner of the natural wood frame showing its depth and the plexiglass front",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/5606ff238cbedb26.jpg",
+        "kind": "detail",
+        "caption": "Natural wood frame"
+      },
+      {
+        "alt": "Editorial Edition You Belong Here print above an oak dresser in a nursery with a glider chair",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/0c906b00cb2f910d.jpg",
+        "kind": "lifestyle",
+        "caption": "Nursery"
+      },
+      {
+        "alt": "Editorial Edition print at the center of a gallery wall of black and white family photos",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/46544ec089448cfc.jpg",
+        "kind": "lifestyle",
+        "caption": "Gallery wall"
+      },
+      {
+        "alt": "Editorial Edition framed print with notes: natural wood frame, 200 gsm matte paper, plexiglass front, made to order",
+        "src": "https://uvqhmlqwmgnohhduttip.supabase.co/storage/v1/object/public/wall-art-images/you-belong-here-editorial/c6890f38d812797e.jpg",
+        "kind": "detail",
+        "caption": "What you get"
+      }
+    ],
+    "details": [
+      "Lettering: “You belong here.” stacked on three lines in a high-contrast serif, “belong” largest, with a short line underneath",
+      "Warm near-black lettering centered on an ivory background",
+      "The ivory runs to the edge of the paper, so no white border shows inside the frame",
+      "Six sizes, from 12 × 16 in to 24 × 36 in"
+    ],
+    "page_path": "/you-belong-here-editorial-wall-art",
+    "seo_title": "You Belong Here Framed Wall Art Print, Modern Editorial Serif",
+    "collection": "The Belonging Collection",
+    "updated_at": "2026-12-04T14:28:43.297504+00:00",
+    "attribution": null,
+    "description": "The same welcome, said with more presence. “You / belong / here.” is stacked on three lines in a high-contrast editorial serif, with “belong” set largest and a short rule underneath, warm near-black on an ivory background printed edge to edge on matte paper. Framed in natural wood behind plexiglass and printed to order in the US, it holds its own above an entryway console, in a living room or at the center of a wall of family photos.",
+    "legacy_page": false,
+    "seo_description": "“You belong here.” stacked in a high-contrast editorial serif with a fine underline, on ivory, framed in natural wood. Modern entryway wall art in six sizes."
   }
 ]
