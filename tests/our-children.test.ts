@@ -617,7 +617,7 @@ describe('Our Children Etsy payloads', () => {
         shopId: async () => '12',
         get: async (path: string) => path.endsWith('/inventory') ? { products } :
           path.endsWith('/personalization') ? { personalization_questions: questions } :
-            { listing_id: 4631935819, shop_id: 12, type: 'physical', state: 'draft', title: 'Our Children' },
+            { listing_id: 4631935819, shop_id: 12, listing_type: 'physical', state: 'draft', title: 'Our Children' },
       } as any,
       insert: async (table, row) => { if (table === 'shop_etsy_listings') inserted.push(row); },
       update: async () => { throw new Error('unused'); },
