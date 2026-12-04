@@ -599,4 +599,32 @@ describe('Our Children Etsy payloads', () => {
       expect(queued.sent).toHaveLength(0);
     }
   });
+  it('allows a single server-side registration without granting access to orders', async () => {
+    const inserted: unknown[] = [];
+    let used = false;
+    const handler = createOurChildrenAdminHandler({
+      authorize: async () => null,
+      consumeEtsyRegistrationToken: async () => {
+        if (used) return false;
+        used = true;
+        return true;
+      },
+      db: { select: async () => [], rpc: async () => { throw new Error('unused'); } },
+      etsy: {
+        shopId: async () => '12',
+        get: async (path: string) => path.endsWith('/inventory') ? { products } :
+          path.endsWith('/personalization') ? { personalization_questions: questions } :
+            { listing_id: 4631935819, shop_id: 12, type: 'physical', state: 'draft', title: 'Our Children' },
+      } as any,
+      insert: async (table, row) => { if (table === 'shop_etsy_listings') inserted.push(row); },
+    } as Parameters<typeof createOurChildrenAdminHandler>[0]);
+    const call = (action: string) => handler(new Request('https://example.test', {
+      method: 'POST', body: JSON.stringify({ action }),
+    }));
+    for (const action of ['etsy-orders', 'etsy-approve', 'etsy-import', 'etsy-proof']) expect((await call(action)).status).toBe(403);
+    expect((await call('etsy-listing-register')).status).toBe(200);
+    expect((await call('etsy-listing-register')).status).toBe(403);
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0]).toMatchObject({ listing_id: '4631935819', product_slug: 'our-children', last_check: { ok: true } });
+  });
 });
