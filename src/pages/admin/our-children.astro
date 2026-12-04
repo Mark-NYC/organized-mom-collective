@@ -1,0 +1,7 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import OurChildrenEtsyAdmin from '../../components/admin/OurChildrenEtsyAdmin';
+---
+<AdminLayout title="Our Children Etsy orders" section="our-children">
+  <OurChildrenEtsyAdmin client:only="react" />
+</AdminLayout>
