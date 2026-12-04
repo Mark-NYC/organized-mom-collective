@@ -462,28 +462,29 @@ describe('Our Children Etsy payloads', () => {
   const inks = ['black', 'charcoal', 'brown'] as const;
   const papers = ['white', 'ivory'] as const;
   const matrix = sizes.flatMap((size, s) => inks.flatMap((ink, i) => papers.map((paper, p) => ({
-    size, ink, paper, sizeId: 100, sizeValueId: s + 1, colorId: 101, colorValueId: i * 2 + p + 1,
+    size, ink, paper, sizeId: 513, sizeValueId: s + 1, colorId: 200, colorValueId: i * 2 + p + 1,
   }))));
   const questions = [
-    { question_text: 'Number of children', question_type: 'dropdown', required: true, options: [1, 2, 3].map((n) => ({ label: String(n) })) },
-    { question_text: "Children's names", question_type: 'text_input', required: true, max_allowed_characters: 74 },
-    { question_text: 'Family surname', question_type: 'text_input', required: true, max_allowed_characters: 32 },
+    { question_text: 'How many children?', question_type: 'dropdown', required: true, options: ['One child', 'Two children', 'Three children'].map((label) => ({ label })) },
+    { question_text: "Children&#39;s names (left to right)", question_type: 'text_input', required: true, max_allowed_characters: 256 },
+    { question_text: 'Family surname', question_type: 'text_input', required: true, max_allowed_characters: 256 },
   ];
   const products = matrix.map((v) => ({ offerings: [{ is_enabled: true }], property_values: [
     { property_name: 'Size', property_id: v.sizeId, value_ids: [v.sizeValueId], values: [v.size] },
-    { property_name: 'Color Combination', property_id: v.colorId, value_ids: [v.colorValueId], values: [v.ink + ' / ' + v.paper] },
+    { property_name: 'Primary color', property_id: v.colorId, value_ids: [v.colorValueId], values: [v.ink + ' / ' + v.paper] },
   ] }));
   const tx = (v: typeof matrix[number], count: number, names = ['Zoë', 'Anne-Marie', 'Søren'].slice(0, count).join(', ')) => ({
     transaction_id: 123, listing_id: 4631935819, quantity: 1, variations: [
       { property_id: v.sizeId, value_id: v.sizeValueId, formatted_name: 'Size', formatted_value: v.size },
-      { property_id: v.colorId, value_id: v.colorValueId, formatted_name: 'Color Combination', formatted_value: v.ink + ' / ' + v.paper },
-      { formatted_name: 'Number of children', formatted_value: String(count) },
-      { formatted_name: "Children's names", formatted_value: names },
+      { property_id: v.colorId, value_id: v.colorValueId, formatted_name: 'Primary color', formatted_value: v.ink + ' / ' + v.paper },
+      { formatted_name: 'How many children?', formatted_value: ['One child', 'Two children', 'Three children'][count - 1] },
+      { formatted_name: "Children&#39;s names (left to right)", formatted_value: names },
       { formatted_name: 'Family surname', formatted_value: "O&apos;Brien de la Cruz" },
     ],
   });
   it('verifies ownership-independent inventory IDs and all required answers', () => {
     expect(checkListing(questions, products)).toMatchObject({ ok: true, matrix });
+    expect(checkListing(questions, products).warnings).toHaveLength(2);
     expect(checkListing(questions.slice(1), products.slice(1)).ok).toBe(false);
     expect(checkListing(questions, [...products.slice(1), products[1]]).ok).toBe(false);
   });
