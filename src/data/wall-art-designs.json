@@ -5,25 +5,25 @@
       {
         "size": "12x16",
         "available": true,
-        "price_cents": 7999,
+        "price_cents": 5999,
         "product_slug": "family-definition-wood-12x16"
       },
       {
         "size": "16x20",
         "available": true,
-        "price_cents": 9999,
+        "price_cents": 7999,
         "product_slug": "family-definition-wood-16x20"
       },
       {
         "size": "18x24",
         "available": true,
-        "price_cents": 11999,
+        "price_cents": 9499,
         "product_slug": "family-definition-wood-18x24"
       },
       {
         "size": "24x32",
         "available": true,
-        "price_cents": 15999,
+        "price_cents": 12999,
         "product_slug": "family-definition-wood-24x32"
       }
     ],
@@ -46,37 +46,37 @@
       {
         "size": "12x16",
         "available": true,
-        "price_cents": 7999,
+        "price_cents": 5999,
         "product_slug": "you-belong-here-wood-12x16"
       },
       {
         "size": "12x18",
         "available": true,
-        "price_cents": 8499,
+        "price_cents": 6499,
         "product_slug": "you-belong-here-wood-12x18"
       },
       {
         "size": "16x20",
         "available": true,
-        "price_cents": 9999,
+        "price_cents": 7999,
         "product_slug": "you-belong-here-wood-16x20"
       },
       {
         "size": "18x24",
         "available": true,
-        "price_cents": 11999,
+        "price_cents": 9499,
         "product_slug": "you-belong-here-wood-18x24"
       },
       {
         "size": "24x32",
         "available": true,
-        "price_cents": 15999,
+        "price_cents": 12999,
         "product_slug": "you-belong-here-wood-24x32"
       },
       {
         "size": "24x36",
         "available": true,
-        "price_cents": 19999,
+        "price_cents": 15999,
         "product_slug": "you-belong-here-wood-24x36"
       }
     ],
@@ -148,13 +148,13 @@
       {
         "size": "12x18",
         "available": true,
-        "price_cents": 8499,
+        "price_cents": 6499,
         "product_slug": "heaven-home-wood-12x18"
       },
       {
         "size": "24x36",
         "available": true,
-        "price_cents": 18999,
+        "price_cents": 15999,
         "product_slug": "heaven-home-wood-24x36"
       }
     ],
@@ -177,37 +177,37 @@
       {
         "size": "12x16",
         "available": true,
-        "price_cents": 7999,
+        "price_cents": 5999,
         "product_slug": "you-belong-here-editorial-wood-12x16"
       },
       {
         "size": "12x18",
         "available": true,
-        "price_cents": 8499,
+        "price_cents": 6499,
         "product_slug": "you-belong-here-editorial-wood-12x18"
       },
       {
         "size": "16x20",
         "available": true,
-        "price_cents": 9999,
+        "price_cents": 7999,
         "product_slug": "you-belong-here-editorial-wood-16x20"
       },
       {
         "size": "18x24",
         "available": true,
-        "price_cents": 11999,
+        "price_cents": 9499,
         "product_slug": "you-belong-here-editorial-wood-18x24"
       },
       {
         "size": "24x32",
         "available": true,
-        "price_cents": 15999,
+        "price_cents": 12999,
         "product_slug": "you-belong-here-editorial-wood-24x32"
       },
       {
         "size": "24x36",
         "available": true,
-        "price_cents": 19999,
+        "price_cents": 15999,
         "product_slug": "you-belong-here-editorial-wood-24x36"
       }
     ],
