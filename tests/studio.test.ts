@@ -54,7 +54,7 @@ describe('engines and fonts', () => {
     await expect(loadStudioFonts(fontkit, async () => new Uint8Array([1, 2, 3]), ['lora'])).rejects.toThrow('font_checksum_lora');
   });
   it('every engine family requested is registered and versioned; legacy engines keep their own design versions', () => {
-    expect(ENGINES.map((e) => e.ref).sort()).toEqual(['botanical@1', 'family-names@1', 'line-art@1', 'milestones@1', 'quote@1', 'values-rules@1']);
+    expect(ENGINES.map((e) => e.ref).sort()).toEqual(['botanical@1', 'family-names@1', 'family-names@2', 'line-art@1', 'milestones@1', 'quote@1', 'values-rules@1']);
     expect(new Set(ENGINES.map((e) => e.ref)).size).toBe(ENGINES.length);
     expect(LEGACY_ENGINES.map((e) => e.designVersion)).toContain('our-children-v2');
   });
@@ -222,7 +222,7 @@ describe('engine versions are frozen', () => {
   it('every engine in the registry has at least one frozen case (except asset-only engines awaiting licensed art)', () => {
     const golden = JSON.parse(readFileSync(GOLDEN, 'utf8')) as { cases: { engine: string }[] };
     const covered = new Set(golden.cases.map((c) => c.engine));
-    expect(ENGINES.filter((e) => !covered.has(e.ref)).map((e) => e.ref).sort()).toEqual(['botanical@1', 'line-art@1']);
+    expect(ENGINES.filter((e) => !covered.has(e.ref)).map((e) => e.ref).sort()).toEqual(['botanical@1', 'family-names@2', 'line-art@1']); // Monogram v2 is an unapproved preview; freeze its hash before approval.
   });
 });
 
@@ -385,7 +385,7 @@ describe('artwork versioning', () => {
 describe('batch product creation', () => {
   it('builds the whole seed catalog in one call; failures don’t block the rest', async () => {
     const r = await runBatch(seeds, deps);
-    expect(r.ok).toBe(5);
+    expect(r.ok).toBe(6);
     expect(r.failed).toBe(1);
     expect(r.items.find((i) => i.slug === 'birth-month-flowers')!.ok).toBe(false);
   }, 240000);
@@ -637,3 +637,14 @@ describe('pricing policy (30 % target, 15 % floor with Offsite Ads)', () => {
     expect(b.status).not.toBe('below_floor');
   });
 });
+
+ describe('monogram preview', () => {
+  it('derives the initial and formats the date for all offered sizes', async () => {
+    const d=seed('family-monogram');
+    for(const o of d.offers.filter(o=>o.offered)) {
+      const r=await renderSize(d,o.size,{surname:'Hanson',established:'2025-04-27'},deps);
+      expect(r.ok).toBe(true);
+      expect(r.scene?.texts.map(t=>t.text)).toEqual(['H','hanson','Est. April 27, 2025']);
+    }
+  });
+ });
