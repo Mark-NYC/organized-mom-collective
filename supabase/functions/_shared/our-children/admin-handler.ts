@@ -177,9 +177,9 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
 
   async function registerEtsyListing(etsy: EtsyClient, userId: string | null) {
     const id = ETSY_LISTING_ID;
-    const listing = await etsy.get<{ listing_id: number; shop_id: number; type?: string; state: string; title: string }>(`listings/${id}`);
+    const listing = await etsy.get<{ listing_id: number; shop_id: number; listing_type?: string; state: string; title: string }>(`listings/${id}`);
     if (String(listing.shop_id) !== await etsy.shopId() || String(listing.listing_id) !== id) return json({ error: 'listing_not_in_shop' }, 422);
-    if (listing.type !== 'physical') return json({ error: 'not_a_physical_listing' }, 422);
+    if (listing.listing_type !== 'physical') return json({ error: 'not_a_physical_listing' }, 422);
     type ListingQuestions = Parameters<typeof checkListing>[0];
     type ListingProducts = Parameters<typeof checkListing>[1];
     const personalization = await etsy.get<{ personalization_questions?: ListingQuestions }>(`listings/${id}/personalization`);
