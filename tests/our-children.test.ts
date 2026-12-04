@@ -506,6 +506,9 @@ describe('Our Children Etsy payloads', () => {
     const mismatch = tx(matrix[0], 2);
     mismatch.variations[1].formatted_value = 'Unlisted';
     expect(parseEtsyDesign(mismatch, matrix).problems).toContain('unmapped_variation');
+    const ambiguous = tx(matrix[0], 2);
+    ambiguous.variations.push(mismatch.variations[1]);
+    expect(parseEtsyDesign(ambiguous, matrix).problems).toContain('unmapped_variation');
     const duplicate = tx(matrix[0], 2);
     duplicate.variations.push(duplicate.variations[2]);
     expect(parseEtsyDesign(duplicate, matrix).personalization).toBeNull();
