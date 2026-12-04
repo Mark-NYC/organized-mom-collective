@@ -1,19 +1,51 @@
 ---
+import { getImage } from 'astro:assets';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import ProductListing from '../components/shop/ProductListing.astro';
 import { palettes, sizes, styles } from '../../supabase/functions/_shared/family-years/design';
+const files = import.meta.glob<{ default: ImageMetadata }>('../../design/wall-art/the-years-that-made-us/*.webp', { eager: true });
+const captions = [
+  'Vintage Serif in Ivory & Ink on a warm plaster wall',
+  'Elegant Serif and Vintage Serif compared side by side',
+  'Ivory & Ink, Rust & Butter, Olive & Cream, and Oxblood & Blush',
+  'Rust & Butter framed print above an oak sideboard',
+  'How to choose options and enter your family name and years',
+  'Olive & Cream framed print in a family hallway',
+  'Close-up of the natural wood frame and printed lettering',
+  '12 × 16 and 18 × 24 inch framed prints shown side by side',
+  'Oxblood & Blush framed print beside a gift ribbon',
+  'Ideas for birth years, wedding years, and adoption years',
+];
+const photos = await Promise.all(captions.map(async (alt, index) => {
+  const source = files[`../../design/wall-art/the-years-that-made-us/${index + 1}.webp`].default;
+  const [large, thumbnail] = await Promise.all([
+    getImage({ src: source, width: 1440, format: 'webp' }),
+    getImage({ src: source, width: 200, format: 'webp' }),
+  ]);
+  return { alt, large: large.src, thumbnail: thumbnail.src };
+}));
 ---
 <PublicLayout title="The Years That Made Us | Personalized Family Birth Year Print" description="Put your family's birth years and milestones in one natural wood frame." width="full" indexable={false} tracking={false}>
   <div class="bg-paper text-warm-ink">
     <ProductListing>
-      <div slot="gallery" class="mx-auto w-full max-w-lg px-3">
-        <div id="family-years-preview" class="border-[12px] border-[#b58f68] shadow-lg" role="img" aria-label="Live preview of your framed family years print"></div>
-        <p class="mt-4 text-center text-xs text-warm-soft">Live artwork preview. Frame shown for illustration.</p>
+      <div slot="gallery" class="min-w-0">
+        <a id="family-years-photo-link" href={photos[0].large} class="block overflow-hidden rounded-lg bg-cream">
+          <img id="family-years-photo" src={photos[0].large} alt={photos[0].alt} width="1440" height="1080" fetchpriority="high" class="block h-auto w-full" />
+        </a>
+        <nav aria-label="Product photos" class="mt-3 grid grid-cols-5 gap-2">
+          {photos.map(({ alt, large, thumbnail }, index) => (
+            <a href={large} data-photo-alt={alt} aria-label={alt} aria-current={index === 0 ? 'true' : undefined} class="overflow-hidden rounded border border-warm-rule aria-[current=true]:ring-2 aria-[current=true]:ring-warm-ink">
+              <img src={thumbnail} alt="" width="200" height="150" loading="lazy" class="block h-auto w-full" />
+            </a>
+          ))}
+        </nav>
       </div>
       <p class="label text-warm-soft">The Belonging Collection</p>
       <h1>The Years That Made Us</h1>
       <p class="mt-3 leading-7 text-warm-soft">The years your family grew, all in one frame. Add your family name and the birth years or milestones you want to remember.</p>
-      <form id="family-years" class="mt-6 space-y-4">
+      <p class="mt-3 text-sm text-warm-soft">Natural wood frame · Matte paper · 12 × 16 or 18 × 24 in</p>
+      <h2 class="mt-6 text-xl font-semibold">Personalize your print</h2>
+      <form id="family-years" class="mt-4 space-y-4">
         <label class="block">Family name
           <input name="family" autocomplete="off" maxlength="60" value="The Parkers" class="mt-1 block w-full rounded-md border bg-white p-3" />
         </label>
@@ -37,6 +69,10 @@ import { palettes, sizes, styles } from '../../supabase/functions/_shared/family
           </select>
         </label>
         <p id="family-years-status" role="status" class="text-sm text-warm-soft"></p>
+        <div class="mx-auto max-w-64">
+          <div id="family-years-preview" class="border-[8px] border-[#b58f68] shadow-md [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="Live preview of your framed family years print"></div>
+          <p class="mt-2 text-center text-xs text-warm-soft">Live artwork preview</p>
+        </div>
         <p class="rounded-md bg-cream p-4 text-sm">Design preview. Ordering opens after print proofs are approved.</p>
       </form>
     </ProductListing>
@@ -44,6 +80,20 @@ import { palettes, sizes, styles } from '../../supabase/functions/_shared/family
 </PublicLayout>
 <script>
   import { layoutDesign, previewSvg } from '../../supabase/functions/_shared/family-years/design';
+  const photo = document.querySelector<HTMLImageElement>('#family-years-photo')!;
+  const photoLink = document.querySelector<HTMLAnchorElement>('#family-years-photo-link')!;
+  const thumbnails = document.querySelectorAll<HTMLAnchorElement>('[data-photo-alt]');
+  for (const thumbnail of thumbnails) {
+    thumbnail.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      photo.src = thumbnail.href;
+      photo.alt = thumbnail.dataset.photoAlt ?? '';
+      photoLink.href = thumbnail.href;
+      for (const item of thumbnails) item.removeAttribute('aria-current');
+      thumbnail.setAttribute('aria-current', 'true');
+    });
+  }
   const form = document.querySelector<HTMLFormElement>('#family-years')!;
   const preview = document.querySelector<HTMLElement>('#family-years-preview')!;
   const status = document.querySelector<HTMLElement>('#family-years-status')!;
