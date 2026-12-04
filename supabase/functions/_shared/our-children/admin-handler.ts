@@ -32,7 +32,7 @@
  * until the owner converts it in the Gelato dashboard.
  */
 import { etsyRecipient, type EtsyReceipt } from '../house-rules/etsy.ts';
-import type { EtsyClient } from '../house-rules/etsy-api.ts';
+import { EtsyHttpError, type EtsyClient } from '../house-rules/etsy-api.ts';
 import { checkListing, ETSY_LISTING_ID, parseEtsyDesign, paymentStatus, type VariationMapping } from './etsy.ts';
 import type { Db } from '../db.ts';
 import { createDraft, checkAvailability, draftPayload, isAvailable, parseRecipient, type DraftResult, type VariantAvailability } from '../family-values/gelato.ts';
@@ -200,7 +200,7 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
     recipient: Recipient; payment_status: ReturnType<typeof paymentStatus>; problems: string[];
   }
   const digits = (id: unknown) => /^\d{1,20}$/.test(String(id)) ? String(id) : null;
-  const shipping = (receipt: EtsyReceipt) => etsyRecipient(receipt, 'support@organizedmomcollective.com');
+  const shipping = (receipt: EtsyReceipt) => etsyRecipient(receipt, 'contact@organizedmomcollective.com');
   const validShipping = (r: Recipient) => r.country === 'US' && Boolean(parseRecipient(r));
   async function importEtsyOrders(etsy: EtsyClient) {
     const registration = await etsyListing();
@@ -557,6 +557,7 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
       if (action === 'order-draft') return await orderDraft(body);
       return json({ error: 'unknown_action' }, 400);
     } catch (e) {
+      if (e instanceof EtsyHttpError) return json({ error: 'etsy_read_failed', etsy_status: e.status }, 502);
       console.error('shop-our-children-admin', (e as Error).message);
       return json({ error: 'server_error' }, 500);
     }
