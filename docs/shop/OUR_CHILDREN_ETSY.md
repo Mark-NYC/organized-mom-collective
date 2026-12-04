@@ -31,3 +31,9 @@ claim until the existing request has been reconciled. Gelato conversion is a sep
 
 Apply the Our Children Etsy migration before deploying `shop-our-children-admin`. Deploy
 `shop-house-rules-admin` as well so its legacy matching excludes the dedicated Our Children listing.
+
+A database operator can run registration without an interactive owner login using a single-use
+token. Generate an expiring random token in SQL, store only the SHA-256 hash of
+`our-children-etsy-registration:<token>` in `shop_gelato_lookup_tokens`, and make a server-side
+`etsy-listing-register` request with `x-lookup-token`. The function consumes the hash atomically.
+This token scope only permits verification and registration of listing 4631935819.
