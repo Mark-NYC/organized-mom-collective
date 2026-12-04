@@ -7,11 +7,11 @@ existing OAuth connection. The queue enables import after the check passes.
 
 ## Listing configuration
 
-- Size: 12 × 16 in, 16 × 20 in, 18 × 24 in, 24 × 32 in.
-- Color Combination: Black / White, Charcoal / White, Brown / White, Black / Ivory, Charcoal / Ivory, Brown / Ivory.
-- Number of children: required dropdown with 1, 2, 3.
-- Children's names: required text, 74 characters. Suggested instruction: “Enter one name per child, left to right. Separate names with commas and omit spaces after commas.”
-- Family surname: required text, 32 characters. Suggested instruction: “Enter your surname only, exactly as you want it printed.”
+- Size options are 12 × 16 in, 16 × 20 in, 18 × 24 in, 24 × 32 in.
+- Primary color options are Black / White, Charcoal / White, Brown / White, Black / Ivory, Charcoal / Ivory, Brown / Ivory.
+- How many children? Required dropdown with One child, Two children and Three children.
+- Children's names (left to right). Required text, recommended limit 76 characters. Suggested instruction: “Enter one name per child, left to right. Separate names with commas and omit spaces after commas.”
+- Family surname. Required text, recommended limit 32 characters. Suggested instruction: “Enter your surname only, exactly as you want it printed.”
 
 The validator checks all 24 enabled combinations and records Etsy property and value IDs.
 An unknown variation, incomplete personalization, or missing shipping data holds the transaction for review.
