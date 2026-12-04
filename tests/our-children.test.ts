@@ -1,3 +1,4 @@
+import { checkListing, parseEtsyDesign, paymentStatus } from "../supabase/functions/_shared/our-children/etsy";
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -455,3 +456,147 @@ describe('site', () => {
 });
 
 export type { ArtPaths, GlyphFont };
+
+describe('Our Children Etsy payloads', () => {
+  const sizes = SIZES.map((s) => s.key);
+  const inks = ['black', 'charcoal', 'brown'] as const;
+  const papers = ['white', 'ivory'] as const;
+  const matrix = sizes.flatMap((size, s) => inks.flatMap((ink, i) => papers.map((paper, p) => ({
+    size, ink, paper, sizeId: 100, sizeValueId: s + 1, colorId: 101, colorValueId: i * 2 + p + 1,
+  }))));
+  const questions = [
+    { question_text: 'Number of children', question_type: 'dropdown', required: true, options: [1, 2, 3].map((n) => ({ label: String(n) })) },
+    { question_text: "Children's names", question_type: 'text_input', required: true, max_allowed_characters: 74 },
+    { question_text: 'Family surname', question_type: 'text_input', required: true, max_allowed_characters: 32 },
+  ];
+  const products = matrix.map((v) => ({ offerings: [{ is_enabled: true }], property_values: [
+    { property_name: 'Size', property_id: v.sizeId, value_ids: [v.sizeValueId], values: [v.size] },
+    { property_name: 'Color Combination', property_id: v.colorId, value_ids: [v.colorValueId], values: [v.ink + ' / ' + v.paper] },
+  ] }));
+  const tx = (v: typeof matrix[number], count: number, names = ['Zoë', 'Anne-Marie', 'Søren'].slice(0, count).join(', ')) => ({
+    transaction_id: 123, listing_id: 4631935819, quantity: 1, variations: [
+      { property_id: v.sizeId, value_id: v.sizeValueId, formatted_name: 'Size', formatted_value: v.size },
+      { property_id: v.colorId, value_id: v.colorValueId, formatted_name: 'Color Combination', formatted_value: v.ink + ' / ' + v.paper },
+      { formatted_name: 'Number of children', formatted_value: String(count) },
+      { formatted_name: "Children's names", formatted_value: names },
+      { formatted_name: 'Family surname', formatted_value: "O&apos;Brien de la Cruz" },
+    ],
+  });
+  it('verifies ownership-independent inventory IDs and all required answers', () => {
+    expect(checkListing(questions, products)).toMatchObject({ ok: true, matrix });
+    expect(checkListing(questions.slice(1), products.slice(1)).ok).toBe(false);
+    expect(checkListing(questions, [...products.slice(1), products[1]]).ok).toBe(false);
+  });
+  it.each(matrix.flatMap((v) => COUNTS.map((count) => [v.size, v.ink, v.paper, count, v] as const)))(
+    '%s %s/%s, %i children: Etsy PDF matches website PDF',
+    async (_size, _ink, _paper, count, v) => {
+      const result = parseEtsyDesign(tx(v, count), matrix);
+      expect(result.problems).toEqual([]);
+      const website = design({ size: v.size, ink: v.ink, paper: v.paper, count,
+        names: ['Zoë', 'Anne-Marie', 'Søren'].slice(0, count), surname: 'O’Brien de la Cruz' });
+      expect(result.personalization).toEqual(website);
+      const [etsy, site] = await Promise.all([renderPrintPdf(lib, font, art, result.personalization!), renderPrintPdf(lib, font, art, website)]);
+      expect(etsy.sha256).toBe(site.sha256);
+    },
+  );
+  it('holds missing, incorrect, duplicate or unrecognized answers', () => {
+    for (const names of ['', 'Anna', 'Anna, 123', 'Anna, Bo,', 'a'.repeat(25) + ', Bo']) {
+      expect(parseEtsyDesign(tx(matrix[0], 2, names), matrix).personalization).toBeNull();
+    }
+    const mismatch = tx(matrix[0], 2);
+    mismatch.variations[1].formatted_value = 'Unlisted';
+    expect(parseEtsyDesign(mismatch, matrix).problems).toContain('unmapped_variation');
+    const duplicate = tx(matrix[0], 2);
+    duplicate.variations.push(duplicate.variations[2]);
+    expect(parseEtsyDesign(duplicate, matrix).personalization).toBeNull();
+  });
+  it.each([['paid', true, 'paid'], ['open', false, 'unpaid'], ['canceled', true, 'canceled'],
+    ['partially refunded', true, 'refunded'], ['fully refunded', true, 'refunded'], ['completed', true, 'shipped']])(
+    'checks payment state %s', (status, is_paid, expected) => {
+      expect(paymentStatus({ receipt_id: 1, status, is_paid })).toBe(expected);
+    },
+  );
+  function queue(options: { missingAddress?: boolean; decline?: boolean; uncertain?: boolean } = {}) {
+    const receipt = {
+      receipt_id: 99, is_paid: true, status: 'paid', name: 'DO NOT SHIP',
+      first_line: options.missingAddress ? '' : '1 Main Street', city: 'Plano', state: 'TX',
+      zip: '75093', country_iso: 'US', transactions: [tx(matrix[0], 2)],
+    };
+    const orders: Record<string, unknown>[] = [];
+    const sent: unknown[] = [];
+    let ids = 1;
+    const handler = createOurChildrenAdminHandler({
+      authorize: async (req) => req.headers.has('x-test-token') ? { kind: 'token' } : { kind: 'admin', userId: 'owner' },
+      db: {
+        select: async (table: string) => {
+          if (table === 'shop_etsy_our_children_orders') return structuredClone(orders);
+          if (table === 'shop_etsy_listings') return [{ product_slug: PRODUCT_SLUG, last_check: { ok: true, matrix } }];
+          return SIZES.map((s) => ({ id: s.key, product_id: 'product', variant_key: s.variantKey, gelato_product_uid: s.productUid }));
+        },
+        rpc: async (name: string, args: Record<string, unknown>) => {
+          const order = orders[0];
+          if (name !== 'shop_etsy_our_children_claim' || order.status !== 'review' || order.revision !== args.p_revision) return false;
+          order.status = 'submitting';
+          return true;
+        },
+      } as any,
+      etsy: {
+        receipts: async () => [receipt],
+        get: async () => receipt,
+      } as any,
+      insert: async (table, data) => {
+        if (table !== 'shop_etsy_our_children_orders') return;
+        if (orders.length) throw new Error('insert_shop_etsy_our_children_orders_409');
+        orders.push({ ...data, status: 'review', revision: 'first' });
+      },
+      update: async (_table, _filter, patch) => { Object.assign(orders[0], patch); },
+      storage: { upload: async () => {}, sign: async () => 'https://signed.example/proof.pdf',
+        remove: async () => {}, probe: async () => ({ status: 200, bytes: 1 }), publicUrl: (path) => path },
+      gelato: {
+        check: async (uids) => uids.map((product_uid) => ({ product_uid, stock_status: 'in-stock', us_supported: true, error: null })),
+        draft: async (data) => {
+          sent.push(data);
+          if (options.uncertain) throw new Error('connection lost after send');
+          if (options.decline) return { ok: false, uncertain: false, code: 'rejected' };
+          return { ok: true, id: 'synthetic-draft' };
+        },
+        quote: async () => { throw new Error('unused'); },
+        order: async () => ({}), deleteDraft: async () => ({ ok: true, status: 200 }),
+      },
+      pdfLib: lib, assets: async () => ({ font, art }),
+      newId: () => `00000000-0000-4000-8000-${String(ids++).padStart(12, '0')}`,
+    });
+    const call = (action: string, token = false) => handler(new Request('https://example.test', {
+      method: 'POST', headers: token ? { 'x-test-token': 'test' } : {},
+      body: JSON.stringify({ action, transaction_id: 123, revision: 'first' }),
+    }));
+    return { receipt, orders, sent, call };
+  }
+
+  it.each([{}, { decline: true }, { uncertain: true }])('sends at most one draft under duplicate imports, concurrency and retries (%j)', async (options) => {
+    const { call, orders, sent } = queue(options);
+    expect((await call('etsy-import', true)).status).toBe(403);
+    await Promise.all([call('etsy-import'), call('etsy-import')]);
+    expect(orders).toHaveLength(1);
+    await Promise.all([call('etsy-approve'), call('etsy-approve')]);
+    expect((await call('etsy-approve')).status).toBe(409);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ orderType: 'draft', orderReferenceId: 'omc-etsy-our-children-123' });
+    expect(orders[0].status).toBe(options.uncertain ? 'uncertain' : options.decline ? 'failed' : 'drafted');
+  });
+
+  it('holds incomplete addresses and rechecks payment before requesting a draft', async () => {
+    const missing = queue({ missingAddress: true });
+    await missing.call('etsy-import');
+    expect(missing.orders[0].problems).toContain('incomplete_shipping_address');
+    expect((await missing.call('etsy-approve')).status).toBe(422);
+    for (const status of ['canceled', 'partially refunded', 'fully refunded', 'open']) {
+      const queued = queue();
+      await queued.call('etsy-import');
+      queued.receipt.status = status;
+      queued.receipt.is_paid = status !== 'open';
+      expect((await queued.call('etsy-approve')).status).toBe(409);
+      expect(queued.sent).toHaveLength(0);
+    }
+  });
+});
