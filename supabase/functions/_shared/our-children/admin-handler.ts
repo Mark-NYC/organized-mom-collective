@@ -31,6 +31,9 @@
  * Gelato order, ever. Everything sent to Gelato is orderType "draft": nothing is produced or charged
  * until the owner converts it in the Gelato dashboard.
  */
+import { etsyRecipient, type EtsyReceipt } from '../house-rules/etsy.ts';
+import type { EtsyClient } from '../house-rules/etsy-api.ts';
+import { checkListing, ETSY_LISTING_ID, parseEtsyDesign, paymentStatus, type VariationMapping } from './etsy.ts';
 import type { Db } from '../db.ts';
 import { createDraft, checkAvailability, draftPayload, isAvailable, parseRecipient, type DraftResult, type VariantAvailability } from '../family-values/gelato.ts';
 import { parseAddresses, type QuoteAddress, type QuoteResult } from '../house-rules/gelato-quote.ts';
@@ -54,6 +57,7 @@ export interface OurChildrenAdminDeps {
   authorize(req: Request): Promise<Caller | null>;
   allowedOrigins?: string[];
   db: Db;
+  etsy?: EtsyClient;
   insert(table: string, row: Record<string, unknown>): Promise<void>;
   update(table: string, filter: string, patch: Record<string, unknown>): Promise<void>;
   storage: {
@@ -161,6 +165,147 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
       if (e instanceof PrintCheckError) return json({ error: 'print_check_failed', code: e.message }, 422);
       throw e;
     }
+  }
+
+  const etsyTable = 'shop_etsy_our_children_orders';
+  const listingTable = 'shop_etsy_listings';
+  const listingFilter = `listing_id=eq.${ETSY_LISTING_ID}`;
+  const etsyListing = async () => (await deps.db.select<{
+    product_slug: string; last_check: { ok: boolean; matrix: VariationMapping[] } | null;
+  }>(listingTable, `select=product_slug,last_check&${listingFilter}`))[0];
+
+  async function registerEtsyListing(etsy: EtsyClient, userId: string) {
+    const id = ETSY_LISTING_ID;
+    const listing = await etsy.get<{ listing_id: number; shop_id: number; type?: string; state: string; title: string }>(`listings/${id}`);
+    if (String(listing.shop_id) !== await etsy.shopId() || String(listing.listing_id) !== id) return json({ error: 'listing_not_in_shop' }, 422);
+    if (listing.type !== 'physical') return json({ error: 'not_a_physical_listing' }, 422);
+    type ListingQuestions = Parameters<typeof checkListing>[0];
+    type ListingProducts = Parameters<typeof checkListing>[1];
+    const personalization = await etsy.get<{ personalization_questions?: ListingQuestions }>(`listings/${id}/personalization`);
+    const inventory = await etsy.get<{ products?: ListingProducts }>(`listings/${id}/inventory`);
+    const check = { ...checkListing(personalization.personalization_questions ?? [], inventory.products ?? []),
+      listing: { state: listing.state, title: listing.title } };
+    const existing = await etsyListing();
+    if (existing && existing.product_slug !== PRODUCT_SLUG) return json({ error: 'listing_registered_to_other_product' }, 409);
+    const patch = { last_check: check, last_checked_at: new Date().toISOString() };
+    if (existing) await deps.update(listingTable, `${listingFilter}&product_slug=eq.${PRODUCT_SLUG}`, patch);
+    else await deps.insert(listingTable, { ...patch, listing_id: id, product_slug: PRODUCT_SLUG, registered_by: userId });
+    return json({ ok: true, check });
+  }
+
+  type Recipient = ReturnType<typeof etsyRecipient>;
+  interface EtsyOrder {
+    transaction_id: string; receipt_id: string; quantity: number; revision: string; status: string;
+    variant: VariationMapping | null; personalization: Personalization | null;
+    recipient: Recipient; payment_status: ReturnType<typeof paymentStatus>; problems: string[];
+  }
+  const digits = (id: unknown) => /^\d{1,20}$/.test(String(id)) ? String(id) : null;
+  const shipping = (receipt: EtsyReceipt) => etsyRecipient(receipt, 'support@organizedmomcollective.com');
+  const validShipping = (r: Recipient) => r.country === 'US' && Boolean(parseRecipient(r));
+  async function importEtsyOrders(etsy: EtsyClient) {
+    const registration = await etsyListing();
+    if (registration?.product_slug !== PRODUCT_SLUG || !registration.last_check?.ok) return json({ error: 'listing_mapping_unverified' }, 409);
+    let imported = 0;
+    for (const receipt of await etsy.receipts()) {
+      const receiptId = digits(receipt.receipt_id);
+      if (!receiptId) continue;
+      for (const tx of receipt.transactions ?? []) {
+        const id = digits(tx.transaction_id);
+        if (!id || String(tx.listing_id) !== ETSY_LISTING_ID) continue;
+        const { variant, answers, problems, personalization } = parseEtsyDesign(tx, registration.last_check.matrix);
+        const recipient = shipping(receipt);
+        const quantity = Number.isSafeInteger(tx.quantity) && tx.quantity! > 0 ? tx.quantity! : 1;
+        if (quantity !== tx.quantity || quantity > 20) problems.push('invalid_quantity');
+        if (!validShipping(recipient)) problems.push('incomplete_shipping_address');
+        if (personalization) {
+          try { await render(personalization); }
+          catch (e) {
+            if (!(e instanceof PrintCheckError)) throw e;
+            problems.push(e.message);
+          }
+        }
+        try {
+          await deps.insert(etsyTable, { transaction_id: id, receipt_id: receiptId, listing_id: ETSY_LISTING_ID,
+            quantity, variant, answers, problems, personalization, recipient, payment_status: paymentStatus(receipt) });
+          imported++;
+        } catch (e) {
+          if (!(e instanceof Error) || e.message !== `insert_${etsyTable}_409`) throw e;
+        }
+      }
+    }
+    return json({ ok: true, imported });
+  }
+
+  async function handleEtsy(body: Record<string, unknown>, userId: string) {
+    const etsy = deps.etsy;
+    if (!etsy) return json({ error: 'etsy_not_configured' }, 503);
+    if (body.action === 'etsy-listing-register') return registerEtsyListing(etsy, userId);
+    if (body.action === 'etsy-import') return importEtsyOrders(etsy);
+    if (body.action === 'etsy-orders') return json({ listing: await etsyListing(),
+      orders: await deps.db.select<EtsyOrder>(etsyTable, 'select=*&order=imported_at.desc&limit=100') });
+    const id = digits(body.transaction_id);
+    if (!id) return json({ error: 'invalid_transaction_id' }, 400);
+    const filter = `transaction_id=eq.${id}`;
+    const [order] = await deps.db.select<EtsyOrder>(etsyTable, `select=*&${filter}`);
+    if (!order) return json({ error: 'not_found' }, 404);
+    if (body.action === 'etsy-proof') {
+      const fields = body.personalization as Record<string, unknown> | undefined;
+      return renderProof({ personalization: fields && order.variant ? { ...fields, ...order.variant } : order.personalization });
+    }
+    if (order.status !== 'review' || body.revision !== order.revision) return json({ error: 'order_changed_or_already_approved' }, 409);
+    const editable = `${filter}&revision=eq.${order.revision}&status=eq.review`;
+    if (body.action === 'etsy-update') {
+      if (!order.variant) return json({ error: 'unmapped_variation' }, 422);
+      const parsed = normalizePersonalization({ ...(body.personalization as object), ...order.variant });
+      if (!parsed.ok) return json({ error: 'invalid_personalization', details: parsed.errors }, 422);
+      try { await render(parsed.value); }
+      catch (e) {
+        if (e instanceof PrintCheckError) return json({ error: 'print_check_failed', detail: e.message }, 422);
+        throw e;
+      }
+      const problems = order.problems.filter((p) => ['invalid_quantity', 'incomplete_shipping_address'].includes(p));
+      const revision = deps.newId();
+      await deps.update(etsyTable, editable, { personalization: parsed.value, problems, revision });
+      const [updated] = await deps.db.select<EtsyOrder>(etsyTable, `select=revision&${filter}`);
+      return updated?.revision === revision ? json({ ok: true }) : json({ error: 'order_changed_or_already_approved' }, 409);
+    }
+    if (body.action !== 'etsy-approve') return json({ error: 'unknown_action' }, 400);
+    const parsed = normalizePersonalization(order.personalization);
+    if (!parsed.ok || !order.variant || order.problems.length || order.payment_status !== 'paid') return json({ error: 'order_needs_review' }, 422);
+    const variant = rowFor(await variantRows(), parsed.value);
+    if (!variant) return json({ error: 'unmapped_variant' }, 422);
+    const [stock] = await deps.gelato.check([variant.gelato_product_uid]);
+    if (!isAvailable(stock, true)) return json({ error: 'sold_out' }, 409);
+    const receipt = await etsy.get<EtsyReceipt>(`shops/{shop_id}/receipts/${order.receipt_id}`);
+    const payment = paymentStatus(receipt);
+    if (payment !== 'paid') {
+      await deps.update(etsyTable, editable, { payment_status: payment, revision: deps.newId() });
+      return json({ error: 'etsy_order_not_open', payment_status: payment }, 409);
+    }
+    const tx = receipt.transactions?.find((t) => String(t.transaction_id) === id);
+    if (String(receipt.receipt_id) !== order.receipt_id || !tx || String(tx.listing_id) !== ETSY_LISTING_ID || tx.quantity !== order.quantity) {
+      return json({ error: 'etsy_transaction_changed' }, 409);
+    }
+    const address = shipping(receipt);
+    const recipient = parseRecipient(address);
+    if (!recipient || !validShipping(address)) return json({ error: 'incomplete_shipping_address' }, 422);
+    const art = await renderAndStore(parsed.value, variant, 'sample', null);
+    const fileUrl = await deps.storage.sign(art.path, DRAFT_FILE_URL_SECONDS);
+    const claimed = await deps.db.rpc<boolean>('shop_etsy_our_children_claim', {
+      p_transaction: id, p_revision: order.revision, p_user: userId, p_artwork: art.id,
+    });
+    if (!claimed) return json({ error: 'order_changed_or_already_approved' }, 409);
+    let result: DraftResult;
+    try {
+      result = await deps.gelato.draft(draftPayload(`omc-etsy-our-children-${id}`, 'omc-etsy',
+        [{ itemReferenceId: id, productUid: variant.gelato_product_uid, quantity: order.quantity, fileUrl }], recipient));
+    } catch {
+      result = { ok: false, uncertain: true, code: 'gelato_response_uncertain' };
+    }
+    await deps.update(etsyTable, `${filter}&status=eq.submitting`, result.ok
+      ? { status: 'drafted', gelato_order_id: result.id, recipient: address }
+      : { status: result.uncertain ? 'uncertain' : 'failed', error_code: result.code });
+    return result.ok ? json({ ok: true, gelato_order_id: result.id }) : json({ error: result.code }, 502);
   }
 
   async function sampleDraft(body: Record<string, unknown>, caller: Caller) {
@@ -405,6 +550,7 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
       // Owner-approved cleanup (2026-12-03): only the oc-preview-* drafts, only while still drafts.
       if (action === 'delete-preview-drafts') return await deletePreviewDrafts();
       if (caller.kind !== 'admin') return json({ error: 'unauthorized_or_forbidden' }, 403);
+      if (typeof action === 'string' && action.startsWith('etsy-')) return await handleEtsy(body, caller.userId);
       if (action === 'overview') return await overview();
       if (action === 'render-proof') return await renderProof(body);
       if (action === 'sample-draft') return await sampleDraft(body, caller);
