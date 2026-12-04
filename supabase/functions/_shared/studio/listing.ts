@@ -2,9 +2,9 @@
  * Listing copy from buyer search intent. Deterministic templates, no invented claims: every factual line
  * comes from the product line record (frame, paper, sizes) or the design's own schema (what's personalized).
  *
- * Etsy limits applied (as documented in docs/shop/HOUSE_RULES_ETSY.md, read 2026-12-01): title ≤ 140
- * characters, 13 tags each ≤ 20 characters, personalization question text ≤ 45 characters. Re-verify
- * against Etsy's current Open API docs before enabling any Etsy write (docs/shop/PRODUCT_STUDIO.md).
+ * Etsy limits: verified 2026-12-04 against Etsy's Open API v3 spec (etsy-writer.ts): title ≤ 140 characters with
+ * %, :, & and + at most once each; 13 tags of ≤ 20 characters (letters, numbers, spaces, - and ' only);
+ * personalization question text ≤ 45 characters.
  *
  * Distinctness: each design names ONE primary search phrase. The catalog check refuses two designs that
  * target the same phrase, and flags titles that are near-duplicates, so 500 listings don't cannibalize
@@ -12,6 +12,7 @@
  */
 import type { FieldSpec } from './personalization.ts';
 import type { ProductLine } from './products.ts';
+import { tagProblems, titleProblems } from './etsy-writer.ts';
 
 export interface BuyerIntent {
   /** What the buyer types, e.g. "personalized family name sign". */
@@ -97,7 +98,7 @@ export function generateListing(input: { title: string; brief: ListingBrief; fie
 
   const problems: string[] = [];
   if (!etsyTitle.toLowerCase().startsWith(brief.primary.search.toLowerCase())) problems.push('title does not lead with the primary search phrase');
-  if (etsyTitle.length > TITLE_MAX) problems.push('title over 140 characters');
+  problems.push(...titleProblems(etsyTitle).map((x) => `Etsy ${x}`), ...tagProblems(tags).map((x) => `Etsy ${x}`));
   if (tags.length < TAG_COUNT) problems.push(`only ${tags.length} of 13 tags: add brief.tags`);
   if (brief.story.trim().length < 40) problems.push('story must be at least 40 characters');
   for (const text of [etsyTitle, description, ...tags]) for (const re of BANNED) if (re.test(text)) problems.push(`banned claim ${re} in "${text.slice(0, 40)}…"`);

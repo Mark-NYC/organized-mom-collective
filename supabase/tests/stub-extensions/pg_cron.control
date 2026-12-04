@@ -1,0 +1,3 @@
+comment = 'TEST STUB of pg_cron (schedules nothing): supabase/tests/stub-extensions'
+default_version = '0.0'
+relocatable = false

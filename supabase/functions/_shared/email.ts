@@ -186,8 +186,10 @@ const PRINTED_TO_ORDER = new Set(['family-values-poster', 'family-house-rules', 
 /** Framed wall art (every design, natural wood frame: <design>-wood-<size>), printed and framed to order by the print partner. */
 const FRAMED_ART = /^([a-z0-9-]+)-wood-(12x16|12x18|16x20|18x24|24x32|24x36)$/;
 const isFramedArt = (slug: string) => FRAMED_ART.test(slug);
-const allPrintedToOrder = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));
-const allFramedArt = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isFramedArt(i.product_slug));
+/** A Product Studio line (any design, no slug list): personalized, framed, printed to order (docs/shop/PRODUCT_STUDIO.md). */
+const isStudioLine = (i: OrderRow['shop_order_items'][number]) => typeof i.personalization?.config_sha256 === 'string' && typeof i.personalization?.design_version === 'string';
+const allPrintedToOrder = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug) || isStudioLine(i));
+const allFramedArt = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isFramedArt(i.product_slug) || isStudioLine(i));
 const hasCalendar = (o: OrderRow) => o.shop_order_items.some((i) => isCalendar(i.product_slug));
 /** The personalized Family Values Poster: printed to order by our print partner, final sale unless something's wrong with it. */
 const isPoster = (slug: string) => slug === 'family-values-poster';

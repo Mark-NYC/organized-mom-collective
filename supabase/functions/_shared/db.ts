@@ -54,6 +54,8 @@ export interface OrderItemRow {
   unit_price_cents: number;
   quantity: number;
   restocked: number;
+  /** Personalized lines: the design snapshot. Product Studio lines carry design_version + config_sha256. */
+  personalization?: Record<string, unknown> | null;
 }
 
 export interface OrderRow {

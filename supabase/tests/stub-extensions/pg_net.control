@@ -1,0 +1,4 @@
+comment = 'TEST STUB of pg_net (no network): supabase/tests/stub-extensions'
+default_version = '0.0'
+relocatable = false
+schema = net

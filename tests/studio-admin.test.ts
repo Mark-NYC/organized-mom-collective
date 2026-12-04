@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 
 type Row = Record<string, unknown>;
-const KEYS: Record<string, string[]> = { studio_designs: ['slug'], studio_design_versions: ['design_slug', 'version'], studio_files: ['storage_object_path'], shop_products: ['slug'], shop_product_variants: ['product_id', 'variant_key'], shop_personalized_products: ['slug'] };
+const KEYS: Record<string, string[]> = { studio_designs: ['slug'], studio_design_versions: ['design_slug', 'version'], studio_files: ['storage_object_path'], shop_products: ['slug'], shop_product_variants: ['product_id', 'variant_key'], shop_personalized_products: ['slug'], studio_etsy_listings: ['design_slug', 'version'], studio_etsy_orders: ['transaction_id'], studio_listing_images: ['design_slug', 'version', 'rank'], studio_sample_orders: ['id'], studio_assets: ['kind', 'key'], studio_etsy_settings: ['id'], studio_asset_uses: ['kind', 'key', 'design_slug', 'version', 'use'], studio_price_floors: ['product_id', 'variant_key'] };
 
 function fakeWorld() {
   const t: Record<string, Row[]> = { studio_designs: [], studio_design_versions: [], studio_files: [], shop_products: [], shop_product_variants: [], shop_personalized_products: [], shop_wall_art_designs: [{ slug: 'you-belong-here-literary', sku_code: 'YBHL', title: 'x', status: 'draft' }], ledger: [] };
@@ -30,6 +30,7 @@ function fakeWorld() {
     if (cond === 'not.is.null') return v != null;
     if (cond.startsWith('eq.')) return String(v) === decodeURIComponent(cond.slice(3));
     if (cond.startsWith('neq.')) return String(v) !== decodeURIComponent(cond.slice(4));
+    if (cond.startsWith('not.is.null')) return v != null;
     return true;
   });
   const storage = new Map<string, Uint8Array>();
@@ -38,7 +39,8 @@ function fakeWorld() {
   let id = 0;
   return {
     t, storage, gelatoCalls, orderLines,
-    deps: (caller: Caller | null) => ({
+    deps: (caller: Caller | null, extra: Record<string, unknown> = {}) => ({
+      ...extra,
       allowedOrigins: ['https://www.organizedmomcollective.com'],
       authorize: async () => caller,
       db: {
@@ -180,5 +182,143 @@ describe('owner workflow', () => {
     expect(w.gelatoCalls.length).toBe(1);
     // A proof approval can't be swapped for a different file.
     expect((await call(h, { action: 'approve-proof', path: proof.body.path, sha256: 'f'.repeat(64) })).status).toBe(409);
+  }, 60000);
+});
+
+// ------------------------------------------------------------------------------------ Etsy, samples, images, registry
+
+const png = (w: number, h: number) => {
+  const b = new Uint8Array(64); b.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
+  new DataView(b.buffer).setUint32(16, w); new DataView(b.buffer).setUint32(20, h); return Buffer.from(b).toString('base64');
+};
+const TEMPLATE_LISTING = { listing_id: 111, type: 'physical', who_made: 'i_did', when_made: 'made_to_order', is_supply: false, taxonomy_id: 2078, shipping_profile_id: 555, return_policy_id: 777, readiness_state_id: 999 };
+const TEMPLATE_INV = { products: [{ property_values: [{ property_id: 100, property_name: 'Size', scale_id: 327, value_ids: [5001], values: ['12 x 16 in'] }], offerings: [{ readiness_state_id: 999 }] }] };
+
+function fakeEtsy(opts: { failAt?: string; status?: number } = {}) {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  let next = 9000;
+  return {
+    calls,
+    receipts: [] as unknown[],
+    api: {
+      scopes: async () => ({ scopes: ['listings_r', 'listings_w', 'transactions_r'] }),
+      get: async <T,>(path: string) => (path.endsWith('/inventory') ? TEMPLATE_INV : TEMPLATE_LISTING) as T,
+      send: async <T,>(method: string, path: string, body: unknown) => {
+        calls.push({ method, path, body });
+        if (opts.failAt && path.includes(opts.failAt)) throw Object.assign(new Error('etsy'), { status: opts.status ?? 400 });
+        return (path === 'shops/{shop_id}/listings' ? { listing_id: ++next } : {}) as T;
+      },
+      receipts: async () => [] as never[],
+    },
+  };
+}
+
+async function liveDesign(h: (r: Request) => Promise<Response>, slug = 'family-name-script') {
+  const d = seed(slug);
+  await call(h, { action: 'save', design: d });
+  expect((await call(h, { action: 'approve', slug: d.slug, version: 1 })).status).toBe(200);
+  await call(h, { action: 'go-live', slug: d.slug, version: 1 });
+  await call(h, { action: 'provision', slug: d.slug });
+  return d;
+}
+
+describe('Etsy drafts behind explicit batch approval', () => {
+  it('propose shows the plan; run refuses until approved; then exactly one DRAFT per version, never active', async () => {
+    const w = fakeWorld();
+    const etsy = fakeEtsy();
+    const assets = new Map<string, Uint8Array>();
+    const store = { upload: async (p: string, b: Uint8Array) => { if (!assets.has(p)) assets.set(p, b); }, read: async (p: string) => assets.get(p) ?? null, sign: async () => 'https://x' };
+    const h = createStudioAdminHandler(w.deps(OWNER, { etsy: etsy.api, assets: store }) as never);
+    const d = await liveDesign(h);
+    // No template, no images: the proposal is refused with reasons, nothing sent.
+    const early = await call(h, { action: 'etsy-batch-propose', items: [{ slug: d.slug, version: 1 }] });
+    expect(early.status).toBe(422);
+    expect(JSON.stringify(early.body)).toMatch(/no template listing configured/);
+    expect((await call(h, { action: 'etsy-template', listingId: '111' })).status).toBe(200);
+    const imgs = await call(h, { action: 'listing-images', slug: d.slug, version: 1, images: [{ rank: 1, kind: 'hero', alt: 'Framed family name print', base64: png(3000, 2400) }] });
+    expect(imgs.status).toBe(200);
+    expect((await call(h, { action: 'listing-images', slug: d.slug, version: 1, images: [{ rank: 2, kind: 'hero', alt: 'x', base64: png(600, 600) }] })).status).toBe(422);
+    const prop = await call(h, { action: 'etsy-batch-propose', items: [{ slug: d.slug, version: 1 }] });
+    expect(prop.status).toBe(200);
+    const batchId = prop.body.batchId as string;
+    w.t.studio_etsy_batches[0].id = batchId;
+    expect((await call(h, { action: 'etsy-batch-run', batchId })).body).toEqual({ error: 'batch_not_approved' });
+    expect(etsy.calls.length).toBe(0);
+    expect((await call(h, { action: 'etsy-batch-approve', batchId })).status).toBe(200);
+    const run = await call(h, { action: 'etsy-batch-run', batchId });
+    expect(run.body.items).toEqual([{ slug: d.slug, version: 1, state: 'draft', listingId: '9001' }]);
+    expect(etsy.calls.map((c) => `${c.method} ${c.path.split('?')[0]}`)).toEqual(['POST shops/{shop_id}/listings', 'POST shops/{shop_id}/listings/9001/images', 'PUT listings/9001/inventory', 'POST shops/{shop_id}/listings/9001/personalization']);
+    const form = etsy.calls[0].body as URLSearchParams;
+    expect(form.get('state')).toBeNull();
+    expect(form.get('when_made')).toBe('made_to_order');
+    expect(etsy.calls.every((c) => !String(c.body instanceof URLSearchParams ? c.body.toString() : typeof c.body === 'string' ? c.body : '').includes('active'))).toBe(true);
+    const inv = JSON.parse(etsy.calls[2].body as string);
+    expect(inv.products[0].property_values[0].values[0]).not.toMatch(/[()]/);
+    expect(inv.products[0].property_values[0].value_ids).toEqual([5001]);
+    // A second run of the same batch sends nothing.
+    await call(h, { action: 'etsy-batch-run', batchId });
+    expect(etsy.calls.length).toBe(4);
+  }, 60000);
+
+  it('an Etsy refusal is recorded with its step and never retried automatically past the listing', async () => {
+    const w = fakeWorld();
+    const etsy = fakeEtsy({ failAt: '/inventory', status: 400 });
+    const assets = new Map<string, Uint8Array>();
+    const h = createStudioAdminHandler(w.deps(OWNER, { etsy: etsy.api, assets: { upload: async (p: string, b: Uint8Array) => { assets.set(p, b); }, read: async (p: string) => assets.get(p) ?? null, sign: async () => '' } }) as never);
+    const d = await liveDesign(h);
+    await call(h, { action: 'etsy-template', listingId: '111' });
+    await call(h, { action: 'listing-images', slug: d.slug, version: 1, images: [{ rank: 1, kind: 'hero', alt: 'Framed print', base64: png(2000, 2000) }] });
+    const prop = await call(h, { action: 'etsy-batch-propose', items: [{ slug: d.slug, version: 1 }] });
+    w.t.studio_etsy_batches[0].id = prop.body.batchId;
+    await call(h, { action: 'etsy-batch-approve', batchId: prop.body.batchId });
+    const run = await call(h, { action: 'etsy-batch-run', batchId: prop.body.batchId });
+    expect(run.body.items).toEqual([expect.objectContaining({ state: 'failed', listingId: '9001', error: 'inventory:400' })]);
+    const before = etsy.calls.length;
+    await call(h, { action: 'etsy-batch-run', batchId: prop.body.batchId });
+    expect(etsy.calls.length).toBe(before);
+  }, 60000);
+});
+
+describe('Etsy order import', () => {
+  it('records studio lines once, reads size and personalization exactly, and routes anything unclear to review', async () => {
+    const w = fakeWorld();
+    const etsy = fakeEtsy();
+    const h = createStudioAdminHandler(w.deps(OWNER, { etsy: { ...etsy.api, receipts: async () => receipts }, assets: { upload: async () => {}, read: async () => null, sign: async () => '' } }) as never);
+    const d = await liveDesign(h);
+    (w.t.studio_etsy_listings ??= []).push({ design_slug: d.slug, version: 1, listing_id: '9001', state: 'draft' });
+    const addr = { name: 'Ana Lopez', first_line: '1 Main St', city: 'Springfield', state: 'IL', zip: '62701', country_iso: 'US', buyer_email: 'ana@example.com' };
+    const tx = (id: number, extra: Record<string, unknown>) => ({ transaction_id: id, listing_id: 9001, quantity: 1, price: { amount: 9099, divisor: 100, currency_code: 'USD' }, ...extra });
+    const receipts = [
+      { receipt_id: 1, ...addr, transactions: [
+        tx(501, { sku: 'OMC-FNS-WOOD-16X20', variations: [{ property_id: 54, formatted_name: 'Family name', formatted_value: 'Lopez' }, { property_id: 54, formatted_name: 'Year established', formatted_value: '2019' }] }),
+        tx(502, { sku: 'OMC-FNS-WOOD-16X20', variations: [{ property_id: 100, formatted_name: 'Size', formatted_value: '12 x 16 in' }, { property_id: 54, formatted_name: 'Family name', formatted_value: 'Lopez' }, { property_id: 54, formatted_name: 'Year established', formatted_value: '2019' }] }),
+        { transaction_id: 503, listing_id: 4242, quantity: 1 },
+      ] },
+    ];
+    const r1 = await call(h, { action: 'etsy-import' });
+    expect(r1.body).toMatchObject({ ok: true, seen: 2, inserted: 2, review: 1 });
+    const rows = w.t.studio_etsy_orders;
+    expect(rows.find((x) => x.transaction_id === '503')).toBeUndefined();
+    expect(rows.find((x) => x.transaction_id === '501')).toMatchObject({ status: 'ready', product_slug: `${d.slug}-wood-16x20`, unit_price_cents: 9099, problems: [] });
+    expect((rows.find((x) => x.transaction_id === '501')!.personalization as Record<string, unknown>)).toMatchObject({ surname: 'Lopez', established: '2019' });
+    const bad = rows.find((x) => x.transaction_id === '502')!;
+    expect(bad.status).toBe('review');
+    expect((bad.problems as string[]).join()).toMatch(/SKU and size variation disagree/);
+    const r2 = await call(h, { action: 'etsy-import' });
+    expect(r2.body).toMatchObject({ inserted: 0, duplicates: 2 });
+  }, 60000);
+});
+
+describe('owner sample orders', () => {
+  it('a sample line is created for the live version only, with normalized values and a valid address', async () => {
+    const w = fakeWorld();
+    const h = createStudioAdminHandler(w.deps(OWNER));
+    const d = await liveDesign(h);
+    const recipient = { firstName: 'Ana', lastName: 'Lopez', addressLine1: '1 Main St', city: 'Springfield', state: 'IL', postCode: '62701', country: 'US', email: 'ana@example.com' };
+    expect((await call(h, { action: 'sample-create', slug: d.slug, size: '16x20', values: { surname: 'Lopez', established: '2019' }, recipient: { ...recipient, city: '' } })).body).toEqual({ error: 'recipient_invalid' });
+    expect((await call(h, { action: 'sample-create', slug: d.slug, size: '99x99', values: {}, recipient })).body).toEqual({ error: 'size_not_offered' });
+    const ok = await call(h, { action: 'sample-create', slug: d.slug, size: '16x20', values: { surname: 'Lopez', established: '2019' }, recipient });
+    expect(ok.body).toMatchObject({ ok: true, channel: 'sample' });
+    expect(w.t.studio_sample_orders[0]).toMatchObject({ design_slug: d.slug, version: 1, product_slug: `${d.slug}-wood-16x20` });
   }, 60000);
 });

@@ -1,7 +1,7 @@
 // Supabase Edge Function "studio-admin": the Product Studio's server side (docs/shop/PRODUCT_STUDIO.md).
 // Logic: ../_shared/studio/admin-handler.ts. Verify JWT OFF: it checks the caller itself (signed-in shop admin;
-// writes need the owner role). NOT DEPLOYED by this change: deploy only after the owner approves the studio
-// migration (20261227000000_product_studio.sql). It never enables sales, writes to Etsy or converts a Gelato draft.
+// writes need the owner role). Needs migration 20261228000000_product_studio.sql. It never enables sales, never
+// publishes an Etsy listing (owner-approved batches create DRAFTS only) and never converts a Gelato draft.
 import * as PDFLib from 'npm:pdf-lib@1.17.1';
 import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 import { createDb } from '../_shared/db.ts';
@@ -9,6 +9,8 @@ import { readEnv } from '../_shared/env.ts';
 import { createStudioAdminHandler, BUCKET } from '../_shared/studio/admin-handler.ts';
 import { loadStudioFonts, FONT_KEYS, sha256Hex } from '../_shared/studio/fonts.ts';
 import { loadAssetLibrary } from '../_shared/studio/assets.ts';
+import { libraryFromRegistry, ASSET_BUCKET, type AssetRow } from '../_shared/studio/registry.ts';
+import { createEtsyClient } from '../_shared/house-rules/etsy-api.ts';
 import type { OrderLine } from '../_shared/studio/fulfillment.ts';
 import { offerSlugFromVariant, type BuildDeps } from '../_shared/studio/design.ts';
 
@@ -26,6 +28,33 @@ if (serviceKey.startsWith('eyJ')) headers.Authorization = `Bearer ${serviceKey}`
 const db = createDb(supabaseUrl, serviceKey);
 const encodePath = (p: string) => p.split('/').map(encodeURIComponent).join('/');
 
+/** A private bucket: upload never overwrites (x-upsert false), signed links stay on this project's storage. */
+function bucket(name: string) {
+  return {
+    async upload(path: string, bytes: Uint8Array, mediaType = 'application/pdf') {
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/${name}/${encodePath(path)}`, { method: 'POST', headers: { ...headers, 'Content-Type': mediaType, 'x-upsert': 'false' }, body: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mediaType }) });
+      if (!r.ok && r.status !== 409 && r.status !== 400) throw new Error(`storage_upload_${r.status}`);
+      // Storage answers 400 "Duplicate" for an existing object on some versions: confirm it is really there.
+      if (r.status === 400 && !(await this.read(path))) throw new Error('storage_upload_400');
+    },
+    async read(path: string) {
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/${name}/${encodePath(path)}`, { headers });
+      return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+    },
+    async sign(path: string, seconds: number) {
+      const r = await fetch(`${supabaseUrl}/storage/v1/object/sign/${name}/${encodePath(path)}`, { method: 'POST', headers, body: JSON.stringify({ expiresIn: seconds }) });
+      if (!r.ok) throw new Error(`storage_sign_${r.status}`);
+      const { signedURL } = await r.json() as { signedURL?: string };
+      if (!signedURL) throw new Error('storage_sign_missing');
+      const url = new URL(`/storage/v1${signedURL.startsWith('/') ? '' : '/'}${signedURL}`, supabaseUrl);
+      if (url.origin !== new URL(supabaseUrl).origin || !url.pathname.startsWith(`/storage/v1/object/sign/${name}/`)) throw new Error('storage_sign_unexpected');
+      return url.toString();
+    },
+  };
+}
+const printFiles = bucket(BUCKET);
+const studioAssets = bucket(ASSET_BUCKET);
+
 let cached: BuildDeps | null = null;
 async function buildDeps(): Promise<BuildDeps> {
   if (cached) return cached;
@@ -41,7 +70,9 @@ async function buildDeps(): Promise<BuildDeps> {
     files.set('artwork/studio/assets/manifest.json', manifest);
     for (const a of manifest ? JSON.parse(manifest).assets ?? [] : []) files.set(a.file, await get(a.file));
   }
-  cached = { pdfLib: PDFLib, fonts, assets: await loadAssetLibrary((p) => files.get(p) ?? null) };
+  // Artwork: the registry (approved, print-licensed, sha-checked) plus the pinned repository manifest, if any.
+  const registered = await libraryFromRegistry(await db.select<AssetRow>('studio_assets', 'kind=eq.artwork&select=*'), (r) => (r.storage_path ? studioAssets.read(r.storage_path) : Promise.resolve(null)));
+  cached = { pdfLib: PDFLib, fonts, assets: { ...(await loadAssetLibrary((p) => files.get(p) ?? null)), ...registered } };
   return cached;
 }
 
@@ -65,6 +96,16 @@ async function loadOrderLine(channel: OrderLine['channel'], ref: string): Promis
     return { channel, externalRef: ref, productSlug: offer, quantity: item.quantity, designSlug: slug, designVersion: Number(version),
       configSha256: String(item.personalization.config_sha256 ?? ''), personalization: item.personalization.values ?? {}, paid: !!o.paid_at && o.payment_status === 'paid' && o.fulfillment_status === 'unfulfilled',
       unitPriceCents: item.unit_price_cents, recipient };
+  }
+  if (channel === 'sample') {
+    const [r] = await db.select<{ id: string; design_slug: string; version: number; size: string; product_slug: string; personalization: Record<string, unknown>; recipient: OrderLine['recipient'] }>(
+      'studio_sample_orders', `id=eq.${encodeURIComponent(ref)}&select=*`);
+    if (!r) return null;
+    const [v] = await db.select<{ config_sha256: string }>('studio_design_versions', `design_slug=eq.${encodeURIComponent(r.design_slug)}&version=eq.${r.version}&select=config_sha256`);
+    const [d] = await db.select<{ offers: { size: string; priceCents: number }[] }>('studio_designs', `slug=eq.${encodeURIComponent(r.design_slug)}&select=offers`);
+    // An owner test print: "paid" means owner-authorized; it still only ever becomes a Gelato draft.
+    return { channel, externalRef: ref, productSlug: r.product_slug, quantity: 1, designSlug: r.design_slug, designVersion: r.version, configSha256: v?.config_sha256 ?? '',
+      personalization: r.personalization, paid: true, unitPriceCents: d?.offers.find((o) => o.size === r.size)?.priceCents ?? 0, recipient: r.recipient };
   }
   if (channel === 'etsy') {
     const [r] = await db.select<{ transaction_id: string; product_slug: string; design_slug: string; design_version: number; quantity: number; unit_price_cents: number | null; status: string; personalization: Record<string, unknown> | null; recipient: OrderLine['recipient']; problems: string[] }>(
@@ -100,26 +141,10 @@ Deno.serve(createStudioAdminHandler({
     const r = await fetch(`${supabaseUrl}/rest/v1/${table}?${filter}`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
     if (!r.ok) throw new Error(`update_${table}_${r.status}`);
   },
-  storage: {
-    async upload(path, bytes) {
-      // x-upsert false: an existing object is never overwritten.
-      const r = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${encodePath(path)}`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: bytes });
-      if (!r.ok && r.status !== 409) throw new Error(`storage_upload_${r.status}`);
-    },
-    async read(path) {
-      const r = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${encodePath(path)}`, { headers });
-      return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
-    },
-    async sign(path, seconds) {
-      const r = await fetch(`${supabaseUrl}/storage/v1/object/sign/${BUCKET}/${encodePath(path)}`, { method: 'POST', headers, body: JSON.stringify({ expiresIn: seconds }) });
-      if (!r.ok) throw new Error(`storage_sign_${r.status}`);
-      const { signedURL } = await r.json() as { signedURL?: string };
-      if (!signedURL) throw new Error('storage_sign_missing');
-      const url = new URL(`/storage/v1${signedURL.startsWith('/') ? '' : '/'}${signedURL}`, supabaseUrl);
-      if (url.origin !== new URL(supabaseUrl).origin || !url.pathname.startsWith(`/storage/v1/object/sign/${BUCKET}/`)) throw new Error('storage_sign_unexpected');
-      return url.toString();
-    },
-  },
+  storage: { upload: (p, b) => printFiles.upload(p, b), read: (p) => printFiles.read(p), sign: (p, s) => printFiles.sign(p, s) },
+  assets: studioAssets,
+  etsy: Deno.env.get('ETSY_API_KEY') ? createEtsyClient({ fetch, keystring: Deno.env.get('ETSY_API_KEY') || '', sharedSecret: Deno.env.get('ETSY_SHARED_SECRET') || '', db,
+    async update(table, filter, patch) { const r = await fetch(`${supabaseUrl}/rest/v1/${table}?${filter}`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(patch) }); if (!r.ok) throw new Error(`update_${table}_${r.status}`); } }) as never : undefined,
   buildDeps,
   sha256: sha256Hex,
   loadOrderLine,

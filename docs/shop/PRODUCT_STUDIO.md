@@ -1,6 +1,6 @@
 # Product Studio
 
-One system for launching new framed-art products as **config records**, not code. Owner tools: `/admin/product-studio`. Server: `supabase/functions/studio-admin` (not deployed yet). Shared code: `supabase/functions/_shared/studio/`. Migration: `supabase/migrations/20261227000000_product_studio.sql` (not applied yet).
+One system for launching new framed-art products as **config records**, not code. Owner tools: `/admin/product-studio`. Server: `supabase/functions/studio-admin` (not deployed yet). Shared code: `supabase/functions/_shared/studio/`. Migration: `supabase/migrations/20261228000000_product_studio.sql` (not applied yet).
 
 Read [FRAMED_WALL_ART_STANDARD.md](FRAMED_WALL_ART_STANDARD.md) and [supabase/GELATO.md](../../supabase/GELATO.md) first. The Studio reuses their verified frame catalog, UIDs, costs and price ladder (`_shared/wall-art/catalog.ts`); it doesn't re-research them.
 
@@ -69,7 +69,7 @@ Etsy order import for studio listings (`studio_etsy_orders`) exists as a table. 
 
 ## Deploy (not done; needs owner approval)
 
-1. Apply `20261227000000_product_studio.sql`. It recreates `shop_create_personalized_order` with the slug whitelist replaced by the `shop_personalized_products` registry, seeded with exactly the two existing slugs, so current checkouts are unchanged. Test it with `npm run test:admin-sql` (22 assertions).
+1. Apply `20261228000000_product_studio.sql`. It recreates `shop_create_personalized_order` with the slug whitelist replaced by the `shop_personalized_products` registry, seeded with exactly the two existing slugs, so current checkouts are unchanged. Test it with `npm run test:admin-sql` (22 assertions).
 2. Deploy `studio-admin` with `GELATO_API_KEY`. Optional settings: `STUDIO_FONT_BASE_URL` (default: the site) and `STUDIO_ASSET_COMMIT` (pin the asset manifest).
 3. Run one sample through step 8 and cancel the Gelato draft.
 

@@ -10,14 +10,14 @@ import { ENGINES, LEGACY_ENGINES, engineByRef } from '../supabase/functions/_sha
 import { normalizeValues, exampleValues, cleanText, schemaProblems, etsyInstructions, parseEtsyPersonalization, type FieldSpec } from '../supabase/functions/_shared/studio/personalization';
 import { buildDesign, configHash, recordProblems, renderSize, stressValues, productSlug, offerSlugFromVariant, sku, isPersonalized, STUDIO_PATH, type DesignRecord } from '../supabase/functions/_shared/studio/design';
 import { PRODUCT_LINES, lineById } from '../supabase/functions/_shared/studio/products';
-import { websiteMargin, etsyMargin, checkPrices, repriceAlerts, suggestPrice } from '../supabase/functions/_shared/studio/pricing';
+import { websiteMargin, etsyMargin, checkPrices, repriceAlerts, suggestPrice, floorPrice, meetsPolicy, auditPrices, PRICING_POLICY } from '../supabase/functions/_shared/studio/pricing';
 import { generateListing, catalogConflicts, TITLE_MAX, TAG_MAX } from '../supabase/functions/_shared/studio/listing';
 import { checkPrintPdf } from '../supabase/functions/_shared/studio/checks';
 import { renderScenePdf, sceneHash } from '../supabase/functions/_shared/studio/render';
 import { framedMm, photoPlacement, hiddenByFrame, frontMockup, sizeComparisonMockup, photoSceneProblems, type PhotoScene } from '../supabase/functions/_shared/studio/mockups';
 import { planDraft, submitDraft, memoryLedger, type OrderLine } from '../supabase/functions/_shared/studio/fulfillment';
 import { runBatch } from '../supabase/functions/_shared/studio/batch';
-import { etsyWriteGate, buildEtsyDraft, ETSY_WRITE_SPEC_VERIFIED } from '../supabase/functions/_shared/studio/etsy-writer';
+import { etsyWriteGate, buildEtsyDraft, ETSY_WRITE_SPEC_VERIFIED, titleProblems, tagProblems, personalizationQuestions, parseTransactionPersonalization, templateFrom } from '../supabase/functions/_shared/studio/etsy-writer';
 import { loadAssetLibrary } from '../supabase/functions/_shared/studio/assets';
 import { frameUid, frameBySize, FRAMES } from '../supabase/functions/_shared/wall-art/catalog';
 import type { AssetLibrary } from '../supabase/functions/_shared/studio/compose';
@@ -509,21 +509,74 @@ describe('lifecycle: configuration → print file → order → owner approval �
 
 // ---------------------------------------------------------------------------- Etsy authorization
 
-describe('Etsy writes stay blocked', () => {
-  it('the gate refuses while the write spec is unverified, whatever else is configured', () => {
-    expect(ETSY_WRITE_SPEC_VERIFIED).toBe(false);
-    const p = etsyWriteGate({ enabledFlag: true, grantedScopes: ['listings_w'], ownerApprovalId: 'x', settings: { taxonomyId: 1, shippingProfileId: 1, returnPolicyId: 1, readinessStateId: 1 }, designApproved: true, listingProblems: [] });
-    expect(p).toEqual(['Etsy write API fields are not verified against the current Etsy documentation']);
-    const none = etsyWriteGate({ enabledFlag: false, grantedScopes: ['listings_r'], ownerApprovalId: null, settings: {}, designApproved: false, listingProblems: ['x'] });
-    expect(none.length).toBeGreaterThanOrEqual(8);
+describe('Etsy drafts (verified against Open API v3 spec 3.0.0, 2026-12-04)', () => {
+  const template = {
+    listingId: '1', who_made: 'i_did', when_made: 'made_to_order', is_supply: false, taxonomy_id: 2078, shipping_profile_id: 11, return_policy_id: 12,
+    production_partner_ids: [7], is_taxable: true, readiness_state_id: 13,
+    size: { property_id: 514, scale_id: null, property_name: 'Size', valueIds: { '12x16': [900] } },
+  };
+  const gateOk = { grantedScopes: ['listings_w'], batchApproved: true, designLiveAndApproved: true, template: true, images: 3, planProblems: [], alreadyCreated: false };
+  it('the gate opens only with scope, batch approval, live design, template, images and a clean plan', () => {
+    expect(ETSY_WRITE_SPEC_VERIFIED).toBe(true);
+    expect(etsyWriteGate(gateOk)).toEqual([]);
+    for (const k of ['batchApproved', 'designLiveAndApproved', 'template'] as const) expect(etsyWriteGate({ ...gateOk, [k]: false }).length).toBe(1);
+    expect(etsyWriteGate({ ...gateOk, grantedScopes: ['listings_r'] }).join()).toMatch(/listings_w/);
+    expect(etsyWriteGate({ ...gateOk, images: 0 }).join()).toMatch(/image/);
+    expect(etsyWriteGate({ ...gateOk, alreadyCreated: true }).join()).toMatch(/already exists/);
   });
-  it('the draft payload never activates a listing', () => {
+  it('the draft never sets state, never sends legacy personalization fields, and copies shop fields from the template', () => {
     const d = seed('family-name-script');
     const line = lineById(d.line)!;
     const copy = generateListing({ title: d.title, brief: d.listing, fields: d.config.fields, line, offeredSizes: ['12x16', '16x20'] });
-    const p = buildEtsyDraft(copy, line, d.offers, (s) => sku(d, line, s), { taxonomyId: 1, shippingProfileId: 2, returnPolicyId: 3, readinessStateId: 4 });
-    expect(JSON.stringify(p)).not.toMatch(/"state"|active/);
-    expect(p.inventory.map((i) => i.sku)).toContain('OMC-FNS-WOOD-16X20');
+    const p = buildEtsyDraft(copy, line, d.offers, (s) => sku(d, line, s), d.config.fields, template);
+    expect(p.problems).toEqual([]);
+    expect(Object.keys(p.listing)).not.toContain('state');
+    expect(JSON.stringify(p)).not.toMatch(/personalization_is_required|personalization_char_count_max|personalization_instructions|is_personalizable/);
+    expect(p.listing).toMatchObject({ who_made: 'i_did', when_made: 'made_to_order', taxonomy_id: '2078', shipping_profile_id: '11', return_policy_id: '12', readiness_state_id: '13', production_partner_ids: '7', type: 'physical' });
+    const inv = p.inventory.products as { sku: string; property_values: { property_id: number; values: string[]; value_ids: number[] }[]; offerings: { readiness_state_id: number }[] }[];
+    expect(inv.map((x) => x.sku)).toEqual(['OMC-FNS-WOOD-12X16', 'OMC-FNS-WOOD-16X20', 'OMC-FNS-WOOD-18X24', 'OMC-FNS-WOOD-24X32']);
+    expect(inv[0].property_values[0]).toMatchObject({ property_id: 514, values: ['12 x 16 in'], value_ids: [900] });
+    expect(inv.every((x) => x.offerings[0].readiness_state_id === 13 && !/[()]/.test(x.property_values[0].values[0]))).toBe(true);
+    expect(p.inventory.price_on_property).toEqual([514]);
+    expect(p.personalization!.questions.map((q) => q.question_text)).toEqual(['Family name', 'Year established']);
+    expect(p.personalization!.multiple).toBe(true);
+  });
+  it('title and tag rules: one each of % : & +, Etsy character sets', () => {
+    expect(titleProblems('Joshua 24:15 Sign, Framed')).toEqual([]);
+    expect(titleProblems('A: B: C').join()).toMatch(/":" only once/);
+    expect(titleProblems('x'.repeat(141)).join()).toMatch(/140/);
+    expect(tagProblems(['family name', "mom's gift", 'x-y'])).toEqual([]);
+    expect(tagProblems(['bad/tag']).join()).toMatch(/refuses/);
+    expect(tagProblems(Array.from({ length: 14 }, (_, i) => `t${i}`)).join()).toMatch(/13/);
+  });
+  it('personalization questions follow Etsy limits (≤5, text ≤45, instructions ≤120, options ≤20)', () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({ id: `f${i}`, label: `Field ${i}`, type: 'text', maxLength: 10, charset: 'name' })) as FieldSpec[];
+    expect(personalizationQuestions(many).problems.join()).toMatch(/at most 5/);
+    expect(personalizationQuestions([{ id: 'a', label: 'X'.repeat(46), type: 'text', maxLength: 5, charset: 'name' }] as FieldSpec[]).problems.join()).toMatch(/1–45/);
+    expect(personalizationQuestions([{ id: 'c', label: 'Month', type: 'choice', options: [{ value: 'jan', label: 'January but much longer label' }] }] as FieldSpec[]).problems.join()).toMatch(/1–20/);
+    for (const s of seeds) expect(personalizationQuestions(s.config.fields).problems, s.slug).toEqual([]);
+  });
+  it('receipt answers map back by question text; a lone question may be called "Personalization"; nothing is guessed', () => {
+    const fields = seed('family-name-script').config.fields;
+    const ok = parseTransactionPersonalization(fields, [{ property_id: 54, formatted_name: 'Family name', formatted_value: 'O&#39;Brien' }, { property_id: 54, formatted_name: 'Year established', formatted_value: '2019' }, { property_id: 514, formatted_name: 'Size', formatted_value: '12 x 16 in' }]);
+    expect(ok).toEqual({ ok: true, value: { surname: 'O’Brien', established: '2019' } });
+    const missing = parseTransactionPersonalization(fields, [{ property_id: 54, formatted_name: 'Family name', formatted_value: 'Lee' }]);
+    expect(missing.ok).toBe(false);
+    const extra = parseTransactionPersonalization(fields, [{ property_id: 54, formatted_name: 'Family name', formatted_value: 'Lee' }, { property_id: 54, formatted_name: 'Year established', formatted_value: '2019' }, { property_id: 54, formatted_name: 'Gift note', formatted_value: 'hi' }]);
+    expect(extra.ok).toBe(false);
+    const one = [fields[0]];
+    expect(parseTransactionPersonalization(one, [{ property_id: 54, formatted_name: 'Personalization', formatted_value: 'Lee' }])).toEqual({ ok: true, value: { surname: 'Lee' } });
+    const timeline = seed('years-together-timeline').config.fields;
+    const t = parseTransactionPersonalization(timeline, [{ property_id: 54, formatted_name: 'Family name', formatted_value: 'Parker' }, { property_id: 54, formatted_name: timeline[1].label, formatted_value: '2012 We met<br>2015 We married' }]);
+    expect(t.ok && (t.value as Record<string, unknown>)[timeline[1].id]).toEqual([{ year: '2012', label: 'We met' }, { year: '2015', label: 'We married' }]);
+  });
+  it('template is read from a live listing; missing shop fields are refused, not guessed', () => {
+    const listing = { type: 'physical', who_made: 'i_did', when_made: 'made_to_order', taxonomy_id: 2078, shipping_profile_id: 11, return_policy_id: 12, readiness_state_id: 13, production_partners: [{ production_partner_id: 7 }], is_taxable: true };
+    const inventory = { products: [{ property_values: [{ property_id: 514, property_name: 'Size', value_ids: [900], values: ['12 x 16 in'] }], offerings: [{ readiness_state_id: 13 }] }] };
+    const r = templateFrom('1', listing, inventory);
+    expect(r.ok && r.template).toMatchObject({ taxonomy_id: 2078, production_partner_ids: [7], size: { property_id: 514, valueIds: { '12x16': [900] } } });
+    expect(templateFrom('1', { ...listing, shipping_profile_id: undefined }, inventory).ok).toBe(false);
+    expect(templateFrom('1', listing, { products: [] }).ok).toBe(false);
   });
 });
 
@@ -543,5 +596,44 @@ describe('website order lines → offers', () => {
     }
     expect(offerSlugFromVariant('family-name-script', 'wood-16x20; drop')).toBeNull();
     expect(offerSlugFromVariant('Bad Slug', 'wood-16x20')).toBeNull();
+  });
+});
+
+describe('pricing policy (30 % target, 15 % floor with Offsite Ads)', () => {
+  const sizes = PRODUCT_LINES[0].sizes;
+  it('is one policy object', () => {
+    expect(PRICING_POLICY).toEqual({ targetMargin: 0.3, minMargin: 0.15, offsiteAdsRate: 0.15 });
+  });
+  it('suggestions meet the target normally and the floor with Offsite Ads, on both channels', () => {
+    for (const s of sizes) for (const ch of ['website', 'etsy'] as const) {
+      const p = suggestPrice(s, ch);
+      expect(p % 100).toBe(99);
+      expect(meetsPolicy(p, s, ch).target).toBe(true);
+      expect(meetsPolicy(p - 100, s, ch).target).toBe(false);
+      if (ch === 'etsy') expect(etsyMargin(p, s, true).margin).toBeGreaterThanOrEqual(0.15);
+    }
+  });
+  it('the floor price is exact: one cent less fails', () => {
+    for (const s of sizes) for (const ch of ['website', 'etsy'] as const) {
+      const f = floorPrice(s, ch);
+      expect(meetsPolicy(f, s, ch).floor).toBe(true);
+      expect(meetsPolicy(f - 1, s, ch).floor).toBe(false);
+    }
+  });
+  it('an Etsy price that clears 15 % without ads but not with them is refused', () => {
+    const s = sizes.find((x) => x.size === '16x20')!;
+    const p = floorPrice(s, 'etsy') - 100;
+    expect(etsyMargin(p, s).margin).toBeGreaterThan(0.15);
+    const [c] = checkPrices([{ size: s, priceCents: 9999, etsyPriceCents: p }]);
+    expect(c.problems.join()).toMatch(/Offsite Ads/);
+  });
+  it('the standard ladder defaults pass the floor on both channels (no live price changes needed)', () => {
+    for (const s of sizes) expect(checkPrices([{ size: s, priceCents: s.defaultPriceCents, etsyPriceCents: s.defaultEtsyPriceCents }])[0].problems).toEqual([]);
+  });
+  it('audit is report-only and flags a below-floor price', () => {
+    const s = sizes[0];
+    const [a, b] = auditPrices([{ slug: 'x', label: 'x', costs: s, websiteCents: 3000, etsyCents: null }, { slug: 'y', label: 'y', costs: s, websiteCents: s.defaultPriceCents, etsyCents: s.defaultEtsyPriceCents }]);
+    expect(a.status).toBe('below_floor');
+    expect(b.status).not.toBe('below_floor');
   });
 });

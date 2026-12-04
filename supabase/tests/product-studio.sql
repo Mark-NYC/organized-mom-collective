@@ -1,4 +1,4 @@
--- Product Studio database rules (supabase/migrations/20261227000000_product_studio.sql). Run by
+-- Product Studio database rules (supabase/migrations/20261228000000_product_studio.sql). Run by
 -- scripts/test-admin-sql.sh on a throwaway database after supabase-stub.sql and every migration.
 \set ON_ERROR_STOP 1
 \set QUIET 1
@@ -65,6 +65,79 @@ insert into public.shop_etsy_listings (listing_id, product_slug) values ('463193
 insert into public.shop_etsy_our_children_orders (transaction_id, receipt_id, listing_id, quantity, payment_status, answers, problems)
 values ('2002', '3003', '4631935819', 1, 'paid', '{}', '{}');
 select pg_temp.expect(not public.studio_fulfillment_claim('etsy', '2002', 'test-family-name', 'test-family-name', 1, repeat('c', 64), null), 'a transaction held by the Our Children ledger is refused');
+
+
+-- Price floors: a studio product's variant can't exist or be repriced below its recorded floor.
+insert into public.shop_products (slug, name, price_cents, active, stock) values ('test-family-name', 'Test Family Name', 9999, false, 0);
+select pg_temp.expect(pg_temp.raises($$insert into public.shop_product_variants (product_id, variant_key, size, label, price_cents, enabled, gelato_product_uid) select id, 'wood-16x20', '16x20', '16 x 20', 9999, false, 'test-uid' from public.shop_products where slug = 'test-family-name'$$, 'studio_price_floor_missing'),
+  'a studio variant without a recorded floor is refused');
+insert into public.studio_price_floors (product_id, variant_key, min_price_cents, basis) select id, 'wood-16x20', 8176, '{}' from public.shop_products where slug = 'test-family-name';
+select pg_temp.expect(pg_temp.raises($$insert into public.shop_product_variants (product_id, variant_key, size, label, price_cents, enabled, gelato_product_uid) select id, 'wood-16x20', '16x20', '16 x 20', 8000, false, 'test-uid' from public.shop_products where slug = 'test-family-name'$$, 'studio_price_below_floor'),
+  'a studio variant priced below its floor is refused');
+insert into public.shop_product_variants (product_id, variant_key, size, label, price_cents, enabled, gelato_product_uid) select id, 'wood-16x20', '16x20', '16 x 20', 10099, false, 'test-uid' from public.shop_products where slug = 'test-family-name';
+select pg_temp.expect(pg_temp.raises($$update public.shop_product_variants set price_cents = 5000 where variant_key = 'wood-16x20' and product_id = (select id from public.shop_products where slug = 'test-family-name')$$, 'studio_price_below_floor'),
+  'a studio variant can''t be repriced below its floor');
+select pg_temp.expect(not pg_temp.raises($$update public.shop_product_variants set price_cents = price_cents where product_id not in (select p.id from public.shop_products p join public.studio_designs d on d.slug = p.slug)$$, ''),
+  'non-studio variants are untouched by the floor guard');
+
+-- Storefront: nothing shows until the product is active with an enabled size, and then only the live version.
+select pg_temp.expect(public.studio_public_designs() = '[]'::jsonb, 'inactive studio products are not on the storefront');
+update public.shop_products set active = true where slug = 'test-family-name';
+select pg_temp.expect(public.studio_public_designs() = '[]'::jsonb, 'an active product with no enabled size is not on the storefront');
+update public.shop_product_variants set enabled = true where product_id = (select id from public.shop_products where slug = 'test-family-name');
+select pg_temp.expect((select public.studio_public_designs() -> 0 ->> 'design_version') = 'test-family-name@1', 'the storefront shows the live approved version');
+select pg_temp.expect((select public.studio_public_designs() -> 0 -> 'sizes' -> 0 ->> 'price_cents') = '10099' and position('gelato' in public.studio_public_designs()::text) = 0, 'with current prices and no fulfillment details');
+
+-- Asset registry: license and file are fixed at registration; approval and retirement are final.
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_assets (kind, key, storage_path, sha256, media_type, license_kind, license_source, license_proof, licensed_uses) values ('artwork', 'x', 'artwork/x-' || repeat('1', 12) || '.svg', repeat('2', 64), 'image/svg+xml', 'licensed', 'Shop', 'invoice 1', array['print'])$$, 'check'),
+  'an asset''s storage path must carry its own hash');
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_assets (kind, key, storage_path, sha256, media_type, license_kind, license_source, license_proof, licensed_uses) values ('artwork', 'x', 'artwork/x-' || repeat('2', 12) || '.svg', repeat('2', 64), 'image/svg+xml', 'licensed', 'Shop', ' ', array['print'])$$, 'check'),
+  'an asset needs license proof');
+insert into public.studio_assets (kind, key, storage_path, sha256, media_type, license_kind, license_source, license_proof, licensed_uses, meta)
+values ('artwork', 'birth-flower/test', 'artwork/birth-flower/test-' || repeat('2', 12) || '.svg', repeat('2', 64), 'image/svg+xml', 'licensed', 'Shop', 'invoice 1', array['print'], '{"rule":"nonzero"}');
+select pg_temp.expect(pg_temp.raises($$update public.studio_assets set licensed_uses = array['print', 'listing'] where key = 'birth-flower/test'$$, 'studio_asset_immutable'), 'licensed uses can''t be widened after registration');
+update public.studio_assets set approved_at = now() where key = 'birth-flower/test';
+select pg_temp.expect(pg_temp.raises($$update public.studio_assets set meta = '{}' where key = 'birth-flower/test'$$, 'studio_asset_immutable'), 'an approved asset''s measurements are frozen');
+update public.studio_assets set retired_at = now() where key = 'birth-flower/test';
+select pg_temp.expect(pg_temp.raises($$update public.studio_assets set retired_at = null where key = 'birth-flower/test'$$, 'studio_asset_immutable'), 'retirement is final');
+select pg_temp.expect(pg_temp.raises($$delete from public.studio_assets where key = 'birth-flower/test'$$, 'studio_asset_immutable'), 'assets are never deleted');
+select pg_temp.expect((select count(*) from public.studio_assets where kind = 'font' and approved_at is not null and license_kind = 'ofl') = 11, 'the 11 live fonts are registered as approved OFL');
+
+-- Etsy: batches are immutable once proposed, approval is final, a listing row per version, never a legacy listing.
+insert into public.studio_etsy_batches (id, items) values ('00000000-0000-4000-8000-0000000000b1', '[{"slug":"test-family-name","version":1}]');
+select pg_temp.expect(pg_temp.raises($$update public.studio_etsy_batches set items = '[{"slug":"other","version":1}]'$$, ''), 'a proposed batch''s items can''t change');
+update public.studio_etsy_batches set approved_at = now(), approved_by = gen_random_uuid();
+select pg_temp.expect(pg_temp.raises($$update public.studio_etsy_batches set approved_at = null$$, ''), 'batch approval is final');
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_etsy_listings (design_slug, version, batch_id, listing_id) values ('test-family-name', 1, '00000000-0000-4000-8000-0000000000b1', '4631935819')$$, 'studio_etsy_listing_is_legacy'),
+  'a legacy Etsy listing can''t be claimed by the studio');
+insert into public.studio_etsy_listings (design_slug, version, batch_id) values ('test-family-name', 1, '00000000-0000-4000-8000-0000000000b1');
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_etsy_listings (design_slug, version, batch_id) values ('test-family-name', 1, '00000000-0000-4000-8000-0000000000b1')$$, 'duplicate'),
+  'one Etsy draft per design version');
+update public.studio_etsy_listings set listing_id = '7777', state = 'draft' where design_slug = 'test-family-name';
+select pg_temp.expect(pg_temp.raises($$update public.studio_etsy_listings set listing_id = '8888' where design_slug = 'test-family-name'$$, 'studio_etsy_listing_immutable'), 'a recorded Etsy listing id can''t change');
+select pg_temp.expect(pg_temp.raises($$delete from public.studio_etsy_listings$$, 'studio_etsy_listing_append_only'), 'Etsy listing records are never deleted');
+
+-- Etsy orders: only for studio listings, never a transaction a legacy importer holds.
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_etsy_orders (transaction_id, receipt_id, listing_id, quantity) values ('3001', '4001', '4242', 1)$$, 'studio_etsy_order_unknown_listing'),
+  'orders for listings the studio didn''t create are refused');
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_etsy_orders (transaction_id, receipt_id, listing_id, quantity) values ('2002', '4001', '7777', 1)$$, 'studio_etsy_order_is_legacy'),
+  'a transaction the Our Children importer holds is refused');
+insert into public.studio_etsy_orders (transaction_id, receipt_id, listing_id, quantity, status) values ('3002', '4002', '7777', 1, 'ready');
+select pg_temp.expect((select count(*) from public.studio_etsy_orders) = 1, 'a studio listing''s order is recorded');
+
+-- Listing images: content-addressed paths only.
+select pg_temp.expect(pg_temp.raises($$insert into public.studio_listing_images (design_slug, version, rank, storage_path, sha256, kind, alt_text, width, height) values ('test-family-name', 1, 1, 'listing/other/hero.png', repeat('3', 64), 'hero', 'x', 3000, 2400)$$, 'check'),
+  'a listing image path must be content-addressed');
+
+-- Sample orders: insert-only.
+insert into public.studio_sample_orders (id, design_slug, version, size, product_slug, recipient, created_by) values ('s-test-1', 'test-family-name', 1, '16x20', 'test-family-name-wood-16x20', '{}', gen_random_uuid());
+select pg_temp.expect(pg_temp.raises($$update public.studio_sample_orders set size = '24x36'$$, 'studio_sample_order_immutable'), 'a sample line can''t be edited after creation');
+
+-- Storefront access: the public function is callable by anonymous visitors; the tables are not.
+set local role anon;
+select pg_temp.expect(jsonb_typeof(public.studio_public_designs()) = 'array', 'anon can read the storefront list');
+select pg_temp.expect(pg_temp.raises($$select * from public.studio_assets$$, 'permission'), 'anon can''t read the asset registry');
+reset role;
 
 -- Personalized checkout registry: exactly the two legacy slugs, studio products only by registration.
 select pg_temp.expect((select array_agg(slug order by slug) from public.shop_personalized_products) = array['family-house-rules', 'our-children'],

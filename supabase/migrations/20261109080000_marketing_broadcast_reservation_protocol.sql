@@ -47,7 +47,7 @@ begin
    where public.marketing_broadcast_calendar.status='cancelled';
  if not found then return jsonb_build_object('status','date_reserved'); end if;
  return jsonb_build_object('status','reserved','local_day',v_day);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION marketing_private.record_broadcast_schedule(p_broadcast_id text, p_status text, p_error text DEFAULT NULL::text)
  RETURNS jsonb
@@ -73,7 +73,7 @@ begin
     last_error=left(p_error,300),updated_at=now()
   where local_day=v_day;
  return jsonb_build_object('status','recorded','local_day',v_day);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.marketing_reserve_broadcast(p_broadcast_id text, p_title text, p_scheduled_at timestamp with time zone)
  RETURNS jsonb
@@ -81,7 +81,7 @@ CREATE OR REPLACE FUNCTION public.marketing_reserve_broadcast(p_broadcast_id tex
  SET search_path TO ''
 AS $function$
  select marketing_private.reserve_broadcast(p_broadcast_id,p_title,p_scheduled_at)
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.marketing_record_broadcast_schedule(p_broadcast_id text, p_status text, p_error text DEFAULT NULL::text)
  RETURNS jsonb
@@ -89,7 +89,7 @@ CREATE OR REPLACE FUNCTION public.marketing_record_broadcast_schedule(p_broadcas
  SET search_path TO ''
 AS $function$
  select marketing_private.record_broadcast_schedule(p_broadcast_id,p_status,p_error)
-$function$
+$function$;
 
 revoke all on function marketing_private.reserve_broadcast(text,text,timestamptz) from public,anon,authenticated;
 revoke all on function marketing_private.record_broadcast_schedule(text,text,text) from public,anon,authenticated;

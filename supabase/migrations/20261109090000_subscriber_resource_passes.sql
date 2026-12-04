@@ -59,7 +59,7 @@ begin
  on conflict(email) do update set dispatch_token=excluded.dispatch_token,
  status='pending',attempts=0,last_attempt_at=null,error_code=null,updated_at=now();
  return true;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION marketing_private.resource_pass_signup()
  RETURNS trigger
@@ -73,7 +73,7 @@ begin
    perform marketing_private.issue_resource_pass(new.email);
  end if;
  return new;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION marketing_private.dispatch_resource_pass_sync()
  RETURNS integer
@@ -118,7 +118,7 @@ begin
     set status='failed',error_code='retry_after_timeout',updated_at=now()
   where status='processing' and last_attempt_at<now()-interval '30 minutes';
  return c;
-end $function$
+end $function$;
 
 revoke all on function marketing_private.issue_resource_pass(text) from public,anon,authenticated;
 revoke all on function marketing_private.resource_pass_signup() from public,anon,authenticated;

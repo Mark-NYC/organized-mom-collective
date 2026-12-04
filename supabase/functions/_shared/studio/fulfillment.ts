@@ -1,7 +1,7 @@
 /**
  * One fulfillment path for every studio product, website or Etsy, static or personalized.
  *
- * Safety gates, all enforced here and again in SQL (20261227000000_product_studio.sql):
+ * Safety gates, all enforced here and again in SQL (20261228000000_product_studio.sql):
  *  1. Artwork identity comes from the ORDER LINE's product slug → offer → design version. Never from a
  *     Gelato UID or a size: many designs share one UID (no cross-product contamination).
  *  2. The design version's config hash must match the one recorded at checkout / import. A design edited

@@ -14,6 +14,15 @@ DB=admin_e2e
 export PGHOST=${PGHOST:-localhost} PGPORT=${PGPORT:-5432} PGUSER=${PGUSER:-postgres}
 psql_() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
 
+# Plain Postgres has no pg_net/pg_cron: install the test-only stand-ins (supabase/tests/stub-extensions) into a
+# LOCAL cluster when the real ones are absent. Skipped when they exist or the folder isn't writable.
+if [[ "$PGHOST" == localhost || "$PGHOST" == 127.0.0.1 ]] && command -v pg_config >/dev/null; then
+  ext="$(pg_config --sharedir)/extension"
+  for e in pg_net pg_cron; do
+    if [[ ! -f "$ext/$e.control" && -w "$ext" ]]; then cp "supabase/tests/stub-extensions/$e.control" "supabase/tests/stub-extensions/$e--0.0.sql" "$ext/"; fi
+  done
+fi
+
 psql_ -d postgres -c "drop database if exists $DB with (force)" -c "create database $DB" >/dev/null
 psql_ -d "$DB" -f supabase/tests/supabase-stub.sql >/dev/null 2>&1
 for f in supabase/migrations/*.sql; do

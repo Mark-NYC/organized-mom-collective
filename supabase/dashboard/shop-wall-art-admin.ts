@@ -196,7 +196,17 @@ function createEtsyClient(deps) {
     if (!r.ok) throw new EtsyHttpError(r.status, text.slice(0, 600));
     return text ? JSON.parse(text) : null;
   }
+  async function send(method, path, body) {
+    const c = await connection();
+    const h = { "x-api-key": apiKey, Authorization: `Bearer ${c.access_token}`, Accept: "application/json" };
+    if (typeof body === "string") h["Content-Type"] = "application/json";
+    const r = await deps.fetch(ETSY_API + path.replace("{shop_id}", c.shop_id), { method, headers: h, body, signal: AbortSignal.timeout(6e4) });
+    const text = await r.text();
+    if (!r.ok) throw new EtsyHttpError(r.status, text.slice(0, 600));
+    return text ? JSON.parse(text) : null;
+  }
   return {
+    send,
     shopId: async () => (await connection()).shop_id,
     wasRefreshed: () => refreshed,
     get,

@@ -12,14 +12,27 @@
  *                   owner raises the cap and enables variants in Products & stock, like every other product)
  *   proof / approve-proof → a personalized order's file rendered, stored, and approved by the owner
  *   draft         → one unpaid Gelato DRAFT for one order line, through planDraft's gates and the ledger
+ *   sample-create → an owner test line (channel 'sample') for the live version, to proof and draft like any order
+ *   asset-*       → the asset registry: register (license + file, sha-pinned, never overwritten), approve, retire, link
+ *   listing-images→ stores exact mockup renders (PNG, made in the browser from the print Scene) for a version
+ *   etsy-template → reads one existing Etsy listing as the shop template (taxonomy, shipping, return policy, …)
+ *   etsy-batch-*  → propose (shows the exact plan) → approve (a separate owner act) → run (DRAFTS only, never active)
+ *   etsy-import   → paid receipts on studio listings → studio_etsy_orders, insert-once
+ *   price-audit   → report-only margins of every priced product against the policy; changes no price
  */
 import { buildDesign, configHash, isPersonalized, orderFilePath, productSlug, recordProblems, renderSize, sku, stressValues, type BuildDeps, type DesignRecord } from './design.ts';
 import { ENGINES, LEGACY_ENGINES, engineByRef } from './engines.ts';
 import { PRODUCT_LINES, lineById } from './products.ts';
 import { generateListing } from './listing.ts';
+import { floorPrice, PRICING_POLICY } from './pricing.ts';
 import { normalizeValues } from './personalization.ts';
 import { planDraft, submitDraft, type Ledger, type OrderLine } from './fulfillment.ts';
-import { etsyWriteGate } from './etsy-writer.ts';
+import { templateFrom } from './etsy-writer.ts';
+import { draftPlan, importOrders, runBatch, type EtsyWriter } from './etsy-ops.ts';
+import { assetPath, assetUses, registrationProblems, ASSET_KINDS, type AssetKind, type Registration } from './registry.ts';
+import { assetKeys } from './engines.ts';
+import { auditPrices } from './pricing.ts';
+import { parseRecipient } from '../family-values/gelato.ts';
 import type { Db } from '../db.ts';
 
 export const BUCKET = 'gelato-print-files';
@@ -38,6 +51,10 @@ export interface StudioAdminDeps {
   sha256(bytes: Uint8Array): Promise<string>;
   loadOrderLine(channel: OrderLine['channel'], ref: string): Promise<OrderLine | null>;
   gelato: { fetch: typeof fetch; key: string };
+  /** Private studio-assets bucket (registry files, listing images). */
+  assets?: { upload(path: string, bytes: Uint8Array, mediaType: string): Promise<void>; read(path: string): Promise<Uint8Array | null>; sign(path: string, seconds: number): Promise<string> };
+  /** Etsy, through the stored shop connection. Absent: every Etsy action answers etsy_not_configured. */
+  etsy?: EtsyWriter;
 }
 
 interface DesignRow { slug: string; sku_code: string; title: string; collection: string | null; engine: string; line: string; status: string; live_version: number | null; offers: DesignRecord['offers']; listing: DesignRecord['listing'] }
@@ -45,6 +62,15 @@ interface VersionRow { design_slug: string; version: number; engine: string; con
 interface FileRow { storage_object_path: string; design_slug: string; version: number; size: string; kind: string; order_ref: string | null; sha256: string; approved_at: string | null }
 
 const enc = encodeURIComponent;
+const b64 = (s: string) => { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
+/** PNG signature + IHDR width/height, or null. Listing images are PNG only (made in the browser from the SVG mockup). */
+export function pngSize(b: Uint8Array): { w: number; h: number } | null {
+  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (b.length < 24 || sig.some((x, i) => b[i] !== x) || String.fromCharCode(...b.slice(12, 16)) !== 'IHDR') return null;
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  return { w: dv.getUint32(16), h: dv.getUint32(20) };
+}
+const IMAGE_KINDS = ['hero', 'closeup', 'size', 'finish', 'personalization', 'lifestyle'];
 const toRecord = (d: DesignRow, v: VersionRow): DesignRecord => ({ slug: d.slug, skuCode: d.sku_code, title: d.title, collection: d.collection, engine: v.engine, config: v.config, line: d.line, offers: d.offers, listing: d.listing });
 
 export function createStudioAdminHandler(deps: StudioAdminDeps) {
@@ -57,16 +83,23 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
   async function version(slug: string, v: number) { return (await deps.db.select<VersionRow>('studio_design_versions', `design_slug=eq.${enc(slug)}&version=eq.${v}&select=*`))[0] ?? null; }
 
   async function catalog() {
-    const [designs, versions, wallArt] = await Promise.all([
+    const [designs, versions, wallArt, assets, settings, etsyListings, batches, images, etsyOrders, samples] = await Promise.all([
       deps.db.select<DesignRow>('studio_designs', 'select=*&order=created_at'),
       deps.db.select<VersionRow>('studio_design_versions', 'select=design_slug,version,engine,config_sha256,approved_at&order=version'),
       deps.db.select<{ slug: string; title: string; status: string }>('shop_wall_art_designs', 'select=slug,title,status&order=slug'),
+      deps.db.select('studio_assets', 'select=kind,key,media_type,sha256,license_kind,license_source,license_proof,licensed_uses,attribution,restrictions,meta,approved_at,retired_at&order=kind,key'),
+      deps.db.select('studio_etsy_settings', 'select=template_listing_id,template,template_read_at'),
+      deps.db.select('studio_etsy_listings', 'select=design_slug,version,batch_id,listing_id,state,step,error_code,created_at&order=created_at.desc'),
+      deps.db.select('studio_etsy_batches', 'select=id,items,proposed_at,approved_at&order=proposed_at.desc&limit=20'),
+      deps.db.select('studio_listing_images', 'select=design_slug,version,rank,kind,alt_text,width,height,sha256&order=design_slug,version,rank'),
+      deps.db.select('studio_etsy_orders', 'select=transaction_id,receipt_id,listing_id,product_slug,design_slug,design_version,quantity,status,problems,imported_at&order=imported_at.desc&limit=50'),
+      deps.db.select('studio_sample_orders', 'select=id,design_slug,version,size,product_slug,created_at&order=created_at.desc&limit=20'),
     ]);
     return {
       engines: ENGINES.map((e) => ({ ref: e.ref, label: e.label, summary: e.summary })), legacy: LEGACY_ENGINES,
       lines: PRODUCT_LINES.map((l) => ({ id: l.id, label: l.label, forNewDesigns: l.forNewDesigns, sizes: l.sizes.map((s) => ({ size: s.size, label: s.label, productCents: s.productCents, shippingCents: s.shippingCents, defaultPriceCents: s.defaultPriceCents, defaultEtsyPriceCents: s.defaultEtsyPriceCents })) })),
       designs: designs.map((d) => ({ ...d, versions: versions.filter((v) => v.design_slug === d.slug) })),
-      wallArt,
+      wallArt, assets, etsy: { settings: settings[0] ?? null, listings: etsyListings, batches, configured: !!deps.etsy }, images, etsyOrders, samples,
     };
   }
 
@@ -75,7 +108,7 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     const line = lineById(d.line);
     const problems = recordProblems(d, {}, { slugs: existing.slugs, skuCodes: existing.codes });
     const listing = engine && line ? generateListing({ title: d.title, brief: d.listing, fields: engine.schema(d.config), line, offeredSizes: d.offers.filter((o) => o.offered).map((o) => o.size) }) : null;
-    return { problems: [...problems, ...(listing?.problems ?? [])], listing, etsyGate: etsyWriteGate({ enabledFlag: false, grantedScopes: [], ownerApprovalId: null, settings: {}, designApproved: false, listingProblems: listing?.problems ?? [] }) };
+    return { problems: [...problems, ...(listing?.problems ?? [])], listing };
   }
 
   async function save(raw: unknown, caller: Caller) {
@@ -117,6 +150,10 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
       }
     }
     await deps.update('studio_design_versions', `design_slug=eq.${enc(slug)}&version=eq.${ver}&approved_at=is.null`, { approved_by: caller.userId, approved_at: new Date().toISOString() });
+    // Every registered asset this version prints with, so a license problem traces to every listing.
+    for (const u of assetUses(bd.fonts ? Object.keys(bd.fonts).filter((k) => JSON.stringify(rec.config).includes(`"${k}"`)) : [], assetKeys(rec.config))) {
+      await deps.insert('studio_asset_uses', { kind: u.kind, key: u.key, design_slug: slug, version: ver, use: u.use }, { ignoreDuplicates: true }).catch(() => []);
+    }
     return { status: 200, body: { ok: true, sizes: b.sizes.map((s) => ({ size: s.size.size, sku: s.sku, product: s.productSlug, sha256: s.pdf?.sha256, path: s.storagePath ?? null })), prices: b.prices } };
   }
 
@@ -135,6 +172,10 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     if (!product) return { status: 500, body: { error: 'product_missing' } };
     for (const [i, o] of offered.entries()) {
       const s = line.sizes.find((x) => x.size === o.size)!;
+      const variantKey = `${line.skuPart.toLowerCase()}-${o.size}`;
+      // The floor first: the database refuses any studio variant price below it (studio_variant_price_guard).
+      await deps.insert('studio_price_floors', { product_id: product, variant_key: variantKey, min_price_cents: floorPrice(s, 'website'),
+        basis: { policy: PRICING_POLICY, productCents: s.productCents, shippingCents: s.shippingCents, verified: line.verified } }, { ignoreDuplicates: true });
       await deps.insert('shop_product_variants', {
         product_id: product, variant_key: `${line.skuPart.toLowerCase()}-${o.size}`, size: o.size, label: `${s.label}, natural wood frame`, price_cents: o.priceCents,
         gelato_product_uid: s.productUid, is_default: i === 0, enabled: false, made_to_order: false, sort: i + 1,
@@ -204,6 +245,126 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     return { status, body: result };
   }
 
+  // ---------------------------------------------------------------- asset registry
+
+  async function assetRegister(raw: unknown, base64: unknown, caller: Caller) {
+    if (!deps.assets) return { status: 503, body: { error: 'assets_not_configured' } };
+    const r = raw as Registration;
+    if (!r || typeof r !== 'object' || typeof base64 !== 'string' || base64.length > 36_000_000) return { status: 400, body: { error: 'invalid_registration' } };
+    let bytes: Uint8Array;
+    try { bytes = b64(base64); } catch { return { status: 400, body: { error: 'invalid_file' } }; }
+    const problems = registrationProblems(r, bytes);
+    if (r.kind === 'font') problems.push('fonts are registered from the repository (fonts.ts), not uploaded');
+    if (problems.length) return { status: 422, body: { error: 'registration_invalid', problems } };
+    if ((await deps.db.select('studio_assets', `kind=eq.${r.kind}&key=eq.${enc(r.key)}&select=key`)).length) return { status: 409, body: { error: 'asset_key_taken' } };
+    const sha = await deps.sha256(bytes);
+    const path = assetPath(r.kind, r.key, sha, r.mediaType);
+    await deps.assets.upload(path, bytes, r.mediaType);
+    await deps.insert('studio_assets', { kind: r.kind, key: r.key, storage_path: path, sha256: sha, media_type: r.mediaType, license_kind: r.license.kind, license_source: r.license.source.trim(),
+      license_proof: r.license.proof.trim(), licensed_uses: r.license.uses, attribution: r.license.attribution ?? null, restrictions: r.license.restrictions ?? null, meta: r.meta ?? {}, registered_by: caller.userId });
+    return { status: 200, body: { ok: true, kind: r.kind, key: r.key, sha256: sha, approved: false } };
+  }
+
+  async function assetSet(kind: string, key: string, patch: Record<string, unknown>, guard: string) {
+    if (!ASSET_KINDS.includes(kind as AssetKind) || !key) return { status: 400, body: { error: 'invalid_asset' } };
+    const [a] = await deps.db.select<{ key: string; approved_at: string | null; retired_at: string | null }>('studio_assets', `kind=eq.${kind}&key=eq.${enc(key)}&select=key,approved_at,retired_at`);
+    if (!a) return { status: 404, body: { error: 'not_found' } };
+    await deps.update('studio_assets', `kind=eq.${kind}&key=eq.${enc(key)}&${guard}`, patch);
+    return { status: 200, body: { ok: true } };
+  }
+
+  // ---------------------------------------------------------------- sample orders (owner test prints)
+
+  async function sampleCreate(body: Record<string, unknown>, caller: Caller) {
+    const slug = String(body.slug ?? ''), size = String(body.size ?? '');
+    const d = await design(slug);
+    if (!d || d.live_version == null) return { status: 409, body: { error: 'needs_live_approved_version' } };
+    const v = await version(slug, d.live_version);
+    if (!v?.approved_at) return { status: 409, body: { error: 'needs_live_approved_version' } };
+    const rec = toRecord(d, v);
+    const pl = lineById(rec.line)!;
+    if (!rec.offers.some((o) => o.offered && o.size === size)) return { status: 422, body: { error: 'size_not_offered' } };
+    const norm = normalizeValues(engineByRef(rec.engine)!.schema(rec.config), body.values ?? {});
+    if (!norm.ok) return { status: 422, body: { error: 'personalization_invalid', problems: norm.errors } };
+    const recipient = parseRecipient(body.recipient);
+    if (!recipient) return { status: 422, body: { error: 'recipient_invalid' } };
+    const id = `s-${slug.slice(0, 40)}-${Date.now().toString(36)}`;
+    await deps.insert('studio_sample_orders', { id, design_slug: slug, version: v.version, size, product_slug: productSlug(rec, pl, size), personalization: norm.value, recipient, created_by: caller.userId });
+    return { status: 200, body: { ok: true, channel: 'sample', externalRef: id } };
+  }
+
+  // ---------------------------------------------------------------- listing images
+
+  async function listingImages(body: Record<string, unknown>) {
+    if (!deps.assets) return { status: 503, body: { error: 'assets_not_configured' } };
+    const slug = String(body.slug ?? ''), ver = Number(body.version);
+    const v = await version(slug, ver);
+    if (!v?.approved_at) return { status: 409, body: { error: 'version_not_approved' } };
+    const list = Array.isArray(body.images) ? body.images as { rank: number; kind: string; alt: string; base64: string; sceneKey?: string }[] : [];
+    if (!list.length || list.length > 10) return { status: 400, body: { error: 'one_to_ten_images' } };
+    const stored: unknown[] = [];
+    for (const img of list) {
+      if (!Number.isInteger(img.rank) || img.rank < 1 || img.rank > 10 || !IMAGE_KINDS.includes(img.kind) || typeof img.alt !== 'string' || !img.alt.trim() || img.alt.length > 500 || typeof img.base64 !== 'string') return { status: 422, body: { error: 'image_invalid', rank: img.rank } };
+      if (img.kind === 'lifestyle') return { status: 422, body: { error: 'lifestyle_needs_registered_photo', rank: img.rank } };
+      const bytes = b64(img.base64);
+      const dim = pngSize(bytes);
+      if (!dim || dim.w < 1000 || dim.h < 1000 || dim.w > 4000 || dim.h > 4000 || bytes.length > 20_000_000) return { status: 422, body: { error: 'image_png_1000_to_4000px', rank: img.rank } };
+      const sha = await deps.sha256(bytes);
+      const path = `listing/${slug}/v${ver}/${img.rank}-${sha.slice(0, 12)}.png`;
+      const existing = (await deps.db.select<{ sha256: string }>('studio_listing_images', `design_slug=eq.${enc(slug)}&version=eq.${ver}&rank=eq.${img.rank}&select=sha256`))[0];
+      if (existing) { stored.push({ rank: img.rank, sha256: existing.sha256, kept: true }); continue; }
+      await deps.assets.upload(path, bytes, 'image/png');
+      await deps.insert('studio_listing_images', { design_slug: slug, version: ver, rank: img.rank, storage_path: path, sha256: sha, kind: img.kind, alt_text: img.alt.trim(), width: dim.w, height: dim.h, scene_key: img.sceneKey ?? null });
+      stored.push({ rank: img.rank, sha256: sha });
+    }
+    return { status: 200, body: { ok: true, stored } };
+  }
+
+  // ---------------------------------------------------------------- Etsy
+
+  const opsDeps = () => ({ db: deps.db, insert: deps.insert, update: deps.update, readAsset: (p: string) => deps.assets!.read(p), etsy: deps.etsy! });
+
+  async function etsyTemplate(listingId: string, caller: Caller) {
+    const etsy = deps.etsy!;
+    const listing = await etsy.get<Record<string, unknown>>(`listings/${listingId}`);
+    const inventory = await etsy.get<Parameters<typeof templateFrom>[2]>(`listings/${listingId}/inventory`);
+    const t = templateFrom(listingId, listing, inventory);
+    if (!t.ok) return { status: 422, body: { error: 'template_invalid', problems: t.problems } };
+    await deps.insert('studio_etsy_settings', { id: true, template_listing_id: listingId, template: t.template, template_read_at: new Date().toISOString(), updated_by: caller.userId }, { ignoreDuplicates: true });
+    await deps.update('studio_etsy_settings', 'id=eq.true', { template_listing_id: listingId, template: t.template, template_read_at: new Date().toISOString(), updated_by: caller.userId });
+    return { status: 200, body: { ok: true, template: t.template } };
+  }
+
+  async function batchPropose(items: unknown, caller: Caller) {
+    const list = Array.isArray(items) ? items.map((i) => ({ slug: String((i as { slug?: unknown }).slug ?? ''), version: Number((i as { version?: unknown }).version) })) : [];
+    if (!list.length || list.length > 25 || list.some((i) => !i.slug || !Number.isInteger(i.version)) || new Set(list.map((i) => `${i.slug}@${i.version}`)).size !== list.length) return { status: 400, body: { error: 'one_to_25_unique_items' } };
+    const [settings] = await deps.db.select<{ template: never }>('studio_etsy_settings', 'select=template');
+    const scopes = (await deps.etsy!.scopes()).scopes;
+    // batchApproved: true here only to show every OTHER problem; the real run checks the stored approval.
+    const plans = await Promise.all(list.map((i) => draftPlan(opsDeps(), i.slug, i.version, { template: settings?.template ?? null, scopes, batchApproved: true })));
+    const blocked = plans.filter((p) => p.problems.length);
+    if (blocked.length) return { status: 422, body: { error: 'batch_has_problems', plans } };
+    const [b] = await deps.insert('studio_etsy_batches', { items: list, proposed_by: caller.userId }) as { id: string }[];
+    return { status: 200, body: { ok: true, batchId: b.id, plans, next: 'review the plans, then approve this batch' } };
+  }
+
+  // ---------------------------------------------------------------- pricing audit (report only)
+
+  async function priceAudit() {
+    const variants = await deps.db.select<{ variant_key: string; price_cents: number; gelato_product_uid: string | null; enabled: boolean; shop_products: { slug: string; active: boolean } }>(
+      'shop_product_variants', 'select=variant_key,price_cents,gelato_product_uid,enabled,shop_products!inner(slug,active)&gelato_product_uid=not.is.null');
+    const sizes = PRODUCT_LINES.flatMap((l) => l.sizes);
+    const studio = await deps.db.select<DesignRow>('studio_designs', 'select=slug,line,offers');
+    const etsyBySlugSize = new Map(studio.flatMap((d) => d.offers.map((o) => [`${d.slug}:${o.size}`, o.etsyPriceCents] as const)));
+    const rows = variants.flatMap((v) => {
+      const s = sizes.find((x) => x.productUid === v.gelato_product_uid);
+      if (!s) return [];
+      return [{ slug: v.shop_products.slug, label: `${v.variant_key}${v.enabled && v.shop_products.active ? ' (on sale)' : ''}`, costs: s, websiteCents: v.price_cents, etsyCents: etsyBySlugSize.get(`${v.shop_products.slug}:${s.size}`) ?? null }];
+    });
+    const report = auditPrices(rows);
+    return { status: 200, body: { ok: true, policy: PRICING_POLICY, report, unknownCosts: variants.filter((v) => !sizes.some((x) => x.productUid === v.gelato_product_uid)).map((v) => `${v.shop_products.slug}/${v.variant_key}`) } };
+  }
+
   return async (req: Request): Promise<Response> => {
     const h = cors(req);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
@@ -216,6 +377,7 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     const action = body?.action;
     try {
       if (action === 'catalog') return json(await catalog());
+      if (action === 'price-audit') return json((await priceAudit()).body);
       if (action === 'validate') {
         const d = body.design as DesignRecord;
         return json(d && typeof d === 'object' ? validate(d, { slugs: new Set(), codes: new Set() }) : { error: 'invalid_design' }, d ? 200 : 400);
@@ -236,6 +398,24 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
       } else if (action === 'proof' && okRef) r = await proof(channel, ref, caller);
       else if (action === 'approve-proof' && typeof body.path === 'string' && typeof body.sha256 === 'string') r = await approveProof(body.path, body.sha256, caller);
       else if (action === 'draft' && okRef) r = await draft(channel, ref, caller);
+      else if (action === 'sample-create') r = await sampleCreate(body, caller);
+      else if (action === 'asset-register') r = await assetRegister(body.registration, body.file, caller);
+      else if (action === 'asset-approve') r = await assetSet(String(body.kind), String(body.key ?? ''), { approved_by: caller.userId, approved_at: new Date().toISOString() }, 'approved_at=is.null&retired_at=is.null');
+      else if (action === 'asset-retire') r = await assetSet(String(body.kind), String(body.key ?? ''), { retired_at: new Date().toISOString() }, 'retired_at=is.null');
+      else if (action === 'asset-link' && deps.assets) {
+        const [a] = await deps.db.select<{ storage_path: string | null }>('studio_assets', `kind=eq.${enc(String(body.kind))}&key=eq.${enc(String(body.key ?? ''))}&select=storage_path`);
+        r = a?.storage_path ? { status: 200, body: { ok: true, link: await deps.assets.sign(a.storage_path, PROOF_LINK_SECONDS) } } : { status: 404, body: { error: 'not_found' } };
+      } else if (action === 'listing-images') r = await listingImages(body);
+      else if (action === 'price-audit') r = await priceAudit();
+      else if (String(action).startsWith('etsy-') && !deps.etsy) r = { status: 503, body: { error: 'etsy_not_configured' } };
+      else if (action === 'etsy-template' && typeof body.listingId === 'string' && /^[0-9]{1,20}$/.test(body.listingId)) r = await etsyTemplate(body.listingId, caller);
+      else if (action === 'etsy-batch-propose') r = await batchPropose(body.items, caller);
+      else if (action === 'etsy-batch-approve' && typeof body.batchId === 'string') {
+        await deps.update('studio_etsy_batches', `id=eq.${enc(body.batchId)}&approved_at=is.null`, { approved_by: caller.userId, approved_at: new Date().toISOString() });
+        const [b] = await deps.db.select<{ approved_at: string | null }>('studio_etsy_batches', `id=eq.${enc(body.batchId)}&select=approved_at`);
+        r = b?.approved_at ? { status: 200, body: { ok: true } } : { status: 404, body: { error: 'batch_not_found' } };
+      } else if (action === 'etsy-batch-run' && typeof body.batchId === 'string') r = deps.assets ? await runBatch(opsDeps(), body.batchId, caller.userId) : { status: 503, body: { error: 'assets_not_configured' } };
+      else if (action === 'etsy-import') r = { status: 200, body: { ok: true, ...(await importOrders(opsDeps())) } };
       else r = { status: 400, body: { error: 'unknown_action' } };
       return json(r.body, r.status);
     } catch (e) {

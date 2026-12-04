@@ -50,7 +50,7 @@ export interface LegacyEngine {
 
 const fontsOf = (c: StackConfig) => [...new Set(c.elements.flatMap((e) => (e.type === 'text' ? [e.style.font] : e.type === 'repeat' ? [e.style.font, ...(e.sub ? [e.sub.style.font] : [])] : [])))];
 const hasField = (c: StackConfig, type: FieldSpec['type']) => c.fields.some((f) => f.type === type);
-const assetKeys = (c: StackConfig): string[] => c.elements.flatMap((e) => {
+export const assetKeys = (c: StackConfig): string[] => c.elements.flatMap((e) => {
   if (e.type !== 'art') return [];
   const m = e.asset.match(/\{([a-z0-9_]+)\}/);
   if (!m) return [e.asset];

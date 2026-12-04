@@ -8,6 +8,8 @@
  * queue, the token's granted scopes, and listing reads to check a registered listing against our mapping.
  * The only write is saving a refreshed token to our own database. Nothing is ever sent to Etsy but GETs
  * (and the OAuth token refresh / tokenScopes check, which change nothing in the shop).
+ * Exception: `send` exists for the Product Studio's batch-approved DRAFT listings only (studio/etsy-run.ts,
+ * behind etsyWriteGate). The house-rules tools never call it.
  * Runtime-neutral; credentials are passed in and never returned.
  */
 import type { Db } from '../db.ts';
@@ -69,7 +71,19 @@ export function createEtsyClient(deps: EtsyClientDeps) {
     return (text ? JSON.parse(text) : null) as T;
   }
 
+  /** A write (POST/PUT/PATCH) for the studio's approved draft batches only. Body is form, multipart or JSON. */
+  async function send<T>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: URLSearchParams | FormData | string): Promise<T> {
+    const c = await connection();
+    const h: Record<string, string> = { 'x-api-key': apiKey, Authorization: `Bearer ${c.access_token}`, Accept: 'application/json' };
+    if (typeof body === 'string') h['Content-Type'] = 'application/json';
+    const r = await deps.fetch(ETSY_API + path.replace('{shop_id}', c.shop_id), { method, headers: h, body, signal: AbortSignal.timeout(60000) });
+    const text = await r.text();
+    if (!r.ok) throw new EtsyHttpError(r.status, text.slice(0, 600));
+    return (text ? JSON.parse(text) : null) as T;
+  }
+
   return {
+    send,
     shopId: async () => (await connection()).shop_id,
     wasRefreshed: () => refreshed,
     get,

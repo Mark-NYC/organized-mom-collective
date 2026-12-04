@@ -222,7 +222,7 @@ reset role;
 select pg_temp.expect(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname like 'admin%' and has_function_privilege('authenticated', p.oid, 'execute'))
-  = array['admin_alert_ack', 'admin_alerts_refresh', 'admin_inventory_token_set_at', 'admin_log', 'admin_overview', 'admin_rotate_inventory_token', 'admin_whoami'],
+  = array['admin_alert_ack', 'admin_alerts_refresh', 'admin_email_reporting', 'admin_inventory_token_set_at', 'admin_log', 'admin_overview', 'admin_rotate_inventory_token', 'admin_whoami'],
   'grants: authenticated may call only the dashboard''s admin functions');
 select pg_temp.expect(
   not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace

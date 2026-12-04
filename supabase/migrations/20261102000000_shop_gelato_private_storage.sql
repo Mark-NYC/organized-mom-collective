@@ -13,10 +13,15 @@ update public.shop_gelato_products set enabled = false, print_file_url = null, u
 
 alter table public.shop_gelato_products
   add constraint shop_gelato_private_object_path_valid check (
+    -- Matches production exactly (checked 2026-12-04). The original regex form ('\\.pdf$' in a standard
+    -- string) required a literal backslash, so no path could pass and this file failed on a fresh database.
     storage_object_path is null or (
       length(storage_object_path) between 5 and 512 and
-      storage_object_path !~ '(^/|\\.\\.|[?#])' and
-      storage_object_path ~ '\\.pdf$'
+      left(storage_object_path, 1) <> '/' and
+      position('..' in storage_object_path) = 0 and
+      position('?' in storage_object_path) = 0 and
+      position('#' in storage_object_path) = 0 and
+      right(lower(storage_object_path), 4) = '.pdf'
     )
   );
 
