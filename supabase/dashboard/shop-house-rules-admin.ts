@@ -1994,7 +1994,7 @@ Deno.serve(createHouseRulesAdminHandler({
       const r = await fetch(`${supabaseUrl}/storage/v1/object/${ARTWORK_BUCKET}/${encodePath(path)}`, {
         method: "POST",
         headers: { ...headers2, "Content-Type": "application/pdf", "x-upsert": "false" },
-        body: bytes,
+        body: Uint8Array.from(bytes),
         signal: AbortSignal.timeout(2e4)
       });
       if (!r.ok) throw new Error(`storage_upload_${r.status}`);
