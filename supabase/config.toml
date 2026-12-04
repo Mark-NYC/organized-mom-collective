@@ -121,3 +121,6 @@ verify_jwt = false
 
 [functions.resend-welcome-delivery]
 verify_jwt = false
+
+[functions.shop-family-years-proof]
+verify_jwt = false
