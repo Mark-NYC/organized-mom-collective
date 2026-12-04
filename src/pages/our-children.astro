@@ -6,6 +6,8 @@
  * when the owner activates the product and switches sizes on (docs/shop/OUR_CHILDREN.md).
  */
 import ProductListing from '../components/shop/ProductListing.astro';
+import ProductGallery from '../components/shop/ProductGallery.astro';
+const listingPhotos = Array.from({ length: 10 }, (_, i) => ({ src: `/images/shop/our-children/${i + 2}.webp`, alt: `Our Children personalized framed print, product photo ${i + 1}`, caption: `Product photo ${i + 1}` }));
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { SIZES, SURNAME_MAX } from '../../supabase/functions/_shared/our-children/design';
 import { PERSONALIZED_LINE } from '../data/support';
@@ -14,9 +16,13 @@ const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 <PublicLayout title="Our Children | Personalized Family Line Art" description="A delicate personalized line drawing celebrating the children you hold close." width="full" indexable={false} tracking={false}>
 <div class="bg-paper text-warm-ink">
 <ProductListing>
-<div slot="gallery" id="children-preview" class="min-w-0 w-full">
+<div slot="gallery" class="min-w-0 w-full">
+<ProductGallery photos={listingPhotos}/>
+<div id="children-preview" class="mt-8 min-w-0 w-full">
+<h2 class="text-center font-semibold">Your personalized preview</h2>
 <div class="oc-wall"><div id="oc-frame" class="oc-frame" data-size="16x20"><div id="preview" role="img" aria-label="Live preview of your personalized print"></div></div></div>
 <p id="preview-note" class="mt-3 text-center text-xs text-warm-soft">Live preview of your print, drawn from the same file we send to the printer. Frame shown for illustration.</p>
+</div>
 </div>
 <p class="label text-warm-soft">THE BELONGING COLLECTION</p>
 <h1>Our Children</h1>
@@ -33,7 +39,7 @@ const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 <select id="size" class="fd-select">{SIZES.map((s) => <option value={s.key} selected={s.key === '16x20'} data-default-price={s.defaultPriceCents}>{s.label} · {usd(s.defaultPriceCents)}</option>)}</select>
 <p class="text-xs text-warm-soft">Natural wood frame, plexiglass front, 200 gsm matte paper. US shipping included.</p>
 <p id="status" role="status" class="text-xs text-warm-soft">Loading artwork and lettering…</p>
-<button type="button" id="see-preview" class="w-full rounded-full border border-warm-ink px-4 py-3 font-semibold lg:hidden">See your live preview</button>
+<button type="button" id="see-preview" class="w-full rounded-full border border-warm-ink px-4 py-3 font-semibold">See your live preview</button>
 <div class="space-y-3 border-t border-warm-rule pt-5">
 <button type="button" id="order-button" class="fd-order w-full disabled:opacity-50" disabled>Review and order</button>
 <p id="order-note" class="rounded-md bg-cream p-4 text-sm leading-6"><strong>Design preview.</strong> Ordering is not open yet. No payment is collected.</p>
@@ -59,7 +65,7 @@ const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 #children-controls #names input{width:100%;border:1px solid #c9c3ba;border-radius:6px;background:white;padding:.75rem;font-size:16px}
 #children-controls input[aria-invalid="true"]{border-color:#9b4d3f}
 .fd-listing #order-button{border-radius:999px}
-@media(min-width:1024px){#children-preview{position:sticky;top:24px}}
+
 </style>
 <script>
 import { cleanText, DEFAULT_NAMES, NAME_MAX, sizeSpec, type ChildCount, type InkKey, type PaperKey, type Personalization, type SizeKey } from '../../supabase/functions/_shared/our-children/design';
