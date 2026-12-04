@@ -20,6 +20,8 @@ The single source of truth is `FRAMES` in `catalog.ts`. The UID pattern is `fram
 
 Don't swap in the inch-first twins: Gelato lists the US as unsupported for them.
 
+**Extra size, outside the default ladder: 8 × 12** (`EXTRA_FRAMES` in `catalog.ts`, verified 2026-12-04). In this frame family Gelato's "8x12" is **A4 paper, 210 × 297 mm** (aspect 0.707, not 2:3), named `framed_poster_[mounted_]210x297mm-8x12-inch_…_a4-8x12-inch_…`. Unmounted 22.08, mounted 25.52, USPS Ground Advantage 13.90, US-CA in stock. New designs don't get it; a design adds it by migration. The true-2:3 8 × 12 exists only as another product line (`frame_and_poster_product_frs_8x12-inch…`, 80 lb cover paper): not used.
+
 | Size | Trim mm | Gelato product | Cheapest ground (quote 2026-12-03) | Landed (+$0.40) | Default site price | Contribution | Default Etsy |
 |---|---|---:|---:|---:|---:|---:|---:|
 | 12×16 | 300×400 | 36.54 | 13.90 USPS Ground Advantage | 50.84 | 79.99 | 26.13 (32.7 %) | 89.99 |
@@ -68,7 +70,7 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
 
 **Legacy designs** (hand-built pages; sizes and prices changed in Products & stock, not the design editor).
 - **Family Definition**: the first design; its `products.ts` mapping is unchanged.
-- **Heaven Is Our Home** (`heaven-home`, SKU code HEAVEN, mounted line, 12×18 and 24×36), registered 2026-12-03:
+- **Heaven Is Our Home** (`heaven-home`, SKU code HEAVEN, mounted line, 8×12, 12×18, 18×24 and 24×36; the first two sizes registered 2026-12-03, 8×12 and 18×24 added 2026-12-04, see GELATO.md → Heaven in four sizes):
   - Availability is monitored with every other design.
   - Its two pre-system production files were adopted live on 2026-12-03: byte-identical copies at `wall-art/heaven-home/production/heaven-home-wood-<size>-v1.pdf`, 4 mm bleed, recorded unapproved. The originals are kept.
   - Until the owner approves the copies (Sizes → Check & approve), Gelato drafts for Heaven are refused. Approval points the mapping at the copy.

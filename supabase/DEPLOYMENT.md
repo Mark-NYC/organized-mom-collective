@@ -57,6 +57,8 @@ Verified live (v3):
 - `shop-checkout` opened live sessions for `heaven-home-wood-12x18` and `family-definition-wood-12x16`, and both were cancelled. `you-belong-here-wood-12x16` was refused with 409 `unavailable`.
 - `adopt-file` copied both Heaven production PDFs (4 mm bleed, no warnings). They await owner approval.
 
+**2026-12-04** (pinned to `claude/sleepy-gauss-kf7ssi@3d90b50`, which contains `main@14b2d0b`): `shop-wall-art-admin` v6 (8×12, legacy-size master import, `etsy-listing-check`), `stripe-webhook` v54 and `shop-admin` v52 (email.ts: `8x12` in `FRAMED_ART`; for `shop-admin` also main's Our Children line). Verified: webhook unsigned 400, shop-admin unauthenticated 401, wall-art unauthenticated 403, token `overview`/`etsy-listing-register` 403, `refresh-availability` 200 for all four Heaven sizes, live checkout session for `heaven-home-wood-12x18` opened and cancelled, the two new sizes refused 409 `unavailable` while off. Merge the branch before the next deploy of these functions.
+
 ## Website rebuilds for wall art: the Wall art site sync workflow
 `.github/workflows/wall-art-sync.yml`
 

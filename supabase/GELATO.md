@@ -554,6 +554,40 @@ Shipping was quoted by the deployed read-only `shop-gelato-catalog` to the Sprin
 - **Size-only lookups (audit).** `variantBySizeText` in `products.ts` serves only Family Definition's own Etsy listings. Every new path is design-scoped.
 
 
+## Heaven in four sizes: 8 × 12 and 18 × 24 added (2026-12-04)
+
+Migration `20261227000000_shop_wall_art_heaven_8x12_18x24.sql` (applied live). `shop-wall-art-admin` v6, `stripe-webhook` v54, `shop-admin` v52 deployed pinned to `claude/sleepy-gauss-kf7ssi@3d90b50` (only change vs the live versions: the 8×12 additions; email.ts gains `8x12` in `FRAMED_ART`).
+
+**Verified live (Product Catalog, stock, prices and Quote APIs, 2026-12-04).** All `activated`, US-supported, US-CA in stock, quotes fulfilled in the US.
+
+| Size | Mounted UID | Trim | Product | Cheapest ground | Landed (+0.40) |
+|---|---|---|---:|---:|---:|
+| 8×12 | `framed_poster_mounted_210x297mm-8x12-inch_natural-wood_wood_w12xt22-mm_plexiglass_a4-8x12-inch_200-gsm-80lb-uncoated_4-0_ver` | 210 × 297 (A4) | 25.52 | 13.90 USPS Ground Advantage | 39.82 |
+| 12×18 | `framed_poster_mounted_300x450-mm-12x18-inch_…` | 300 × 450 | 38.32 | 18.90 UPS Ground Commercial | 57.62 |
+| 18×24 | `framed_poster_mounted_450x600-mm-18x24-inch_natural-wood_wood_w12xt22-mm_plexiglass_450x600-mm-18x24-inch_200-gsm-80lb-uncoated_4-0_ver` | 450 × 600 | 56.87 | 21.90 UPS Ground Commercial | 79.17 |
+| 24×36 | `framed_poster_mounted_600x900-mm-24x36-inch_…` | 600 × 900 | 93.30 | 39.90 UPS Ground Residential | 133.60 |
+
+**Artwork.** The 8×12 and 18×24 masters are the existing 12×18 vector page (`heaven-is-our-home/heaven-wood-12x18-production.pdf`, sha `f763f371…`) embedded as a Form XObject and scaled uniformly (0.7 and 1.5, width-matched like the 24×36 = 2×), placed so the ink keeps the 12×18's proportions (54.1 % of the width, centre 54.4 % down). Nothing redrawn, stretched or cropped; only white paper margin differs. Font (TruetypewriterPolyglOTT subset) embedded; own 4 mm white bleed; TrimBox/BleedBox set. Ink sits ≥ 45 mm (8×12) and ≥ 97 mm (18×24) inside the trim.
+- Masters: `wall-art/heaven-home/masters/8x12-bc5ab1944c91.pdf`, `18x24-0b2db9d0d633.pdf` (imported with `import-repo-masters` from commit `3d90b50`, then removed from the tree).
+- Production v1 (unapproved): `wall-art/heaven-home/production/heaven-home-wood-8x12-v1.pdf` (sha `d06ad967…`, page 218 × 305 mm) and `…-18x24-v1.pdf` (sha `c2130497…`, 458 × 608 mm). Re-downloaded: hashes match, renders identical to the masters.
+
+**Unpaid preview drafts** (DO NOT SHIP, never convert; delete when done): 8×12 `2cc238ea-98b3-4bb5-bd59-824ecda9b819`, 12×18 `e6f352d8-cf4b-426d-9ddf-ae9725535895`, 18×24 `78cdcec8-f2b2-423b-a712-9778fbc9ffd8`, 24×36 `62621fcc-468b-422e-8649-b5dcfd75089f`. Flat previews have exactly the trim aspect (0.7073 / 0.6667 / 0.75 / 0.6667); ink position matches our renders within 0.1 %; 3D previews show the full artwork in the natural wood frame.
+
+**Database.** Both sizes are inactive products (stock 500000 like their siblings, max 1), disabled mounted mappings, no file, `offered` true, Etsy prices recorded on all four variants (59.99 / 64.99 / 94.99 / 159.99). Website prices of the new sizes are placeholders equal to the Etsy prices. Nothing sells until the owner approves the files (approve-file enables the mapping) and switches the sizes on in Products & stock. The Heaven page and its /shop card now read sizes and prices from the wall art records, so a size appears only once it is on.
+
+**Etsy listing 4630740704** (read-only `etsy-listing-check`, 2026-12-04): active; four products, Size values `8 × 12 in`, `12 × 18 in`, `18 × 24 in`, `24 × 36 in`, each mapping to its own Heaven product and mounted UID; prices equal the owner's. Every Etsy SKU is empty (set them to `OMC-HEAVEN-WOOD-<SIZE>`; mapping by Size works meanwhile). Not registered (owner-only). **The listing names Gelato as production partner**: if Gelato's Etsy app is connected to it, Gelato may import these orders itself. Decide which path fulfills Heaven's Etsy orders before registering the listing here, or orders could be produced twice.
+
+**Margins at the current prices (owner hasn't approved any change).** Etsy: 6.5 % transaction + 3 % + $0.25 processing + $0.20 listing, free shipping assumed, before Offsite Ads, returns and tax on Gelato invoices.
+
+| Size | Price | Landed | Etsy fees | Etsy contribution | Website (Stripe 3.4 % + 0.30) |
+|---|---:|---:|---:|---:|---:|
+| 8×12 | 59.99 | 39.82 | 6.15 | 14.02 (23.4 %) | 17.83 (29.7 %) |
+| 12×18 | 64.99 | 57.62 | 6.62 | 0.75 (1.2 %) | 4.86 (7.5 %) |
+| 18×24 | 94.99 | 79.17 | 9.47 | 6.35 (6.7 %) | 12.29 (12.9 %) |
+| 24×36 | 159.99 | 133.60 | 15.65 | 10.74 (6.7 %) | 20.65 (12.9 %) |
+
+An Offsite Ads sale (15 %) loses money on 12×18, 18×24 and 24×36. Etsy prices for 30 %: 66.56 / 95.98 / 131.60 / 221.57. Website 12×18 and 24×36 are now $64.99 / $159.99 (changed outside the 2026-12-04 session; previously $84.99 / $189.99) and are below the 15 % floor.
+
 ## Our Children (personalized framed print): BUILT, NOT ON SALE (2026-12-03)
 
 Personalized names on the standard natural wood frame (four sizes), rendered per order like the house rules sign. Functions `shop-our-children-checkout` and `shop-our-children-admin` (Verify JWT off), migration `20261226000000_shop_our_children.sql`. Everything (engine, prices, margins, preview drafts, launch steps): [docs/shop/OUR_CHILDREN.md](../docs/shop/OUR_CHILDREN.md).
