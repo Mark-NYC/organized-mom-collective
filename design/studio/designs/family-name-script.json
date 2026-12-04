@@ -1,0 +1,151 @@
+{
+ "slug": "family-name-script",
+ "skuCode": "FNS",
+ "title": "Family Name Script",
+ "collection": "Family Names",
+ "engine": "family-names@1",
+ "line": "framed-natural-wood",
+ "config": {
+  "palette": {
+   "paper": "#f8f5ef",
+   "ink": "#2b2621",
+   "accent": "#5f6f52"
+  },
+  "margin": 0.12,
+  "align": "center",
+  "fields": [
+   {
+    "id": "surname",
+    "label": "Family name",
+    "type": "text",
+    "maxLength": 14,
+    "charset": "name",
+    "example": "Bennett"
+   },
+   {
+    "id": "established",
+    "label": "Year established",
+    "type": "text",
+    "maxLength": 4,
+    "charset": "year",
+    "example": "2016"
+   }
+  ],
+  "elements": [
+   {
+    "type": "text",
+    "text": "the",
+    "style": {
+     "font": "cormorant-garamond",
+     "em": 0.06,
+     "case": "lower",
+     "tracking": 40
+    },
+    "gapAfter": 0.0
+   },
+   {
+    "type": "text",
+    "text": "{surname}",
+    "style": {
+     "font": "great-vibes",
+     "em": 0.2,
+     "minScale": 0.55
+    },
+    "gapAfter": 0.0
+   },
+   {
+    "type": "text",
+    "text": "family",
+    "style": {
+     "font": "cormorant-garamond",
+     "em": 0.06,
+     "case": "upper",
+     "tracking": 400
+    },
+    "gapAfter": 0.05
+   },
+   {
+    "type": "rule",
+    "width": 0.18,
+    "weightMm": 0.5,
+    "color": "accent",
+    "gapAfter": 0.035
+   },
+   {
+    "type": "text",
+    "text": "EST. {established}",
+    "style": {
+     "font": "montserrat-400",
+     "em": 0.032,
+     "tracking": 300,
+     "color": "accent"
+    }
+   }
+  ]
+ },
+ "listing": {
+  "primary": {
+   "search": "personalized family name sign",
+   "buyer": "wedding or housewarming gift"
+  },
+  "secondary": [
+   {
+    "search": "last name sign",
+    "buyer": "Gift for newlyweds"
+   },
+   {
+    "search": "established sign",
+    "buyer": "anniversary"
+   }
+  ],
+  "style": [
+   "script",
+   "minimalist"
+  ],
+  "story": "Your family name in flowing script above a quiet established date, set with plenty of white space so it reads as calm, not crowded.",
+  "tags": [
+   "family name print",
+   "wedding gift",
+   "housewarming gift",
+   "anniversary gift"
+  ]
+ },
+ "offers": [
+  {
+   "size": "12x16",
+   "offered": true,
+   "priceCents": 7999,
+   "etsyPriceCents": 8999
+  },
+  {
+   "size": "12x18",
+   "offered": false,
+   "priceCents": 8499,
+   "etsyPriceCents": 9499
+  },
+  {
+   "size": "16x20",
+   "offered": true,
+   "priceCents": 9999,
+   "etsyPriceCents": 11499
+  },
+  {
+   "size": "18x24",
+   "offered": true,
+   "priceCents": 11999,
+   "etsyPriceCents": 13499
+  },
+  {
+   "size": "24x32",
+   "offered": true,
+   "priceCents": 15999,
+   "etsyPriceCents": 17999
+  },
+  {
+   "size": "24x36",
+   "offered": false,
+   "priceCents": 19999,
+   "etsyPriceCents": 21499
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "slug": "as-for-me-and-my-house",
+ "skuCode": "AFMH",
+ "title": "As For Me and My House",
+ "collection": "Scripture",
+ "engine": "quote@1",
+ "line": "framed-natural-wood",
+ "config": {
+  "palette": {
+   "paper": "#f7f3ec",
+   "ink": "#2a2622",
+   "accent": "#6e7b62"
+  },
+  "margin": 0.13,
+  "align": "center",
+  "fields": [],
+  "rights": {
+   "kind": "public-domain",
+   "proof": "King James Version (1611), public domain in the United States",
+   "reference": "Joshua 24:15"
+  },
+  "elements": [
+   {
+    "type": "text",
+    "text": "But as for me and my house,",
+    "style": {
+     "font": "cormorant-garamond",
+     "em": 0.075,
+     "maxLines": 3,
+     "lineHeight": 1.2
+    },
+    "gapAfter": 0.01
+   },
+   {
+    "type": "text",
+    "text": "we will serve the Lord.",
+    "style": {
+     "font": "great-vibes",
+     "em": 0.13,
+     "maxLines": 2,
+     "lineHeight": 1.1
+    },
+    "gapAfter": 0.06
+   },
+   {
+    "type": "rule",
+    "width": 0.1,
+    "weightMm": 0.45,
+    "color": "accent",
+    "gapAfter": 0.035
+   },
+   {
+    "type": "text",
+    "text": "JOSHUA 24:15",
+    "style": {
+     "font": "montserrat-400",
+     "em": 0.026,
+     "tracking": 400,
+     "color": "accent"
+    }
+   }
+  ]
+ },
+ "listing": {
+  "primary": {
+   "search": "joshua 24 15 sign",
+   "buyer": "Christian housewarming gift"
+  },
+  "secondary": [
+   {
+    "search": "scripture wall art",
+    "buyer": "Gift for pastor"
+   },
+   {
+    "search": "bible verse print",
+    "buyer": "entryway"
+   }
+  ],
+  "style": [
+   "scripture",
+   "classic"
+  ],
+  "story": "Joshua 24:15 in the King James wording, set in an elegant serif and script for an entryway or family room.",
+  "tags": [
+   "christian wall art",
+   "entryway decor",
+   "christian gift",
+   "faith wall art"
+  ]
+ },
+ "offers": [
+  {
+   "size": "12x16",
+   "offered": true,
+   "priceCents": 7999,
+   "etsyPriceCents": 8999
+  },
+  {
+   "size": "12x18",
+   "offered": true,
+   "priceCents": 8499,
+   "etsyPriceCents": 9499
+  },
+  {
+   "size": "16x20",
+   "offered": true,
+   "priceCents": 9999,
+   "etsyPriceCents": 11499
+  },
+  {
+   "size": "18x24",
+   "offered": true,
+   "priceCents": 11999,
+   "etsyPriceCents": 13499
+  },
+  {
+   "size": "24x32",
+   "offered": false,
+   "priceCents": 15999,
+   "etsyPriceCents": 17999
+  },
+  {
+   "size": "24x36",
+   "offered": true,
+   "priceCents": 19999,
+   "etsyPriceCents": 21499
+  }
+ ]
+}

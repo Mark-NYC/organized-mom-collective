@@ -74,6 +74,8 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
   - Until the owner approves the copies (Sizes → Check & approve), Gelato drafts for Heaven are refused. Approval points the mapping at the copy.
 
 ## New design workflow (owner, `/admin/wall-art`)
+
+New designs built from engines (names, quotes, values, milestones) go through the Product Studio instead: [PRODUCT_STUDIO.md](PRODUCT_STUDIO.md). It reuses this standard's frames, UIDs, costs and price ladder. The flow below is for vector-master designs.
 1. **New design.** Enter the slug, SKU code, title and collection. This creates six inactive products (sales cap 0) at the default prices, each with a disabled Gelato mapping.
 2. **Details.** Description (40+ characters), SEO title and description, story, paper background.
 3. **Photos.** Real mockups of this exact artwork only, each with alt text. The first photo becomes the main listing image and the Pinterest image.

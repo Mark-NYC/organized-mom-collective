@@ -442,8 +442,8 @@ describe('checkout', () => {
 });
 
 describe('site', () => {
-  it('the product is not on /shop, and the page stays noindex', () => {
-    expect(readFileSync('src/pages/shop.astro', 'utf8')).not.toContain('our-children');
+  it('the product is listed on /shop (owner decision, 548f4c4), and the page stays noindex', () => {
+    expect(readFileSync('src/pages/shop.astro', 'utf8')).toContain('our-children');
     expect(readFileSync('src/pages/our-children.astro', 'utf8')).toContain('indexable={false}');
   });
   it('the confirmation email treats it as printed to order', () => {

@@ -27,5 +27,6 @@ psql_ -d "$DB" -o /dev/null -f supabase/tests/club-profile.sql 2>&1 | sed 's/^ps
 psql_ -d "$DB" -o /dev/null -f supabase/tests/club-welcome-plan.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'
 psql_ -d "$DB" -o /dev/null -f supabase/tests/club-welcome-rhythm-kit.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'
 psql_ -d "$DB" -o /dev/null -f supabase/tests/club-welcome-overlap.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'
+psql_ -d "$DB" -o /dev/null -f supabase/tests/product-studio.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'
 psql_ -d postgres -c "drop database $DB with (force)" >/dev/null
-echo "admin, account, club access and membership tests passed"
+echo "admin, account, club access, membership and product studio tests passed"

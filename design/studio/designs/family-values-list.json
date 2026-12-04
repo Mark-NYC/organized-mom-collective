@@ -1,0 +1,152 @@
+{
+ "slug": "family-values-list",
+ "skuCode": "FVL",
+ "title": "Our Family Values",
+ "collection": "Values & Rules",
+ "engine": "values-rules@1",
+ "line": "framed-natural-wood",
+ "config": {
+  "palette": {
+   "paper": "#f4efe6",
+   "ink": "#2f2a24",
+   "accent": "#7a5c3e"
+  },
+  "margin": 0.13,
+  "align": "center",
+  "fields": [
+   {
+    "id": "surname",
+    "label": "Family name",
+    "type": "text",
+    "maxLength": 20,
+    "charset": "name",
+    "example": "Rivera"
+   },
+   {
+    "id": "values",
+    "label": "Your values (one per line)",
+    "type": "list",
+    "min": 3,
+    "max": 8,
+    "item": {
+     "maxLength": 28,
+     "charset": "text"
+    },
+    "example": [
+     "We tell the truth",
+     "We help each other",
+     "We try new things",
+     "We say sorry",
+     "We laugh a lot"
+    ]
+   }
+  ],
+  "elements": [
+   {
+    "type": "text",
+    "text": "The {surname} Family",
+    "style": {
+     "font": "dancing-script",
+     "em": 0.09,
+     "minScale": 0.6
+    },
+    "gapAfter": 0.012
+   },
+   {
+    "type": "text",
+    "text": "values",
+    "style": {
+     "font": "montserrat-600",
+     "em": 0.03,
+     "case": "upper",
+     "tracking": 500,
+     "color": "accent"
+    },
+    "gapAfter": 0.06
+   },
+   {
+    "type": "repeat",
+    "field": "values",
+    "text": "{item}",
+    "style": {
+     "font": "libre-baskerville",
+     "em": 0.042,
+     "minScale": 0.7
+    },
+    "itemGap": 0.03,
+    "gapAfter": 0.06
+   },
+   {
+    "type": "rule",
+    "width": 0.12,
+    "weightMm": 0.5,
+    "color": "accent"
+   }
+  ]
+ },
+ "listing": {
+  "primary": {
+   "search": "family values sign",
+   "buyer": "family meeting or new home"
+  },
+  "secondary": [
+   {
+    "search": "family rules print",
+    "buyer": "Gift for parents"
+   },
+   {
+    "search": "personalized family sign",
+    "buyer": "Mother's Day"
+   }
+  ],
+  "style": [
+   "typographic",
+   "classic"
+  ],
+  "story": "The handful of things your family has agreed matter most, written in your own words so everyone can see them every day.",
+  "tags": [
+   "family rules sign",
+   "house rules print",
+   "kids room decor",
+   "mothers day gift"
+  ]
+ },
+ "offers": [
+  {
+   "size": "12x16",
+   "offered": true,
+   "priceCents": 7999,
+   "etsyPriceCents": 8999
+  },
+  {
+   "size": "12x18",
+   "offered": false,
+   "priceCents": 8499,
+   "etsyPriceCents": 9499
+  },
+  {
+   "size": "16x20",
+   "offered": true,
+   "priceCents": 9999,
+   "etsyPriceCents": 11499
+  },
+  {
+   "size": "18x24",
+   "offered": true,
+   "priceCents": 11999,
+   "etsyPriceCents": 13499
+  },
+  {
+   "size": "24x32",
+   "offered": false,
+   "priceCents": 15999,
+   "etsyPriceCents": 17999
+  },
+  {
+   "size": "24x36",
+   "offered": false,
+   "priceCents": 19999,
+   "etsyPriceCents": 21499
+  }
+ ]
+}

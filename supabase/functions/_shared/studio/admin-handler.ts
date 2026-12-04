@@ -1,0 +1,246 @@
+/**
+ * studio-admin: the Product Studio's server side. Runtime-neutral; the Edge Function entry
+ * (supabase/functions/studio-admin/index.ts) wires real services, tests pass fakes.
+ *
+ * Access: every action needs a signed-in shop admin; every action that writes needs the OWNER role.
+ * Nothing here enables sales, writes to Etsy or creates a paid Gelato order:
+ *   save          → a design record (draft) and, when the config changed, a NEW immutable version
+ *   approve       → builds every offered size (plus the long-input stress render), stores static print files
+ *                   privately (never overwritten), records them, and approves THAT version
+ *   provision     → inactive shop product (order cap 0) with disabled variant mappings, one per offered size
+ *   go-live       → points the design at an approved version (still not on sale: sales stay off until the
+ *                   owner raises the cap and enables variants in Products & stock, like every other product)
+ *   proof / approve-proof → a personalized order's file rendered, stored, and approved by the owner
+ *   draft         → one unpaid Gelato DRAFT for one order line, through planDraft's gates and the ledger
+ */
+import { buildDesign, configHash, isPersonalized, orderFilePath, productSlug, recordProblems, renderSize, sku, stressValues, type BuildDeps, type DesignRecord } from './design.ts';
+import { ENGINES, LEGACY_ENGINES, engineByRef } from './engines.ts';
+import { PRODUCT_LINES, lineById } from './products.ts';
+import { generateListing } from './listing.ts';
+import { normalizeValues } from './personalization.ts';
+import { planDraft, submitDraft, type Ledger, type OrderLine } from './fulfillment.ts';
+import { etsyWriteGate } from './etsy-writer.ts';
+import type { Db } from '../db.ts';
+
+export const BUCKET = 'gelato-print-files';
+export const SIGN_SECONDS = 7 * 24 * 3600;
+export const PROOF_LINK_SECONDS = 600;
+
+export interface Caller { userId: string; role: 'owner' | 'staff' }
+export interface StudioAdminDeps {
+  allowedOrigins: string[];
+  authorize(req: Request): Promise<Caller | null>;
+  db: Db;
+  insert(table: string, row: Record<string, unknown>, opts?: { ignoreDuplicates?: boolean }): Promise<unknown[]>;
+  update(table: string, filter: string, patch: Record<string, unknown>): Promise<void>;
+  storage: { upload(path: string, bytes: Uint8Array): Promise<void>; sign(path: string, seconds: number): Promise<string>; read(path: string): Promise<Uint8Array | null> };
+  buildDeps(): Promise<BuildDeps>;
+  sha256(bytes: Uint8Array): Promise<string>;
+  loadOrderLine(channel: OrderLine['channel'], ref: string): Promise<OrderLine | null>;
+  gelato: { fetch: typeof fetch; key: string };
+}
+
+interface DesignRow { slug: string; sku_code: string; title: string; collection: string | null; engine: string; line: string; status: string; live_version: number | null; offers: DesignRecord['offers']; listing: DesignRecord['listing'] }
+interface VersionRow { design_slug: string; version: number; engine: string; config: DesignRecord['config']; config_sha256: string; approved_at: string | null }
+interface FileRow { storage_object_path: string; design_slug: string; version: number; size: string; kind: string; order_ref: string | null; sha256: string; approved_at: string | null }
+
+const enc = encodeURIComponent;
+const toRecord = (d: DesignRow, v: VersionRow): DesignRecord => ({ slug: d.slug, skuCode: d.sku_code, title: d.title, collection: d.collection, engine: v.engine, config: v.config, line: d.line, offers: d.offers, listing: d.listing });
+
+export function createStudioAdminHandler(deps: StudioAdminDeps) {
+  const cors = (req: Request) => {
+    const origin = req.headers.get('origin') ?? '';
+    return { 'Access-Control-Allow-Origin': deps.allowedOrigins.includes(origin) ? origin : deps.allowedOrigins[0] ?? '', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin', 'Cache-Control': 'no-store' };
+  };
+
+  async function design(slug: string) { return (await deps.db.select<DesignRow>('studio_designs', `slug=eq.${enc(slug)}&select=*`))[0] ?? null; }
+  async function version(slug: string, v: number) { return (await deps.db.select<VersionRow>('studio_design_versions', `design_slug=eq.${enc(slug)}&version=eq.${v}&select=*`))[0] ?? null; }
+
+  async function catalog() {
+    const [designs, versions, wallArt] = await Promise.all([
+      deps.db.select<DesignRow>('studio_designs', 'select=*&order=created_at'),
+      deps.db.select<VersionRow>('studio_design_versions', 'select=design_slug,version,engine,config_sha256,approved_at&order=version'),
+      deps.db.select<{ slug: string; title: string; status: string }>('shop_wall_art_designs', 'select=slug,title,status&order=slug'),
+    ]);
+    return {
+      engines: ENGINES.map((e) => ({ ref: e.ref, label: e.label, summary: e.summary })), legacy: LEGACY_ENGINES,
+      lines: PRODUCT_LINES.map((l) => ({ id: l.id, label: l.label, forNewDesigns: l.forNewDesigns, sizes: l.sizes.map((s) => ({ size: s.size, label: s.label, productCents: s.productCents, shippingCents: s.shippingCents, defaultPriceCents: s.defaultPriceCents, defaultEtsyPriceCents: s.defaultEtsyPriceCents })) })),
+      designs: designs.map((d) => ({ ...d, versions: versions.filter((v) => v.design_slug === d.slug) })),
+      wallArt,
+    };
+  }
+
+  function validate(d: DesignRecord, existing: { slugs: Set<string>; codes: Set<string> }) {
+    const engine = engineByRef(d.engine);
+    const line = lineById(d.line);
+    const problems = recordProblems(d, {}, { slugs: existing.slugs, skuCodes: existing.codes });
+    const listing = engine && line ? generateListing({ title: d.title, brief: d.listing, fields: engine.schema(d.config), line, offeredSizes: d.offers.filter((o) => o.offered).map((o) => o.size) }) : null;
+    return { problems: [...problems, ...(listing?.problems ?? [])], listing, etsyGate: etsyWriteGate({ enabledFlag: false, grantedScopes: [], ownerApprovalId: null, settings: {}, designApproved: false, listingProblems: listing?.problems ?? [] }) };
+  }
+
+  async function save(raw: unknown, caller: Caller) {
+    const d = raw as DesignRecord;
+    if (!d || typeof d !== 'object' || typeof d.slug !== 'string') return { status: 400, body: { error: 'invalid_design' } };
+    const current = await design(d.slug);
+    const others = await deps.db.select<{ slug: string; sku_code: string }>('studio_designs', `slug=neq.${enc(d.slug)}&select=slug,sku_code`);
+    const wall = await deps.db.select<{ slug: string; sku_code: string }>('shop_wall_art_designs', 'select=slug,sku_code');
+    const v = validate(d, { slugs: new Set([...others, ...wall].map((x) => x.slug)), codes: new Set([...others, ...wall].map((x) => x.sku_code)) });
+    // Asset problems are allowed in a draft (art may still be in licensing); everything else must be fixed first.
+    const blocking = v.problems.filter((p) => !p.includes('asset library') && !p.includes('rights:'));
+    if (blocking.length) return { status: 422, body: { error: 'design_invalid', problems: v.problems } };
+    if (current && (current.sku_code !== d.skuCode || current.engine !== d.engine || current.line !== d.line)) return { status: 409, body: { error: 'identity_immutable' } };
+    const row = { slug: d.slug, sku_code: d.skuCode, title: d.title, collection: d.collection, engine: d.engine, line: d.line, offers: d.offers, listing: d.listing };
+    if (current) await deps.update('studio_designs', `slug=eq.${enc(d.slug)}`, { title: row.title, collection: row.collection, offers: row.offers, listing: row.listing });
+    else await deps.insert('studio_designs', { ...row, created_by: caller.userId, status: 'draft' });
+    const hash = await configHash(d);
+    const versions = await deps.db.select<VersionRow>('studio_design_versions', `design_slug=eq.${enc(d.slug)}&select=version,config_sha256&order=version.desc`);
+    const same = versions.find((x) => x.config_sha256 === hash);
+    if (same) return { status: 200, body: { ok: true, version: same.version, configSha256: hash, created: false, problems: v.problems } };
+    const next = (versions[0]?.version ?? 0) + 1;
+    await deps.insert('studio_design_versions', { design_slug: d.slug, version: next, engine: d.engine, config: d.config, config_sha256: hash, created_by: caller.userId });
+    return { status: 200, body: { ok: true, version: next, configSha256: hash, created: true, problems: v.problems } };
+  }
+
+  async function approve(slug: string, ver: number, caller: Caller) {
+    const d = await design(slug), v = await version(slug, ver);
+    if (!d || !v) return { status: 404, body: { error: 'not_found' } };
+    if (v.approved_at) return { status: 409, body: { error: 'already_approved' } };
+    const rec = toRecord(d, v);
+    if ((await configHash(rec)) !== v.config_sha256) return { status: 409, body: { error: 'version_hash_mismatch' } };
+    const bd = await deps.buildDeps();
+    const b = await buildDesign(rec, ver, bd, isPersonalized(rec) ? stressValues(rec) : undefined);
+    if (!b.ok) return { status: 422, body: { error: 'build_failed', problems: [...b.problems, ...b.prices.flatMap((p) => p.problems)] } };
+    if (!isPersonalized(rec)) {
+      for (const s of b.sizes) {
+        await deps.storage.upload(s.storagePath!, s.pdf!.bytes);
+        await deps.insert('studio_files', { storage_object_path: s.storagePath, design_slug: slug, version: ver, size: s.size.size, kind: 'static', sha256: s.pdf!.sha256, approved_by: caller.userId, approved_at: new Date().toISOString() }, { ignoreDuplicates: true });
+      }
+    }
+    await deps.update('studio_design_versions', `design_slug=eq.${enc(slug)}&version=eq.${ver}&approved_at=is.null`, { approved_by: caller.userId, approved_at: new Date().toISOString() });
+    return { status: 200, body: { ok: true, sizes: b.sizes.map((s) => ({ size: s.size.size, sku: s.sku, product: s.productSlug, sha256: s.pdf?.sha256, path: s.storagePath ?? null })), prices: b.prices } };
+  }
+
+  async function provision(slug: string) {
+    const d = await design(slug);
+    if (!d || d.live_version == null) return { status: 409, body: { error: 'needs_live_approved_version' } };
+    const v = await version(slug, d.live_version);
+    const rec = toRecord(d, v!);
+    const line = lineById(d.line)!;
+    const offered = d.offers.filter((o) => o.offered);
+    const products = await deps.insert('shop_products', {
+      slug, name: d.title, description: d.listing.story, details: [], price_cents: Math.min(...offered.map((o) => o.priceCents)), images: [],
+      active: false, stock: 0, max_per_order: 3, includes_companion: false, ship_units: 1, kind: 'physical', tax_code: 'txcd_99999999', sort: 90,
+    }, { ignoreDuplicates: true });
+    const product = (products[0] as { id?: string } | undefined)?.id ?? (await deps.db.select<{ id: string }>('shop_products', `slug=eq.${enc(slug)}&select=id`))[0]?.id;
+    if (!product) return { status: 500, body: { error: 'product_missing' } };
+    for (const [i, o] of offered.entries()) {
+      const s = line.sizes.find((x) => x.size === o.size)!;
+      await deps.insert('shop_product_variants', {
+        product_id: product, variant_key: `${line.skuPart.toLowerCase()}-${o.size}`, size: o.size, label: `${s.label}, natural wood frame`, price_cents: o.priceCents,
+        gelato_product_uid: s.productUid, is_default: i === 0, enabled: false, made_to_order: false, sort: i + 1,
+      }, { ignoreDuplicates: true });
+    }
+    await deps.insert('shop_personalized_products', { slug, source: 'studio' }, { ignoreDuplicates: true });
+    return { status: 200, body: { ok: true, product: slug, variants: offered.map((o) => ({ size: o.size, sku: sku(rec, line, o.size), product: productSlug(rec, line, o.size) })), sales: 'off' } };
+  }
+
+  async function proof(channel: OrderLine['channel'], ref: string, caller: Caller) {
+    const line = await deps.loadOrderLine(channel, ref);
+    if (!line) return { status: 404, body: { error: 'order_line_not_found' } };
+    const d = await design(line.designSlug), v = await version(line.designSlug, line.designVersion);
+    if (!d || !v) return { status: 404, body: { error: 'design_version_not_found' } };
+    const rec = toRecord(d, v);
+    const pl = lineById(rec.line)!;
+    const offer = rec.offers.find((o) => productSlug(rec, pl, o.size) === line.productSlug);
+    if (!offer) return { status: 409, body: { error: 'product_not_in_design' } };
+    const norm = normalizeValues(engineByRef(rec.engine)!.schema(rec.config), line.personalization);
+    if (!norm.ok) return { status: 422, body: { error: 'personalization_invalid', problems: norm.errors } };
+    const r = await renderSize(rec, offer.size, norm.value, await deps.buildDeps());
+    if (!r.ok || !r.pdf) return { status: 422, body: { error: 'render_failed', problems: r.issues } };
+    const path = orderFilePath(rec.slug, `${channel}-${ref}`, r.pdf.sha256);
+    if (!(await deps.storage.read(path))) await deps.storage.upload(path, r.pdf.bytes);
+    await deps.insert('studio_files', { storage_object_path: path, design_slug: rec.slug, version: v.version, size: offer.size, kind: 'proof', order_ref: `${channel}:${ref}`, sha256: r.pdf.sha256, approved_by: null }, { ignoreDuplicates: true });
+    void caller;
+    return { status: 200, body: { ok: true, path, sha256: r.pdf.sha256, link: await deps.storage.sign(path, PROOF_LINK_SECONDS), texts: r.scene?.texts.map((t) => ({ field: t.field, text: t.text, scale: t.scale })) } };
+  }
+
+  async function approveProof(path: string, sha: string, caller: Caller) {
+    const f = (await deps.db.select<FileRow>('studio_files', `storage_object_path=eq.${enc(path)}&select=*`))[0];
+    if (!f || f.kind !== 'proof' || f.sha256 !== sha) return { status: 409, body: { error: 'proof_mismatch' } };
+    if (!f.approved_at) await deps.update('studio_files', `storage_object_path=eq.${enc(path)}&approved_at=is.null`, { approved_by: caller.userId, approved_at: new Date().toISOString() });
+    return { status: 200, body: { ok: true } };
+  }
+
+  async function draft(channel: OrderLine['channel'], ref: string, caller: Caller) {
+    const line = await deps.loadOrderLine(channel, ref);
+    if (!line) return { status: 404, body: { error: 'order_line_not_found' } };
+    const d = await design(line.designSlug), v = await version(line.designSlug, line.designVersion);
+    const rec = d && v ? toRecord(d, v) : null;
+    const files = rec ? await deps.db.select<FileRow>('studio_files', `design_slug=eq.${enc(rec.slug)}&version=eq.${line.designVersion}&approved_at=not.is.null&select=*`) : [];
+    const pl = rec ? lineById(rec.line) : null;
+    const offer = rec && pl ? rec.offers.find((o) => productSlug(rec, pl, o.size) === line.productSlug) : undefined;
+    const approvedFile = rec && isPersonalized(rec) ? files.find((f) => f.kind === 'proof' && f.order_ref === `${channel}:${ref}`) : files.find((f) => f.kind === 'static' && f.size === offer?.size);
+    const variants = rec && pl && offer ? await deps.db.select<{ gelato_product_uid: string; enabled: boolean }>('shop_product_variants', `variant_key=eq.${pl.skuPart.toLowerCase()}-${offer.size}&select=gelato_product_uid,enabled,shop_products!inner(slug)&shop_products.slug=eq.${enc(rec.slug)}`) : [];
+    const plan = await planDraft(line, {
+      version: rec && v ? { design: rec, version: v.version, configSha256: v.config_sha256 } : null,
+      approval: approvedFile ? { fileSha256: approvedFile.sha256, approvedBy: 'owner' } : null,
+      mapping: variants[0] ? { productSlug: line.productSlug, productUid: variants[0].gelato_product_uid, enabled: variants[0].enabled } : null,
+      build: await deps.buildDeps(), staticFile: approvedFile && rec && !isPersonalized(rec) ? await deps.storage.read(approvedFile.storage_object_path) : null, sha256: deps.sha256,
+    });
+    if (!plan.ok) return { status: 422, body: { error: 'draft_refused', problems: plan.problems } };
+    const ledger: Ledger = {
+      claim: (l, s, by) => deps.db.rpc<boolean>('studio_fulfillment_claim', { p_channel: l.channel, p_ref: l.externalRef, p_product: l.productSlug, p_design: l.designSlug, p_version: l.designVersion, p_sha: s, p_user: by }),
+      finish: async (l, r) => { if (!(await deps.db.rpc<boolean>('studio_fulfillment_finish', { p_channel: l.channel, p_ref: l.externalRef, p_state: r.state, p_gelato: r.gelatoOrderId ?? null, p_code: r.code ?? null }))) throw new Error('ledger_finish_failed'); },
+    };
+    const result = await submitDraft(line, plan, caller.userId, {
+      ledger, fetch: deps.gelato.fetch, gelatoKey: deps.gelato.key,
+      storeAndSign: async (l, bytes, s) => {
+        const path = rec && isPersonalized(rec) ? orderFilePath(rec.slug, `${l.channel}-${l.externalRef}`, s) : approvedFile!.storage_object_path;
+        if (!(await deps.storage.read(path))) await deps.storage.upload(path, bytes);
+        return deps.storage.sign(path, SIGN_SECONDS);
+      },
+    });
+    const status = result.state === 'drafted' ? 200 : result.state === 'already_claimed' ? 409 : result.state === 'refused' ? 422 : 502;
+    return { status, body: result };
+  }
+
+  return async (req: Request): Promise<Response> => {
+    const h = cors(req);
+    if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...h, 'Content-Type': 'application/json' } });
+    if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+    const caller = await deps.authorize(req).catch(() => null);
+    if (!caller) return json({ error: 'forbidden' }, 403);
+    let body: Record<string, unknown>;
+    try { body = await req.json(); } catch { return json({ error: 'invalid_json' }, 400); }
+    const action = body?.action;
+    try {
+      if (action === 'catalog') return json(await catalog());
+      if (action === 'validate') {
+        const d = body.design as DesignRecord;
+        return json(d && typeof d === 'object' ? validate(d, { slugs: new Set(), codes: new Set() }) : { error: 'invalid_design' }, d ? 200 : 400);
+      }
+      if (caller.role !== 'owner') return json({ error: 'owner_required' }, 403);
+      const slug = typeof body.slug === 'string' ? body.slug : '';
+      const ver = Number(body.version);
+      const channel = body.channel as OrderLine['channel'];
+      const ref = typeof body.externalRef === 'string' && /^[0-9a-z-]{1,64}$/.test(body.externalRef) ? body.externalRef : '';
+      const okRef = ['website', 'etsy', 'sample'].includes(channel) && ref;
+      let r: { status: number; body: unknown };
+      if (action === 'save') r = await save(body.design, caller);
+      else if (action === 'approve' && slug && Number.isInteger(ver)) r = await approve(slug, ver, caller);
+      else if (action === 'provision' && slug) r = await provision(slug);
+      else if (action === 'go-live' && slug && Number.isInteger(ver)) {
+        await deps.update('studio_designs', `slug=eq.${enc(slug)}`, { live_version: ver, status: 'approved' });
+        r = { status: 200, body: { ok: true, sales: 'off' } };
+      } else if (action === 'proof' && okRef) r = await proof(channel, ref, caller);
+      else if (action === 'approve-proof' && typeof body.path === 'string' && typeof body.sha256 === 'string') r = await approveProof(body.path, body.sha256, caller);
+      else if (action === 'draft' && okRef) r = await draft(channel, ref, caller);
+      else r = { status: 400, body: { error: 'unknown_action' } };
+      return json(r.body, r.status);
+    } catch (e) {
+      // Never echo internals or signed links; the code is enough to look up in the logs.
+      return json({ error: 'failed', code: (e as Error).message.slice(0, 80) }, 500);
+    }
+  };
+}

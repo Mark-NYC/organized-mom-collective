@@ -40,3 +40,4 @@ public/assets/icons/ofc/v2/routines/*.webp
 
 # Local Family Values Poster sample PDFs (scripts/render-family-values-samples.mts)
 family-values-samples/
+design/studio/out/

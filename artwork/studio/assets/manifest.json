@@ -1,0 +1,4 @@
+{
+  "note": "Licensed or original vector artwork for Product Studio engines. Each entry: key, file (single-path SVG, absolute M/L/C/Z commands), viewBox, rule, sha256, license {kind, source, proof}. Empty until licensed art is supplied: engines that need art report it as missing and cannot launch.",
+  "assets": []
+}

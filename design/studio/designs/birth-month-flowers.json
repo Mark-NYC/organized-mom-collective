@@ -1,0 +1,165 @@
+{
+ "slug": "birth-month-flowers",
+ "skuCode": "BMF",
+ "title": "Birth Month Flowers",
+ "collection": "Botanicals",
+ "engine": "botanical@1",
+ "line": "framed-natural-wood",
+ "config": {
+  "palette": {
+   "paper": "#fbf8f3",
+   "ink": "#33302b",
+   "accent": "#6d7d5d"
+  },
+  "margin": 0.12,
+  "align": "center",
+  "rights": {
+   "kind": "licensed",
+   "proof": ""
+  },
+  "fields": [
+   {
+    "id": "month",
+    "label": "Birth month",
+    "type": "choice",
+    "options": [
+     {
+      "value": "january",
+      "label": "January"
+     },
+     {
+      "value": "february",
+      "label": "February"
+     },
+     {
+      "value": "march",
+      "label": "March"
+     },
+     {
+      "value": "april",
+      "label": "April"
+     },
+     {
+      "value": "may",
+      "label": "May"
+     },
+     {
+      "value": "june",
+      "label": "June"
+     },
+     {
+      "value": "july",
+      "label": "July"
+     },
+     {
+      "value": "august",
+      "label": "August"
+     },
+     {
+      "value": "september",
+      "label": "September"
+     },
+     {
+      "value": "october",
+      "label": "October"
+     },
+     {
+      "value": "november",
+      "label": "November"
+     },
+     {
+      "value": "december",
+      "label": "December"
+     }
+    ],
+    "default": "may"
+   },
+   {
+    "id": "name",
+    "label": "First name",
+    "type": "text",
+    "maxLength": 14,
+    "charset": "name",
+    "example": "Olivia"
+   }
+  ],
+  "elements": [
+   {
+    "type": "art",
+    "asset": "birth-flower/{month}",
+    "height": 0.42,
+    "gapAfter": 0.05
+   },
+   {
+    "type": "text",
+    "text": "{name}",
+    "style": {
+     "font": "great-vibes",
+     "em": 0.12,
+     "minScale": 0.6
+    }
+   }
+  ]
+ },
+ "listing": {
+  "primary": {
+   "search": "birth flower print",
+   "buyer": "birthday gift"
+  },
+  "secondary": [
+   {
+    "search": "birth month flower",
+    "buyer": "Gift for her"
+   }
+  ],
+  "style": [
+   "botanical",
+   "line art"
+  ],
+  "story": "A birth-month flower drawn in fine lines above a first name: blocked until licensed vector florals are in the asset library.",
+  "tags": [
+   "birthday gift for her",
+   "floral wall art",
+   "nursery decor",
+   "flower name print"
+  ]
+ },
+ "offers": [
+  {
+   "size": "12x16",
+   "offered": true,
+   "priceCents": 7999,
+   "etsyPriceCents": 8999
+  },
+  {
+   "size": "12x18",
+   "offered": false,
+   "priceCents": 8499,
+   "etsyPriceCents": 9499
+  },
+  {
+   "size": "16x20",
+   "offered": true,
+   "priceCents": 9999,
+   "etsyPriceCents": 11499
+  },
+  {
+   "size": "18x24",
+   "offered": false,
+   "priceCents": 11999,
+   "etsyPriceCents": 13499
+  },
+  {
+   "size": "24x32",
+   "offered": false,
+   "priceCents": 15999,
+   "etsyPriceCents": 17999
+  },
+  {
+   "size": "24x36",
+   "offered": false,
+   "priceCents": 19999,
+   "etsyPriceCents": 21499
+  }
+ ]
+}

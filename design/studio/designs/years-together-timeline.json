@@ -1,0 +1,173 @@
+{
+ "slug": "years-together-timeline",
+ "skuCode": "YTT",
+ "title": "Our Years Together",
+ "collection": "Milestones",
+ "engine": "milestones@1",
+ "line": "framed-natural-wood",
+ "config": {
+  "palette": {
+   "paper": "#faf7f2",
+   "ink": "#262320",
+   "accent": "#8a6f4e"
+  },
+  "margin": 0.12,
+  "align": "center",
+  "fields": [
+   {
+    "id": "surname",
+    "label": "Family name",
+    "type": "text",
+    "maxLength": 14,
+    "charset": "name",
+    "example": "Parker"
+   },
+   {
+    "id": "moments",
+    "label": "Milestones",
+    "type": "entries",
+    "min": 2,
+    "max": 6,
+    "columns": [
+     {
+      "key": "year",
+      "label": "Year",
+      "maxLength": 4,
+      "charset": "year"
+     },
+     {
+      "key": "label",
+      "label": "What happened",
+      "maxLength": 24,
+      "charset": "text"
+     }
+    ],
+    "example": [
+     {
+      "year": "2012",
+      "label": "We met"
+     },
+     {
+      "year": "2015",
+      "label": "We married"
+     },
+     {
+      "year": "2018",
+      "label": "Ella was born"
+     },
+     {
+      "year": "2021",
+      "label": "Home on Maple Street"
+     }
+    ]
+   }
+  ],
+  "elements": [
+   {
+    "type": "text",
+    "text": "The {surname}s",
+    "style": {
+     "font": "cormorant-garamond",
+     "em": 0.075,
+     "case": "upper",
+     "tracking": 220,
+     "minScale": 0.5
+    },
+    "gapAfter": 0.07
+   },
+   {
+    "type": "repeat",
+    "field": "moments",
+    "text": "{year}",
+    "style": {
+     "font": "cormorant-garamond",
+     "em": 0.085
+    },
+    "sub": {
+     "text": "{label}",
+     "style": {
+      "font": "montserrat-400",
+      "em": 0.026,
+      "case": "upper",
+      "tracking": 250,
+      "color": "accent"
+     },
+     "gap": 0.004
+    },
+    "itemGap": 0.035,
+    "gapAfter": 0.06
+   },
+   {
+    "type": "rule",
+    "width": 0.1,
+    "weightMm": 0.4,
+    "color": "accent"
+   }
+  ]
+ },
+ "listing": {
+  "primary": {
+   "search": "family milestones print",
+   "buyer": "anniversary gift"
+  },
+  "secondary": [
+   {
+    "search": "family timeline sign",
+    "buyer": "Gift for grandparents"
+   },
+   {
+    "search": "important dates print",
+    "buyer": "Christmas gift"
+   }
+  ],
+  "style": [
+   "minimalist",
+   "typographic"
+  ],
+  "story": "The years that shaped your family, each with a few words of what happened, set in a clean column you can read across the room.",
+  "tags": [
+   "anniversary gift",
+   "family dates sign",
+   "wedding date print",
+   "gift for parents"
+  ]
+ },
+ "offers": [
+  {
+   "size": "12x16",
+   "offered": true,
+   "priceCents": 7999,
+   "etsyPriceCents": 8999
+  },
+  {
+   "size": "12x18",
+   "offered": false,
+   "priceCents": 8499,
+   "etsyPriceCents": 9499
+  },
+  {
+   "size": "16x20",
+   "offered": true,
+   "priceCents": 9999,
+   "etsyPriceCents": 11499
+  },
+  {
+   "size": "18x24",
+   "offered": true,
+   "priceCents": 11999,
+   "etsyPriceCents": 13499
+  },
+  {
+   "size": "24x32",
+   "offered": false,
+   "priceCents": 15999,
+   "etsyPriceCents": 17999
+  },
+  {
+   "size": "24x36",
+   "offered": false,
+   "priceCents": 19999,
+   "etsyPriceCents": 21499
+  }
+ ]
+}

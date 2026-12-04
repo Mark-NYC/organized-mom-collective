@@ -1,0 +1,152 @@
+{
+ "slug": "our-kids-names",
+ "skuCode": "OKN",
+ "title": "Our Kids",
+ "collection": "Family Names",
+ "engine": "family-names@1",
+ "line": "framed-natural-wood",
+ "config": {
+  "palette": {
+   "paper": "#ffffff",
+   "ink": "#1f1d1b",
+   "accent": "#9a7b5b"
+  },
+  "margin": 0.12,
+  "align": "center",
+  "fields": [
+   {
+    "id": "heading",
+    "label": "Heading",
+    "type": "choice",
+    "options": [
+     {
+      "value": "Our Kids",
+      "label": "Our Kids"
+     },
+     {
+      "value": "Our Children",
+      "label": "Our Children"
+     },
+     {
+      "value": "Our Little Ones",
+      "label": "Our Little Ones"
+     }
+    ],
+    "default": "Our Kids"
+   },
+   {
+    "id": "kids",
+    "label": "Children's first names",
+    "type": "list",
+    "min": 1,
+    "max": 6,
+    "item": {
+     "maxLength": 14,
+     "charset": "name"
+    },
+    "example": [
+     "Ava",
+     "Noah",
+     "Lily"
+    ]
+   }
+  ],
+  "elements": [
+   {
+    "type": "text",
+    "text": "{heading}",
+    "style": {
+     "font": "montserrat-600",
+     "em": 0.04,
+     "case": "upper",
+     "tracking": 500,
+     "color": "accent"
+    },
+    "gapAfter": 0.06
+   },
+   {
+    "type": "repeat",
+    "field": "kids",
+    "text": "{item}",
+    "style": {
+     "font": "allura",
+     "em": 0.12,
+     "minScale": 0.6
+    },
+    "itemGap": 0.0,
+    "gapAfter": 0.05
+   },
+   {
+    "type": "rule",
+    "width": 0.1,
+    "weightMm": 0.45,
+    "color": "accent"
+   }
+  ]
+ },
+ "listing": {
+  "primary": {
+   "search": "kids names sign",
+   "buyer": "Mother's Day from the kids"
+  },
+  "secondary": [
+   {
+    "search": "children names print",
+    "buyer": "Gift for mom"
+   },
+   {
+    "search": "siblings sign",
+    "buyer": "playroom"
+   }
+  ],
+  "style": [
+   "script",
+   "modern"
+  ],
+  "story": "Each of your children's names in soft script under one simple heading, a print that grows up with the family.",
+  "tags": [
+   "mothers day gift",
+   "gift for mom",
+   "playroom decor",
+   "nursery wall art"
+  ]
+ },
+ "offers": [
+  {
+   "size": "12x16",
+   "offered": true,
+   "priceCents": 7999,
+   "etsyPriceCents": 8999
+  },
+  {
+   "size": "12x18",
+   "offered": false,
+   "priceCents": 8499,
+   "etsyPriceCents": 9499
+  },
+  {
+   "size": "16x20",
+   "offered": true,
+   "priceCents": 9999,
+   "etsyPriceCents": 11499
+  },
+  {
+   "size": "18x24",
+   "offered": true,
+   "priceCents": 11999,
+   "etsyPriceCents": 13499
+  },
+  {
+   "size": "24x32",
+   "offered": false,
+   "priceCents": 15999,
+   "etsyPriceCents": 17999
+  },
+  {
+   "size": "24x36",
+   "offered": false,
+   "priceCents": 19999,
+   "etsyPriceCents": 21499
+  }
+ ]
+}

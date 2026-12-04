@@ -1,0 +1,427 @@
+{
+ "note": "Frozen engine outputs (scene SHA-256 at 16x20 with example values). Never edit a hash to make a test pass: add a new engine version.",
+ "cases": [
+  {
+   "engine": "family-names@1",
+   "name": "family-name-script",
+   "size": "16x20",
+   "config": {
+    "palette": {
+     "paper": "#f8f5ef",
+     "ink": "#2b2621",
+     "accent": "#5f6f52"
+    },
+    "margin": 0.12,
+    "align": "center",
+    "fields": [
+     {
+      "id": "surname",
+      "label": "Family name",
+      "type": "text",
+      "maxLength": 14,
+      "charset": "name",
+      "example": "Bennett"
+     },
+     {
+      "id": "established",
+      "label": "Year established",
+      "type": "text",
+      "maxLength": 4,
+      "charset": "year",
+      "example": "2016"
+     }
+    ],
+    "elements": [
+     {
+      "type": "text",
+      "text": "the",
+      "style": {
+       "font": "cormorant-garamond",
+       "em": 0.06,
+       "case": "lower",
+       "tracking": 40
+      },
+      "gapAfter": 0.0
+     },
+     {
+      "type": "text",
+      "text": "{surname}",
+      "style": {
+       "font": "great-vibes",
+       "em": 0.2,
+       "minScale": 0.55
+      },
+      "gapAfter": 0.0
+     },
+     {
+      "type": "text",
+      "text": "family",
+      "style": {
+       "font": "cormorant-garamond",
+       "em": 0.06,
+       "case": "upper",
+       "tracking": 400
+      },
+      "gapAfter": 0.05
+     },
+     {
+      "type": "rule",
+      "width": 0.18,
+      "weightMm": 0.5,
+      "color": "accent",
+      "gapAfter": 0.035
+     },
+     {
+      "type": "text",
+      "text": "EST. {established}",
+      "style": {
+       "font": "montserrat-400",
+       "em": 0.032,
+       "tracking": 300,
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   "sha256": "b8075acf7b3ac8cf933d7b146de04f157444348b1b3fc271703cf94f351e9140"
+  },
+  {
+   "engine": "family-names@1",
+   "name": "our-kids-names",
+   "size": "16x20",
+   "config": {
+    "palette": {
+     "paper": "#ffffff",
+     "ink": "#1f1d1b",
+     "accent": "#9a7b5b"
+    },
+    "margin": 0.12,
+    "align": "center",
+    "fields": [
+     {
+      "id": "heading",
+      "label": "Heading",
+      "type": "choice",
+      "options": [
+       {
+        "value": "Our Kids",
+        "label": "Our Kids"
+       },
+       {
+        "value": "Our Children",
+        "label": "Our Children"
+       },
+       {
+        "value": "Our Little Ones",
+        "label": "Our Little Ones"
+       }
+      ],
+      "default": "Our Kids"
+     },
+     {
+      "id": "kids",
+      "label": "Children's first names",
+      "type": "list",
+      "min": 1,
+      "max": 6,
+      "item": {
+       "maxLength": 14,
+       "charset": "name"
+      },
+      "example": [
+       "Ava",
+       "Noah",
+       "Lily"
+      ]
+     }
+    ],
+    "elements": [
+     {
+      "type": "text",
+      "text": "{heading}",
+      "style": {
+       "font": "montserrat-600",
+       "em": 0.04,
+       "case": "upper",
+       "tracking": 500,
+       "color": "accent"
+      },
+      "gapAfter": 0.06
+     },
+     {
+      "type": "repeat",
+      "field": "kids",
+      "text": "{item}",
+      "style": {
+       "font": "allura",
+       "em": 0.12,
+       "minScale": 0.6
+      },
+      "itemGap": 0.0,
+      "gapAfter": 0.05
+     },
+     {
+      "type": "rule",
+      "width": 0.1,
+      "weightMm": 0.45,
+      "color": "accent"
+     }
+    ]
+   },
+   "sha256": "5ebb922f4734129d08f96f7670e6ed4df1ffd84664e04ae4162d5591e4fcedfb"
+  },
+  {
+   "engine": "milestones@1",
+   "name": "years-together-timeline",
+   "size": "16x20",
+   "config": {
+    "palette": {
+     "paper": "#faf7f2",
+     "ink": "#262320",
+     "accent": "#8a6f4e"
+    },
+    "margin": 0.12,
+    "align": "center",
+    "fields": [
+     {
+      "id": "surname",
+      "label": "Family name",
+      "type": "text",
+      "maxLength": 14,
+      "charset": "name",
+      "example": "Parker"
+     },
+     {
+      "id": "moments",
+      "label": "Milestones",
+      "type": "entries",
+      "min": 2,
+      "max": 6,
+      "columns": [
+       {
+        "key": "year",
+        "label": "Year",
+        "maxLength": 4,
+        "charset": "year"
+       },
+       {
+        "key": "label",
+        "label": "What happened",
+        "maxLength": 24,
+        "charset": "text"
+       }
+      ],
+      "example": [
+       {
+        "year": "2012",
+        "label": "We met"
+       },
+       {
+        "year": "2015",
+        "label": "We married"
+       },
+       {
+        "year": "2018",
+        "label": "Ella was born"
+       },
+       {
+        "year": "2021",
+        "label": "Home on Maple Street"
+       }
+      ]
+     }
+    ],
+    "elements": [
+     {
+      "type": "text",
+      "text": "The {surname}s",
+      "style": {
+       "font": "cormorant-garamond",
+       "em": 0.075,
+       "case": "upper",
+       "tracking": 220,
+       "minScale": 0.5
+      },
+      "gapAfter": 0.07
+     },
+     {
+      "type": "repeat",
+      "field": "moments",
+      "text": "{year}",
+      "style": {
+       "font": "cormorant-garamond",
+       "em": 0.085
+      },
+      "sub": {
+       "text": "{label}",
+       "style": {
+        "font": "montserrat-400",
+        "em": 0.026,
+        "case": "upper",
+        "tracking": 250,
+        "color": "accent"
+       },
+       "gap": 0.004
+      },
+      "itemGap": 0.035,
+      "gapAfter": 0.06
+     },
+     {
+      "type": "rule",
+      "width": 0.1,
+      "weightMm": 0.4,
+      "color": "accent"
+     }
+    ]
+   },
+   "sha256": "c3968320205f6f0ae6c115a84bd20ef1ae93218e00bec56fcc07187e3a2ca6ea"
+  },
+  {
+   "engine": "quote@1",
+   "name": "as-for-me-and-my-house",
+   "size": "16x20",
+   "config": {
+    "palette": {
+     "paper": "#f7f3ec",
+     "ink": "#2a2622",
+     "accent": "#6e7b62"
+    },
+    "margin": 0.13,
+    "align": "center",
+    "fields": [],
+    "rights": {
+     "kind": "public-domain",
+     "proof": "King James Version (1611), public domain in the United States",
+     "reference": "Joshua 24:15"
+    },
+    "elements": [
+     {
+      "type": "text",
+      "text": "But as for me and my house,",
+      "style": {
+       "font": "cormorant-garamond",
+       "em": 0.075,
+       "maxLines": 3,
+       "lineHeight": 1.2
+      },
+      "gapAfter": 0.01
+     },
+     {
+      "type": "text",
+      "text": "we will serve the Lord.",
+      "style": {
+       "font": "great-vibes",
+       "em": 0.13,
+       "maxLines": 2,
+       "lineHeight": 1.1
+      },
+      "gapAfter": 0.06
+     },
+     {
+      "type": "rule",
+      "width": 0.1,
+      "weightMm": 0.45,
+      "color": "accent",
+      "gapAfter": 0.035
+     },
+     {
+      "type": "text",
+      "text": "JOSHUA 24:15",
+      "style": {
+       "font": "montserrat-400",
+       "em": 0.026,
+       "tracking": 400,
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   "sha256": "d56fe460f51c5ed034c48f6aa87a603573ee1ba0dd06a7f2d0cc1bd7da6cdc4b"
+  },
+  {
+   "engine": "values-rules@1",
+   "name": "family-values-list",
+   "size": "16x20",
+   "config": {
+    "palette": {
+     "paper": "#f4efe6",
+     "ink": "#2f2a24",
+     "accent": "#7a5c3e"
+    },
+    "margin": 0.13,
+    "align": "center",
+    "fields": [
+     {
+      "id": "surname",
+      "label": "Family name",
+      "type": "text",
+      "maxLength": 20,
+      "charset": "name",
+      "example": "Rivera"
+     },
+     {
+      "id": "values",
+      "label": "Your values (one per line)",
+      "type": "list",
+      "min": 3,
+      "max": 8,
+      "item": {
+       "maxLength": 28,
+       "charset": "text"
+      },
+      "example": [
+       "We tell the truth",
+       "We help each other",
+       "We try new things",
+       "We say sorry",
+       "We laugh a lot"
+      ]
+     }
+    ],
+    "elements": [
+     {
+      "type": "text",
+      "text": "The {surname} Family",
+      "style": {
+       "font": "dancing-script",
+       "em": 0.09,
+       "minScale": 0.6
+      },
+      "gapAfter": 0.012
+     },
+     {
+      "type": "text",
+      "text": "values",
+      "style": {
+       "font": "montserrat-600",
+       "em": 0.03,
+       "case": "upper",
+       "tracking": 500,
+       "color": "accent"
+      },
+      "gapAfter": 0.06
+     },
+     {
+      "type": "repeat",
+      "field": "values",
+      "text": "{item}",
+      "style": {
+       "font": "libre-baskerville",
+       "em": 0.042,
+       "minScale": 0.7
+      },
+      "itemGap": 0.03,
+      "gapAfter": 0.06
+     },
+     {
+      "type": "rule",
+      "width": 0.12,
+      "weightMm": 0.5,
+      "color": "accent"
+     }
+    ]
+   },
+   "sha256": "36b3de66512ed161f9c13ce89e1fc10d04c0a8d9a9f5c602474edc8bc5000cad"
+  }
+ ]
+}
