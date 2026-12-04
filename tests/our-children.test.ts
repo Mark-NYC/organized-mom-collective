@@ -617,7 +617,19 @@ describe('Our Children Etsy payloads', () => {
             { listing_id: 4631935819, shop_id: 12, type: 'physical', state: 'draft', title: 'Our Children' },
       } as any,
       insert: async (table, row) => { if (table === 'shop_etsy_listings') inserted.push(row); },
-    } as Parameters<typeof createOurChildrenAdminHandler>[0]);
+      update: async () => { throw new Error('unused'); },
+      storage: {
+        upload: async () => { throw new Error('unused'); }, sign: async () => { throw new Error('unused'); },
+        remove: async () => { throw new Error('unused'); }, probe: async () => { throw new Error('unused'); },
+        publicUrl: () => { throw new Error('unused'); },
+      },
+      gelato: {
+        check: async () => { throw new Error('unused'); }, draft: async () => { throw new Error('unused'); },
+        quote: async () => { throw new Error('unused'); }, order: async () => { throw new Error('unused'); },
+        deleteDraft: async () => { throw new Error('unused'); },
+      },
+      pdfLib: lib, assets: async () => ({ font, art }), newId: () => { throw new Error('unused'); },
+    });
     const call = (action: string) => handler(new Request('https://example.test', {
       method: 'POST', body: JSON.stringify({ action }),
     }));
