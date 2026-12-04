@@ -89,6 +89,12 @@ verify_jwt = false
 [functions.shop-house-rules-checkout]
 verify_jwt = false
 
+[functions.shop-our-children-admin]
+verify_jwt = false
+
+[functions.shop-our-children-checkout]
+verify_jwt = false
+
 [functions.shop-etsy-admin]
 verify_jwt = true
 

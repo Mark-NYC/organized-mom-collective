@@ -112,6 +112,9 @@ export const routes = {
   /** Personalized Family House Rules sign (tall canvas), with its own checkout page. */
   familyHouseRules: '/family-house-rules',
   houseRulesCheckout: '/checkout/house-rules',
+  /** Personalized Our Children framed print (noindex, hidden from /shop until launch), with its own checkout page. */
+  ourChildren: '/our-children',
+  ourChildrenCheckout: '/checkout/our-children',
   scheduler: '/family-schedule-calendar-2027',
   /** The calendar page's options and Etsy buttons. */
   buy: '/calendar#buy',

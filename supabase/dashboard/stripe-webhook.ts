@@ -151,7 +151,7 @@ function splitName(name) {
   return m ? [m[1], m[2]] : [name, null];
 }
 var isCalendar = (slug) => slug.startsWith("calendar-");
-var PRINTED_TO_ORDER = /* @__PURE__ */ new Set(["family-values-poster", "family-house-rules"]);
+var PRINTED_TO_ORDER = /* @__PURE__ */ new Set(["family-values-poster", "family-house-rules", "our-children"]);
 var FRAMED_ART = /^([a-z0-9-]+)-wood-(12x16|12x18|16x20|18x24|24x32|24x36)$/;
 var isFramedArt = (slug) => FRAMED_ART.test(slug);
 var allPrintedToOrder = (o) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));

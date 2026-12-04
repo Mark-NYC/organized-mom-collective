@@ -1,76 +1,188 @@
 ---
+/**
+ * /our-children: the personalized Our Children framed print (The Belonging Collection).
+ * The preview is drawn by the print engine itself (supabase/functions/_shared/our-children/), so what she
+ * approves here is the print file, shape for shape. Noindex and not on /shop until launch; ordering opens only
+ * when the owner activates the product and switches sizes on (docs/shop/OUR_CHILDREN.md).
+ */
 import ProductListing from '../components/shop/ProductListing.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
+import { SIZES, SURNAME_MAX } from '../../supabase/functions/_shared/our-children/design';
+import { PERSONALIZED_LINE } from '../data/support';
+const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 ---
 <PublicLayout title="Our Children | Personalized Family Line Art" description="A delicate personalized line drawing celebrating the children you hold close." width="full" indexable={false} tracking={false}>
-<Fragment slot="head"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allison&amp;display=swap" /></Fragment>
 <div class="bg-paper text-warm-ink">
 <ProductListing>
 <div slot="gallery" id="children-preview" class="min-w-0 w-full">
-<div class="oc-frame"><canvas id="preview" width="800" height="1000" aria-label="Live personalized family artwork"></canvas></div>
-<p class="mt-3 text-center text-xs text-warm-soft">Live artwork preview. Frame shown for illustration.</p>
+<div class="oc-wall"><div id="oc-frame" class="oc-frame" data-size="16x20"><div id="preview" role="img" aria-label="Live preview of your personalized print"></div></div></div>
+<p id="preview-note" class="mt-3 text-center text-xs text-warm-soft">Live preview of your print, drawn from the same file we send to the printer. Frame shown for illustration.</p>
 </div>
 <p class="label text-warm-soft">THE BELONGING COLLECTION</p>
 <h1>Our Children</h1>
 <p class="mt-3 leading-7 text-warm-soft">Little hands. A lifetime of belonging. A personalized family print with each child's name in delicate handwritten lettering.</p>
+<p id="price" class="mt-3 text-xl font-semibold" aria-live="polite"></p>
 <div id="children-controls" class="mt-6 space-y-4">
 <label for="count" class="fd-label">Number of children</label><select id="count" class="fd-select"><option value="1">One child</option><option selected value="2">Two children</option><option value="3">Three children</option></select>
 <div id="names"></div>
-<label for="ink" class="fd-label">Line color</label><select id="ink" class="fd-select"><option value="#171717">Black</option><option value="#514035">Warm brown</option><option value="#454545">Charcoal</option></select>
-<label for="paper" class="fd-label">Background</label><select id="paper" class="fd-select"><option value="#ffffff">White</option><option value="#f8f3e8">Ivory</option></select>
-<label for="surname" class="fd-label">Family name</label><input id="surname" class="fd-select" maxlength="32" autocomplete="off" value="Smith" />
-<p id="status" role="status" class="text-xs text-warm-soft">Loading artwork and font…</p>
+<label for="surname" class="fd-label">Family name</label><input id="surname" class="fd-select" maxlength={SURNAME_MAX} autocomplete="off" value="Smith" aria-describedby="surname-error" />
+<p id="surname-error" class="oc-error" role="alert"></p>
+<label for="ink" class="fd-label">Line color</label><select id="ink" class="fd-select"><option value="black">Black</option><option value="brown">Warm brown</option><option value="charcoal">Charcoal</option></select>
+<label for="paper" class="fd-label">Background</label><select id="paper" class="fd-select"><option value="white">White</option><option value="ivory">Ivory</option></select>
+<label for="size" class="fd-label">Print size</label>
+<select id="size" class="fd-select">{SIZES.map((s) => <option value={s.key} selected={s.key === '16x20'} data-default-price={s.defaultPriceCents}>{s.label} · {usd(s.defaultPriceCents)}</option>)}</select>
+<p class="text-xs text-warm-soft">Natural wood frame, plexiglass front, 200 gsm matte paper. US shipping included.</p>
+<p id="status" role="status" class="text-xs text-warm-soft">Loading artwork and lettering…</p>
 <button type="button" id="see-preview" class="w-full rounded-full border border-warm-ink px-4 py-3 font-semibold lg:hidden">See your live preview</button>
-<p class="rounded-md bg-cream p-4 text-sm leading-6"><strong>Design preview.</strong> Ordering is not open yet. No payment is collected.</p>
+<div class="space-y-3 border-t border-warm-rule pt-5">
+<button type="button" id="order-button" class="fd-order w-full disabled:opacity-50" disabled>Review and order</button>
+<p id="order-note" class="rounded-md bg-cream p-4 text-sm leading-6"><strong>Design preview.</strong> Ordering is not open yet. No payment is collected.</p>
+<p class="text-xs leading-5 text-warm-soft">{PERSONALIZED_LINE}</p>
 </div>
-<details class="fd-details"><summary>About the artwork</summary><p>Choose one, two or three children. Each design uses its own fine-line illustration and your children's names. The parents remain unnamed.</p></details>
+</div>
+<details class="fd-details"><summary>About the artwork</summary><p>Choose one, two or three children. Each design uses its own fine-line illustration and your children's names. The parents remain unnamed. The drawing keeps its proportions at every size; larger prints get more paper around it.</p></details>
 </ProductListing>
 </div>
 </PublicLayout>
 <style is:global>
-.oc-frame{border:10px solid #282522;box-shadow:0 8px 22px #0002;background:white;max-width:540px;margin:auto}
-.oc-frame canvas{display:block;width:100%;height:auto}
+.oc-wall{display:flex;justify-content:center;align-items:center;padding:12px 0}
+@media(min-width:1024px){.oc-wall{min-height:min(78vh,720px)}}
+.oc-frame{box-sizing:border-box;max-width:100%;border:14px solid #b9906a;border-image:linear-gradient(135deg,#c9a27c,#a77d56 60%,#c09670) 1;box-shadow:0 10px 26px #0003;background:white;width:min(100%,520px);transition:width .25s ease}
+.oc-frame[data-size="12x16"]{width:min(78%,420px)}
+.oc-frame[data-size="18x24"]{width:min(100%,540px)}
+.oc-frame[data-size="24x32"]{width:min(100%,560px)}
+.oc-frame #preview svg{display:block;width:100%;height:auto}
+.oc-error{font-size:.85rem;color:#9b4d3f;margin:.25rem 0 0}
+.oc-error:empty{display:none}
 #children-controls #names label{display:block;font-size:.875rem;font-weight:600;margin:.8rem 0 .35rem}
 #children-controls #names input{width:100%;border:1px solid #c9c3ba;border-radius:6px;background:white;padding:.75rem;font-size:16px}
+#children-controls input[aria-invalid="true"]{border-color:#9b4d3f}
+.fd-listing #order-button{border-radius:999px}
 @media(min-width:1024px){#children-preview{position:sticky;top:24px}}
 </style>
-<script is:inline>
-const cfg={1:{s:.76,dx:35,dy:50,points:[[643,725,-48,260]]},2:{s:.85,dx:5,dy:35,points:[[171,537,-100,285],[755,477,-78,285]]},3:{s:.65,dx:100,dy:5,points:[[111,1012,-53,185],[465,1060,90,185],[798,1017,54,185]]}};
-const defaults={1:['Philip'],2:['Philip','Andrew'],3:['Philip','Andrew','Anna']};const $=id=>document.getElementById(id);let n=2,ready=false,generation=0;let state=structuredClone(defaults);const W=928,H=1160;
-function controls(){ $('names').innerHTML=state[n].map((v,i)=>`<label for="name${i}">Child ${i+1}</label><input id="name${i}" maxlength="24" autocomplete="off">`).join(''); state[n].forEach((v,i)=>{$('name'+i).value=v;$('name'+i).oninput=e=>{state[n][i]=e.target.value;draw()}});}
-const assets=new Map();
-async function imageFor(i,color){if(!assets.has(i)){assets.set(i,fetch('/images/shop/our-children/'+i+'.svg').then(r=>{if(!r.ok)throw Error('Artwork unavailable');return r.text()}).catch(e=>{assets.delete(i);throw e}));}const source=await assets.get(i);return new Promise((res,rej)=>{let im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source.replaceAll('currentColor',color));});}
-function paint(c,im){let ctx=c.getContext('2d'),f=c.width/W,a=cfg[n],ink=$('ink').value;ctx.setTransform(f,0,0,f,0,0);ctx.fillStyle=$('paper').value;ctx.fillRect(0,0,W,H);ctx.drawImage(im,a.dx,a.dy,928*a.s,1152*a.s);ctx.fillStyle=ink;ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.lineCap='round';a.points.forEach(([x,y,angle,max],i)=>{ctx.save();ctx.translate(a.dx+x*a.s,a.dy+y*a.s);ctx.rotate(angle*Math.PI/180);let name=state[n][i].trim()||'Name',font=ready?'Allison':'Georgia',size=ready?69:39;ctx.font=`${size}px ${font}`;let our=ctx.measureText('our '),nw=ctx.measureText(name),avail=max;let scale=Math.min(1,Math.max(.12,(avail-12-our.width)/Math.max(1,nw.width)));if(n===3&&i===0){const gap=7;ctx.textBaseline='alphabetic';ctx.textAlign='left';const right=Number.isFinite(nw.actualBoundingBoxRight)?nw.actualBoundingBoxRight:nw.width;const nameX=-gap-right*scale;ctx.fillText('our ',nameX-our.width,0);ctx.translate(nameX,0);ctx.scale(scale,1);ctx.fillText(name,0,0);ctx.restore();return;}let start=12;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(4,0,7,0,start,0);ctx.stroke();ctx.textBaseline='alphabetic';ctx.fillText('our ',start,0);ctx.translate(start+our.width,0);ctx.scale(scale,1);ctx.fillText(name,0,0);ctx.restore();});paintSignature(ctx,ink);}
-// Draw the full word in one pass to preserve script joins, then replace only the i dot.
-function paintSignature(ctx,ink){
- const family=($('surname').value.trim()||'Smith')+' family';
- const size=ready?76:42, font=ready?'Allison':'Georgia';
- const layer=document.createElement('canvas');layer.width=1800;layer.height=340;
- const p=layer.getContext('2d');p.scale(2,2);p.font=size+'px '+font;p.textBaseline='alphabetic';p.fillStyle=ink;
- const baseline=112, left=40, prefix=family.slice(0,-3);
- const width=p.measureText(family).width;
- layer.width=Math.ceil((width+100)*2);p.scale(2,2);p.font=size+'px '+font;p.textBaseline='alphabetic';p.fillStyle=ink;
- p.fillText(family,left,baseline);
- // Find the isolated dot in the actual rasterized i glyph, rather than assuming a fixed font position.
- const guess=left+p.measureText(prefix).width;
- const data=p.getImageData(0,0,layer.width,layer.height),w=data.width,h=data.height;
- const minX=Math.max(0,Math.floor((guess-5)*2)),maxX=Math.min(w,Math.ceil((guess+p.measureText('i').width+12)*2));
- const minY=Math.floor((baseline-size*.85)*2),maxY=Math.floor((baseline-size*.30)*2);
- const seen=new Set(),components=[];
- for(let y=Math.max(0,minY);y<maxY;y++)for(let x=minX;x<maxX;x++){
-  const start=y*w+x;if(seen.has(start)||data.data[start*4+3]<25)continue;
-  const q=[start];seen.add(start);let l=x,r=x,t=y,b=y;
-  for(let j=0;j<q.length;j++){const k=q[j],xx=k%w,yy=Math.floor(k/w);l=Math.min(l,xx);r=Math.max(r,xx);t=Math.min(t,yy);b=Math.max(b,yy);
-   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=xx+dx,ny=yy+dy;if(nx<0||nx>=w||ny<0||ny>=h)continue;const z=ny*w+nx;if(!seen.has(z)&&data.data[z*4+3]>=25){seen.add(z);q.push(z);}}
-  }
-  if(r-l<24&&b-t<24&&q.length>3)components.push({q,l,r,t,b});
- }
- const dot=components.sort((a,b)=>Math.abs((a.l+a.r)/4-guess)-Math.abs((b.l+b.r)/4-guess))[0];
- if(dot){const x=(dot.l+dot.r)/4,y=(dot.t+dot.b)/4;for(const k of dot.q)data.data[k*4+3]=0;p.putImageData(data,0,0);p.strokeStyle=ink;p.lineWidth=1.7;p.lineCap='round';p.lineJoin='round';p.beginPath();p.moveTo(x,y+5);p.bezierCurveTo(x-12,y-2,x-7,y-10,x,y-4);p.bezierCurveTo(x+8,y-12,x+12,y-2,x,y+5);p.stroke();}
- const scale=Math.min(1,690/Math.max(1,width));ctx.save();ctx.translate(464-width*scale/2, n===3?1110:1000);ctx.scale(scale,scale);ctx.drawImage(layer,0,0,layer.width,layer.height,-left,-baseline,layer.width/2,layer.height/2);ctx.restore();
-}
-async function draw(){let g=++generation;try{let im=await imageFor(n,$('ink').value);if(g===generation)paint($('preview'),im)}catch(e){$('status').textContent='Artwork could not load. Please refresh.'}}
-$('count').onchange=e=>{n=Number(e.target.value);controls();draw()};['ink','paper'].forEach(k=>$(k).onchange=draw);$('surname').oninput=draw;controls();draw();document.fonts.load('69px Allison','our Philip Smith family').then(f=>{ready=f.length>0; $('status').textContent=ready?'Live preview ready.':'Allison unavailable. Preview font unavailable. Please refresh.';draw()}).catch(()=>{$('status').textContent='Allison unavailable. Preview font unavailable. Please refresh.'});
+<script>
+import { cleanText, DEFAULT_NAMES, NAME_MAX, sizeSpec, type ChildCount, type InkKey, type PaperKey, type Personalization, type SizeKey } from '../../supabase/functions/_shared/our-children/design';
+import { issueMessage } from '../../supabase/functions/_shared/our-children/layout';
+import { layout, layoutSvg, loadDraft, loadFont, loadVariants, saveDraft, saveOrderDesign, type OurChildrenVariants } from '../lib/our-children';
+import { routes } from '../routes';
 
-document.getElementById('see-preview').addEventListener('click',()=>document.getElementById('children-preview').scrollIntoView({behavior:'smooth',block:'start'}));
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+
+const draft = loadDraft();
+const namesByCount: Record<number, string[]> = draft?.namesByCount ?? structuredClone(DEFAULT_NAMES);
+let count: ChildCount = draft?.count ?? 2;
+let fontReady = false;
+let variants: OurChildrenVariants | null = null;
+let lastOk = false;
+let generation = 0;
+
+if (draft) {
+  $<HTMLSelectElement>('count').value = String(draft.count);
+  $<HTMLInputElement>('surname').value = draft.surname;
+  $<HTMLSelectElement>('ink').value = draft.ink;
+  $<HTMLSelectElement>('paper').value = draft.paper;
+  $<HTMLSelectElement>('size').value = draft.size;
+}
+
+/** Exactly what will print: the same clean-up the server applies (curly apostrophes, NFC accents, single spaces). */
+const design = (): Personalization => ({
+  count, names: namesByCount[count].map(cleanText), surname: cleanText($<HTMLInputElement>('surname').value),
+  ink: $<HTMLSelectElement>('ink').value as InkKey, paper: $<HTMLSelectElement>('paper').value as PaperKey,
+  size: $<HTMLSelectElement>('size').value as SizeKey,
+});
+
+function controls() {
+  $('names').innerHTML = namesByCount[count].map((_, i) =>
+    `<label for="name${i}">Child ${i + 1}</label><input id="name${i}" maxlength="${NAME_MAX}" autocomplete="off" aria-describedby="name${i}-error"><p id="name${i}-error" class="oc-error" role="alert"></p>`).join('');
+  namesByCount[count].forEach((v, i) => {
+    const input = $<HTMLInputElement>(`name${i}`);
+    input.value = v;
+    input.addEventListener('input', () => { namesByCount[count][i] = input.value; schedule(); });
+  });
+}
+
+function priceFor(size: SizeKey) {
+  const live = variants?.variants.find((v) => v.size === size);
+  return live?.price_cents ?? sizeSpec(size).defaultPriceCents;
+}
+function refreshPrices() {
+  for (const opt of Array.from($<HTMLSelectElement>('size').options)) {
+    const live = variants?.variants.find((v) => v.size === opt.value);
+    const out = live && variants?.product_active && live.enabled && !live.available;
+    opt.textContent = `${sizeSpec(opt.value as SizeKey).label} · ${usd(priceFor(opt.value as SizeKey))}${out ? ' · out of stock' : ''}`;
+  }
+  $('price').textContent = `${usd(priceFor(design().size))} · US shipping included`;
+}
+
+function orderState() {
+  const d = design();
+  const live = variants?.variants.find((v) => v.size === d.size);
+  const open = Boolean(variants?.product_active && variants.variants.some((v) => v.purchasable));
+  const can = open && Boolean(live?.purchasable) && fontReady && lastOk;
+  $<HTMLButtonElement>('order-button').disabled = !can;
+  $('order-note').classList.toggle('hidden', open);
+  if (open && live && !live.purchasable) $('status').textContent = 'That size is out of stock right now. Please choose another size.';
+}
+
+function showIssues(messages: Map<string, string>) {
+  const fields = [...namesByCount[count].map((_, i) => `name${i}`), 'surname'];
+  for (const f of fields) {
+    $(`${f}-error`).textContent = messages.get(f) ?? '';
+    $(f).setAttribute('aria-invalid', messages.has(f) ? 'true' : 'false');
+  }
+}
+
+async function draw() {
+  const g = ++generation;
+  const d = design();
+  $('oc-frame').dataset.size = d.size;
+  refreshPrices();
+  saveDraft({ ...d, namesByCount });
+  const messages = new Map<string, string>();
+  // Empty fields: draw with a placeholder so the layout stays visible, but don't allow ordering.
+  const shown = { ...d, names: d.names.map((n) => n.trim() || 'Name'), surname: d.surname.trim() || 'Smith' };
+  d.names.forEach((n, i) => { if (!n.trim()) messages.set(`name${i}`, `Please enter child ${i + 1}’s name.`); });
+  if (!d.surname.trim()) messages.set('surname', 'Please enter your family name.');
+  for (const [i, n] of [...d.names, d.surname].entries()) {
+    const field = i < d.names.length ? `name${i}` : 'surname';
+    if (n.trim() && !/^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u.test(n.trim())) messages.set(field, 'Please use letters, spaces, hyphens and apostrophes only.');
+  }
+  try {
+    const result = await layout(shown);
+    if (g !== generation) return;
+    $('preview').innerHTML = layoutSvg(result.layout);
+    if (!result.ok) for (const issue of result.issues) messages.set('field' in issue ? issue.field : 'surname', issueMessage(issue));
+    lastOk = result.ok && messages.size === 0;
+    showIssues(messages);
+    if (fontReady) $('status').textContent = lastOk ? 'Live preview ready.' : 'Please check the highlighted field.';
+  } catch {
+    if (g !== generation) return;
+    lastOk = false;
+    $('status').textContent = fontReady ? 'The artwork could not load. Please refresh the page.' : 'The lettering could not load. Please refresh the page to see your names.';
+  }
+  orderState();
+}
+
+let pending = 0;
+function schedule() { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => { void draw(); }); }
+
+$('count').addEventListener('change', (e) => { count = Number((e.target as HTMLSelectElement).value) as ChildCount; controls(); schedule(); });
+for (const id of ['ink', 'paper', 'size']) $(id).addEventListener('change', schedule);
+$('surname').addEventListener('input', schedule);
+$('see-preview').addEventListener('click', () => $('children-preview').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+$('order-button').addEventListener('click', () => {
+  if (!lastOk) return;
+  saveOrderDesign(design());
+  location.href = routes.ourChildrenCheckout;
+});
+
+controls();
+loadFont().then(() => { fontReady = true; schedule(); }).catch(() => {
+  fontReady = false;
+  $('status').textContent = 'The lettering could not load. Please refresh the page to see your names.';
+  $('preview').innerHTML = '';
+  orderState();
+});
+loadVariants().then((v) => { variants = v; refreshPrices(); orderState(); });
 </script>
