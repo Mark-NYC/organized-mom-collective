@@ -14,6 +14,7 @@
 import { composeStack, stackConfigProblems, type AssetLibrary, type ComposeContext, type StackConfig } from './compose.ts';
 import { schemaProblems, type FieldSpec, type Values } from './personalization.ts';
 import type { EngineResult } from './scene.ts';
+import { composeMonogram } from './monogram.ts';
 import type { FontKey } from './fonts.ts';
 
 export type EngineFamily = 'family-names' | 'quote' | 'values-rules' | 'milestones' | 'botanical' | 'line-art';
@@ -81,6 +82,13 @@ export const ENGINES: readonly StudioEngine[] = [
     ...(c.fields.length ? [] : ['at least one personalization field']),
     ...(c.fields.some((f) => f.type === 'entries') ? ['use the milestones engine for dated entries'] : []),
   ]),
+  {
+    ...stackEngine('family-names', 2, 'Portrait monogram', 'Large surname initial, script name and established date.', (c) => [
+      ...(c.fields.length === 2 && c.fields.some(f => f.id === 'surname' && f.type === 'text' && f.charset === 'name') && c.fields.some(f => f.id === 'established' && f.type === 'text' && f.charset === 'date') ? [] : ['monogram requires surname and established date fields']),
+      ...(c.elements.length === 3 && c.elements.every(e => e.type === 'text') ? [] : ['monogram requires three text styles']),
+    ]),
+    render: composeMonogram,
+  },
   stackEngine('quote', 1, 'Quotes & scripture', 'Static or lightly personalized text; rights are recorded and checked.', (c) => [
     ...rightsProblems(c.rights),
     ...(c.elements.some((e) => e.type === 'repeat') ? ['quotes don’t repeat list items'] : []),
