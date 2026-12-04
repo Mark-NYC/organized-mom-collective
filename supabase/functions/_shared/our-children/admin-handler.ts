@@ -13,6 +13,10 @@
  *                                                  for checking Gelato's own file previews; once per combination.
  *                                                  Creates at most `limit` (default 3) per call, to stay inside the
  *                                                  Edge Function compute limit; call again for the rest.
+ *   { action: "delete-preview-drafts" }            deletes the owner-approved preview drafts in Gelato: only rows this
+ *                                                  tool created by preview-drafts (oc-preview-*), and only after Gelato
+ *                                                  confirms each is still an unconverted draft. Real orders, samples
+ *                                                  and anything in production are never touched.
  *   { action: "gelato-order", gelato_order_id }    read-only status, file processing and previews of a draft this
  *                                                  tool created (no address fields)
  *   { action: "quote-shipping", addresses? }       read-only Gelato quotes (no order) to sample US homes
@@ -20,7 +24,7 @@
  *                                                  proves private storage round-trips. No Gelato.
  *
  * Lookup tokens (scheduled job, owner tooling) may call refresh-availability, self-test, quote-shipping,
- * gelato-order and the once-per-combination preview-drafts; everything else needs a signed-in admin.
+ * gelato-order, the once-per-combination preview-drafts and delete-preview-drafts; everything else needs a signed-in admin.
  *
  * Reuses the personalized pipeline: private bucket and signed links, shop_personalized_artwork,
  * shop_poster_samples, and shop_gelato_claim / shop_gelato_record, so each paid order gets exactly one
@@ -64,6 +68,8 @@ export interface OurChildrenAdminDeps {
     draft(payload: ReturnType<typeof draftPayload>): Promise<DraftResult>;
     quote(productUid: string, address: QuoteAddress): Promise<QuoteResult>;
     order(id: string): Promise<Record<string, unknown> | { error: string }>;
+    /** DELETE /v4/orders/{id}. Gelato itself refuses anything but orderType "draft". */
+    deleteDraft(id: string): Promise<{ ok: boolean; status: number }>;
   };
   pdfLib: PdfLib;
   assets(): Promise<{ font: GlyphFont; art: ArtPaths }>;
@@ -293,6 +299,29 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
     return json({ ok: out.every((x) => !('error' in x)), order_type: 'draft', remaining: out.filter((x) => x.pending).length, drafts: out });
   }
 
+  /** Owner approved the previews (2026-12-03): remove the 12 test drafts from Gelato. */
+  async function deletePreviewDrafts() {
+    const rows = await deps.db.select<{ id: string; gelato_order_id: string | null; external_reference: string | null; error_code: string | null }>('shop_poster_samples',
+      `select=id,gelato_order_id,external_reference,error_code,shop_product_variants!inner(shop_products!inner(slug))&channel=eq.sample&external_reference=like.oc-preview-*&shop_product_variants.shop_products.slug=eq.${PRODUCT_SLUG}`);
+    const out: Record<string, unknown>[] = [];
+    for (const r of rows) {
+      const ref = r.external_reference ?? '';
+      if (!r.gelato_order_id || !/^oc-preview-/.test(ref)) { out.push({ preview: ref, skipped: 'no_gelato_order' }); continue; }
+      if (r.error_code === 'gelato_draft_deleted') { out.push({ preview: ref, gelato_order_id: r.gelato_order_id, skipped: 'already_deleted' }); continue; }
+      const order = await deps.gelato.order(r.gelato_order_id) as Record<string, unknown>;
+      if ('error' in order) { out.push({ preview: ref, gelato_order_id: r.gelato_order_id, skipped: `lookup_${order.error}` }); continue; }
+      // Belt and braces: Gelato refuses non-drafts too, but never even ask unless it is an unconverted draft.
+      if (order.orderType !== 'draft' || order.fulfillmentStatus !== 'draft') {
+        out.push({ preview: ref, gelato_order_id: r.gelato_order_id, skipped: 'not_a_draft', order_type: order.orderType, fulfillment_status: order.fulfillmentStatus });
+        continue;
+      }
+      const res = await deps.gelato.deleteDraft(r.gelato_order_id);
+      if (res.ok) await deps.update('shop_poster_samples', `id=eq.${r.id}`, { error_code: 'gelato_draft_deleted', updated_at: new Date().toISOString() });
+      out.push({ preview: ref, gelato_order_id: r.gelato_order_id, deleted: res.ok, http_status: res.status });
+    }
+    return json({ ok: out.every((x) => x.deleted === true || x.skipped === 'already_deleted'), results: out });
+  }
+
   async function gelatoOrder(body: Record<string, unknown>) {
     const id = typeof body.gelato_order_id === 'string' ? body.gelato_order_id : '';
     if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ error: 'invalid_gelato_order_id' }, 400);
@@ -373,6 +402,8 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
       if (action === 'quote-shipping') return await quoteShipping(body);
       if (action === 'gelato-order') return await gelatoOrder(body);
       if (action === 'preview-drafts') return await previewDrafts(body, caller);
+      // Owner-approved cleanup (2026-12-03): only the oc-preview-* drafts, only while still drafts.
+      if (action === 'delete-preview-drafts') return await deletePreviewDrafts();
       if (caller.kind !== 'admin') return json({ error: 'unauthorized_or_forbidden' }, 403);
       if (action === 'overview') return await overview();
       if (action === 'render-proof') return await renderProof(body);
