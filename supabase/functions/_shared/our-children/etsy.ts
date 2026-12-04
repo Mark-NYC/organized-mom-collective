@@ -26,13 +26,17 @@ export interface VariationMapping {
 
 export function parseEtsyDesign(tx: EtsyTransaction, matrix: VariationMapping[]) {
   const variations = tx.variations ?? [];
-  const matches = matrix.filter((entry) =>
-    variations.some((v) => v.property_id === entry.sizeId && v.value_id === entry.sizeValueId && etsySize(v.formatted_value ?? '') === entry.size) &&
-    variations.some((v) => {
-      const colors = etsyColors(v.formatted_value ?? '');
-      return v.property_id === entry.colorId && v.value_id === entry.colorValueId &&
-        colors?.ink === entry.ink && colors.paper === entry.paper;
-    }));
+  const singleVariation = (id: number) => {
+    const matching = variations.filter((v) => v.property_id === id);
+    return matching.length === 1 ? matching[0] : null;
+  };
+  const matches = matrix.filter((entry) => {
+    const size = singleVariation(entry.sizeId);
+    const color = singleVariation(entry.colorId);
+    const colors = etsyColors(color?.formatted_value ?? '');
+    return size?.value_id === entry.sizeValueId && etsySize(size.formatted_value ?? '') === entry.size &&
+      color?.value_id === entry.colorValueId && colors?.ink === entry.ink && colors.paper === entry.paper;
+  });
   const variant = matches.length === 1 ? matches[0] : null;
   const answers = QUESTIONS.map((question) => {
     const matches = variations.filter((v) =>
