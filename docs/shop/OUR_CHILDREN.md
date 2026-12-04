@@ -1,6 +1,6 @@
 # Our Children: personalized framed print
 
-Built 2026-12-03. **Not on sale.** The product is inactive with an order cap of 0, all four sizes are disabled, the page is noindex and it isn't on `/shop`, the sitemap or the Pinterest feed. Sales open only after the owner approves the Gelato previews and the prices (Launch, below).
+Built 2026-12-03. **Artwork final, previews approved by the owner (2026-12-03 22:25). Not on sale:** waiting for the marketing photography and Etsy listing images. The product is inactive with an order cap of 0, all four sizes are disabled, the page is noindex and it isn't on `/shop`, the sitemap or the Pinterest feed. Sales open only after the owner approves the Gelato previews and the prices (Launch, below).
 
 Page `/our-children` · checkout `/checkout/our-children` · owner tools `shop-our-children-admin` (Edge Function).
 
@@ -95,5 +95,48 @@ Results: see "Preview draft results" below.
 5. To list it, add it to `/shop` and make the page indexable. That is a separate decision.
 6. Place one real order, and check its draft and the shipping charge before converting.
 
-## Preview draft results
-_(filled in below after the drafts are created)_
+## Verified Gelato products (2026-12-03)
+All four: `framed_poster` natural wood, 12 × 22 mm frame, plexiglass, 200 gsm (80 lb) uncoated, 4-0, portrait. Each is `activated`, US-supported, in stock in US-CA, and fulfilled in the US. Rechecked at 22:40 the same evening.
+
+| Size | Product UID | Trim (mm) | Print file page (trim + 4 mm bleed) |
+|---|---|---|---|
+| 12 × 16 | `framed_poster_300x400-mm-12x16-inch_natural-wood_wood_w12xt22-mm_plexiglass_300x400-mm-12x16-inch_200-gsm-80lb-uncoated_4-0_ver` | 300 × 400 | 308 × 408 mm |
+| 16 × 20 | `framed_poster_400x500-mm-16x20-inch_natural-wood_wood_w12xt22-mm_plexiglass_400x500-mm-16x20-inch_200-gsm-80lb-uncoated_4-0_ver` | 400 × 500 | 408 × 508 mm |
+| 18 × 24 | `framed_poster_450x600-mm-18x24-inch_natural-wood_wood_w12xt22-mm_plexiglass_450x600-mm-18x24-inch_200-gsm-80lb-uncoated_4-0_ver` | 450 × 600 | 458 × 608 mm |
+| 24 × 32 | `framed_poster_600x800-mm-24x32-inch_natural-wood_wood_w12xt22-mm_plexiglass_600x800-mm-24x32-inch_200-gsm-80lb-uncoated_4-0_ver` | 600 × 800 | 608 × 808 mm |
+
+**Costs, rechecked 2026-12-03 22:40.** Six residential quotes per size (`quote-shipping`) all matched; the figures are the same as in "Frames and prices" above. The owner kept the standard ladder: $79.99 / $99.99 / $119.99 / $159.99, giving margins of 32.7 % / 29.8 % / 34.6 % / 30.3 %. The owner accepted 29.8 % on 16 × 20, provided the shipping quotes hold. Check the shipping on the first real order.
+
+## Preview draft results (2026-12-03, `our-children-v2`, approved)
+Twelve unpaid drafts went to the "OMC Print Preview DO NOT SHIP" placeholder. Gelato reported every one as orderType, fulfillment and financial status `draft`, item `created`: nothing in production, nothing charged.
+- **Same file as checked.** Each print file's SHA-256 equalled the same design rendered locally and inspected at 300 dpi.
+- **Previews checked.** Gelato's framed and flat previews were downloaded (through a temporary GitHub Actions branch, since the agent workspace can't reach Gelato's S3) and shown to the owner as labeled contact sheets. The composition is centered, colors and papers are right, the heart over the i is on every signature, and nothing is clipped.
+- **Approved and deleted.** The owner approved all 12 at 22:25. `delete-preview-drafts` then deleted all 12 the same evening (HTTP 200 each), checking first that each was still an unconverted draft. A lookup afterwards returned 404 for 11 of the 12; the twelfth was deleted but its follow-up lookup wasn't read. Each sample row is marked `gelato_draft_deleted`.
+
+| Family | 12 × 16 | 16 × 20 | 18 × 24 | 24 × 32 |
+|---|---|---|---|---|
+| 1 child | `d8e95160-2624-495e-bc6f-fa59f7887970` | `42a689c8-5ab6-4371-a0e7-6042fe129e74` | `77d094b5-f96f-41a3-948b-b87324ba02b4` | `c66fd941-e10a-486b-a371-e571ae567527` |
+| 2 children | `63c75e76-aedd-4dd0-b6de-94fd08e78dda` | `a4eed4bd-a4d5-4c6c-acad-d9fdf725a66f` | `a05cfa83-d6dc-4b34-9120-8166ca4912d4` | `4b701839-260f-4f65-b95e-66e5ce4eea75` |
+| 3 children | `e78e4422-0a1c-4994-a803-c392d952c829` | `c00e8531-287c-4315-a05a-80c0ca5c8294` | `cf784262-31d9-4ff3-8bc9-a075270441fb` | `306bdcf3-2c80-496a-84ca-da5076191cbf` |
+
+Designs tested (`PREVIEW_DESIGNS`): Zoë / O'Brien; Philip / Smith; Maximilian / Featherstonehaugh; Renée / Nguyễn; Mary-Kate + José / Van der Westhuizen; Philip + Andrew / Smith; Siobhán + D'Angelo / O'Neil; Bo + Christopher / Li; Philip + Andrew + Anna / Smith; Jean-Baptiste + Zoë + Al / Martínez; Bartholomew + Łukasz + Renée / Kowalski; Anna-Sophia + Bo + Søren / O'Brien-Martínez. Every ink and both papers were covered.
+
+## Test record
+- **Unit and integration tests.** `tests/our-children.test.ts` has 38 tests: bundled-asset identity, validation, composition, signature and heart, names (short, long, hyphenated, apostrophes, accents, unsupported scripts), every family × size × color PDF, determinism, the 12 preview designs, drafts-only admin with one draft per order, guarded draft deletion, and checkout (refuses unprintable designs, out-of-stock frames and browser prices).
+- **Full suite** passed on each merge: 2,069+ tests. `astro check`: 0 errors. Build and site checks pass.
+- **Browser checks** on desktop and mobile:
+  - the live preview's paths are identical to the print file's;
+  - error messages appear for empty fields, over-long names and unsupported characters;
+  - the draft is restored after a reload;
+  - if the font fails to load, the page refuses to show lettering or open ordering;
+  - checkout asks for confirmation, and "Change my design" restores the edits.
+- **Live checks after deploy:**
+  - House Rules and Family Values database objects are byte-identical before and after the migration; only the one-line slug gate changed;
+  - both checkouts respond as before, and `stripe-webhook` rejects unsigned calls;
+  - the Our Children checkout runs end to end and is refused while the product is inactive;
+  - the self-test passes (12 renders, private storage);
+  - the server's PDF is byte-identical to the local one.
+
+## Owner follow-ups
+- Delete the temporary GitHub branch `ci/our-children-gelato-previews`. It holds the 24 preview PNGs and Gelato's signed preview links, which expired 2026-12-04 around 22:00. The agent's GitHub access can't delete branches. The merged feature branches `claude/our-children-*` can be deleted too.
+- Marketing photography and Etsy images, then Launch (above).
