@@ -83,7 +83,7 @@ export const designPagePath = (design: string) => `/${design}-wall-art`;
 export const masterPath = (design: string, size: FrameSize, sha256: string, ext: 'pdf' | 'svg') => `wall-art/${design}/masters/${size}-${sha256.slice(0, 12)}.${ext}`;
 export const productionPath = (design: string, slug: string, version: number) => `wall-art/${design}/production/${slug}-v${version}.pdf`;
 /** Paths the system may write. Anything else in the bucket (calendar, poster, legacy masters) is never touched. */
-export const MANAGED_PATH = /^wall-art\/[a-z0-9-]+\/(masters\/(12x16|12x18|16x20|18x24|24x32|24x36)-[0-9a-f]{12}\.(pdf|svg)|production\/[a-z0-9x-]+-v[0-9]{1,3}\.pdf)$/;
+export const MANAGED_PATH = /^wall-art\/[a-z0-9-]+\/(masters\/(8x12|12x16|12x18|16x20|18x24|24x32|24x36)-[0-9a-f]{12}\.(pdf|svg)|production\/[a-z0-9x-]+-v[0-9]{1,3}\.pdf)$/;
 export const PRODUCTION_PATH = /^(family-definition|wall-art\/[a-z0-9-]+)\/production\/[a-z0-9x-]+-v([0-9]{1,3})\.pdf$/;
 /** Heaven Is Our Home's production files from before the system. Kept as they are; adopted into a managed copy on approval. */
 export const LEGACY_PRODUCTION_PATH = /^heaven-is-our-home\/heaven-wood-(12x18|24x36)-production\.pdf$/;

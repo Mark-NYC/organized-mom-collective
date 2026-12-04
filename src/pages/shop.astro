@@ -19,7 +19,7 @@ import { weeklyReset, weeklyResetAssets } from '../data/weekly-reset';
 import { mug, mugImage } from '../data/mug';
 import { HOUSE_RULES_LAUNCHED } from '../data/house-rules';
 import { FAMILY_DEFINITION_IMAGE, fromPrice } from '../data/family-definition';
-import { cardImage, getGeneratedDesigns, listingModel } from '../data/wall-art';
+import { cardImage, getGeneratedDesigns, getWallArtDesigns, listingModel } from '../data/wall-art';
 import { scheduler } from '../data/scheduler';
 import { POLICY } from '../data/support';
 import { clubEnabled, CLUB_OFFER, CLUB_OFFER_LINE } from '../data/club/config';
@@ -27,6 +27,9 @@ import { clubCheckoutEnabled } from '../lib/club/membership';
 import { routes } from '../routes';
 import { BRAND_NAME } from '../config';
 import { shopStats, reviews, REVIEWS_DISCLAIMER, ETSY_SHOP_URL } from '../data/reviews';
+// Heaven's lowest price among the sizes on sale (wall art records), never a size that isn't switched on.
+const heavenSizes = (await getWallArtDesigns()).find((d) => d.slug === 'heaven-home')?.sizes ?? [];
+const heavenFromCents = heavenSizes.length ? Math.min(...heavenSizes.map((x) => x.price_cents)) : 8499;
 
 const options = calendarOptions();
 const calendarFrom = Math.min(...options.map((o) => o.price));
@@ -128,7 +131,7 @@ const products: Product[] = [
   {
     id: 'heaven-is-our-home-print',
     name: 'Heaven Must Be Our Home Framed Wall Art',
-    price: 'From $84.99',
+    price: `From ${formatPrice(heavenFromCents / 100)}`,
     meta: 'Natural wood frame · Free US shipping',
     image: '/images/products/heaven-is-our-home/01-heaven-home-hero.webp',
     alt: 'Heaven Must Be Our Home print in a natural wood frame',

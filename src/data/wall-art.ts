@@ -12,7 +12,7 @@
  * Physical facts (sizes, trims) come from the frame catalog shared with fulfillment.
  */
 import snapshot from './wall-art-designs.json';
-import { FRAMES, frameBySize } from '../../supabase/functions/_shared/wall-art/catalog';
+import { ALL_FRAMES, frameBySize } from '../../supabase/functions/_shared/wall-art/catalog';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabase-config';
 
 /** thumb: optional square version of the photo that shows the whole framed artwork (shop card, order email). */
@@ -95,7 +95,7 @@ export function listingModel(d: Pick<PublicDesign, 'title' | 'description' | 'st
   const sizes = d.sizes
     .map((s) => ({ s, f: frameBySize(s.size) }))
     .filter((x) => x.f)
-    .sort((a, b) => FRAMES.indexOf(a.f!) - FRAMES.indexOf(b.f!))
+    .sort((a, b) => ALL_FRAMES.indexOf(a.f!) - ALL_FRAMES.indexOf(b.f!))
     .map(({ s, f }) => ({ slug: s.product_slug, size: s.size, label: f!.label, paper: `${f!.trimMm.w / 10} × ${f!.trimMm.h / 10} cm`, priceCents: s.price_cents, available: s.available }));
   const paperList = sizes.map((s) => `${s.label} is ${s.paper}`).join(', ');
   return {

@@ -837,3 +837,178 @@ describe('import-repo-masters (committed artwork → private storage, draft desi
     expect((await harness({ repo: { [pdf]: await bleedMaster(300, 400) }, ybhStatus: 'active' }).post(body([{ product_slug: 'you-belong-here-wood-12x16', path: pdf }]), true)).status).toBe(403);
   });
 });
+
+// ------------------------------------------------- Heaven Is Our Home: 8 × 12 and 18 × 24 (2026-12-04)
+describe('Heaven Is Our Home in four sizes (8 × 12 A4 and 18 × 24 added)', () => {
+  const third = readFileSync('supabase/migrations/20261227000000_shop_wall_art_heaven_8x12_18x24.sql', 'utf8');
+  const HEAVEN: DesignRow = { ...FD_DESIGN, slug: 'heaven-home', product_group: 'heaven-home-wood', sku_code: 'HEAVEN', title: 'Heaven Must Be Our Home Framed Wall Art',
+    page_path: '/heaven-is-our-home-print', legacy_page: true, status: 'active', frame_line: 'mounted' };
+  const LEGACY = (size: string) => `heaven-is-our-home/heaven-wood-${size}-production.pdf`;
+  type S = '8x12' | '12x18' | '18x24' | '24x36';
+  const row = (size: S, production_path: string | null, master_path: string | null = null): VariantRow =>
+    ({ product_slug: `heaven-home-wood-${size}`, design_slug: 'heaven-home', size, sku: `OMC-HEAVEN-WOOD-${size.toUpperCase()}`, offered: true, master_path, production_path, etsy_price_cents: null });
+  const ROWS = [row('8x12', null), row('12x18', LEGACY('12x18')), row('18x24', null), row('24x36', LEGACY('24x36'))];
+  const M8 = 'framed_poster_mounted_210x297mm-8x12-inch_natural-wood_wood_w12xt22-mm_plexiglass_a4-8x12-inch_200-gsm-80lb-uncoated_4-0_ver';
+  const M18 = 'framed_poster_mounted_450x600-mm-18x24-inch_natural-wood_wood_w12xt22-mm_plexiglass_450x600-mm-18x24-inch_200-gsm-80lb-uncoated_4-0_ver';
+  const SHA1 = 'c'.repeat(40);
+  const DIR = 'artwork/wall-art/heaven-home';
+
+  /** White-paper master with its own 4 mm bleed and a dark text block well inside the trim. */
+  const whiteMaster = async (wMm: number, hMm: number) => {
+    const doc = await PDFLib.PDFDocument.create();
+    const p = doc.addPage([(wMm + 8) * MM, (hMm + 8) * MM]);
+    p.drawRectangle({ x: 0, y: 0, width: (wMm + 8) * MM, height: (hMm + 8) * MM, color: PDFLib.rgb(1, 1, 1) });
+    p.drawRectangle({ x: wMm * 0.25 * MM, y: hMm * 0.4 * MM, width: wMm * 0.54 * MM, height: hMm * 0.26 * MM, color: PDFLib.rgb(0.1, 0.1, 0.1) });
+    p.setTrimBox(4 * MM, 4 * MM, wMm * MM, hMm * MM);
+    return doc.save();
+  };
+
+  function h4(o: { rows?: VariantRow[]; active?: string[]; repo?: Record<string, Uint8Array>; inventory?: unknown } = {}) {
+    const rows = o.rows ?? ROWS;
+    const calls = { uploads: [] as string[], inserts: [] as [string, Record<string, unknown>][], updates: [] as [string, string, Record<string, unknown>][], drafts: [] as { items: { productUid: string }[] }[], rpc: [] as string[] };
+    const storage: Record<string, Uint8Array> = {};
+    const printFiles: Record<string, unknown>[] = [];
+    const deps: WallArtAdminDeps = {
+      authorize: async (req) => (req.headers.get('x-test') === 'token' ? { kind: 'token' } : { kind: 'admin', userId: 'u1' }),
+      db: {
+        async rpc<T>(name: string) { calls.rpc.push(name); return [] as T; },
+        async select<T>(table: string, query: string) {
+          if (table === 'shop_wall_art_designs') return [FD_DESIGN, HEAVEN] as T[];
+          if (table === 'shop_wall_art_variants') return [...FD_ROWS, ...rows] as T[];
+          if (table === 'shop_products') return rows.filter((r) => decodeURIComponent(query).includes(`"${r.product_slug}"`)).map((r) => ({ id: r.product_slug, slug: r.product_slug, active: (o.active ?? ['heaven-home-wood-12x18', 'heaven-home-wood-24x36']).includes(r.product_slug), stock: 500000, price_cents: 5999,
+            shop_gelato_products: { product_uid: frameUid(frameBySize(r.size)!, 'mounted'), storage_object_path: r.production_path, enabled: !!r.production_path } })) as T[];
+          if (table === 'shop_wall_art_print_files') {
+            const path = decodeURIComponent(query.match(/storage_object_path=eq\.([^&]+)/)?.[1] ?? '');
+            const slug = query.match(/product_slug=eq\.([^&]+)/)?.[1];
+            return printFiles.filter((f) => (!path || f.storage_object_path === path) && (!slug || f.product_slug === slug)) as T[];
+          }
+          return [] as T[];
+        },
+      },
+      insert: async (t, r) => { calls.inserts.push([t, r]); if (t === 'shop_wall_art_print_files') printFiles.push(r); },
+      update: async (t, f, p) => {
+        calls.updates.push([t, f, p]);
+        const r = rows.find((x) => f === `product_slug=eq.${x.product_slug}`);
+        if (t === 'shop_wall_art_variants' && r && typeof p.master_path === 'string') r.master_path = p.master_path;
+      },
+      storage: {
+        download: async (p) => storage[p] ?? new Uint8Array(),
+        upload: async (p, b) => { if (storage[p]) return false; calls.uploads.push(p); storage[p] = b; return true; },
+        sign: async (p) => `https://signed.example/${p}`,
+      },
+      gelato: {
+        check: async (uids) => uids.map((u) => ({ product_uid: u, stock_status: 'in-stock', us_supported: true, error: null })),
+        draft: async (payload) => { calls.drafts.push(payload as never); return { ok: true, id: 'gel-4' }; },
+        quote: async () => { throw new Error('unused'); }, order: async () => ({}),
+      },
+      repoFile: async (_c, path) => { const b = o.repo?.[path]; if (!b) throw new Error('repo_file_404'); return b; },
+      etsy: {
+        receipts: async () => [], shopId: async () => '29608155',
+        get: async <T,>(path: string) => (path.endsWith('/inventory') ? o.inventory : { listing_id: 4630740704, shop_id: 29608155, state: 'active', title: 'C.S. Lewis inspired Christian wall art', type: 'physical' }) as T,
+      },
+      pdfLib: PDFLib, newId: () => '22222222-2222-4222-8222-222222222222', etsyContactEmail: 'contact@organizedmomcollective.com',
+    };
+    const handler = createWallArtAdminHandler(deps);
+    const post = async (body: Record<string, unknown>, token = false) => {
+      const res = await handler(new Request('https://x/fn', { method: 'POST', headers: token ? { 'x-test': 'token' } : {}, body: JSON.stringify(body) }));
+      return { status: res.status, body: await res.json() };
+    };
+    return { post, calls, storage, rows };
+  }
+
+  it('adds 8 × 12 as an extra (A4) size with Gelato’s own format names; the default ladder is unchanged', () => {
+    const f = frameBySize('8x12')!;
+    expect(f.trimMm).toEqual({ w: 210, h: 297 });
+    expect(frameUid(f, 'mounted')).toBe(M8);
+    expect(frameUid(f)).toBe('framed_poster_210x297mm-8x12-inch_natural-wood_wood_w12xt22-mm_plexiglass_a4-8x12-inch_200-gsm-80lb-uncoated_4-0_ver');
+    expect(frameUid(frameBySize('18x24')!, 'mounted')).toBe(M18);
+    expect(FRAMES.map((x) => x.size)).not.toContain('8x12');
+    expect(frameSizeFromText('8 x 12 in')).toBe('8x12');
+    expect(frameSizeFromText('8″ × 12″')).toBe('8x12');
+    expect(frameSizeFromText('18 x 24 inches')).toBe('18x24');
+    expect(frameSizeFromText('28 x 12')).toBeNull();
+  });
+
+  it('resolves all four Heaven sizes to their own mounted UID and SKU, with no naming problems', () => {
+    const vs = toVariants([HEAVEN], ROWS);
+    expect(vs.map((v) => [v.slug, v.sku, v.productUid])).toEqual([
+      ['heaven-home-wood-8x12', 'OMC-HEAVEN-WOOD-8X12', M8],
+      ['heaven-home-wood-12x18', 'OMC-HEAVEN-WOOD-12X18', frameUid(frameBySize('12x18')!, 'mounted')],
+      ['heaven-home-wood-18x24', 'OMC-HEAVEN-WOOD-18X24', M18],
+      ['heaven-home-wood-24x36', 'OMC-HEAVEN-WOOD-24X36', frameUid(frameBySize('24x36')!, 'mounted')],
+    ]);
+    for (const r of ROWS) expect(variantNamingProblems(HEAVEN, r)).toEqual([]);
+    expect(variantNamingProblems(HEAVEN, { ...ROWS[0], master_path: 'wall-art/heaven-home/masters/8x12-abcdefabcdef.pdf' })).toEqual([]);
+  });
+
+  it('maps Etsy orders by SKU or Size text within Heaven only', () => {
+    const vs = toVariants([FD_DESIGN, HEAVEN], [...FD_ROWS, ...ROWS]);
+    const t = (sku: string | null, size: string) => parseEtsyWallArt({ transaction_id: 1, sku, quantity: 1, variations: [{ formatted_name: 'Size', formatted_value: size }] }, vs, 'heaven-home-wood');
+    expect(t(null, '8&quot; x 12&quot;').variant?.slug).toBe('heaven-home-wood-8x12');
+    expect(t('OMC-HEAVEN-WOOD-18X24', '18 x 24 in').variant?.slug).toBe('heaven-home-wood-18x24');
+    expect(t(null, '24x36').variant?.slug).toBe('heaven-home-wood-24x36');
+    expect(t('OMC-HEAVEN-WOOD-8X12', '18 x 24 in').problems.join()).toMatch(/disagree/);
+    expect(t('OMC-FD-WOOD-18X24', '18 x 24 in').variant).toBeNull();
+    // No approved file yet: held for review, never drafted from nothing.
+    expect(t(null, '8 x 12').problems.join()).toMatch(/no approved production file/);
+  });
+
+  it('lets a token import masters for the new, inactive sizes of a legacy design, never for a size on sale or a legacy file', async () => {
+    const p8 = `${DIR}/heaven-home-8x12-bleed.pdf`;
+    const p18 = `${DIR}/heaven-home-18x24-bleed.pdf`;
+    const h = h4({ repo: { [p8]: await whiteMaster(210, 297), [p18]: await whiteMaster(450, 600) } });
+    const r = await h.post({ action: 'import-repo-masters', design: 'heaven-home', commit: SHA1, files: [{ product_slug: 'heaven-home-wood-8x12', path: p8 }, { product_slug: 'heaven-home-wood-18x24', path: p18 }] }, true);
+    expect(r.status).toBe(200);
+    expect(r.body.ok).toBe(true);
+    expect(h.calls.uploads[0]).toMatch(/^wall-art\/heaven-home\/masters\/8x12-[0-9a-f]{12}\.pdf$/);
+    expect(h.calls.uploads[1]).toMatch(/^wall-art\/heaven-home\/masters\/18x24-[0-9a-f]{12}\.pdf$/);
+    expect(h.calls.rpc).not.toContain('shop_wall_art_approve_file');
+    // …then builds production files 1:1 from the masters' own bleed: unapproved v1s.
+    const b = await h.post({ action: 'prepare-print-files', design: 'heaven-home' }, true);
+    expect(b.body.files.map((f: { path: string; mode: string; page_mm: unknown }) => [f.path, f.mode, f.page_mm])).toEqual([
+      ['wall-art/heaven-home/production/heaven-home-wood-8x12-v1.pdf', 'bleed', { w: 218, h: 305 }],
+      ['wall-art/heaven-home/production/heaven-home-wood-18x24-v1.pdf', 'bleed', { w: 458, h: 608 }],
+    ]);
+    expect(h.calls.inserts.filter(([t]) => t === 'shop_wall_art_print_files').every(([, x]) => x.approved === undefined)).toBe(true);
+    // A preview draft uses the mounted UID of that size.
+    const d = await h.post({ action: 'preview-drafts', product_slug: 'heaven-home-wood-8x12', path: 'wall-art/heaven-home/production/heaven-home-wood-8x12-v1.pdf' }, true);
+    expect(d.body.reference).toBe('preview-heaven-home-wood-8x12-v1');
+    expect(h.calls.drafts[0].items[0].productUid).toBe(M8);
+
+    const onSale = await h4({ active: ['heaven-home-wood-8x12'], repo: { [p8]: await whiteMaster(210, 297) } })
+      .post({ action: 'import-repo-masters', design: 'heaven-home', commit: SHA1, files: [{ product_slug: 'heaven-home-wood-8x12', path: p8 }] }, true);
+    expect(onSale.status).toBe(403);
+    const legacy = await h4().post({ action: 'import-repo-masters', design: 'heaven-home', commit: SHA1, files: [{ product_slug: 'heaven-home-wood-12x18', path: `${DIR}/heaven-home-12x18-bleed.pdf` }] }, true);
+    expect(legacy.body.error).toBe('legacy_file_size');
+    const misnamed = await h4().post({ action: 'import-repo-masters', design: 'heaven-home', commit: SHA1, files: [{ product_slug: 'heaven-home-wood-8x12', path: p18 }] }, true);
+    expect(misnamed.body.error).toBe('file_name_not_this_size');
+  });
+
+  it('checks an Etsy listing read-only (token), mapping each Size to its own product', async () => {
+    const product = (size: string, sku: string, cents: number) => ({ sku, property_values: [{ property_name: 'Size', values: [size] }], offerings: [{ price: { amount: cents, divisor: 100 }, is_enabled: true }] });
+    const inventory = { products: [product('8x12 inches', '', 5999), product('12x18 inches', '', 6499), product('18x24 inches', '', 9499), product('24x36 inches', '', 15999)] };
+    const h = h4({ inventory });
+    const r = await h.post({ action: 'etsy-listing-check', listing_id: '4630740704', design: 'heaven-home' }, true);
+    expect(r.status).toBe(200);
+    expect(r.body.registered).toBe(false);
+    expect(r.body.products.map((p: { product_slug: string; product_uid: string }) => p.product_slug)).toEqual(['heaven-home-wood-8x12', 'heaven-home-wood-12x18', 'heaven-home-wood-18x24', 'heaven-home-wood-24x36']);
+    expect(r.body.products[0].product_uid).toBe(M8);
+    expect(h.calls.inserts).toEqual([]);
+    expect(h.calls.updates).toEqual([]);
+    // Registering stays owner-only.
+    expect((await h.post({ action: 'etsy-listing-register', listing_id: '4630740704', design: 'heaven-home' }, true)).status).toBe(403);
+  });
+
+  it('migration: constraints accept 8 × 12; both sizes inactive, disabled mappings on the mounted UIDs, no file, nothing approved', () => {
+    expect(third).toContain("check (size in ('8x12', '12x16', '12x18', '16x20', '18x24', '24x32', '24x36'))");
+    expect(third).toContain("'^OMC-[A-Z0-9]{2,8}-WOOD-[0-9]{1,2}X[0-9]{2}$'");
+    expect(third).toContain(`('heaven-home-wood-8x12', '${M8}')`);
+    expect(third).toContain(`('heaven-home-wood-18x24', '${M18}')`);
+    expect(third).toMatch(/select p\.id, u\.uid, null, 1, false, null/);
+    expect(third).toMatch(/n\.price, p\.currency, p\.weeks, p\.images, false, p\.stock/);
+    const sql = third.replace(/--.*$/gm, '');
+    expect(sql).not.toMatch(/approve|set active|enabled = true/i);
+    expect(sql).not.toMatch(/update public\.shop_products/);
+    expect(new RegExp("^(preview-[a-z0-9-]+-wood-[0-9]{1,2}x[0-9]{2}(-v[0-9]{1,3})?|etsy-tx-[0-9]{1,20})$").test('preview-heaven-home-wood-8x12-v1')).toBe(true);
+  });
+});

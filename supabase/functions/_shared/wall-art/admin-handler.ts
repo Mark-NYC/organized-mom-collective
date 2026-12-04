@@ -16,6 +16,7 @@
  *   preview-drafts { product_slug }     one unpaid DO-NOT-SHIP Gelato draft per production file version
  *   gelato-order { gelato_order_id }    read-only status of a draft this tool created
  *   etsy-listings
+ *   etsy-listing-check { listing_id, design }  read-only: how each product of an Etsy listing maps to the design's sizes
  *   import-repo-images { design, commit, images: [{ path, alt, caption?, kind?, thumb? }] }
  *                                       set a DRAFT design's gallery from photos committed to this repository under
  *                                       design/wall-art/ at one pinned commit: copied (content-addressed, never
@@ -25,7 +26,9 @@
  *                                       register a DRAFT design's artwork masters (PDF/SVG) committed under
  *                                       artwork/wall-art/ at one pinned commit: each file goes to private storage
  *                                       under its own hash and through the same checks as master-register. The file
- *                                       name must carry the size (…-12x16….pdf). Approves nothing.
+ *                                       name must carry the size (…-12x16….pdf). Approves nothing. A token may also add
+ *                                       masters to sizes that aren't on sale (e.g. a new size of a legacy design).
+ *                                       Pre-system (legacy) files are never replaced this way.
  * Signed-in owner only:
  *   overview                            designs, sizes, margins, mappings, files, masters, orders, drafts, Etsy
  *   design-save { design }              create a design (six inactive products, disabled mappings) or edit its copy
@@ -43,7 +46,7 @@
 import type { Db } from '../db.ts';
 import { createDraft, draftPayload, isAvailable, parseRecipient, checkAvailability, type DraftResult, type VariantAvailability } from '../family-values/gelato.ts';
 import { parseAddresses, type QuoteAddress, type QuoteResult } from '../house-rules/gelato-quote.ts';
-import { FRAMES, FRAME_SIZE_KEYS, frameCosts, frameSizeFromText, frameUid, isFrameSize, margin, variantsForFrame, type FrameSize } from './catalog.ts';
+import { ALL_FRAMES, FRAMES, FRAME_SIZE_KEYS, frameCosts, frameSizeFromText, frameUid, isFrameSize, margin, variantsForFrame, type FrameSize } from './catalog.ts';
 import {
   ARTWORK_BUCKET, DESIGN_SLUG, LEGACY_PRODUCTION_PATH, SKU_CODE, isManagedPath, launchProblems, mappingProblems, masterPath, productGroup, productionPath,
   toVariants, variantFromSkuOrSize, variantNamingProblems, versionOf,
@@ -536,8 +539,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
   async function importRepoMasters(body: Record<string, unknown>, caller: Caller) {
     const { designs, variants } = await load();
     const d = designs.find((x) => x.slug === body.design);
-    if (!d || d.legacy_page) return json({ error: 'unknown_design' }, 404);
-    if (caller.kind === 'token' && d.status !== 'draft') return json({ error: 'draft_only', detail: 'Upload masters for a design on sale from /admin/wall-art.' }, 403);
+    if (!d) return json({ error: 'unknown_design' }, 404);
     if (!deps.repoFile) return json({ error: 'uploads_not_configured' }, 503);
     const commit = str(body.commit, 40);
     if (!COMMIT_SHA.test(commit)) return json({ error: 'invalid_commit', detail: 'A full 40-character commit SHA.' }, 400);
@@ -556,7 +558,15 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
         if (pdfSizes.has(v.size)) return json({ error: 'two_pdfs_for_one_size', index: i, size: v.size }, 400);
         pdfSizes.add(v.size);
       }
+      // A legacy design (Heaven) gains managed sizes this way; its pre-system files are never replaced by an import.
+      if (d.legacy_page && v.productionPath && LEGACY_PRODUCTION_PATH.test(v.productionPath)) return json({ error: 'legacy_file_size', index: i, detail: 'This size sells a pre-system file: adopt it instead.' }, 409);
       plan.push({ v, path });
+    }
+    // A lookup token may add masters only where nothing is on sale: a draft design, or sizes whose products are inactive
+    // (a new size of a design on sale). Masters approve nothing either way.
+    if (caller.kind === 'token' && d.status !== 'draft') {
+      const live = (await mappings(plan.map((x) => x.v.slug))).filter((m) => m.active);
+      if (live.length || plan.some((x) => x.v.productionPath)) return json({ error: 'draft_only', detail: 'Upload masters for a size on sale from /admin/wall-art.' }, 403);
     }
     const out = [];
     for (const { v, path: repoPath } of plan) {
@@ -725,7 +735,8 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     String(r.country ?? '').toUpperCase() !== 'US' ? ['Shipping address is outside the US (Gelato fulfillment here is US only)']
       : !parseRecipient(r) ? ['Shipping address is incomplete (name, street, city, 2-letter state, ZIP)'] : [];
 
-  async function etsyListingRegister(body: Record<string, unknown>, caller: Caller) {
+  /** register false = read-only check (lookup token allowed): reads the Etsy listing and reports how each product maps, writes nothing. */
+  async function etsyListingRegister(body: Record<string, unknown>, caller: Caller, register = true) {
     const id = typeof body.listing_id === 'string' || typeof body.listing_id === 'number' ? String(body.listing_id).trim() : '';
     if (!NUM.test(id)) return json({ error: 'invalid_listing_id' }, 400);
     const { designs, variants } = await load();
@@ -741,12 +752,16 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     const problems: string[] = [];
     const warnings: string[] = [];
     const seen = new Set<string>();
+    const mapped: { size_value: string; etsy_sku: string | null; price_cents: number; enabled: boolean; product_slug: string | null; expected_sku: string | null; product_uid: string | null; production_path: string | null }[] = [];
     const own = variants.filter((v) => v.group === d.product_group);
     for (const p of (inv.products ?? []).filter((x) => !x.is_deleted)) {
       const sizeText = p.property_values.find((x) => /size/i.test(x.property_name ?? ''))?.values[0] ?? '';
       const { bySku, bySize, foreignSku } = variantFromSkuOrSize(variants, d.product_group, p.sku, frameSizeFromText(sizeText));
       if (foreignSku) { problems.push(`SKU ${p.sku} belongs to another design`); continue; }
       const v = bySku ?? bySize;
+      const o0 = p.offerings[0];
+      mapped.push({ size_value: sizeText, etsy_sku: p.sku ?? null, price_cents: o0 ? Math.round((o0.price.amount / o0.price.divisor) * 100) : 0, enabled: o0?.is_enabled !== false,
+        product_slug: v?.slug ?? null, expected_sku: v?.sku ?? null, product_uid: v?.productUid ?? null, production_path: v?.productionPath ?? null });
       if (!v) { problems.push(`Product "${sizeText || p.sku || '?'}" maps to no size of ${d.title}`); continue; }
       if (p.sku !== v.sku) warnings.push(`${v.label}: SKU is "${p.sku ?? ''}", expected ${v.sku}`);
       if (bySku && bySize && bySku !== bySize) problems.push(`${v.label}: SKU and Size value disagree`);
@@ -759,6 +774,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     for (const v of own.filter((x) => x.offered)) if (!seen.has(v.slug)) warnings.push(`${v.label} is not offered on this listing`);
     if (listing.is_personalizable) warnings.push('Personalization is on; this design has none');
     const check = { problems, warnings, design: d.slug, listing: { state: listing.state, title: listing.title, url: listing.url ?? null, tags: listing.tags ?? [], who_made: listing.who_made ?? null, production_partners: listing.production_partners ?? [] } };
+    if (!register) return json({ ok: !problems.length && seen.size > 0, registered: false, listing_id: id, check, products: mapped });
     if (problems.length || !seen.size) return json({ ok: false, registered: false, listing_id: id, check }, 422);
     const [existing] = await deps.db.select<{ product_slug: string }>('shop_etsy_listings', `select=product_slug&listing_id=eq.${id}`);
     if (existing && existing.product_slug !== d.product_group) return json({ error: 'listing_registered_to_other_product', product_slug: existing.product_slug }, 409);
@@ -891,7 +907,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
     ]);
     const approved = new Set(files.filter((f) => f.approved).map((f) => f.storage_object_path));
     const out = designs.map((d) => {
-      const own = variants.filter((v) => v.design === d.slug);
+      const own = variants.filter((v) => v.design === d.slug).sort((a, b) => ALL_FRAMES.indexOf(a.frame) - ALL_FRAMES.indexOf(b.frame));
       return {
         ...d,
         launch_problems: d.legacy_page ? [] : launchProblems(d, own, { mappings: maps, approved }),
@@ -908,7 +924,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
         }),
       };
     });
-    return json({ ok: true, designs: out, frames: FRAMES.map((f) => ({ ...f, uid: frameUid(f), margin_at_default: margin(f.defaultPriceCents, f) })),
+    return json({ ok: true, designs: out, frames: ALL_FRAMES.map((f) => ({ ...f, uid: frameUid(f), margin_at_default: margin(f.defaultPriceCents, f) })),
       status, files, masters, drafts, orders, etsy_orders: etsy, etsy_listings: listings, etsy_connected: !!deps.etsy, publish_configured: !!deps.publishSite });
   }
 
@@ -935,6 +951,7 @@ export function createWallArtAdminHandler(deps: WallArtAdminDeps) {
       if (action === 'print-file-links') return await printFileLinks(body);
       if (action === 'preview-drafts') return await previewDrafts(body, caller);
       if (action === 'gelato-order') return await gelatoOrder(body);
+      if (action === 'etsy-listing-check') return await etsyListingRegister(body, caller, false);
       if (action === 'etsy-listings') {
         const { designs } = await load();
         return json({ ok: true, listings: await deps.db.select('shop_etsy_listings', `select=*&product_slug=in.${inList(designs.map((d) => d.product_group))}`) });

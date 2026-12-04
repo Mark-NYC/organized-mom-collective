@@ -184,7 +184,7 @@ const isCalendar = (slug: string) => slug.startsWith('calendar-');
 /** Personalized wall art printed to order by the print partner (not packed by hand). */
 const PRINTED_TO_ORDER = new Set(['family-values-poster', 'family-house-rules', 'our-children']);
 /** Framed wall art (every design, natural wood frame: <design>-wood-<size>), printed and framed to order by the print partner. */
-const FRAMED_ART = /^([a-z0-9-]+)-wood-(12x16|12x18|16x20|18x24|24x32|24x36)$/;
+const FRAMED_ART = /^([a-z0-9-]+)-wood-(8x12|12x16|12x18|16x20|18x24|24x32|24x36)$/;
 const isFramedArt = (slug: string) => FRAMED_ART.test(slug);
 const allPrintedToOrder = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => PRINTED_TO_ORDER.has(i.product_slug));
 const allFramedArt = (o: OrderRow) => o.shop_order_items.length > 0 && o.shop_order_items.every((i) => isFramedArt(i.product_slug));

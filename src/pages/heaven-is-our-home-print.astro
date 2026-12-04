@@ -56,8 +56,19 @@ const photos = [
 ];
 const image = photos[0].src;
 import { framedCheckoutUrl } from '../data/family-definition';
+import { getWallArtDesigns } from '../data/wall-art';
+import { ALL_FRAMES, frameBySize } from '../../supabase/functions/_shared/wall-art/catalog';
 import { money } from '../lib/shop';
-const sizes = [{slug:'heaven-home-wood-12x18',label:'12 × 18 in',priceCents:8499},{slug:'heaven-home-wood-24x36',label:'24 × 36 in',priceCents:18999}];
+// Sizes on sale come from the wall art records (shop_wall_art_public_designs at build, or the committed snapshot):
+// a size appears only once it is offered and switched on. The two original sizes stay as the fallback.
+const FALLBACK_SIZES = [{slug:'heaven-home-wood-12x18',size:'12x18',priceCents:8499},{slug:'heaven-home-wood-24x36',size:'24x36',priceCents:18999}];
+const heaven = (await getWallArtDesigns()).find((d) => d.slug === 'heaven-home');
+const sizes = (heaven?.sizes.length ? heaven.sizes.map((s) => ({ slug: s.product_slug, size: s.size, priceCents: s.price_cents })) : FALLBACK_SIZES)
+  .map((s) => ({ ...s, frame: frameBySize(s.size) }))
+  .filter((s) => s.frame)
+  .sort((a, b) => ALL_FRAMES.indexOf(a.frame!) - ALL_FRAMES.indexOf(b.frame!))
+  .map((s) => ({ slug: s.slug, label: s.frame!.label, priceCents: s.priceCents, paper: `${s.frame!.trimMm.w / 10} × ${s.frame!.trimMm.h / 10} cm` }));
+const paperNote = sizes.map((s) => `${s.label}: ${s.paper}`).join(', ');
 const firstCheckout = framedCheckoutUrl(sizes[0].slug);
 ---
 <PublicLayout title="Heaven Must Be Our Home Framed Wall Art" description="Minimalist Christian wall art with typewriter lettering, inspired by C. S. Lewis." width="full" indexable={true} ogImage={image} ogImageAlt="Natural wood framed faith quote">
@@ -83,7 +94,7 @@ const firstCheckout = framedCheckoutUrl(sizes[0].slug);
         </>
       ) : <p class="fd-frame">Online ordering isn’t open on this site right now.</p>}
       <p class="fd-policy">Made to order. Final sale except for damaged or defective items.</p>
-  <details class="fd-details"><summary>Item details</summary><p>Minimalist portrait artwork with black typewriter lettering. 200 gsm premium matte paper, natural wood frame, protective plexiglass and hanging kit. A made-to-order physical print, not a digital download.</p><p>Inspired by C. S. Lewis; wording is a paraphrase rather than a verified direct quotation.</p></details>
+  <details class="fd-details"><summary>Item details</summary><p>Minimalist portrait artwork with black typewriter lettering. 200 gsm premium matte paper, natural wood frame, protective plexiglass and hanging kit. A made-to-order physical print, not a digital download.</p><p>Each size is a metric print named by its nearest inch size ({paperNote}). The frame adds about ½ in on every side.</p><p>Inspired by C. S. Lewis; wording is a paraphrase rather than a verified direct quotation.</p></details>
 </ProductListing>
 <section class="mx-auto max-w-5xl px-5 py-12 sm:px-8"><h2 class="font-serif text-3xl">A reminder of what lasts</h2><p class="mt-4 max-w-2xl leading-7 text-warm-soft">A meaningful addition to a home library, prayer space or gallery wall, and a thoughtful gift of faith and encouragement.</p></section>
 </div>
