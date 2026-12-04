@@ -552,3 +552,8 @@ Shipping was quoted by the deployed read-only `shop-gelato-catalog` to the Sprin
 - **Heaven gaps (closed 2026-12-03 except the cap).** It now has availability monitoring and the approval gate. Stock is still 500000, so there is no real sales cap. Gelato availability now pauses it automatically; set a cap in Products & stock if you want one.
 - **Generic-function bypass.** Fixed, as above.
 - **Size-only lookups (audit).** `variantBySizeText` in `products.ts` serves only Family Definition's own Etsy listings. Every new path is design-scoped.
+
+
+## Our Children (personalized framed print): BUILT, NOT ON SALE (2026-12-03)
+
+Personalized names on the standard natural wood frame (four sizes), rendered per order like the house rules sign. Functions `shop-our-children-checkout` and `shop-our-children-admin` (Verify JWT off), migration `20261226000000_shop_our_children.sql`. Everything (engine, prices, margins, preview drafts, launch steps): [docs/shop/OUR_CHILDREN.md](../docs/shop/OUR_CHILDREN.md).

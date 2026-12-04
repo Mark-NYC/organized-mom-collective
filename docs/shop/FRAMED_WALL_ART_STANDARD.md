@@ -95,6 +95,8 @@ Tests in `tests/wall-art.test.ts` cover shared UIDs, artwork isolation, Etsy sco
    - Switching off stops sales at once, and the page and shop update on the same sync.
 8. **Check live:** the page at `/<design>-wall-art`, its /shop card, one checkout session per size (then leave it), and the next scheduled availability check in the Sizes table.
 
+**Personalized framed art:** Our Children (personalized names, rendered per order) reuses these frames but not the static-master design system: [OUR_CHILDREN.md](OUR_CHILDREN.md).
+
 **Current designs in progress:** You Belong Here, Literary and Editorial editions (drafts). Launch record and open asset problems: [YOU_BELONG_HERE_LAUNCH.md](YOU_BELONG_HERE_LAUNCH.md).
 
 ## Artwork

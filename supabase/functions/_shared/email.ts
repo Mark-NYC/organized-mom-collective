@@ -182,7 +182,7 @@ function splitName(name: string): [string, string | null] {
 /** Calendars come with the cleaning companion; other physical items (the mug) don't. */
 const isCalendar = (slug: string) => slug.startsWith('calendar-');
 /** Personalized wall art printed to order by the print partner (not packed by hand). */
-const PRINTED_TO_ORDER = new Set(['family-values-poster', 'family-house-rules']);
+const PRINTED_TO_ORDER = new Set(['family-values-poster', 'family-house-rules', 'our-children']);
 /** Framed wall art (every design, natural wood frame: <design>-wood-<size>), printed and framed to order by the print partner. */
 const FRAMED_ART = /^([a-z0-9-]+)-wood-(12x16|12x18|16x20|18x24|24x32|24x36)$/;
 const isFramedArt = (slug: string) => FRAMED_ART.test(slug);
