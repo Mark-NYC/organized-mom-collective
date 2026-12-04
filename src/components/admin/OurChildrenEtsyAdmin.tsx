@@ -22,7 +22,7 @@ interface EtsyOrder {
 }
 interface Queue {
   orders: EtsyOrder[];
-  listing?: { last_check?: { ok: boolean; problems: string[]; matrix: VariationMapping[]; listing: { state: string; title: string } } };
+  listing?: { last_check?: { ok: boolean; problems: string[]; warnings?: string[]; matrix: VariationMapping[]; listing: { state: string; title: string } } };
 }
 type Call = <T>(action: string, fields?: Record<string, unknown>) => Promise<T>;
 const button = 'rounded border border-rule px-3 py-2 font-semibold disabled:opacity-50';
@@ -135,6 +135,7 @@ function QueueTools({ ctx }: { ctx: AdminContext }) {
       <p>{check.listing.title} · {check.listing.state} · {check.matrix.length} mapped combinations</p>
       <p>{check.ok ? 'Listing mapping verified' : 'Listing corrections required'}</p>
       {check.problems.map((problem, i) => <p key={i}>{problem}</p>)}
+      {check.warnings?.map((warning) => <p key={warning}>{warning}</p>)}
     </div>}
     {message && <p role="status">{message}</p>}
     {queue.orders.map((order) => <Order key={`${order.transaction_id}-${order.revision}-${order.status}`} order={order} run={run} />)}
