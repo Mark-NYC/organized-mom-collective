@@ -33,7 +33,7 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: 'frame_unavailable' }, { status: 409 });
     }
 
-    const reference = `omc-family-years-v1-${sample}`;
+    const reference = `omc-family-years-${sample === 'vintage' ? 'v2' : 'v1'}-${sample}`;
     const path = `personalized/family-years/proofs/${reference}.pdf`;
     const storage = `${origin}/storage/v1/object`;
     const upload = await fetch(`${storage}/${bucket}/${path}`, {
