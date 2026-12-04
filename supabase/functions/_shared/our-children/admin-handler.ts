@@ -55,6 +55,7 @@ export interface VariantRow { id: string; product_id: string; variant_key: strin
 
 export interface OurChildrenAdminDeps {
   authorize(req: Request): Promise<Caller | null>;
+  consumeEtsyRegistrationToken?(req: Request): Promise<boolean>;
   allowedOrigins?: string[];
   db: Db;
   etsy?: EtsyClient;
@@ -174,7 +175,7 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
     product_slug: string; last_check: { ok: boolean; matrix: VariationMapping[] } | null;
   }>(listingTable, `select=product_slug,last_check&${listingFilter}`))[0];
 
-  async function registerEtsyListing(etsy: EtsyClient, userId: string) {
+  async function registerEtsyListing(etsy: EtsyClient, userId: string | null) {
     const id = ETSY_LISTING_ID;
     const listing = await etsy.get<{ listing_id: number; shop_id: number; type?: string; state: string; title: string }>(`listings/${id}`);
     if (String(listing.shop_id) !== await etsy.shopId() || String(listing.listing_id) !== id) return json({ error: 'listing_not_in_shop' }, 422);
@@ -539,9 +540,14 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
     if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
     try {
       const caller = await deps.authorize(req);
-      if (!caller) return json({ error: 'unauthorized_or_forbidden' }, 403);
       const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
       const action = body.action;
+      // A separately scoped, single-use database token allows server-side verification of this
+      // fixed listing. It cannot list orders, preview customer artwork or create Gelato drafts.
+      if (!caller && action === 'etsy-listing-register' && deps.etsy && await deps.consumeEtsyRegistrationToken?.(req)) {
+        return await registerEtsyListing(deps.etsy, null);
+      }
+      if (!caller) return json({ error: 'unauthorized_or_forbidden' }, 403);
       if (action === 'refresh-availability') return json({ ok: true, variants: await refresh() });
       if (action === 'self-test') return await selfTest();
       if (action === 'quote-shipping') return await quoteShipping(body);
