@@ -17,7 +17,7 @@ import { BLEED_MM, frameBySize, frameUid, type FrameSize } from '../wall-art/cat
 
 export const PRODUCT_SLUG = 'our-children';
 /** Bump when anything that changes printed geometry changes. Orders store it; fulfillment refuses a mismatch. */
-export const DESIGN_VERSION = 'our-children-v1';
+export const DESIGN_VERSION = 'our-children-v2';
 
 export const CORE = { w: 928, h: 1160 } as const;
 /** Artwork master viewBox (public/images/shop/our-children/<n>.svg). */
@@ -61,10 +61,9 @@ export const REVERSED_GAP = 7;
  */
 export const MIN_NAME_SCALE = 0.5;
 
-/** Signature: "<surname> family", 76 units, centered, at most 690 units wide. */
+/** Signature: "<surname> family", 76 units, centered on the drawing's axis (COMPOSITION), at most 690 units wide. */
 export const SIGNATURE_SIZE = 76;
 export const SIGNATURE_MAX_WIDTH = 690;
-export const SIGNATURE_CENTER_X = CORE.w / 2;
 /**
  * The hand-drawn heart that replaces the dot over the i in "family", in signature units relative to
  * the dot's center (y down), stroked 1.7 units with round ends. Copied from the approved editor.
@@ -119,37 +118,32 @@ export const SIZE_KEYS = ['12x16', '16x20', '18x24', '24x32'] as const satisfies
 export type SizeKey = typeof SIZE_KEYS[number];
 
 /**
- * Where the 4:5 core sits on each paper. The core keeps its 4:5 shape and one uniform scale; only
- * the paper around it changes.
+ * Composition (owner direction 2026-12-03): the whole visible block (hands, names and signature, as one
+ * unit) is centered on the paper, optically, with generous air around it, like premium minimalist art.
  *
- * The approved editor composition keeps a lot of empty paper above the hands and puts the signature
- * low: printed edge to edge, the three-child signature would sit ~10 mm above the frame's lip while
- * 75 mm stays empty at the top. So every size is placed by its INK, like a print hung in a mat:
- *   width:   the core's width as a share of the trim width;
- *   optical: the share of the spare height that goes ABOVE the ink (the rest goes below), so the
- *            drawing sits a little above the paper's center and the signature has room to breathe.
- * The ink being centered is the design's own extent (REFERENCE_INK), not the customer's names, so
- * the drawing never jumps while a name is typed. Horizontal placement is the approved one. One rule
- * for all four sizes: 16 × 20 (4:5) gets less spare paper, the 3:4 sizes more. Values set by eye on
- * framed renders of all three families at every size (docs/shop/OUR_CHILDREN.md).
+ *   Horizontal: the drawing (hands + names) has an optical axis halfway between its bounding-box center
+ *   and its ink-mass center, so a heavy hand on one side and a light name on the other balance by eye.
+ *   The signature is centered on that same axis (in the editor it sat at the canvas center, 30–100 units
+ *   right of the drawing), and the axis sits on the paper's center line.
+ *   Vertical: the block's optical center (halfway between its box center and its ink-mass center) sits
+ *   at the paper's center, lifted OPTICAL_LIFT of the paper height: just enough that it reads as
+ *   centered rather than sagging. The vertical gaps between hands, names and signature are the approved ones.
+ *
+ * Values were measured from the masters with the default names (tests/our-children.test.ts re-measures
+ * them). They describe the design, not a customer's names, so the drawing never jumps while typing.
  */
-export const PLACEMENTS: Record<SizeKey, { width: number; optical: number }> = {
-  '12x16': { width: 0.94, optical: 0.42 },
-  '16x20': { width: 0.94, optical: 0.42 },
-  '18x24': { width: 0.94, optical: 0.42 },
-  '24x32': { width: 0.94, optical: 0.42 },
+export const COMPOSITION: Record<ChildCount, { axisX: number; centerY: number; top: number; bottom: number }> = {
+  1: { axisX: 360, centerY: 656, top: 294, bottom: 1016 },
+  2: { axisX: 400, centerY: 622, top: 214, bottom: 1016 },
+  3: { axisX: 394, centerY: 656, top: 176, bottom: 1126 },
 };
-
+/** Lift of the optical center above the paper's center, as a share of the paper height. */
+export const OPTICAL_LIFT = 0.015;
 /**
- * Each design's ink, top to bottom, in core units: the artwork (and, for two children, the names at
- * their full line length) down to the signature's descenders. Measured from the masters with the
- * default names; tests/our-children.test.ts re-measures them.
+ * Scale: the 928-unit core is drawn this share of the trim width at every size, so line weight and
+ * lettering keep the same proportion to the paper whichever size or family is chosen, with generous air.
  */
-export const REFERENCE_INK: Record<ChildCount, { top: number; bottom: number }> = {
-  1: { top: 294, bottom: 1016 },
-  2: { top: 214, bottom: 1016 },
-  3: { top: 176, bottom: 1126 },
-};
+export const CORE_WIDTH_SHARE = 0.9;
 
 /**
  * Frame rebate (~5 mm, FRAME_COVER_MM) plus room so nothing looks pinched against the moulding.
@@ -170,16 +164,17 @@ export const SIZES: readonly SizeSpec[] = SIZE_KEYS.map((key) => {
 export const sizeSpec = (key: SizeKey) => SIZES.find((s) => s.key === key)!;
 export const isSizeKey = (v: unknown): v is SizeKey => typeof v === 'string' && (SIZE_KEYS as readonly string[]).includes(v);
 
-/** mm per core unit and the core's top-left corner on the trim, mm. */
+/** mm per core unit and the core's top-left corner on the trim, mm (the core may overhang: only ink matters). */
 export interface Placement { k: number; x0: number; y0: number; trimMm: { w: number; h: number }; bleedMm: number }
 export function placement(size: SizeKey, count: ChildCount): Placement {
   const { trimMm } = sizeSpec(size);
-  const p = PLACEMENTS[size];
-  const k = (trimMm.w * p.width) / CORE.w;
-  const x0 = (trimMm.w - CORE.w * k) / 2;
-  const ink = REFERENCE_INK[count];
-  const spare = trimMm.h - (ink.bottom - ink.top) * k;
-  return { k, x0, y0: spare * p.optical - ink.top * k, trimMm, bleedMm: BLEED_MM };
+  const c = COMPOSITION[count];
+  const k = (trimMm.w * CORE_WIDTH_SHARE) / CORE.w;
+  return {
+    k, trimMm, bleedMm: BLEED_MM,
+    x0: trimMm.w / 2 - c.axisX * k,
+    y0: trimMm.h / 2 - c.centerY * k - OPTICAL_LIFT * trimMm.h,
+  };
 }
 
 // ------------------------------------------------------------------------------------- personalization

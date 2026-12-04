@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import * as PDFLib from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import {
-  ARRANGEMENTS, CORE, DEFAULT_DESIGN, DEFAULT_NAMES, DESIGN_VERSION, FONT, INK_CLEARANCE_MM, INKS, MIN_NAME_SCALE, normalizePersonalization,
-  PAPERS, placement, PLACEMENTS, PRODUCT_SLUG, REFERENCE_INK, SIZES, sizeSpec,
+  ARRANGEMENTS, COMPOSITION, CORE, CORE_WIDTH_SHARE, DEFAULT_DESIGN, DEFAULT_NAMES, DESIGN_VERSION, FONT, INK_CLEARANCE_MM, INKS, MIN_NAME_SCALE, normalizePersonalization,
+  PAPERS, placement, PRODUCT_SLUG, SIZES, sizeSpec,
   type ChildCount, type InkKey, type PaperKey, type Personalization, type SizeKey,
 } from '../supabase/functions/_shared/our-children/design';
 import { artPathFromSvg, bounds, layoutDesign, layoutSvg, parseArtPath, type ArtPaths, type GlyphFont } from '../supabase/functions/_shared/our-children/layout';
@@ -113,27 +113,46 @@ describe('approved composition', () => {
     expect(ARRANGEMENTS[3].names[0]).toMatchObject({ x: 111, y: 1012, angle: -53, max: 185, reversed: true });
     expect(ARRANGEMENTS[3].signatureBaseline).toBe(1110);
   });
-  it('places the 4:5 core at one uniform scale, never stretched or cropped', () => {
+  it('draws the core at one uniform scale per size, never stretched or cropped', () => {
     for (const s of SIZES) for (const c of COUNTS) {
       const p = placement(s.key, c);
-      expect(p.k).toBeCloseTo((s.trimMm.w * PLACEMENTS[s.key].width) / CORE.w, 9);
-      expect(p.x0).toBeGreaterThanOrEqual(0);
-      expect(p.x0 + CORE.w * p.k).toBeLessThanOrEqual(s.trimMm.w + 1e-9);
+      expect(p.k).toBeCloseTo((s.trimMm.w * CORE_WIDTH_SHARE) / CORE.w, 9);
+      // Same scale for every family on a size: lettering and line weight stay consistent.
+      expect(p.k).toBe(placement(s.key, 1).k);
     }
   });
-  it('reference ink matches the masters (re-measured)', () => {
+  it('composition values match the masters (re-measured)', () => {
     for (const c of COUNTS) {
       const r = layoutDesign(design({ count: c, names: DEFAULT_NAMES[c] }), font, art);
-      expect(Math.abs(r.layout.inkBox.t - REFERENCE_INK[c].top)).toBeLessThan(3);
-      expect(Math.abs(r.layout.inkBox.b - REFERENCE_INK[c].bottom)).toBeLessThan(3);
+      expect(Math.abs(r.layout.inkBox.t - COMPOSITION[c].top)).toBeLessThan(3);
+      expect(Math.abs(r.layout.inkBox.b - COMPOSITION[c].bottom)).toBeLessThan(3);
+      // The optical center lies inside the block, near its middle.
+      const mid = (COMPOSITION[c].top + COMPOSITION[c].bottom) / 2;
+      expect(Math.abs(COMPOSITION[c].centerY - mid)).toBeLessThan(25);
+      expect(COMPOSITION[c].axisX).toBeGreaterThan(r.layout.inkBox.l);
+      expect(COMPOSITION[c].axisX).toBeLessThan(r.layout.inkBox.r);
     }
   });
-  it('optically centers the drawing: a little above the middle, never touching the frame', () => {
+  it('centers the whole block on every size: balanced sides, a touch more air below, never near the frame', () => {
     for (const s of SIZES) for (const c of COUNTS) {
       const r = layoutDesign(design({ count: c, names: DEFAULT_NAMES[c], size: s.key }), font, art);
       expect(r.ok).toBe(true);
-      expect(r.layout.clearanceMm.top).toBeLessThan(r.layout.clearanceMm.bottom);
-      expect(Math.min(...Object.values(r.layout.clearanceMm))).toBeGreaterThanOrEqual(INK_CLEARANCE_MM);
+      const m = r.layout.clearanceMm;
+      // Horizontal: the side margins within 20 % of each other (the axis is optical, not the box center).
+      expect(Math.abs(m.left - m.right) / Math.max(m.left, m.right)).toBeLessThan(0.2);
+      // Vertical: centered with a slight optical lift: bottom margin a little larger, never more than 40 % larger.
+      expect(m.bottom).toBeGreaterThan(m.top);
+      expect(m.bottom / m.top).toBeLessThan(1.4);
+      expect(Math.min(m.left, m.top, m.right, m.bottom)).toBeGreaterThanOrEqual(INK_CLEARANCE_MM);
+    }
+  });
+  it('keeps the approved vertical spacing between drawing, names and signature', () => {
+    for (const c of COUNTS) {
+      const r = layoutDesign(design({ count: c, names: DEFAULT_NAMES[c] }), font, art);
+      const sig = bounds(r.layout.shapes.find((s) => s.role === 'signature')!.cmds);
+      // The signature's baseline is the approved one, in core units, whatever the paper size.
+      expect(sig.b).toBeGreaterThan(ARRANGEMENTS[c].signatureBaseline);
+      expect(sig.t).toBeLessThan(ARRANGEMENTS[c].signatureBaseline);
     }
   });
 });
@@ -152,13 +171,13 @@ describe('the family signature', () => {
       expect(h.l).toBeGreaterThan((sig.l + sig.r) / 2);
     }
   });
-  it('is centered on its ink and never wider than the approved 690 units', () => {
+  it('is centered on the drawing\'s optical axis and never wider than the approved 690 units', () => {
     for (const surname of ['Li', 'Smith', 'Van der Westhuizen', 'Featherstonehaugh-Montgomery', 'W'.repeat(32)]) {
       for (const c of COUNTS) {
         const r = layoutDesign(design({ count: c, names: DEFAULT_NAMES[c], surname }), font, art);
         const parts = sigOf(r).map((s) => bounds(s.cmds, s.kind === 'stroke' ? s.width / 2 : 0));
         const l = Math.min(...parts.map((b) => b.l)), rr = Math.max(...parts.map((b) => b.r));
-        expect(Math.abs((l + rr) / 2 - CORE.w / 2), surname).toBeLessThan(1.5);
+        expect(Math.abs((l + rr) / 2 - COMPOSITION[c].axisX), surname).toBeLessThan(1.5);
         expect(rr - l).toBeLessThanOrEqual(690 + 2);
         expect(r.layout.clearanceMm.bottom).toBeGreaterThanOrEqual(INK_CLEARANCE_MM);
       }
@@ -322,8 +341,11 @@ function fakeAdmin(opts: { claim?: boolean } = {}) {
 describe('admin: drafts only, once', () => {
   it('preview-drafts makes 12 unpaid drafts to the DO NOT SHIP placeholder, and never twice', async () => {
     const f = fakeAdmin();
-    const res = await (await f.call({ action: 'preview-drafts' }, true)).json();
-    expect(res.ok).toBe(true);
+    // Batched: three per call by default, so the Edge Function stays inside its compute limit.
+    const first = await (await f.call({ action: 'preview-drafts' }, true)).json();
+    expect(f.drafts).toHaveLength(3);
+    expect(first.remaining).toBe(9);
+    for (let i = 0; i < 3; i++) await f.call({ action: 'preview-drafts' }, true);
     expect(f.drafts).toHaveLength(12);
     for (const d of f.drafts) {
       expect(d.orderType).toBe('draft');

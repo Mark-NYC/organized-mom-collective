@@ -32,14 +32,17 @@ The browser loads the same `allison.ttf` from `/fonts/our-children/` (SHA-256 ch
   - Below **50 %** a name is refused with a message asking for a shorter version.
   - Three-child lines are short (185 units). Names up to about 7 letters stay full size. *Bartholomew* prints at 60 % and *Anna-Sophia* at 55 %. *Maximilian-Alexander* and *Wolfgang Amadeus* are refused.
   - In the one- and two-child designs every tested name fits except *Maximilian-Alexander* in the one-child design.
-- **Signature**: 76 units, centered on its ink (the editor centered the advance width, which put swashes off center), and no wider than 690 units. The heart replaces the dot contour of the last i, found from the glyph outline rather than from pixels: `HEART` in `design.ts`, the editor's own curve.
+- **Signature**: 76 units, its ink centered on the drawing's optical axis (see Composition), and no wider than 690 units. The heart replaces the dot contour of the last i, found from the glyph outline rather than from pixels: `HEART` in `design.ts`, the editor's own curve.
 
-### Composition per size
-The approved composition is a 928 × 1160 (4:5) core. It is placed on the paper at one uniform scale, never stretched or cropped. Printed edge to edge, it sat low: 75–127 mm empty above and as little as 10 mm visible below the three-child signature. Every size now places the design by its ink, like a print in a mat:
-- the core is 94 % of the paper's width;
-- 42 % of the spare height goes above the ink and 58 % below, so the drawing sits slightly above center.
+### Composition per size (owner direction 2026-12-03, `our-children-v2`)
+The whole visible block is centered on the paper as one unit, optically, with generous air, like premium minimalist art. The block is the hands, the names and the signature.
+- **Scale.** The approved 928 × 1160 core is drawn at 90 % of the trim width at every size. One uniform scale per size, so every family keeps the same line weight and lettering size. Never stretched or cropped.
+- **Horizontal.** The drawing (hands and names) has an optical axis, halfway between its bounding-box center and its ink-mass center. The signature is centered on that axis; in the editor it sat at the canvas center, 30–100 units right of the hands. The axis sits on the paper's center line.
+- **Vertical.** The block's optical center sits at the paper's center, lifted 1.5 % of the paper height. That center is halfway between the box center and the ink-mass center. The approved vertical gaps between hands, names and signature are unchanged.
+- **Values.** `COMPOSITION` in `design.ts` holds them per family, measured from the masters with the default names. They describe the design, not the customer's names, so the drawing doesn't jump while she types.
+- **Clearance.** Ink stays at least 8 mm from the trim (5 mm frame lip plus air), or the file is refused. The real minimum is far larger: 50 mm or more on every size.
 
-Horizontal placement is the approved one. The ink extent per design is fixed (`REFERENCE_INK`), so the drawing doesn't move while a name is typed. Ink must stay at least 8 mm from the trim (5 mm frame lip plus air), or the file is refused.
+The v1 placement (core at 94 %, 42/58 vertical split, approved horizontal offset) was rejected as too high and replaced before any draft or order existed.
 
 ### Print file
 - One page: trim plus 4 mm bleed (308 × 408, 408 × 508, 458 × 608 and 608 × 808 mm), with TrimBox and BleedBox.
@@ -80,7 +83,7 @@ Check the shipping on the first real order.
 - `order-draft` renders from the stored design, then claims the order (`shop_gelato_claim`: one Gelato order per shop order, ever) and creates a **draft**. It refuses a design saved under another `DESIGN_VERSION`. Conversion to production is manual, in Gelato.
 
 ## Preview drafts (owner approval)
-`preview-drafts` creates one unpaid Gelato draft per family × size, 12 in all, each once. They go to "OMC Print Preview DO NOT SHIP, 1 Main Street, Springfield IL". The designs, in `PREVIEW_DESIGNS`, cover every line color and both papers, short and long names, hyphens, apostrophes and accents. Read the previews with `gelato-order`. **Never convert these drafts.** Delete them in Gelato once the previews are approved.
+`preview-drafts` creates one unpaid Gelato draft per family × size, 12 in all, each once per design version, at most 3 per call (`limit`): rendering more in one call exceeds the Edge Function compute limit, which happened with the original 72-render self-test. The self-test now renders 12. They go to "OMC Print Preview DO NOT SHIP, 1 Main Street, Springfield IL". The designs, in `PREVIEW_DESIGNS`, cover every line color and both papers, short and long names, hyphens, apostrophes and accents. Read the previews with `gelato-order`. **Never convert these drafts.** Delete them in Gelato once the previews are approved.
 
 Results: see "Preview draft results" below.
 
