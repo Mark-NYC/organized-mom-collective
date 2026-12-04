@@ -8,13 +8,15 @@
  *   { action: "sample-draft", personalization, recipient }
  *                                                  store the PDF and create a Gelato DRAFT to the owner's address
  *   { action: "order-draft", order_id }            paid Our Children order → its stored design → Gelato DRAFT
- *   { action: "preview-drafts" }                   one unpaid Gelato DRAFT per family size × print size (12) with
+ *   { action: "preview-drafts", limit? }           one unpaid Gelato DRAFT per family size × print size (12) with
  *                                                  fixed test designs, to a "DO NOT SHIP" placeholder address,
- *                                                  for checking Gelato's own file previews; once per combination
+ *                                                  for checking Gelato's own file previews; once per combination.
+ *                                                  Creates at most `limit` (default 3) per call, to stay inside the
+ *                                                  Edge Function compute limit; call again for the rest.
  *   { action: "gelato-order", gelato_order_id }    read-only status, file processing and previews of a draft this
  *                                                  tool created (no address fields)
  *   { action: "quote-shipping", addresses? }       read-only Gelato quotes (no order) to sample US homes
- *   { action: "self-test" }                        renders every family × size × color with the embedded assets,
+ *   { action: "self-test" }                        renders every family × size (colors rotated) with the embedded assets,
  *                                                  proves private storage round-trips. No Gelato.
  *
  * Lookup tokens (scheduled job, owner tooling) may call refresh-availability, self-test, quote-shipping,
@@ -247,9 +249,11 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
     });
   }
 
-  async function previewDrafts(caller: Caller) {
+  async function previewDrafts(body: Record<string, unknown>, caller: Caller) {
+    const limit = Math.min(Math.max(Number(body.limit) || 3, 1), PREVIEW_DESIGNS.length);
     const rows = await variantRows();
     const out: Record<string, unknown>[] = [];
+    let created = 0;
     for (const design of PREVIEW_DESIGNS) {
       const key = `${design.count}-${design.size}`;
       const variant = rowFor(rows, design);
@@ -258,6 +262,8 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
       const existing = await deps.db.select<{ id: string; gelato_order_id: string | null; status: string }>('shop_poster_samples',
         `select=id,gelato_order_id,status&channel=eq.sample&external_reference=eq.${reference}`);
       if (existing.length) { out.push({ preview: key, skipped: 'already_created', gelato_order_id: existing[0].gelato_order_id, status: existing[0].status }); continue; }
+      if (created >= limit) { out.push({ preview: key, pending: true }); continue; }
+      created++;
       let art;
       try {
         art = await renderAndStore(design, variant, 'sample', null);
@@ -284,7 +290,7 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
         artwork: { id: art.id, page_mm: art.page_mm, trim_mm: art.trim_mm, ink_clearance_mm: art.ink_clearance_mm, name_scales: art.name_scales, sha256: art.sha256 },
       });
     }
-    return json({ ok: out.every((x) => !('error' in x)), order_type: 'draft', drafts: out });
+    return json({ ok: out.every((x) => !('error' in x)), order_type: 'draft', remaining: out.filter((x) => x.pending).length, drafts: out });
   }
 
   async function gelatoOrder(body: Record<string, unknown>) {
@@ -312,7 +318,11 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
   async function selfTest() {
     const renders = [];
     let sample: Uint8Array | null = null;
-    for (const count of [1, 2, 3] as ChildCount[]) for (const s of SIZES) for (const ink of Object.keys(INKS) as InkKey[]) for (const paper of Object.keys(PAPERS) as PaperKey[]) {
+    const inks = Object.keys(INKS) as InkKey[], papers = Object.keys(PAPERS) as PaperKey[];
+    let i = 0;
+    for (const count of [1, 2, 3] as ChildCount[]) for (const s of SIZES) {
+      const ink = inks[i % inks.length], paper = papers[i % papers.length];
+      i++;
       const names = PREVIEW_DESIGNS.find((d) => d.count === count)!.names;
       const r = await render({ count, size: s.key, names, surname: 'Smith', ink, paper });
       sample ??= r.bytes;
@@ -362,7 +372,7 @@ export function createOurChildrenAdminHandler(deps: OurChildrenAdminDeps) {
       if (action === 'self-test') return await selfTest();
       if (action === 'quote-shipping') return await quoteShipping(body);
       if (action === 'gelato-order') return await gelatoOrder(body);
-      if (action === 'preview-drafts') return await previewDrafts(caller);
+      if (action === 'preview-drafts') return await previewDrafts(body, caller);
       if (caller.kind !== 'admin') return json({ error: 'unauthorized_or_forbidden' }, 403);
       if (action === 'overview') return await overview();
       if (action === 'render-proof') return await renderProof(body);

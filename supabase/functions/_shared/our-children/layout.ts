@@ -7,8 +7,8 @@
  * Runtime-neutral: fontkit and the artwork path data are passed in.
  */
 import {
-  ARRANGEMENTS, ART_VIEWBOX, CORE, HEART, INK_CLEARANCE_MM, INKS, LEAD_IN, LEAD_STROKE, MIN_NAME_SCALE, NAME_SIZE,
-  PAPERS, placement, REVERSED_GAP, SIGNATURE_CENTER_X, SIGNATURE_MAX_WIDTH, SIGNATURE_SIZE,
+  ARRANGEMENTS, ART_VIEWBOX, COMPOSITION, CORE, HEART, INK_CLEARANCE_MM, INKS, LEAD_IN, LEAD_STROKE, MIN_NAME_SCALE, NAME_SIZE,
+  PAPERS, placement, REVERSED_GAP, SIGNATURE_MAX_WIDTH, SIGNATURE_SIZE,
   type ChildCount, type Personalization, type Placement,
 } from './design.ts';
 
@@ -213,7 +213,7 @@ export function layoutDesign(p: Personalization, font: GlyphFont, art: ArtPaths)
     }
   });
 
-  // Signature: "<surname> family", centered on its ink, the i's dot replaced by the heart.
+  // Signature: "<surname> family", its ink centered on the drawing's optical axis, the i's dot replaced by the heart.
   const sigText = `${p.surname} family`;
   const missing = missingGlyphs(font, p.surname);
   if (missing.length) issues.push({ code: 'missing_glyphs', field: 'surname', chars: missing });
@@ -229,7 +229,7 @@ export function layoutDesign(p: Personalization, font: GlyphFont, art: ArtPaths)
   const inkL = Math.min(sig.inkLeft, heartCmds.length ? bounds(heartCmds).l : Infinity);
   const inkR = Math.max(sig.inkRight, heartCmds.length ? bounds(heartCmds).r : -Infinity);
   const sigScale = Math.min(1, SIGNATURE_MAX_WIDTH / Math.max(1, inkR - inkL));
-  const sigM = mul(translate(SIGNATURE_CENTER_X - ((inkL + inkR) / 2) * sigScale, a.signatureBaseline), scale(sigScale));
+  const sigM = mul(translate(COMPOSITION[p.count].axisX - ((inkL + inkR) / 2) * sigScale, a.signatureBaseline), scale(sigScale));
   sigCmds = transformCmds(sigCmds, sigM);
   shapes.push({ kind: 'fill', cmds: sigCmds, rule: 'nonzero', color: ink, role: 'signature' });
   if (heartCmds.length) shapes.push({ kind: 'stroke', cmds: transformCmds(heartCmds, sigM), width: HEART.width * sigScale, color: ink, role: 'heart' });
