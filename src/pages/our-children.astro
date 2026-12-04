@@ -2,7 +2,7 @@
 /**
  * /our-children: the personalized Our Children framed print (The Belonging Collection).
  * The preview is drawn by the print engine itself (supabase/functions/_shared/our-children/), so what she
- * approves here is the print file, shape for shape. Noindex and not on /shop until launch; ordering opens only
+ * approves here is the print file, shape for shape. Ordering opens only
  * when the owner activates the product and switches sizes on (docs/shop/OUR_CHILDREN.md).
  */
 import ProductListing from '../components/shop/ProductListing.astro';
@@ -11,7 +11,7 @@ import { SIZES, SURNAME_MAX } from '../../supabase/functions/_shared/our-childre
 import { PERSONALIZED_LINE } from '../data/support';
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 ---
-<PublicLayout title="Our Children | Personalized Family Line Art" description="A delicate personalized line drawing celebrating the children you hold close." width="full" indexable={false} tracking={false}>
+<PublicLayout title="Our Children | Personalized Family Line Art" description="A delicate personalized line drawing celebrating the children you hold close." width="full">
 <div class="bg-paper text-warm-ink">
 <ProductListing>
 <div slot="gallery" id="children-preview" class="min-w-0 w-full">
