@@ -294,7 +294,8 @@ describe('owner preview drafts', () => {
 
 // ------------------------------------------------------------------------------- handlers
 
-function fakeAdmin(opts: { claim?: boolean } = {}) {
+function fakeAdmin(opts: { claim?: boolean; orderType?: string } = {}) {
+  const deleted: string[] = [];
   const rows: VariantRow[] = SIZES.map((s, i) => ({ id: `v${i}`, product_id: 'p1', variant_key: s.variantKey, gelato_product_uid: s.productUid, enabled: false, price_cents: s.defaultPriceCents }));
   const drafts: any[] = [];
   const samples: any[] = [];
@@ -313,7 +314,10 @@ function fakeAdmin(opts: { claim?: boolean } = {}) {
       select: async (table: string, q: string) => {
         if (table === 'shop_product_variants') return rows;
         if (table === 'shop_orders') return [order];
-        if (table === 'shop_poster_samples') return samples.filter((s) => q.includes(`external_reference=eq.${s.external_reference}`));
+        if (table === 'shop_poster_samples') {
+          if (q.includes('external_reference=like.oc-preview-*')) return samples.filter((s) => /^oc-preview-/.test(s.external_reference ?? ''));
+          return samples.filter((s) => q.includes(`external_reference=eq.${s.external_reference}`));
+        }
         return [];
       },
       rpc: async (name: string) => {
@@ -322,20 +326,25 @@ function fakeAdmin(opts: { claim?: boolean } = {}) {
       },
     } as any,
     insert: async (table, row) => { if (table === 'shop_poster_samples') samples.push(row); },
-    update: async (table, filter, patch) => { updates.push({ table, filter, patch }); },
+    update: async (table, filter, patch) => {
+      updates.push({ table, filter, patch });
+      const row = samples.find((x) => filter === `id=eq.${x.id}`);
+      if (row) Object.assign(row, patch);
+    },
     storage: { upload: async () => {}, sign: async (p) => `https://signed/${p}`, remove: async () => {}, probe: async () => ({ status: 200, bytes: 1 }), publicUrl: (p) => p },
     gelato: {
       check: async (uids) => uids.map((u) => ({ product_uid: u, stock_status: 'in-stock', us_supported: true, error: null })),
       draft: async (payload) => { drafts.push(payload); return { ok: true, id: `g${drafts.length}` }; },
       quote: async () => ({ address: '', product_uid: '', ok: true, error: null, product_price: 1, fulfillment_country: 'US', methods: [] }),
-      order: async (id) => ({ id }),
+      order: async (id) => ({ id, orderType: opts.orderType ?? 'draft', fulfillmentStatus: opts.orderType && opts.orderType !== 'draft' ? 'printed' : 'draft' }),
+      deleteDraft: async (id) => { deleted.push(id); return { ok: true, status: 200 }; },
     },
     pdfLib: lib,
     assets: async () => ({ font, art }),
     newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
   });
   const call = (body: Record<string, unknown>, token = false) => handler(new Request('https://x/f', { method: 'POST', headers: token ? { 'x-token': '1' } : {}, body: JSON.stringify(body) }));
-  return { call, drafts, samples, updates };
+  return { call, drafts, samples, updates, deleted };
 }
 
 describe('admin: drafts only, once', () => {
@@ -365,6 +374,24 @@ describe('admin: drafts only, once', () => {
     expect(f.drafts).toHaveLength(1);
     expect(f.drafts[0].orderType).toBe('draft');
   });
+  it('deletes only the preview drafts, only while Gelato still calls them drafts, and only once', async () => {
+    const f = fakeAdmin();
+    for (let i = 0; i < 4; i++) await f.call({ action: 'preview-drafts' }, true);
+    const res = await (await f.call({ action: 'delete-preview-drafts' }, true)).json();
+    expect(res.ok).toBe(true);
+    expect(f.deleted).toHaveLength(12);
+    const again = await (await f.call({ action: 'delete-preview-drafts' }, true)).json();
+    expect(again.results.every((r: any) => r.skipped === 'already_deleted')).toBe(true);
+    expect(f.deleted).toHaveLength(12);
+  }, 60000);
+  it('refuses to delete anything Gelato no longer reports as a draft', async () => {
+    const f = fakeAdmin({ orderType: 'order' });
+    for (let i = 0; i < 4; i++) await f.call({ action: 'preview-drafts' }, true);
+    const res = await (await f.call({ action: 'delete-preview-drafts' }, true)).json();
+    expect(res.ok).toBe(false);
+    expect(f.deleted).toHaveLength(0);
+    expect(res.results.every((r: any) => r.skipped === 'not_a_draft')).toBe(true);
+  }, 60000);
   it('lookup tokens cannot create order or sample drafts', async () => {
     const f = fakeAdmin();
     expect((await f.call({ action: 'order-draft', order_id: '11111111-1111-4111-8111-111111111111' }, true)).status).toBe(403);

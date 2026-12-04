@@ -88,6 +88,13 @@ Deno.serve(createOurChildrenAdminHandler({
     draft: (payload) => (gelatoKey ? liveGelato(fetch, gelatoKey).draft(payload) : Promise.resolve({ ok: false, uncertain: false, code: 'gelato_not_configured' })),
     quote: (uid, address) => quoteShipping(fetch, gelatoKey, uid, address, () => crypto.randomUUID()),
     order: (id) => (gelatoKey ? getGelatoOrder(fetch, gelatoKey, id) : Promise.resolve({ error: 'gelato_not_configured' })),
+    async deleteDraft(id) {
+      if (!gelatoKey || !/^[A-Za-z0-9-]{8,64}$/.test(id)) return { ok: false, status: 0 };
+      const r = await fetch(`https://order.gelatoapis.com/v4/orders/${encodeURIComponent(id)}`, {
+        method: 'DELETE', headers: { 'X-API-KEY': gelatoKey, Accept: 'application/json' }, signal: AbortSignal.timeout(20000),
+      });
+      return { ok: r.ok, status: r.status };
+    },
   },
   pdfLib: PDFLib,
   assets: () => embeddedAssets(fontkit),
