@@ -1,3 +1,4 @@
+import { palettes } from '../supabase/functions/_shared/family-years/palettes';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import fontkit from '@pdf-lib/fontkit';
@@ -62,7 +63,7 @@ describe('family-names@3 monogram', () => {
     const d = seed();
     const schema = engineByRef(d.engine)!.schema(d.config);
     const values = { surname: 'Hanson', established: '2025-04-27' };
-    expect(normalizeValues(schema, values)).toEqual({ ok: true, value: { ...values, layout: 'edge-to-edge' } });
+    expect(normalizeValues(schema, values)).toEqual({ ok: true, value: { ...values, layout: 'edge-to-edge', palette: 'black-white' } });
     expect(normalizeValues(schema, { ...values, layout: 'other' }).ok).toBe(false);
     for (const size of lineById(d.line)!.sizes) {
       const out = await renderSize(d, size.size, { ...values, layout: 'classic' }, { pdfLib: PDFLib as never, fonts, assets: {} });
@@ -72,6 +73,27 @@ describe('family-names@3 monogram', () => {
       expect(l / size.trimMm.w).toBeCloseTo(0.06, 2);
       expect(r / size.trimMm.w).toBeCloseTo(0.94, 2);
       expect(out.scene!.shapes[1]).not.toHaveProperty('sideBleed');
+    }
+  });
+
+  it('uses the timeline names and exact paper and ink colors in both print layouts', async () => {
+    const d = seed();
+    const schema = engineByRef(d.engine)!.schema(d.config);
+    const color = schema.find(field => field.id === 'palette');
+    expect(color?.type).toBe('choice');
+    if (color?.type !== 'choice') throw new Error('Missing color choices');
+    expect(color.options).toEqual([
+      { value: 'black-white', label: 'Black & White' },
+      ...Object.entries(palettes).map(([value, palette]) => ({ value, label: palette.label })),
+    ]);
+    for (const [palette, { paper, ink }] of Object.entries(palettes)) {
+      for (const layout of ['classic', 'edge-to-edge']) {
+        const out = await renderSize(d, '12x16', { surname: 'Hanson', established: '2025-04-27', layout, palette }, { pdfLib: PDFLib as never, fonts, assets: {} });
+        expect(out.ok, `${layout} ${palette}`).toBe(true);
+        expect(out.fileCheck?.ok).toBe(true);
+        expect(out.scene!.paper).toBe(paper);
+        expect(out.scene!.shapes.every(shape => shape.color === ink)).toBe(true);
+      }
     }
   });
 

@@ -39,6 +39,19 @@
           { "value": "classic", "label": "Classic" },
           { "value": "edge-to-edge", "label": "Edge-to-Edge" }
         ]
+      },
+      {
+        "id": "palette",
+        "label": "Color",
+        "type": "choice",
+        "default": "black-white",
+        "options": [
+          { "value": "black-white", "label": "Black & White" },
+          { "value": "ivory", "label": "Ivory & Ink" },
+          { "value": "rust", "label": "Rust & Butter" },
+          { "value": "olive", "label": "Olive & Cream" },
+          { "value": "oxblood", "label": "Oxblood & Blush" }
+        ]
       }
     ],
     "elements": [

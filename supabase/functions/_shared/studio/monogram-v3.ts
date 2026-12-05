@@ -1,3 +1,4 @@
+import { palettes as familyYearsPalettes } from '../family-years/palettes.ts';
 /**
  * Portrait monogram, engine family-names@3: oversized serif initial, the surname written in script with
  * the font's OWN beginning and ending swash glyphs, and a classic serif established date.
@@ -96,9 +97,12 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
   const serif = ctx.fonts[initialEl.style.font], script = ctx.fonts[scriptEl.style.font], dateFont = ctx.fonts[dateEl.style.font];
   if (!serif || !script || !dateFont) return { ok: false, issues: [{ code: 'asset_missing' }] };
 
-  const scene: Scene = { trimMm: { w, h }, paper: c.palette.paper, shapes: [], texts: [] };
+  const color = values.palette;
+  const palette = typeof color === 'string' && Object.hasOwn(familyYearsPalettes, color)
+    ? familyYearsPalettes[color as keyof typeof familyYearsPalettes] : c.palette;
+  const scene: Scene = { trimMm: { w, h }, paper: palette.paper, shapes: [], texts: [] };
   const issues: Issue[] = [];
-  const ink = c.palette.ink;
+  const ink = palette.ink;
   const initial = monogramInitial(surname);
   const name = scriptText(surname);
   const label = `Est. ${establishedLabel(date)}`;
