@@ -1,5 +1,5 @@
 /**
- * Portrait monogram, engine family-names@3: oversized serif initial, the surname written in OMC Signature with
+ * Portrait monogram, engine family-names@3: oversized serif initial, the surname written in script with
  * the font's OWN beginning and ending swash glyphs, and a classic serif established date.
  *
  * Nothing is drawn onto the lettering: the swashes are glyph outlines chosen by the font's OpenType features
@@ -12,7 +12,7 @@
 import type { StackConfig, ComposeContext, SwashLength } from './compose.ts';
 import { STUDIO_FONTS, isFontKey } from './fonts.ts';
 import type { Values } from './personalization.ts';
-import { translate, transformCmds, bounds, type GlyphFont } from './geometry.ts';
+import { translate, scale, transformCmds, bounds, type GlyphFont } from './geometry.ts';
 import { shapeLine, missingGlyphs, capHeightMm, sceneInk, type Scene, type EngineResult, type Issue } from './scene.ts';
 
 export const SWASH_SETS = ['ss01', 'ss02', 'ss03'] as const;
@@ -40,13 +40,13 @@ export function scriptText(surname: string): string {
 
 /** Layout plan for the surname: which swash set, at what size. Exported for the typography test bench. */
 export function planSurname(font: GlyphFont, text: string, spanMm: number, maxHeightMm: number,
-  sets: readonly string[] = SWASH_SETS, length: SwashLength = 'auto', maxXHeightMm = Infinity) {
+  sets: readonly string[] = SWASH_SETS, length: SwashLength = 'auto', maxXHeightMm = Infinity, shape = shapeLine) {
   const order = ['short', 'long', 'extra-long'];
   const candidates: (string | null)[] = !sets.length ? [null]
     : length === 'auto' ? [...sets] : [sets[Math.min(sets.length - 1, order.indexOf(length))]];
   let best: { set: string | null; em: number; reach: number } | null = null;
   for (const set of candidates) {
-    const unit = shapeLine(font, text, 1, 0, set ? [set] : undefined);
+    const unit = shape(font, text, 1, 0, set ? [set] : undefined);
     if (!unit.ink) continue;
     const w = unit.ink.r - unit.ink.l, h = unit.ink.b - unit.ink.t;
     const em = Math.min(spanMm / w, maxHeightMm / h, maxXHeightMm / xHeightUnits(font));
@@ -55,6 +55,28 @@ export function planSurname(font: GlyphFont, text: string, spanMm: number, maxHe
     if (reach > 0.985) break;                  // shortest set that reaches the edges
   }
   return best;
+}
+
+/** Apply Barokah’s entry and exit alternates only to the ends of the surname. */
+function shapeBarokah(font: GlyphFont, text: string, em: number) {
+  const letters = Array.from(text);
+  const first = letters.findIndex((letter) => /\p{L}/u.test(letter));
+  const last = letters.findLastIndex((letter) => /\p{L}/u.test(letter));
+  if (first < 0 || first === last) return shapeLine(font, text, em);
+  const parts = [
+    shapeLine(font, letters.slice(0, first).join(''), em),
+    shapeLine(font, letters[first], em, 0, ['salt']),
+    shapeLine(font, letters.slice(first + 1, last).join(''), em),
+    shapeLine(font, letters[last], em, 0, ['swsh']),
+    shapeLine(font, letters.slice(last + 1).join(''), em),
+  ];
+  let advance = 0;
+  const cmds = parts.flatMap((part) => {
+    const positioned = transformCmds(part.cmds, translate(advance, 0));
+    advance += part.advance;
+    return positioned;
+  });
+  return { cmds, advance, ink: cmds.length ? bounds(cmds) : null };
 }
 
 /** x-height as a share of the em, from the font's OS/2 table (falls back to OMC Signature's 0.29). */
@@ -95,16 +117,22 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
   const iem = Math.min((w * 0.56) / iw, (h * 0.37) / ih);
   const irun = shapeLine(serif, initial, iem);
 
-  // ---- surname in OMC Signature: swashes run toward both frame edges
+  // ---- surname in script: swashes run toward both frame edges
   const edge = ctx.clearanceMm + w * 0.022;
   const span = w - 2 * edge;
   const scriptKey = scriptEl.style.font;
   const sets = isFontKey(scriptKey) ? ((STUDIO_FONTS[scriptKey] as { swashSets?: readonly string[] }).swashSets ?? []) : [];
   // x-height ceiling (5 % of the trim height): wide script fonts would otherwise fill the width with short swashes
-  const plan = planSurname(script, name, span, h * 0.2, sets, scriptEl.style.swash ?? 'auto', h * 0.05);
+  const shape = scriptKey === 'barokah' ? shapeBarokah : shapeLine;
+  const plan = planSurname(script, name, span, h * 0.2, sets, scriptEl.style.swash ?? 'auto', h * 0.05, shape);
   if (!plan) return { ok: false, issues: [{ code: 'empty', field: 'surname' }] };
-  const run = shapeLine(script, name, plan.em, 0, plan.set ? [plan.set] : undefined);
-  const xh = xHeightUnits(script) * plan.em;
+  const minEm = ctx.minCapHeightMm * 1.6 / xHeightUnits(script);
+  // Give very wide Barokah names a little horizontal compression before reducing their printed height.
+  const nameEm = scriptKey === 'barokah' && plan.em < minEm ? Math.min(minEm, plan.em / 0.78) : plan.em;
+  const shaped = shape(script, name, nameEm, 0, plan.set ? [plan.set] : undefined);
+  const nameCmds = nameEm === plan.em ? shaped.cmds : transformCmds(shaped.cmds, scale(plan.em / nameEm, 1));
+  const run = { cmds: nameCmds, ink: bounds(nameCmds) };
+  const xh = xHeightUnits(script) * nameEm;
 
   // ---- established date: classic serif, lightly letterspaced
   const dateEm = Math.min(w * 0.038, (span * 0.8) / Math.max(1e-6, (shapeLine(dateFont, label, 1, 60).ink?.r ?? 1)));
@@ -127,8 +155,8 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
   scene.shapes.push({ kind: 'fill', cmds: icmds, rule: 'nonzero', color: ink, role: 'text', field: 'surname' });
   scene.texts.push({ field: 'surname', text: initial, emMm: iem, capHeightMm: capHeightMm(serif, iem), box: bounds(icmds), scale: 1 });
   scene.shapes.push({ kind: 'fill', cmds: ncmds, rule: 'nonzero', color: ink, role: 'text', field: 'surname' });
-  scene.texts.push({ field: 'surname', text: name, emMm: plan.em, capHeightMm: xh, box: bounds(ncmds), scale: 1 });
-  if (xh < ctx.minCapHeightMm * 1.6) issues.push({ code: 'text_too_long', field: 'surname', detail: 'surname would print too small' });
+  scene.texts.push({ field: 'surname', text: name, emMm: nameEm, capHeightMm: xh, box: bounds(ncmds), scale: plan.em / nameEm });
+  if (xh + 1e-6 < ctx.minCapHeightMm * 1.6) issues.push({ code: 'text_too_long', field: 'surname', detail: 'surname would print too small' });
   scene.shapes.push({ kind: 'fill', cmds: dcmds, rule: 'nonzero', color: ink, role: 'text', field: 'established' });
   const dcap = capHeightMm(dateFont, dateEm);
   scene.texts.push({ field: 'established', text: label, emMm: dateEm, capHeightMm: dcap, box: bounds(dcmds), scale: 1 });

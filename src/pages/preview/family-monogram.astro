@@ -8,7 +8,7 @@ const d = seed as DesignRecord;
 const design: StudioPublicDesign = {
   slug: d.slug, title: d.title, collection: d.collection, engine: d.engine,
   line: d.line, design_version: 'preview', config_sha256: '', config: d.config,
-  story: 'Interactive artwork review. Compare OMC Signature (WindSong with extended swashes), unmodified WindSong and the original pen-drawn OMC Signature. Type any surname and date: the beginning and ending swashes are part of the lettering. Ordering is disabled.',
+  story: 'Try Barokah Signature with your family name and established date, or compare the other script fonts.',
   listing: d.listing,
   sizes: d.offers.filter(o => o.offered).map(o => ({size:o.size, variant_key:'wood-'+o.size, price_cents:o.priceCents})),
 };

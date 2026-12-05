@@ -44,7 +44,7 @@
         "type": "text",
         "text": "{surname}",
         "style": {
-          "font": "omc-signature",
+          "font": "barokah",
           "em": 0.18
         }
       },

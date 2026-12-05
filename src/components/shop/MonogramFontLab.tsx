@@ -1,6 +1,6 @@
 /**
  * Owner review switch for the monogram preview page: the same generator and benchmark grid, with the surname
- * lettering switchable between the three candidate script fonts and a fixed or automatic swash length.
+ * lettering switchable between the candidate script fonts and a fixed or automatic swash length.
  * It only swaps the script font and swash setting in the design config; the composition, the engine and the
  * print path are unchanged. Preview only: ordering stays off.
  */
@@ -11,6 +11,7 @@ import type { StudioPublicDesign } from '../../data/studio';
 import type { StackConfig, SwashLength } from '../../../supabase/functions/_shared/studio/compose';
 
 const FONTS = [
+  { key: 'barokah', label: 'Barokah Signature', swashes: false },
   { key: 'omc-signature', label: 'OMC Signature (WindSong with extended swashes)', swashes: true },
   { key: 'windsong', label: 'WindSong, unmodified', swashes: false },
   { key: 'omc-signature-original', label: 'Original OMC Signature (pen-drawn)', swashes: true },
@@ -23,7 +24,7 @@ const LENGTHS: { value: SwashLength; label: string }[] = [
 ];
 
 export default function MonogramFontLab({ design }: { design: StudioPublicDesign }) {
-  const [font, setFont] = useState<(typeof FONTS)[number]['key']>('omc-signature');
+  const [font, setFont] = useState<(typeof FONTS)[number]['key']>('barokah');
   const [swash, setSwash] = useState<SwashLength>('auto');
   const current = FONTS.find((f) => f.key === font)!;
   const variant = useMemo<StudioPublicDesign>(() => {
@@ -49,7 +50,7 @@ export default function MonogramFontLab({ design }: { design: StudioPublicDesign
             <select className={select} value={current.swashes ? swash : 'auto'} disabled={!current.swashes} onChange={(e) => setSwash(e.target.value as SwashLength)} data-testid="swash-select">
               {LENGTHS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
-            {!current.swashes && <span className="mt-1 block text-xs font-normal">Unmodified WindSong has no long swashes: it shows the font’s own lettering.</span>}
+            {!current.swashes && <span className="mt-1 block text-xs font-normal">{font === 'barokah' ? 'Barokah uses its built-in swash length.' : 'Unmodified WindSong has no long swashes.'}</span>}
           </label>
         </div>
       </section>

@@ -31,6 +31,7 @@ export const STUDIO_FONTS = {
   'windsong': { family: 'WindSong', file: '/fonts/windsong/WindSong-Regular.ttf', license: '/fonts/windsong/OFL.txt', sha256: '44bea4f8cdb818e9df6eef5334c63915acb7f1877b239debb373277d16b0aac2', style: 'script' },
   // The first, pen-drawn OMC Signature (original, not OFL): source design/fonts/omc-signature/, license beside the file. Kept for comparison.
   'omc-signature-original': { family: 'OMC Signature Original', file: '/fonts/omc-signature/omc-signature.otf', license: '/fonts/omc-signature/LICENSE.md', sha256: '6c1fb16ca4a8196696085ac5c4b80a5fabbe13dc2a7530b8d44330af78017036', style: 'script', swashSets: ['ss01', 'ss02', 'ss03'] },
+  'barokah': { family: 'Barokah Signature', file: '/fonts/barokah/BarokahSignature.ttf', license: '/fonts/barokah/LICENSE.txt', sha256: '51129a630f62281392ee5a00d6fd106dc7f3ed4d9048fcb9817cdeeb663a6967', style: 'script' },
   'allison': { family: 'Allison', file: '/fonts/our-children/allison.ttf', license: '/fonts/our-children/OFL-allison.txt', sha256: '990750bc970472808cef2fceaed3424c922e781aee99e57907a68a9932d3a066', style: 'script' },
 } as const satisfies Record<string, FontSpec>;
 

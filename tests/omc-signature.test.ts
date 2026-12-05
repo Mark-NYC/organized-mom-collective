@@ -40,7 +40,7 @@ const names = (t: string, f?: string[]) => font.layout(t, f).glyphs.map((g) => g
 
 beforeAll(async () => {
   font = fontkit.create(new Uint8Array(readFileSync(FILE))) as unknown as FkFont;
-  fonts = await loadStudioFonts(fontkit, async (f) => new Uint8Array(readFileSync(`public${f}`)), ['omc-signature', 'omc-signature-original', 'windsong', 'libre-baskerville', 'cormorant-garamond', 'allura']);
+  fonts = await loadStudioFonts(fontkit, async (f) => new Uint8Array(readFileSync(`public${f}`)), ['barokah', 'omc-signature', 'omc-signature-original', 'windsong', 'libre-baskerville', 'cormorant-garamond', 'allura']);
 });
 
 // ---------------------------------------------------------------------------------------- geometry helpers
@@ -181,7 +181,7 @@ const SURNAMES = ['Goering', 'Hanson', 'Anderson', 'Bennett', 'Montgomery', 'Smi
   'Li', 'Hollingsworth', 'Quigley', 'Muñoz', 'Müller', 'Smith-Jones', 'Van der Berg', "D'Angelo", 'W'.repeat(14)];
 
 describe('family-names@3 monogram', () => {
-  it('the preview design uses engine v3 with OMC Signature; v2 stays registered', () => {
+  it('the preview design uses engine v3 with Barokah; v2 stays registered', () => {
     const d = seed();
     expect(d.engine).toBe('family-names@3');
     expect(engineByRef('family-names@2')).not.toBeNull();
@@ -239,11 +239,17 @@ describe('family-names@3 monogram', () => {
     const out = await renderSize(d, '18x24', { surname: 'Goering', established: '2025-04-27' }, { pdfLib: PDFLib as never, fonts, assets: {} });
     expect(out.ok).toBe(true);
     expect(out.fileCheck?.ok).toBe(true);
-    // the script outlines in the scene are exactly the font's ss01 glyph outlines, shaped by fontkit
+    // The preview and PDF share the two endpoint alternates and the ordinary middle lettering.
     const scene = out.scene!;
     const shape = scene.shapes[1];
-    const counts = ['ss01', 'ss02', 'ss03'].map((f) => shapeLine(fonts['omc-signature']!, 'goering', 1, 0, [f]).cmds.length);
-    expect(counts).toContain(shape.cmds.length);
+    const barokah = fonts.barokah!;
+    const entry = shapeLine(barokah, 'g', 1, 0, ['salt']);
+    const middle = shapeLine(barokah, 'oerin', 1);
+    const exit = shapeLine(barokah, 'g', 1, 0, ['swsh']);
+    const plain = shapeLine(barokah, 'g', 1);
+    expect(entry.ink!.l).toBeLessThan(plain.ink!.l);
+    expect(exit.ink!.r).toBeGreaterThan(plain.ink!.r);
+    expect(shape.cmds).toHaveLength(entry.cmds.length + middle.cmds.length + exit.cmds.length);
     expect(renderSceneSvg(scene)).toContain('<path');
     const pdfText = Buffer.from(out.pdf!.bytes).toString('latin1');
     expect(pdfText).not.toMatch(/\/FontFile|\/Type\s*\/Font/);
