@@ -93,9 +93,10 @@ export const ENGINES: readonly StudioEngine[] = [
   },
   {
     ...stackEngine('family-names', 3, 'Portrait monogram with font swashes', 'Large serif initial, script surname with the font’s own swashes, established date.', (c) => [
-      ...(c.fields.length === 2 && c.fields.some(f => f.id === 'surname' && f.type === 'text' && f.charset === 'name') && c.fields.some(f => f.id === 'established' && f.type === 'text' && f.charset === 'date') ? [] : ['monogram requires surname and established date fields']),
+      ...(c.fields.filter(f => f.id !== 'layout').length === 2 && c.fields.some(f => f.id === 'surname' && f.type === 'text' && f.charset === 'name') && c.fields.some(f => f.id === 'established' && f.type === 'text' && f.charset === 'date') ? [] : ['monogram requires surname and established date fields']),
       ...(c.elements.length === 3 && c.elements.every(e => e.type === 'text') ? [] : ['monogram requires three text styles']),
       ...(c.elements[1]?.type === 'text' && STUDIO_FONTS[c.elements[1].style.font]?.style === 'script' ? [] : ['monogram v3 sets the surname in a script font']),
+      ...(c.fields.every(f => f.id !== 'layout' || (f.type === 'choice' && f.options.length === 2 && f.options.some(o => o.value === 'classic') && f.options.some(o => o.value === 'edge-to-edge') && ['classic', 'edge-to-edge'].includes(f.default ?? ''))) ? [] : ['monogram layout must offer Classic and Edge-to-Edge with a default']),
     ]),
     render: composeMonogramV3,
   },

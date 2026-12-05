@@ -110,7 +110,7 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
   if (issues.length) return { ok: false, issues };
 
   if (scriptEl.style.font === 'barokah') {
-    return composeBarokahReference(scene, ctx, serif, script, dateFont, initial, name, label, ink);
+    return composeBarokahReference(scene, ctx, serif, script, dateFont, initial, name, label, ink, values.layout !== 'classic');
   }
 
   // Sizes first, positions second: the three parts are stacked with measured ink gaps (no ascender can touch the
@@ -167,7 +167,7 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
 
 /** Coordinates come from the reference artwork after correcting the frame perspective. */
 function composeBarokahReference(scene: Scene, ctx: ComposeContext, serif: GlyphFont,
-  script: GlyphFont, dateFont: GlyphFont, initial: string, name: string, label: string, ink: string): EngineResult {
+  script: GlyphFont, dateFont: GlyphFont, initial: string, name: string, label: string, ink: string, edgeToEdge: boolean): EngineResult {
   const { w, h } = scene.trimMm;
   const cap = shapeLine(serif, initial, 1);
   const capBox = cap.ink!;
@@ -191,12 +191,12 @@ function composeBarokahReference(scene: Scene, ctx: ComposeContext, serif: Glyph
   const center = (core.l + core.r) / 2;
   // Keep each letter at its fitted size. Map only the ink outside the surname core to the bleed.
   // Extend past the 4 mm bleed so each stroke has thickness where the page clips it.
-  const overhang = Math.max(12, w * 0.04);
+  const inset = edgeToEdge ? -Math.max(12, w * 0.04) : Math.max(ctx.clearanceMm, w * 0.06);
   const left = w / 2 + (core.l - center) * bodyScale;
   const right = w / 2 + (core.r - center) * bodyScale;
   const x = (value: number) => {
-    if (full.l < core.l && value < core.l) return left + (value - core.l) * (left + overhang) / (core.l - full.l);
-    if (full.r > core.r && value > core.r) return right + (value - core.r) * (w + overhang - right) / (full.r - core.r);
+    if (full.l < core.l && value < core.l) return left + (value - core.l) * (left - inset) / (core.l - full.l);
+    if (full.r > core.r && value > core.r) return right + (value - core.r) * (w - inset - right) / (full.r - core.r);
     return w / 2 + (value - center) * bodyScale;
   };
   const baseline = h * 0.721 - (full.t + full.b) / 2;
@@ -227,7 +227,7 @@ function composeBarokahReference(scene: Scene, ctx: ComposeContext, serif: Glyph
   const issues: Issue[] = [];
   for (const [index, { field, text, cmds, emMm, capHeightMm, scale }] of blocks.entries()) {
     const box = bounds(cmds)!;
-    const sideBleed = index === 1;
+    const sideBleed = index === 1 && edgeToEdge;
     if ((!sideBleed && (box.l < ctx.clearanceMm || box.r > w - ctx.clearanceMm))
       || box.t < ctx.clearanceMm || box.b > h - ctx.clearanceMm) issues.push({ code: 'ink_outside_safe_area', field });
     scene.shapes.push({ kind: 'fill', cmds, rule: 'nonzero', color: ink, role: 'text', field, ...(sideBleed ? { sideBleed: true } : {}) });

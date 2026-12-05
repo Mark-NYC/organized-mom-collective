@@ -6,6 +6,7 @@ import { loadStudioFonts, type FontSet } from '../supabase/functions/_shared/stu
 import { engineByRef } from '../supabase/functions/_shared/studio/engines';
 import { lineById } from '../supabase/functions/_shared/studio/products';
 import { monogramInitial, scriptText, establishedLabel } from '../supabase/functions/_shared/studio/monogram-v3';
+import { normalizeValues } from '../supabase/functions/_shared/studio/personalization';
 import { shapeLine } from '../supabase/functions/_shared/studio/scene';
 import { renderSize, type DesignRecord } from '../supabase/functions/_shared/studio/design';
 import { hiddenByFrame } from '../supabase/functions/_shared/studio/mockups';
@@ -55,6 +56,23 @@ describe('family-names@3 monogram', () => {
     expect(surname.r).toBeGreaterThan(w + lineById(seed().line)!.bleedMm);
     expect(date.t / h).toBeCloseTo(0.855, 3);
     expect((date.r - date.l) / w).toBeCloseTo(0.475, 2);
+  });
+
+  it('keeps Classic swashes inside the trim and defaults earlier inputs to Edge-to-Edge', async () => {
+    const d = seed();
+    const schema = engineByRef(d.engine)!.schema(d.config);
+    const values = { surname: 'Hanson', established: '2025-04-27' };
+    expect(normalizeValues(schema, values)).toEqual({ ok: true, value: { ...values, layout: 'edge-to-edge' } });
+    expect(normalizeValues(schema, { ...values, layout: 'other' }).ok).toBe(false);
+    for (const size of lineById(d.line)!.sizes) {
+      const out = await renderSize(d, size.size, { ...values, layout: 'classic' }, { pdfLib: PDFLib as never, fonts, assets: {} });
+      expect(out.ok, size.size).toBe(true);
+      expect(out.fileCheck?.ok).toBe(true);
+      const { l, r } = out.scene!.texts[1].box!;
+      expect(l / size.trimMm.w).toBeCloseTo(0.06, 2);
+      expect(r / size.trimMm.w).toBeCloseTo(0.94, 2);
+      expect(out.scene!.shapes[1]).not.toHaveProperty('sideBleed');
+    }
   });
 
   it('preview and print draw identical outlines: the PDF is built from the same Scene as the preview SVG', async () => {

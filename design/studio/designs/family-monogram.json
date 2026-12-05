@@ -28,6 +28,17 @@
         "maxLength": 10,
         "charset": "date",
         "example": "2025-04-27"
+      },
+      {
+        "id": "layout",
+        "label": "Monogram layout",
+        "type": "choice",
+        "default": "edge-to-edge",
+        "help": "Classic leaves white space at both sides. Edge-to-Edge lets the swashes run into the frame.",
+        "options": [
+          { "value": "classic", "label": "Classic" },
+          { "value": "edge-to-edge", "label": "Edge-to-Edge" }
+        ]
       }
     ],
     "elements": [
