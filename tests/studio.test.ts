@@ -648,3 +648,20 @@ describe('pricing policy (30 % target, 15 % floor with Offsite Ads)', () => {
     }
   });
  });
+
+ describe('connected monogram swashes', () => {
+  it('uses two filled tapered paths and fits different surnames and date forms', () => {
+    const d=seed('family-monogram');
+    const engine=engineByRef(d.engine)!;
+    const line=lineById(d.line)!;
+    for(const surname of ['Goering','Hanson','Ng','Montgomery','O’Brien','Anderson','W'.repeat(14)]) {
+      const r=engine.render(d.config,{surname,established:'2025'}, {trimMm:line.sizes[0].trimMm,fonts,assets:{},clearanceMm:line.clearanceMm,minCapHeightMm:line.minCapHeightMm});
+      expect(r.ok,surname).toBe(true);
+      if(!r.ok) continue;
+      expect(r.scene.texts.map(t=>t.text)).toEqual([Array.from(surname.toUpperCase())[0],surname.toLowerCase(),'Est. 2025']);
+      const swashes=r.scene.shapes.filter(s=>s.role==='ornament');
+      expect(swashes).toHaveLength(2);
+      expect(swashes.every(s=>s.kind==='fill')).toBe(true);
+    }
+  });
+ });
