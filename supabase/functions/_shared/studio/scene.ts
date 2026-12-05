@@ -10,7 +10,7 @@
 import { bounds, glyphContours, type Box, type Cmd, type GlyphFont } from './geometry.ts';
 
 export type Shape =
-  | { kind: 'fill'; cmds: Cmd[]; rule: 'evenodd' | 'nonzero'; color: string; role: 'art' | 'text' | 'rule' | 'ornament'; field?: string }
+  | { kind: 'fill'; cmds: Cmd[]; rule: 'evenodd' | 'nonzero'; color: string; role: 'art' | 'text' | 'rule' | 'ornament'; field?: string; sideBleed?: true }
   | { kind: 'stroke'; cmds: Cmd[]; width: number; color: string; role: 'art' | 'rule' | 'ornament' };
 
 /** Every piece of text drawn, for legibility and proof checks (what the owner reads is what was drawn). */

@@ -2,7 +2,7 @@
  * Scene → print PDF and Scene → SVG. Both draw the identical shapes.
  *
  * PDF: one page of trim + bleed on every side, TrimBox and BleedBox set, the paper color across the whole
- * page (the bleed is paper, never stretched ink), every mark a vector path (glyph outlines: no embedded
+ * page (including any artwork drawn into the bleed), every mark a vector path (glyph outlines: no embedded
  * fonts, no images), fixed metadata so the same input always gives the same bytes (SHA-256 identifies the
  * file). Runtime-neutral: pdf-lib is passed in.
  */

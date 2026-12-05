@@ -12,7 +12,7 @@
 import type { StackConfig, ComposeContext, SwashLength } from './compose.ts';
 import { STUDIO_FONTS, isFontKey } from './fonts.ts';
 import type { Values } from './personalization.ts';
-import { translate, scale, transformCmds, bounds, type GlyphFont } from './geometry.ts';
+import { translate, scale, transformCmds, bounds, type Cmd, type GlyphFont } from './geometry.ts';
 import { shapeLine, missingGlyphs, capHeightMm, sceneInk, type Scene, type EngineResult, type Issue } from './scene.ts';
 
 export const SWASH_SETS = ['ss01', 'ss02', 'ss03'] as const;
@@ -109,6 +109,10 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
   if (!initial) issues.push({ code: 'missing_glyphs', field: 'surname' });
   if (issues.length) return { ok: false, issues };
 
+  if (scriptEl.style.font === 'barokah') {
+    return composeBarokahReference(scene, ctx, serif, script, dateFont, initial, name, label, ink);
+  }
+
   // Sizes first, positions second: the three parts are stacked with measured ink gaps (no ascender can touch the
   // initial, whatever the surname) and the whole group is centred with a slight optical lift.
   // ---- oversized initial (cap height ~37 % of the trim height)
@@ -123,16 +127,10 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
   const scriptKey = scriptEl.style.font;
   const sets = isFontKey(scriptKey) ? ((STUDIO_FONTS[scriptKey] as { swashSets?: readonly string[] }).swashSets ?? []) : [];
   // x-height ceiling (5 % of the trim height): wide script fonts would otherwise fill the width with short swashes
-  const shape = scriptKey === 'barokah' ? shapeBarokah : shapeLine;
-  const plan = planSurname(script, name, span, h * 0.2, sets, scriptEl.style.swash ?? 'auto', h * 0.05, shape);
+  const plan = planSurname(script, name, span, h * 0.2, sets, scriptEl.style.swash ?? 'auto', h * 0.05);
   if (!plan) return { ok: false, issues: [{ code: 'empty', field: 'surname' }] };
-  const minEm = ctx.minCapHeightMm * 1.6 / xHeightUnits(script);
-  // Give very wide Barokah names a little horizontal compression before reducing their printed height.
-  const nameEm = scriptKey === 'barokah' && plan.em < minEm ? Math.min(minEm, plan.em / 0.78) : plan.em;
-  const shaped = shape(script, name, nameEm, 0, plan.set ? [plan.set] : undefined);
-  const nameCmds = nameEm === plan.em ? shaped.cmds : transformCmds(shaped.cmds, scale(plan.em / nameEm, 1));
-  const run = { cmds: nameCmds, ink: bounds(nameCmds) };
-  const xh = xHeightUnits(script) * nameEm;
+  const run = shapeLine(script, name, plan.em, 0, plan.set ? [plan.set] : undefined);
+  const xh = xHeightUnits(script) * plan.em;
 
   // ---- established date: classic serif, lightly letterspaced
   const dateEm = Math.min(w * 0.038, (span * 0.8) / Math.max(1e-6, (shapeLine(dateFont, label, 1, 60).ink?.r ?? 1)));
@@ -155,8 +153,8 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
   scene.shapes.push({ kind: 'fill', cmds: icmds, rule: 'nonzero', color: ink, role: 'text', field: 'surname' });
   scene.texts.push({ field: 'surname', text: initial, emMm: iem, capHeightMm: capHeightMm(serif, iem), box: bounds(icmds), scale: 1 });
   scene.shapes.push({ kind: 'fill', cmds: ncmds, rule: 'nonzero', color: ink, role: 'text', field: 'surname' });
-  scene.texts.push({ field: 'surname', text: name, emMm: nameEm, capHeightMm: xh, box: bounds(ncmds), scale: plan.em / nameEm });
-  if (xh + 1e-6 < ctx.minCapHeightMm * 1.6) issues.push({ code: 'text_too_long', field: 'surname', detail: 'surname would print too small' });
+  scene.texts.push({ field: 'surname', text: name, emMm: plan.em, capHeightMm: xh, box: bounds(ncmds), scale: 1 });
+  if (xh < ctx.minCapHeightMm * 1.6) issues.push({ code: 'text_too_long', field: 'surname', detail: 'surname would print too small' });
   scene.shapes.push({ kind: 'fill', cmds: dcmds, rule: 'nonzero', color: ink, role: 'text', field: 'established' });
   const dcap = capHeightMm(dateFont, dateEm);
   scene.texts.push({ field: 'established', text: label, emMm: dateEm, capHeightMm: dcap, box: bounds(dcmds), scale: 1 });
@@ -164,5 +162,78 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
 
   const all = sceneInk(scene);
   if (!all || all.l < ctx.clearanceMm || all.r > w - ctx.clearanceMm || all.t < ctx.clearanceMm || all.b > h - ctx.clearanceMm) issues.push({ code: 'ink_outside_safe_area' });
+  return issues.length ? { ok: false, issues, scene } : { ok: true, scene };
+}
+
+/** Coordinates come from the reference artwork after correcting the frame perspective. */
+function composeBarokahReference(scene: Scene, ctx: ComposeContext, serif: GlyphFont,
+  script: GlyphFont, dateFont: GlyphFont, initial: string, name: string, label: string, ink: string): EngineResult {
+  const { w, h } = scene.trimMm;
+  const cap = shapeLine(serif, initial, 1);
+  const capBox = cap.ink!;
+  const capEm = Math.min(h * 0.462 / (capBox.b - capBox.t), w * 0.82 / (capBox.r - capBox.l));
+  const capRun = shapeLine(serif, initial, capEm);
+  const capScale = Math.min(1.125, w * 0.82 / (capRun.ink!.r - capRun.ink!.l));
+  const capOutline = transformCmds(capRun.cmds, scale(capScale, 1));
+  const capInk = bounds(capOutline)!;
+  const capCmds = transformCmds(capOutline, translate((w - capInk.l - capInk.r) / 2, h * 0.133 - capInk.t));
+
+  const plainUnit = shapeLine(script, name, 1).ink!;
+  const sample = shapeLine(script, 'hanson', 1).ink!;
+  const nameEm = Math.min(
+    h * 0.145 / Math.max(plainUnit.b - plainUnit.t, sample.b - sample.t),
+    w * 0.68 / (plainUnit.r - plainUnit.l),
+  );
+  const scriptRun = shapeBarokah(script, name, nameEm);
+  const core = shapeLine(script, name, nameEm).ink!;
+  const full = scriptRun.ink!;
+  const bodyScale = Math.min(w * 0.64 / ((sample.r - sample.l) * nameEm), w * 0.76 / (core.r - core.l));
+  const center = (core.l + core.r) / 2;
+  // Keep each letter at its fitted size. Map only the ink outside the surname core to the bleed.
+  // Extend past the 4 mm bleed so each stroke has thickness where the page clips it.
+  const overhang = Math.max(12, w * 0.04);
+  const left = w / 2 + (core.l - center) * bodyScale;
+  const right = w / 2 + (core.r - center) * bodyScale;
+  const x = (value: number) => {
+    if (full.l < core.l && value < core.l) return left + (value - core.l) * (left + overhang) / (core.l - full.l);
+    if (full.r > core.r && value > core.r) return right + (value - core.r) * (w + overhang - right) / (full.r - core.r);
+    return w / 2 + (value - center) * bodyScale;
+  };
+  const baseline = h * 0.721 - (full.t + full.b) / 2;
+  const nameCmds = scriptRun.cmds.map((command): Cmd => {
+    if (command[0] === 'Z') return command;
+    if (command[0] === 'C') return ['C', x(command[1]), command[2] + baseline, x(command[3]), command[4] + baseline, x(command[5]), command[6] + baseline];
+    return [command[0], x(command[1]), command[2] + baseline];
+  });
+
+  const dateFeatures = ['smcp', 'onum'];
+  const dateSample = shapeLine(dateFont, 'Est. April 27, 2025', 1, 0, dateFeatures).ink!;
+  const dateUnit = shapeLine(dateFont, label, 1, 0, dateFeatures).ink!;
+  const dateEm = Math.min(h * 0.037 / (dateSample.b - dateSample.t), w * 0.62 / (dateUnit.r - dateUnit.l));
+  const date = shapeLine(dateFont, label, dateEm, 0, dateFeatures);
+  const dateScale = Math.min(1.12, w * 0.475 / ((dateSample.r - dateSample.l) * dateEm),
+    w * 0.62 / (date.ink!.r - date.ink!.l));
+  const dateOutline = transformCmds(date.cmds, scale(dateScale, 1));
+  const dateInk = bounds(dateOutline)!;
+  const dateCmds = transformCmds(dateOutline, translate((w - dateInk.l - dateInk.r) / 2, h * 0.855 - dateInk.t));
+
+  const nameHeight = xHeightUnits(script) * nameEm;
+  const dateHeight = capHeightMm(dateFont, dateEm);
+  const blocks = [
+    { field: 'surname', text: initial, cmds: capCmds, emMm: capEm, capHeightMm: capHeightMm(serif, capEm), scale: capScale },
+    { field: 'surname', text: name, cmds: nameCmds, emMm: nameEm, capHeightMm: nameHeight, scale: bodyScale },
+    { field: 'established', text: label, cmds: dateCmds, emMm: dateEm, capHeightMm: dateHeight, scale: dateScale },
+  ];
+  const issues: Issue[] = [];
+  for (const [index, { field, text, cmds, emMm, capHeightMm, scale }] of blocks.entries()) {
+    const box = bounds(cmds)!;
+    const sideBleed = index === 1;
+    if ((!sideBleed && (box.l < ctx.clearanceMm || box.r > w - ctx.clearanceMm))
+      || box.t < ctx.clearanceMm || box.b > h - ctx.clearanceMm) issues.push({ code: 'ink_outside_safe_area', field });
+    scene.shapes.push({ kind: 'fill', cmds, rule: 'nonzero', color: ink, role: 'text', field, ...(sideBleed ? { sideBleed: true } : {}) });
+    scene.texts.push({ field, text, emMm, capHeightMm, box, scale });
+  }
+  if (nameHeight < ctx.minCapHeightMm * 1.6) issues.push({ code: 'text_too_long', field: 'surname', detail: 'surname would print too small' });
+  if (dateHeight < ctx.minCapHeightMm) issues.push({ code: 'text_too_small', field: 'established' });
   return issues.length ? { ok: false, issues, scene } : { ok: true, scene };
 }
