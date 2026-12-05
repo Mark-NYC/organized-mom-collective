@@ -19,7 +19,7 @@
         "type": "text",
         "maxLength": 14,
         "charset": "name",
-        "example": "Hanson"
+        "example": "Goering"
       },
       {
         "id": "established",
@@ -43,7 +43,7 @@
         "type": "text",
         "text": "{surname}",
         "style": {
-          "font": "allison",
+          "font": "allura",
           "em": 0.18
         }
       },
