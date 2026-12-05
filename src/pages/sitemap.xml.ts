@@ -63,6 +63,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...(weeklyReset.buyUrl ? [{ path: routes.weeklyReset }] : []),
     ...(mug.buyUrl ? [{ path: routes.mug }] : []),
     // Noindex until the owner activates it (src/data/house-rules.ts).
+    { path: '/our-children' },
     ...(HOUSE_RULES_LAUNCHED ? [{ path: routes.familyHouseRules }] : []),
     // The hub is noindex until it has articles.
     ...(articles.length ? [{ path: routes.resources, lastmod: latest }] : []),
