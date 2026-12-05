@@ -38,7 +38,7 @@ export default function MonogramReviewGrid({ design }: { design: StudioPublicDes
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="review-grid" className="text-xl font-bold">Benchmark surnames</h2>
-          <p className="text-sm text-soft">Drawn live with the production engine and OMC Signature, exactly as they would print.</p>
+          <p className="text-sm text-soft">Drawn live with the production engine and the lettering chosen above, exactly as they would print.</p>
         </div>
         <div className="flex gap-3 text-sm">
           <label>Size <select className="ml-1 rounded-[3px] border border-rule-strong bg-white px-2 py-1" value={size} onChange={(e) => setSize(e.target.value)}>{design.sizes.map((s) => <option key={s.size} value={s.size}>{line.sizes.find((x) => x.size === s.size)?.label ?? s.size}</option>)}</select></label>

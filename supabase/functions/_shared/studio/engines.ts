@@ -16,6 +16,7 @@ import { schemaProblems, type FieldSpec, type Values } from './personalization.t
 import type { EngineResult } from './scene.ts';
 import { composeMonogram } from './monogram.ts';
 import { composeMonogramV3 } from './monogram-v3.ts';
+import { STUDIO_FONTS } from './fonts.ts';
 import type { FontKey } from './fonts.ts';
 
 export type EngineFamily = 'family-names' | 'quote' | 'values-rules' | 'milestones' | 'botanical' | 'line-art';
@@ -94,7 +95,7 @@ export const ENGINES: readonly StudioEngine[] = [
     ...stackEngine('family-names', 3, 'Portrait monogram (OMC Signature)', 'Large serif initial, OMC Signature surname with the font’s own swashes, established date.', (c) => [
       ...(c.fields.length === 2 && c.fields.some(f => f.id === 'surname' && f.type === 'text' && f.charset === 'name') && c.fields.some(f => f.id === 'established' && f.type === 'text' && f.charset === 'date') ? [] : ['monogram requires surname and established date fields']),
       ...(c.elements.length === 3 && c.elements.every(e => e.type === 'text') ? [] : ['monogram requires three text styles']),
-      ...(c.elements[1]?.type === 'text' && c.elements[1].style.font === 'omc-signature' ? [] : ['monogram v3 sets the surname in OMC Signature']),
+      ...(c.elements[1]?.type === 'text' && STUDIO_FONTS[c.elements[1].style.font]?.style === 'script' ? [] : ['monogram v3 sets the surname in a script font']),
     ]),
     render: composeMonogramV3,
   },

@@ -1,6 +1,6 @@
 /**
  * Fonts an artwork engine may use. Every entry is a real, self-hosted font file with its license beside it
- * (SIL Open Font License 1.1, or our own original OMC Signature: printed merchandise allowed) and a pinned SHA-256: the loader refuses a file
+ * (SIL Open Font License 1.1, or the original pen-drawn OMC Signature: our own, printed merchandise allowed) and a pinned SHA-256: the loader refuses a file
  * whose bytes changed, so a production file can't silently pick up different outlines.
  * Files are served from public/fonts/ (website preview) and read from the same path by Node scripts;
  * Edge Functions fetch them from the site and check the hash (like family-values/pdf.ts).
@@ -8,7 +8,11 @@
  */
 import type { GlyphFont } from './geometry.ts';
 
-export interface FontSpec { family: string; file: string; license: string; sha256: string; style: 'script' | 'serif' | 'sans' }
+export interface FontSpec {
+  family: string; file: string; license: string; sha256: string; style: 'script' | 'serif' | 'sans';
+  /** OpenType stylistic sets that select the font's beginning/ending swash glyphs, shortest first (script fonts only). */
+  swashSets?: readonly string[];
+}
 
 export const STUDIO_FONTS = {
   'allura': { family: 'Allura', file: '/fonts/family-values/allura.ttf', license: '/fonts/family-values/OFL-allura.txt', sha256: 'a6c6ffbf526617868b9f7e2562a0ea0ba247e1147be27fdefc016e52b29d8e78', style: 'script' },
@@ -21,8 +25,12 @@ export const STUDIO_FONTS = {
   'montserrat-400': { family: 'Montserrat', file: '/fonts/house-rules/montserrat-400.ttf', license: '/fonts/house-rules/OFL-montserrat.txt', sha256: 'ed28f8d2d423602b68b62946cff0a8a84f8cc1de09ce2da25166d3951f4c2fae', style: 'sans' },
   'montserrat-600': { family: 'Montserrat SemiBold', file: '/fonts/house-rules/montserrat-600.ttf', license: '/fonts/house-rules/OFL-montserrat.txt', sha256: '7d45ce2a058a0d303d1ac4dbd117eb087d87bd3fa64eecad6f318f58dafd2c7e', style: 'sans' },
   'barlow-condensed-500': { family: 'Barlow Condensed Medium', file: '/fonts/house-rules/barlow-condensed-500.ttf', license: '/fonts/house-rules/OFL-barlowcondensed.txt', sha256: '7651564020afbd72676a0350b60539ce821f7dfa425dfd87edb57dcd1c760870', style: 'sans' },
-  // Original Organized Mom Collective typeface (not OFL): source design/fonts/omc-signature/, license beside the file.
-  'omc-signature': { family: 'OMC Signature', file: '/fonts/omc-signature/omc-signature.otf', license: '/fonts/omc-signature/LICENSE.md', sha256: '6c1fb16ca4a8196696085ac5c4b80a5fabbe13dc2a7530b8d44330af78017036', style: 'script' },
+  // OMC Signature: WindSong (SIL OFL 1.1) with long beginning/ending swash glyphs added. Source design/fonts/omc-signature-ofl/.
+  'omc-signature': { family: 'OMC Signature', file: '/fonts/omc-signature-ofl/OMCSignature-Regular.ttf', license: '/fonts/omc-signature-ofl/OFL.txt', sha256: 'f27bd65e32de6ee53cd0abebe028ef4cf759e9e6c37177159cfe1a689fb34858', style: 'script', swashSets: ['ss01', 'ss02', 'ss03'] },
+  // Unmodified WindSong, kept for side-by-side review.
+  'windsong': { family: 'WindSong', file: '/fonts/windsong/WindSong-Regular.ttf', license: '/fonts/windsong/OFL.txt', sha256: '44bea4f8cdb818e9df6eef5334c63915acb7f1877b239debb373277d16b0aac2', style: 'script' },
+  // The first, pen-drawn OMC Signature (original, not OFL): source design/fonts/omc-signature/, license beside the file. Kept for comparison.
+  'omc-signature-original': { family: 'OMC Signature Original', file: '/fonts/omc-signature/omc-signature.otf', license: '/fonts/omc-signature/LICENSE.md', sha256: '6c1fb16ca4a8196696085ac5c4b80a5fabbe13dc2a7530b8d44330af78017036', style: 'script', swashSets: ['ss01', 'ss02', 'ss03'] },
   'allison': { family: 'Allison', file: '/fonts/our-children/allison.ttf', license: '/fonts/our-children/OFL-allison.txt', sha256: '990750bc970472808cef2fceaed3424c922e781aee99e57907a68a9932d3a066', style: 'script' },
 } as const satisfies Record<string, FontSpec>;
 

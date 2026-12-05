@@ -40,7 +40,7 @@ const names = (t: string, f?: string[]) => font.layout(t, f).glyphs.map((g) => g
 
 beforeAll(async () => {
   font = fontkit.create(new Uint8Array(readFileSync(FILE))) as unknown as FkFont;
-  fonts = await loadStudioFonts(fontkit, async (f) => new Uint8Array(readFileSync(`public${f}`)), ['omc-signature', 'libre-baskerville', 'cormorant-garamond', 'allura']);
+  fonts = await loadStudioFonts(fontkit, async (f) => new Uint8Array(readFileSync(`public${f}`)), ['omc-signature', 'omc-signature-original', 'windsong', 'libre-baskerville', 'cormorant-garamond', 'allura']);
 });
 
 // ---------------------------------------------------------------------------------------- geometry helpers
@@ -100,9 +100,9 @@ function joinProblems(text: string, features?: string[]): string[] {
 
 // ---------------------------------------------------------------------------------------------- the font
 
-describe('OMC Signature font file', () => {
+describe('OMC Signature Original (pen-drawn) font file', () => {
   it('is registered with a pinned checksum and its license beside it', () => {
-    const spec = STUDIO_FONTS['omc-signature'];
+    const spec = STUDIO_FONTS['omc-signature-original'];
     expect(spec.file).toBe('/fonts/omc-signature/omc-signature.otf');
     expect(createHash('sha256').update(readFileSync(FILE)).digest('hex')).toBe(spec.sha256);
     expect(readFileSync(`public${spec.license}`, 'utf8')).toContain('original typeface');
@@ -221,8 +221,8 @@ describe('family-names@3 monogram', () => {
   it('chooses longer swashes for shorter names', () => {
     const f = fonts['omc-signature']!;
     // 18x24: safe span ~ 400 mm, script band ~ 129 mm
-    expect(planSurname(f, 'montgomery', 400, 129)!.set).toBe('ss01');
-    const order = (n: string) => ['ss01', 'ss02', 'ss03'].indexOf(planSurname(f, n, 400, 129)!.set);
+    expect(planSurname(f, 'montgomery', 400, 129, ['ss01', 'ss02', 'ss03'], 'auto', 30.5)!.set).toBe('ss01');
+    const order = (n: string) => ['ss01', 'ss02', 'ss03'].indexOf(planSurname(f, n, 400, 129, ['ss01', 'ss02', 'ss03'], 'auto', 30.5)!.set!);
     expect(order('ng')).toBeGreaterThan(order('montgomery'));
     expect(order('ng')).toBeGreaterThanOrEqual(order('smith'));
     expect(order('smith')).toBeGreaterThanOrEqual(order('montgomery'));
@@ -230,9 +230,9 @@ describe('family-names@3 monogram', () => {
   it('refuses letters the font can’t draw instead of substituting', () => {
     const d = seed();
     const line = lineById(d.line)!;
-    const r = engineByRef(d.engine)!.render(d.config, { surname: 'Søren', established: '2025' }, { trimMm: line.sizes[0].trimMm, fonts, assets: {}, clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
+    const r = engineByRef(d.engine)!.render(d.config, { surname: 'Sωren', established: '2025' }, { trimMm: line.sizes[0].trimMm, fonts, assets: {}, clearanceMm: line.clearanceMm, minCapHeightMm: line.minCapHeightMm });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.issues[0]).toMatchObject({ code: 'missing_glyphs', detail: 'ø' });
+    if (!r.ok) expect(r.issues[0]).toMatchObject({ code: 'missing_glyphs', detail: 'ω' });
   });
   it('preview and print draw identical outlines: the PDF is built from the same Scene as the preview SVG', async () => {
     const d = seed();

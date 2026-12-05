@@ -3,12 +3,14 @@
  * the font's OWN beginning and ending swash glyphs, and a classic serif established date.
  *
  * Nothing is drawn onto the lettering: the swashes are glyph outlines chosen by the font's OpenType features
- * (ss01 / ss02 / ss03 = medium / long / extra-long swashes; calt = high joins after b o v w), shaped by the same
+ * (the font's registered swashSets, e.g. ss01 / ss02 / ss03 = short / long / extra-long), shaped by the same
  * fontkit call in the browser preview and in the print PDF. The engine only chooses WHICH swash length to ask
- * for: the shortest set whose swashes reach toward both frame edges at a comfortable letter size.
+ * for: the style's fixed length, or (auto) the shortest set whose swashes reach toward both frame edges at a
+ * comfortable letter size. A script font without swash sets is set with its default features.
  * family-names@2 (Allura + attached curves) stays registered and unchanged. Runtime-neutral.
  */
-import type { StackConfig, ComposeContext } from './compose.ts';
+import type { StackConfig, ComposeContext, SwashLength } from './compose.ts';
+import { STUDIO_FONTS, isFontKey } from './fonts.ts';
 import type { Values } from './personalization.ts';
 import { translate, transformCmds, bounds, type GlyphFont } from './geometry.ts';
 import { shapeLine, missingGlyphs, capHeightMm, sceneInk, type Scene, type EngineResult, type Issue } from './scene.ts';
@@ -37,18 +39,28 @@ export function scriptText(surname: string): string {
 }
 
 /** Layout plan for the surname: which swash set, at what size. Exported for the typography test bench. */
-export function planSurname(font: GlyphFont, text: string, spanMm: number, maxHeightMm: number) {
-  let best: { set: SwashSet; em: number; reach: number } | null = null;
-  for (const set of SWASH_SETS) {
-    const unit = shapeLine(font, text, 1, 0, [set]);
+export function planSurname(font: GlyphFont, text: string, spanMm: number, maxHeightMm: number,
+  sets: readonly string[] = SWASH_SETS, length: SwashLength = 'auto', maxXHeightMm = Infinity) {
+  const order = ['short', 'long', 'extra-long'];
+  const candidates: (string | null)[] = !sets.length ? [null]
+    : length === 'auto' ? [...sets] : [sets[Math.min(sets.length - 1, order.indexOf(length))]];
+  let best: { set: string | null; em: number; reach: number } | null = null;
+  for (const set of candidates) {
+    const unit = shapeLine(font, text, 1, 0, set ? [set] : undefined);
     if (!unit.ink) continue;
     const w = unit.ink.r - unit.ink.l, h = unit.ink.b - unit.ink.t;
-    const em = Math.min(spanMm / w, maxHeightMm / h);
+    const em = Math.min(spanMm / w, maxHeightMm / h, maxXHeightMm / xHeightUnits(font));
     const reach = (w * em) / spanMm;          // 1 = the swashes touch both edge guides
     best = { set, em, reach };
     if (reach > 0.985) break;                  // shortest set that reaches the edges
   }
   return best;
+}
+
+/** x-height as a share of the em, from the font's OS/2 table (falls back to OMC Signature's 0.29). */
+function xHeightUnits(font: GlyphFont): number {
+  const f = font as unknown as { xHeight?: number; unitsPerEm?: number };
+  return f.xHeight && f.unitsPerEm ? f.xHeight / f.unitsPerEm : 0.29;
 }
 
 export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeContext): EngineResult {
@@ -86,10 +98,13 @@ export function composeMonogramV3(c: StackConfig, values: Values, ctx: ComposeCo
   // ---- surname in OMC Signature: swashes run toward both frame edges
   const edge = ctx.clearanceMm + w * 0.022;
   const span = w - 2 * edge;
-  const plan = planSurname(script, name, span, h * 0.2);
+  const scriptKey = scriptEl.style.font;
+  const sets = isFontKey(scriptKey) ? ((STUDIO_FONTS[scriptKey] as { swashSets?: readonly string[] }).swashSets ?? []) : [];
+  // x-height ceiling (5 % of the trim height): wide script fonts would otherwise fill the width with short swashes
+  const plan = planSurname(script, name, span, h * 0.2, sets, scriptEl.style.swash ?? 'auto', h * 0.05);
   if (!plan) return { ok: false, issues: [{ code: 'empty', field: 'surname' }] };
-  const run = shapeLine(script, name, plan.em, 0, [plan.set]);
-  const xh = 0.29 * plan.em;
+  const run = shapeLine(script, name, plan.em, 0, plan.set ? [plan.set] : undefined);
+  const xh = xHeightUnits(script) * plan.em;
 
   // ---- established date: classic serif, lightly letterspaced
   const dateEm = Math.min(w * 0.038, (span * 0.8) / Math.max(1e-6, (shapeLine(dateFont, label, 1, 60).ink?.r ?? 1)));
