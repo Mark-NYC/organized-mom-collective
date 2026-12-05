@@ -8,6 +8,7 @@ import { lineById } from '../supabase/functions/_shared/studio/products';
 import { monogramInitial, scriptText, establishedLabel } from '../supabase/functions/_shared/studio/monogram-v3';
 import { shapeLine } from '../supabase/functions/_shared/studio/scene';
 import { renderSize, type DesignRecord } from '../supabase/functions/_shared/studio/design';
+import { hiddenByFrame } from '../supabase/functions/_shared/studio/mockups';
 import { renderSceneSvg } from '../supabase/functions/_shared/studio/render';
 let fonts: FontSet;
 beforeAll(async () => {
@@ -26,7 +27,7 @@ describe('family-names@3 monogram', () => {
     expect(engineByRef('family-names@2')).not.toBeNull();
     expect(engineByRef('family-names@3')!.problems(d.config, {})).toEqual([]);
   });
-  it('renders every test surname at every framed size, inside the safe area, with no attached ornament paths', () => {
+  it('renders every test surname at every framed size, with no attached ornament paths', () => {
     const d = seed();
     const engine = engineByRef(d.engine)!;
     const line = lineById(d.line)!;
@@ -38,6 +39,24 @@ describe('family-names@3 monogram', () => {
       expect(r.scene.texts.map((t) => t.text)).toEqual([monogramInitial(surname), scriptText(surname), `Est. ${establishedLabel(established)}`]);
     }
   });
+  it('matches the Hanson reference positions and carries both swashes past the bleed', async () => {
+    const out = await renderSize(seed(), '18x24', { surname: 'Hanson', established: '2025-04-27' }, { pdfLib: PDFLib as never, fonts, assets: {} });
+    expect(out.ok).toBe(true);
+    expect(out.fileCheck?.ok).toBe(true);
+    const { trimMm: { w, h }, texts } = out.scene!;
+    expect(hiddenByFrame(out.scene!)).toBe(false);
+    const [initial, surname, date] = texts.map((text) => text.box!);
+    expect(initial.t / h).toBeCloseTo(0.133, 3);
+    expect(initial.b / h).toBeCloseTo(0.595, 3);
+    expect((initial.r - initial.l) / w).toBeCloseTo(0.75, 2);
+    expect(surname.t / h).toBeCloseTo(0.65, 2);
+    expect(surname.b / h).toBeCloseTo(0.79, 2);
+    expect(surname.l).toBeLessThan(-lineById(seed().line)!.bleedMm);
+    expect(surname.r).toBeGreaterThan(w + lineById(seed().line)!.bleedMm);
+    expect(date.t / h).toBeCloseTo(0.855, 3);
+    expect((date.r - date.l) / w).toBeCloseTo(0.475, 2);
+  });
+
   it('preview and print draw identical outlines: the PDF is built from the same Scene as the preview SVG', async () => {
     const d = seed();
     const out = await renderSize(d, '18x24', { surname: 'Goering', established: '2025-04-27' }, { pdfLib: PDFLib as never, fonts, assets: {} });

@@ -52,13 +52,14 @@ export function framedMm(trim: { w: number; h: number }) {
   return { w: trim.w - 2 * FRAME_COVER_MM + 2 * FRAME_FACE_MM, h: trim.h - 2 * FRAME_COVER_MM + 2 * FRAME_FACE_MM };
 }
 
-/** The ink must not sit under the rebate: a mockup would hide it (and so would the real frame). */
+/** Flag accidental clipping under the frame rebate. Intentional side bleed may cross the left and right edges. */
 export function hiddenByFrame(scene: Scene): boolean {
   const c = FRAME_COVER_MM;
   return scene.shapes.some((s) => s.cmds.some((cmd) => {
     for (let i = 1; i < cmd.length; i += 2) {
       const x = cmd[i] as number, y = cmd[i + 1] as number;
-      if (x < c || y < c || x > scene.trimMm.w - c || y > scene.trimMm.h - c) return true;
+      const sideBleed = s.kind === 'fill' && s.sideBleed;
+      if (y < c || y > scene.trimMm.h - c || (!sideBleed && (x < c || x > scene.trimMm.w - c))) return true;
     }
     return false;
   }));
