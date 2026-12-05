@@ -54,7 +54,7 @@ describe('engines and fonts', () => {
     await expect(loadStudioFonts(fontkit, async () => new Uint8Array([1, 2, 3]), ['lora'])).rejects.toThrow('font_checksum_lora');
   });
   it('every engine family requested is registered and versioned; legacy engines keep their own design versions', () => {
-    expect(ENGINES.map((e) => e.ref).sort()).toEqual(['botanical@1', 'family-names@1', 'family-names@2', 'line-art@1', 'milestones@1', 'quote@1', 'values-rules@1']);
+    expect(ENGINES.map((e) => e.ref).sort()).toEqual(['botanical@1', 'family-names@1', 'family-names@2', 'family-names@3', 'line-art@1', 'milestones@1', 'quote@1', 'values-rules@1']);
     expect(new Set(ENGINES.map((e) => e.ref)).size).toBe(ENGINES.length);
     expect(LEGACY_ENGINES.map((e) => e.designVersion)).toContain('our-children-v2');
   });
@@ -222,7 +222,7 @@ describe('engine versions are frozen', () => {
   it('every engine in the registry has at least one frozen case (except asset-only engines awaiting licensed art)', () => {
     const golden = JSON.parse(readFileSync(GOLDEN, 'utf8')) as { cases: { engine: string }[] };
     const covered = new Set(golden.cases.map((c) => c.engine));
-    expect(ENGINES.filter((e) => !covered.has(e.ref)).map((e) => e.ref).sort()).toEqual(['botanical@1', 'family-names@2', 'line-art@1']); // Monogram v2 is an unapproved preview; freeze its hash before approval.
+    expect(ENGINES.filter((e) => !covered.has(e.ref)).map((e) => e.ref).sort()).toEqual(['botanical@1', 'family-names@2', 'family-names@3', 'line-art@1']); // Monogram v2/v3 are unapproved previews; freeze the hash of the approved version before sales.
   });
 });
 
@@ -649,9 +649,11 @@ describe('pricing policy (30 % target, 15 % floor with Offsite Ads)', () => {
   });
  });
 
- describe('connected monogram swashes', () => {
+ // family-names@2 (Allura + attached swashes) stays registered unchanged; its seed is frozen in a fixture.
+ const monogramV2 = () => JSON.parse(readFileSync('tests/fixtures/family-monogram-v2.json', 'utf8')) as DesignRecord;
+ describe('connected monogram swashes (v2)', () => {
   it('uses two filled tapered paths and fits different surnames and date forms', () => {
-    const d=seed('family-monogram');
+    const d=monogramV2();
     const engine=engineByRef(d.engine)!;
     const line=lineById(d.line)!;
     for(const surname of ['Goering','Hanson','Ng','Montgomery','O’Brien','Anderson','W'.repeat(14)]) {
@@ -666,9 +668,9 @@ describe('pricing policy (30 % target, 15 % floor with Offsite Ads)', () => {
   });
  });
 
- describe('monogram alphabet terminal coverage', () => {
+ describe('monogram alphabet terminal coverage (v2)', () => {
   it('fits each Latin letter independently at the beginning and end', () => {
-    const d=seed('family-monogram');
+    const d=monogramV2();
     const engine=engineByRef(d.engine)!;
     const line=lineById(d.line)!;
     for(const letter of 'abcdefghijklmnopqrstuvwxyz') for(const surname of [letter+'anson','hanso'+letter]) {

@@ -15,6 +15,7 @@ import { composeStack, stackConfigProblems, type AssetLibrary, type ComposeConte
 import { schemaProblems, type FieldSpec, type Values } from './personalization.ts';
 import type { EngineResult } from './scene.ts';
 import { composeMonogram } from './monogram.ts';
+import { composeMonogramV3 } from './monogram-v3.ts';
 import type { FontKey } from './fonts.ts';
 
 export type EngineFamily = 'family-names' | 'quote' | 'values-rules' | 'milestones' | 'botanical' | 'line-art';
@@ -88,6 +89,14 @@ export const ENGINES: readonly StudioEngine[] = [
       ...(c.elements.length === 3 && c.elements.every(e => e.type === 'text') ? [] : ['monogram requires three text styles']),
     ]),
     render: composeMonogram,
+  },
+  {
+    ...stackEngine('family-names', 3, 'Portrait monogram (OMC Signature)', 'Large serif initial, OMC Signature surname with the font’s own swashes, established date.', (c) => [
+      ...(c.fields.length === 2 && c.fields.some(f => f.id === 'surname' && f.type === 'text' && f.charset === 'name') && c.fields.some(f => f.id === 'established' && f.type === 'text' && f.charset === 'date') ? [] : ['monogram requires surname and established date fields']),
+      ...(c.elements.length === 3 && c.elements.every(e => e.type === 'text') ? [] : ['monogram requires three text styles']),
+      ...(c.elements[1]?.type === 'text' && c.elements[1].style.font === 'omc-signature' ? [] : ['monogram v3 sets the surname in OMC Signature']),
+    ]),
+    render: composeMonogramV3,
   },
   stackEngine('quote', 1, 'Quotes & scripture', 'Static or lightly personalized text; rights are recorded and checked.', (c) => [
     ...rightsProblems(c.rights),

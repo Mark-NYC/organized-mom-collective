@@ -3,7 +3,7 @@
   "skuCode": "FMG",
   "title": "Personalized Family Monogram",
   "collection": "Family Names",
-  "engine": "family-names@2",
+  "engine": "family-names@3",
   "line": "framed-natural-wood",
   "config": {
     "palette": {
@@ -23,11 +23,12 @@
       },
       {
         "id": "established",
-        "label": "Established date (YYYY-MM-DD or year)",
+        "label": "Established date or year",
         "type": "text",
         "maxLength": 10,
         "charset": "date",
-        "example": "2025-04-27"
+        "example": "2025-04-27",
+        "help": "A full date like 2025-04-27, or just the year: 2025."
       }
     ],
     "elements": [
@@ -43,7 +44,7 @@
         "type": "text",
         "text": "{surname}",
         "style": {
-          "font": "allura",
+          "font": "omc-signature",
           "em": 0.18
         }
       },
@@ -74,7 +75,7 @@
     ],
     "style": [
       "classic serif",
-      "handwritten script"
+      "original handwritten calligraphy"
     ],
     "story": "An oversized family initial, flowing handwritten surname and meaningful established date.",
     "tags": [

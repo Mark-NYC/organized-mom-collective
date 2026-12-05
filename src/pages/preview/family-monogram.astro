@@ -1,6 +1,7 @@
 ---
 import PublicLayout from '../../layouts/PublicLayout.astro';
 import StudioProduct from '../../components/shop/StudioProduct.tsx';
+import MonogramReviewGrid from '../../components/shop/MonogramReviewGrid.tsx';
 import seed from '../../../design/studio/designs/family-monogram.json';
 import type { StudioPublicDesign } from '../../data/studio';
 import type { DesignRecord } from '../../../supabase/functions/_shared/studio/design';
@@ -8,7 +9,7 @@ const d = seed as DesignRecord;
 const design: StudioPublicDesign = {
   slug: d.slug, title: d.title, collection: d.collection, engine: d.engine,
   line: d.line, design_version: 'preview', config_sha256: '', config: d.config,
-  story: 'Interactive artwork review. Ordering is disabled.',
+  story: 'Interactive artwork review in OMC Signature, our original calligraphy typeface. Type any surname and date: the beginning and ending swashes are part of the lettering. Ordering is disabled.',
   listing: d.listing,
   sizes: d.offers.filter(o => o.offered).map(o => ({size:o.size, variant_key:'wood-'+o.size, price_cents:o.priceCents})),
 };
@@ -17,5 +18,6 @@ const design: StudioPublicDesign = {
   <div class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
     <p class="mb-4 text-sm font-bold">Design preview · Not for sale</p>
     <StudioProduct client:load design={design} checkout={false} />
+    <MonogramReviewGrid client:visible design={design} />
   </div>
 </PublicLayout>

@@ -7,7 +7,7 @@ import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 import { createDb } from '../_shared/db.ts';
 import { readEnv } from '../_shared/env.ts';
 import { createStudioAdminHandler, BUCKET } from '../_shared/studio/admin-handler.ts';
-import { loadStudioFonts, FONT_KEYS, sha256Hex } from '../_shared/studio/fonts.ts';
+import { loadAvailableStudioFonts, FONT_KEYS, sha256Hex } from '../_shared/studio/fonts.ts';
 import { loadAssetLibrary } from '../_shared/studio/assets.ts';
 import { libraryFromRegistry, ASSET_BUCKET, type AssetRow } from '../_shared/studio/registry.ts';
 import { createEtsyClient } from '../_shared/house-rules/etsy-api.ts';
@@ -58,11 +58,11 @@ const studioAssets = bucket(ASSET_BUCKET);
 let cached: BuildDeps | null = null;
 async function buildDeps(): Promise<BuildDeps> {
   if (cached) return cached;
-  const fonts = await loadStudioFonts(fontkit, async (file) => {
+  const fonts = (await loadAvailableStudioFonts(fontkit, async (file) => {
     const r = await fetch(fontBase + file, { redirect: 'error', signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(`font_fetch_${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
-  }, FONT_KEYS);
+  }, FONT_KEYS)).fonts;
   const files = new Map<string, string | null>();
   if (/^[0-9a-f]{40}$/.test(assetCommit)) {
     const get = async (p: string) => { const r = await fetch(`${REPO_RAW}/${assetCommit}/${p}`, { redirect: 'error' }); return r.ok ? r.text() : null; };

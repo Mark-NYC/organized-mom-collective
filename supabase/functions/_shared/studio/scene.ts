@@ -31,9 +31,9 @@ export type EngineResult = { ok: true; scene: Scene } | { ok: false; issues: Iss
 export interface ShapedLine { cmds: Cmd[]; advance: number; ink: Box | null }
 
 /** Shapes one line at `emMm` (font size in mm), baseline at y = 0, starting at x = 0. tracking: 1/1000 em. */
-export function shapeLine(font: GlyphFont, text: string, emMm: number, tracking = 0): ShapedLine {
+export function shapeLine(font: GlyphFont, text: string, emMm: number, tracking = 0, features?: string[]): ShapedLine {
   const k = emMm / font.unitsPerEm;
-  const run = font.layout(text);
+  const run = features ? font.layout(text, features) : font.layout(text);
   const cmds: Cmd[] = [];
   let pen = 0;
   run.glyphs.forEach((g, i) => {

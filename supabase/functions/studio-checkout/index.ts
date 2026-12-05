@@ -6,7 +6,7 @@ import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 import { depsFromEnv } from '../_shared/deps.ts';
 import { checkAvailability } from '../_shared/family-values/gelato.ts';
 import { createStudioCheckoutHandler } from '../_shared/studio/checkout-handler.ts';
-import { loadStudioFonts, FONT_KEYS, type FontSet } from '../_shared/studio/fonts.ts';
+import { loadAvailableStudioFonts, FONT_KEYS, type FontSet } from '../_shared/studio/fonts.ts';
 import { libraryFromRegistry, ASSET_BUCKET, type AssetRow } from '../_shared/studio/registry.ts';
 import type { AssetLibrary } from '../_shared/studio/compose.ts';
 
@@ -22,11 +22,11 @@ let cached: { fonts: FontSet; assets: AssetLibrary; at: number } | null = null;
 async function build() {
   // Fonts never change in place (pinned hashes); artwork can be approved at any time, so refresh every 10 minutes.
   if (cached && Date.now() - cached.at < 600_000) return cached;
-  const fonts = cached?.fonts ?? await loadStudioFonts(fontkit, async (file) => {
+  const fonts = cached?.fonts ?? (await loadAvailableStudioFonts(fontkit, async (file) => {
     const r = await fetch(fontBase + file, { redirect: 'error', signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(`font_fetch_${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
-  }, FONT_KEYS);
+  }, FONT_KEYS)).fonts;
   const rows = await deps.db.select<AssetRow>('studio_assets', 'kind=eq.artwork&select=*');
   const assets = await libraryFromRegistry(rows, async (r) => {
     if (!r.storage_path) return null;

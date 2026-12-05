@@ -289,10 +289,14 @@ def build(out: str, workers: int | None = None):
     fb.setupPost()
     fb.setupHead(unitsPerEm=1000, fontRevision=float(VERSION))
     addOpenTypeFeaturesFromString(fb.font, features(order))
+    # reproducible bytes: fixed timestamps (the pinned SHA-256 must only change when outlines or features do)
+    fixed = 3_000_000_000 + int(float(VERSION) * 1000)
+    fb.font['head'].created = fb.font['head'].modified = fixed
     os.makedirs(os.path.dirname(out), exist_ok=True)
     fb.save(out)
-    with open(os.path.splitext(out)[0] + '.glyphs.json', 'w') as f:
-        json.dump({n: meta[n] for n in order if n in meta}, f, indent=0, sort_keys=True)
+    with open(os.path.join(HERE, 'omc-signature.glyphs.json'), 'w') as f:
+        json.dump({'_font': {'slant': P.SLANT, 'joinY': JY, 'highJoinY': HY, 'xHeight': XH, 'version': VERSION},
+                   'glyphs': {n: meta[n] for n in order if n in meta}}, f, indent=0, sort_keys=True)
     return out
 
 

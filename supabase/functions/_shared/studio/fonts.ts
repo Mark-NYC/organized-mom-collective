@@ -1,6 +1,6 @@
 /**
  * Fonts an artwork engine may use. Every entry is a real, self-hosted font file with its license beside it
- * (SIL Open Font License 1.1: printed merchandise allowed) and a pinned SHA-256: the loader refuses a file
+ * (SIL Open Font License 1.1, or our own original OMC Signature: printed merchandise allowed) and a pinned SHA-256: the loader refuses a file
  * whose bytes changed, so a production file can't silently pick up different outlines.
  * Files are served from public/fonts/ (website preview) and read from the same path by Node scripts;
  * Edge Functions fetch them from the site and check the hash (like family-values/pdf.ts).
@@ -21,6 +21,8 @@ export const STUDIO_FONTS = {
   'montserrat-400': { family: 'Montserrat', file: '/fonts/house-rules/montserrat-400.ttf', license: '/fonts/house-rules/OFL-montserrat.txt', sha256: 'ed28f8d2d423602b68b62946cff0a8a84f8cc1de09ce2da25166d3951f4c2fae', style: 'sans' },
   'montserrat-600': { family: 'Montserrat SemiBold', file: '/fonts/house-rules/montserrat-600.ttf', license: '/fonts/house-rules/OFL-montserrat.txt', sha256: '7d45ce2a058a0d303d1ac4dbd117eb087d87bd3fa64eecad6f318f58dafd2c7e', style: 'sans' },
   'barlow-condensed-500': { family: 'Barlow Condensed Medium', file: '/fonts/house-rules/barlow-condensed-500.ttf', license: '/fonts/house-rules/OFL-barlowcondensed.txt', sha256: '7651564020afbd72676a0350b60539ce821f7dfa425dfd87edb57dcd1c760870', style: 'sans' },
+  // Original Organized Mom Collective typeface (not OFL): source design/fonts/omc-signature/, license beside the file.
+  'omc-signature': { family: 'OMC Signature', file: '/fonts/omc-signature/omc-signature.otf', license: '/fonts/omc-signature/LICENSE.md', sha256: '6c1fb16ca4a8196696085ac5c4b80a5fabbe13dc2a7530b8d44330af78017036', style: 'script' },
   'allison': { family: 'Allison', file: '/fonts/our-children/allison.ttf', license: '/fonts/our-children/OFL-allison.txt', sha256: '990750bc970472808cef2fceaed3424c922e781aee99e57907a68a9932d3a066', style: 'script' },
 } as const satisfies Record<string, FontSpec>;
 
@@ -47,4 +49,22 @@ export async function loadStudioFonts(
     out[k] = fontkit.create(bytes) as GlyphFont;
   }
   return out;
+}
+
+/**
+ * Server loader: loads every font it can, independently. A font that can't be fetched or fails its pinned hash
+ * is left out (and reported), so only the designs that use it refuse to render (asset_missing); every other
+ * product keeps working. A changed file is still never used.
+ */
+export async function loadAvailableStudioFonts(
+  fontkit: { create(bytes: Uint8Array): unknown },
+  read: (file: string) => Promise<Uint8Array>,
+  keys: readonly FontKey[],
+): Promise<{ fonts: FontSet; unavailable: FontKey[] }> {
+  const fonts: FontSet = {};
+  const unavailable: FontKey[] = [];
+  for (const k of new Set(keys)) {
+    try { Object.assign(fonts, await loadStudioFonts(fontkit, read, [k])); } catch { unavailable.push(k); }
+  }
+  return { fonts, unavailable };
 }

@@ -20,7 +20,7 @@ import pathops
 
 # ------------------------------------------------------------------------------------------- house style
 SLANT = 0.26            # horizontal shear per unit of height (~14.6 degrees)
-THICK = 44.0            # full-pressure downstroke width, font units (UPM 1000)
+THICK = 48.0            # full-pressure downstroke width, font units (UPM 1000)
 HAIR = 8.5              # hairline width
 SMOOTH = 22.0           # pressure smoothing window, font units of arc length
 
@@ -399,23 +399,140 @@ def fit_contour(poly, err=0.6, corner_deg=38.0):
     return segs
 
 
+# ------------------------------------------------------------------------------------------- smooth outline
+
+def _unloop(pts):
+    """Removes small self-intersection loops (offset fold-back on tight inner turns) from an open polyline."""
+    out = list(pts)
+    i = 0
+    while i < len(out) - 3:
+        a, b = out[i], out[i + 1]
+        cut = None
+        for j in range(i + 2, min(len(out) - 1, i + 80)):
+            c, d = out[j], out[j + 1]
+            x = _seg_intersect(a, b, c, d)
+            if x is not None:
+                cut = (j, x)
+        if cut:
+            j, x = cut
+            out = out[:i + 1] + [x] + out[j + 1:]
+        i += 1
+    return out
+
+
+def _seg_intersect(a, b, c, d):
+    r = (b[0] - a[0], b[1] - a[1]); s = (d[0] - c[0], d[1] - c[1])
+    den = r[0] * s[1] - r[1] * s[0]
+    if abs(den) < 1e-12:
+        return None
+    t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den
+    u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den
+    if 0 < t < 1 and 0 < u < 1:
+        return (a[0] + t * r[0], a[1] + t * r[1])
+    return None
+
+
+def _fit_open(pts, err):
+    pts = [p for i, p in enumerate(pts) if i == 0 or math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.02]
+    if len(pts) < 2:
+        return []
+    t1 = _norm(_sub(pts[min(3, len(pts) - 1)], pts[0]))
+    t2 = _norm(_sub(pts[max(0, len(pts) - 4)], pts[-1]))
+    return _fit_cubic(pts, 0, len(pts) - 1, t1, t2, err)
+
+
+def _arc(c, r, a0, a1):
+    """Cubic arcs from angle a0 to a1 (radians, any sweep), split in <= 90 degree pieces."""
+    n = max(1, int(math.ceil(abs(a1 - a0) / (math.pi / 2) - 1e-9)))
+    out = []
+    for i in range(n):
+        s, e = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
+        k = 4 / 3 * math.tan((e - s) / 4)
+        p0 = (c[0] + r * math.cos(s), c[1] + r * math.sin(s)); p3 = (c[0] + r * math.cos(e), c[1] + r * math.sin(e))
+        p1 = (p0[0] - k * r * math.sin(s), p0[1] + k * r * math.cos(s)); p2 = (p3[0] + k * r * math.sin(e), p3[1] - k * r * math.cos(e))
+        out.append((p0, p1, p2, p3))
+    return out
+
+
+def stroke_shape(stroke: Stroke, err: float = 0.35):
+    """One closed cubic contour for a stroke: left side, round end cap, right side reversed, round start cap."""
+    smp = sample(spline(stroke.knots), step=2.0)
+    ws = widths(stroke, smp)
+    C, L, R, N = [], [], [], []
+    for (x, y, tx, ty, s), w in zip(smp, ws):
+        X, Y = slant(x, y)
+        TX, TY = tx + SLANT * ty, ty
+        l = math.hypot(TX, TY) or 1
+        nx, ny = -TY / l, TX / l
+        C.append((X, Y)); N.append((nx, ny))
+        L.append((X + nx * w / 2, Y + ny * w / 2))
+        R.append((X - nx * w / 2, Y - ny * w / 2))
+    L, R = _unloop(L), _unloop(R)
+    segs = _fit_open(L, err)
+    # end cap: from L[-1] around the end point to R[-1]
+    ne = N[-1]; re = ws[-1] / 2
+    a = math.atan2(ne[1], ne[0])
+    segs += [(_snap(s, segs), *s[1:]) if False else s for s in _arc(C[-1], re, a, a - math.pi)]
+    segs += _fit_open(list(reversed(R)), err)
+    ns = N[0]; rs = ws[0] / 2
+    a = math.atan2(-ns[1], -ns[0])
+    segs += _arc(C[0], rs, a, a - math.pi)
+    # stitch endpoints exactly
+    fixed = []
+    for i, sg in enumerate(segs):
+        p0 = fixed[-1][3] if fixed else sg[0]
+        fixed.append((p0, sg[1], sg[2], sg[3]))
+    last = fixed[-1]
+    fixed[-1] = (last[0], last[1], last[2], fixed[0][0])
+    return fixed
+
+
+def _snap(s, segs):
+    return s[0]
+
+
 # ------------------------------------------------------------------------------------------- glyph
 
-def draw(strokes: Sequence[Stroke], extra_polys: Sequence[list[tuple[float, float]]] = ()) -> pathops.Path:
-    polys = []
+def draw(strokes: Sequence[Stroke], extra_polys=()) -> pathops.Path:
+    path = pathops.Path()
+    pen = path.getPen()
     for st in strokes:
-        polys.extend(stroke_polys(st))
-    polys.extend(extra_polys)
-    return union(polys)
+        segs = stroke_shape(st)
+        pen.moveTo(segs[0][0])
+        for _, c1, c2, p1 in segs:
+            pen.curveTo(c1, c2, p1)
+        pen.closePath()
+    path.fillType = pathops.FillType.WINDING
+    path.simplify(fix_winding=True, keep_starting_points=False)
+    return path
 
 
 def outline(path: pathops.Path, err: float = 0.6):
-    """pathops polygon union -> list of closed cubic contours [(p0,c1,c2,p1), ...]."""
+    """pathops result -> list of closed cubic contours [(p0,c1,c2,p1), ...] with their signed areas."""
     out = []
-    for c in contours(path):
-        if abs(_area(c)) < 4:      # specks
-            continue
-        segs = fit_contour(c, err)
-        if segs:
-            out.append((segs, _area(c)))
+    cur, start, pos = [], None, None
+    for verb, pts in path:
+        if verb == pathops.PathVerb.MOVE:
+            cur, start, pos = [], pts[0], pts[0]
+        elif verb == pathops.PathVerb.LINE:
+            p = pts[0]
+            cur.append((pos, _lerp(pos, p, 1 / 3), _lerp(pos, p, 2 / 3), p)); pos = p
+        elif verb == pathops.PathVerb.CUBIC:
+            cur.append((pos, pts[0], pts[1], pts[2])); pos = pts[2]
+        elif verb == pathops.PathVerb.QUAD:
+            q, p = pts
+            cur.append((pos, _lerp(pos, q, 2 / 3), _lerp(p, q, 2 / 3), p)); pos = p
+        elif verb == pathops.PathVerb.CLOSE:
+            if pos != start and cur:
+                cur.append((pos, _lerp(pos, start, 1 / 3), _lerp(pos, start, 2 / 3), start))
+            if cur:
+                poly = [s[0] for s in cur]
+                a = _area(poly) if len(poly) > 2 else 0
+                if abs(a) > 2 or len(cur) > 3:
+                    out.append((cur, a))
+            cur = []
     return out
+
+
+def _lerp(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
