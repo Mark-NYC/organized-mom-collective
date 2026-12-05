@@ -665,3 +665,16 @@ describe('pricing policy (30 % target, 15 % floor with Offsite Ads)', () => {
     }
   });
  });
+
+ describe('monogram alphabet terminal coverage', () => {
+  it('fits each Latin letter independently at the beginning and end', () => {
+    const d=seed('family-monogram');
+    const engine=engineByRef(d.engine)!;
+    const line=lineById(d.line)!;
+    for(const letter of 'abcdefghijklmnopqrstuvwxyz') for(const surname of [letter+'anson','hanso'+letter]) {
+      const r=engine.render(d.config,{surname,established:'2025-04-27'}, {trimMm:line.sizes[0].trimMm,fonts,assets:{},clearanceMm:line.clearanceMm,minCapHeightMm:line.minCapHeightMm});
+      expect(r.ok,surname).toBe(true);
+      if(r.ok)expect(r.scene.shapes.filter(s=>s.role==='ornament')).toHaveLength(2);
+    }
+  });
+ });
