@@ -3,7 +3,7 @@
   "skuCode": "FMG",
   "title": "Personalized Family Monogram",
   "collection": "Family Names",
-  "engine": "family-names@2",
+  "engine": "family-names@3",
   "line": "framed-natural-wood",
   "config": {
     "palette": {
@@ -43,7 +43,7 @@
         "type": "text",
         "text": "{surname}",
         "style": {
-          "font": "allison",
+          "font": "barokah",
           "em": 0.18
         }
       },

@@ -8,7 +8,7 @@ const d = seed as DesignRecord;
 const design: StudioPublicDesign = {
   slug: d.slug, title: d.title, collection: d.collection, engine: d.engine,
   line: d.line, design_version: 'preview', config_sha256: '', config: d.config,
-  story: 'Interactive artwork review. Ordering is disabled.',
+  story: 'Try Barokah Signature with your family name and established date.',
   listing: d.listing,
   sizes: d.offers.filter(o => o.offered).map(o => ({size:o.size, variant_key:'wood-'+o.size, price_cents:o.priceCents})),
 };

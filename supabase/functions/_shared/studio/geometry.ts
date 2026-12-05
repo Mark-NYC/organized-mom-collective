@@ -12,8 +12,9 @@ export interface GlyphFont {
   unitsPerEm: number;
   xHeight: number;
   hasGlyphForCodePoint(cp: number): boolean;
-  layout(text: string): {
-    glyphs: { codePoints: number[]; path: { commands: { command: string; args: number[] }[] } }[];
+  /** features: OpenType feature tags to enable (e.g. ['ss02']); the font's default features always apply. */
+  layout(text: string, features?: string[]): {
+    glyphs: { id?: number; name?: string; codePoints: number[]; path: { commands: { command: string; args: number[] }[] } }[];
     positions: { xAdvance: number; xOffset: number; yOffset: number }[];
     advanceWidth: number;
   };
