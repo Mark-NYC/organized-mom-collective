@@ -1,6 +1,6 @@
 import type { StackConfig, ComposeContext } from './compose.ts';
 import type { Values } from './personalization.ts';
-import { bounds, translate, transformCmds } from './geometry.ts';
+import { bounds, translate, transformCmds, type Cmd } from './geometry.ts';
 import { shapeLine, missingGlyphs, capHeightMm, sceneInk, type Scene, type EngineResult, type Issue } from './scene.ts';
 
 export function composeMonogram(c: StackConfig, values: Values, ctx: ComposeContext): EngineResult {
@@ -34,18 +34,55 @@ export function composeMonogram(c: StackConfig, values: Values, ctx: ComposeCont
     const cap=capHeightMm(font,em);
     scene.texts.push({field,text,emMm:em,capHeightMm:cap,box,scale:1});
     if(cap<ctx.minCapHeightMm)issues.push({code:'text_too_small',field:field??undefined});
-    return box;
+    return {box,cmds,baseline:centerY-(run.ink.t+run.ink.b)/2};
   }
   draw(Array.from(surname.toLocaleUpperCase('en-US'))[0],0,h*.355,avail*.82,h*.46,'surname');
-  const name=draw(surname.toLocaleLowerCase('en-US'),1,h*.665,avail*.79,h*.14,'surname');
+  const name=draw(surname.toLocaleLowerCase('en-US'),1,h*.675,avail*.76,h*.15,'surname');
   if(name){
-    const y=name.t+(name.b-name.t)*.68;
-    const k=(name.b-name.t)*.15;
-    // Decorative detached curves stay inside trim; never cross an unknown glyph contour.
-    scene.shapes.push({kind:'stroke',cmds:[['M',margin,y],['C',margin+(name.l-margin)*.35,y+k,name.l-(name.l-margin)*.35,y-k,name.l-w*.012,y]],width:w*.0018,color:c.palette.ink,role:'ornament'});
-    scene.shapes.push({kind:'stroke',cmds:[['M',name.r+w*.012,y],['C',name.r+(w-margin-name.r)*.35,y-k,w-margin-(w-margin-name.r)*.35,y+k,w-margin,y]],width:w*.0018,color:c.palette.ink,role:'ornament'});
+    // Trace the actual shaped outline, including cubic curves. Join to ink at the
+    // writing baseline rather than placing decorative strokes next to the bounding box.
+    const points: [number,number][]=[];
+    let x=0,y=0,mx=0,my=0;
+    for(const cmd of name.cmds){
+      if(cmd[0]==='M'){x=mx=cmd[1];y=my=cmd[2];points.push([x,y]);}
+      else if(cmd[0]==='L'||cmd[0]==='Z'){
+        const nx=cmd[0]==='L'?cmd[1]:mx,ny=cmd[0]==='L'?cmd[2]:my;
+        for(let i=1;i<=32;i++)points.push([x+(nx-x)*i/32,y+(ny-y)*i/32]);
+        x=nx;y=ny;
+      }else if(cmd[0]==='C'){
+        for(let i=1;i<=48;i++){const t=i/48,u=1-t;points.push([u*u*u*x+3*u*u*t*cmd[1]+3*u*t*t*cmd[3]+t*t*t*cmd[5],u*u*u*y+3*u*u*t*cmd[2]+3*u*t*t*cmd[4]+t*t*t*cmd[6]]);}
+        x=cmd[5];y=cmd[6];
+      }
+    }
+    const height=name.box.b-name.box.t;
+    const target=name.baseline-height*.14;
+    const band=points.filter(p=>Math.abs(p[1]-target)<height*.16);
+    const candidates=band.length?band:points;
+    if(candidates.length){
+      const left=candidates.reduce((a,b)=>a[0]<b[0]?a:b);
+      const right=candidates.reduce((a,b)=>a[0]>b[0]?a:b);
+      const edge=ctx.clearanceMm+w*.006,far=w-edge;
+      const width=Math.max(w*.0022,height*.022),amp=Math.min(height*.13,w*.015);
+      // Both ends terminate ON the original glyph contour; the filled tapered
+      // ribbons overlap that contour by a small amount to eliminate visible seams.
+      const ribbon=(p:[number,number],end:number,side:1|-1)=>{
+        const [px,py]=p, span=Math.abs(px-end),join=px+side*width*.65;
+        const q=side===1?1:-1;
+        const eY=py+amp*.12, c1=end+q*span*.30,c2=px-q*span*.32;
+        const cmds:Cmd[]=[
+          ['M',end,eY-width*.40],
+          ['C',c1,eY-amp-width*.40,c2,py+amp-width*.42,join,py-width*.5],
+          ['L',join,py+width*.5],
+          ['C',c2,py+amp+width*.42,c1,eY-amp+width*.40,end,eY+width*.40],
+          ['Z']
+        ];
+        scene.shapes.push({kind:'fill',cmds,rule:'nonzero',color:c.palette.ink,role:'ornament'});
+      };
+      ribbon(left,edge,1);
+      ribbon(right,far,-1);
+    }
   }
-  draw('Est. '+dateLabel,2,h*.815,avail*.78,h*.038,'established');
+  draw('Est. '+dateLabel,2,h*.815,avail*.82,h*.042,'established');
   const ink=sceneInk(scene);
   if(!ink||ink.l<ctx.clearanceMm||ink.r>w-ctx.clearanceMm||ink.t<ctx.clearanceMm||ink.b>h-ctx.clearanceMm)issues.push({code:'ink_outside_safe_area'});
   return issues.length?{ok:false,issues,scene}:{ok:true,scene};
