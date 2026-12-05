@@ -70,8 +70,13 @@ describe('family-names@3 monogram', () => {
       expect(out.ok, size.size).toBe(true);
       expect(out.fileCheck?.ok).toBe(true);
       const { l, r } = out.scene!.texts[1].box!;
-      expect(l / size.trimMm.w).toBeCloseTo(0.06, 2);
-      expect(r / size.trimMm.w).toBeCloseTo(0.94, 2);
+      const inset = lineById(d.line)!.clearanceMm + size.trimMm.w * 0.022;
+      expect(l).toBeCloseTo(inset, 2);
+      expect(r).toBeCloseTo(size.trimMm.w - inset, 2);
+      const [initial, surname, date] = out.scene!.texts.map(text => text.box!);
+      expect((initial.b - initial.t) / size.trimMm.h).toBeCloseTo(0.37, 1);
+      expect((surname.b - surname.t) / size.trimMm.h).toBeLessThan(0.135);
+      expect(date.t / size.trimMm.h).toBeLessThan(0.82);
       expect(out.scene!.shapes[1]).not.toHaveProperty('sideBleed');
     }
   });
