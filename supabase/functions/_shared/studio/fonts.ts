@@ -21,6 +21,7 @@ export const STUDIO_FONTS = {
   'montserrat-400': { family: 'Montserrat', file: '/fonts/house-rules/montserrat-400.ttf', license: '/fonts/house-rules/OFL-montserrat.txt', sha256: 'ed28f8d2d423602b68b62946cff0a8a84f8cc1de09ce2da25166d3951f4c2fae', style: 'sans' },
   'montserrat-600': { family: 'Montserrat SemiBold', file: '/fonts/house-rules/montserrat-600.ttf', license: '/fonts/house-rules/OFL-montserrat.txt', sha256: '7d45ce2a058a0d303d1ac4dbd117eb087d87bd3fa64eecad6f318f58dafd2c7e', style: 'sans' },
   'barlow-condensed-500': { family: 'Barlow Condensed Medium', file: '/fonts/house-rules/barlow-condensed-500.ttf', license: '/fonts/house-rules/OFL-barlowcondensed.txt', sha256: '7651564020afbd72676a0350b60539ce821f7dfa425dfd87edb57dcd1c760870', style: 'sans' },
+  'barokah': { family: 'Barokah Signature', file: '/fonts/barokah/BarokahSignature.ttf', license: '/fonts/barokah/LICENSE.txt', sha256: '51129a630f62281392ee5a00d6fd106dc7f3ed4d9048fcb9817cdeeb663a6967', style: 'script' },
   'allison': { family: 'Allison', file: '/fonts/our-children/allison.ttf', license: '/fonts/our-children/OFL-allison.txt', sha256: '990750bc970472808cef2fceaed3424c922e781aee99e57907a68a9932d3a066', style: 'script' },
 } as const satisfies Record<string, FontSpec>;
 

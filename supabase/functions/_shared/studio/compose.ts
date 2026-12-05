@@ -30,7 +30,10 @@ export interface TextStyle {
   /** Max line width as a share of the safe width (default 1). */
   width?: number;
   color?: 'ink' | 'accent';
+  /** Script swash length for fonts with swash stylistic sets (monogram v3): auto picks the shortest that reaches the edges. */
+  swash?: SwashLength;
 }
+export type SwashLength = 'auto' | 'short' | 'long' | 'extra-long';
 export type Element =
   | { type: 'text'; text: string; style: TextStyle; gapAfter?: number }
   /** One block per list item / entry row; `text` is a template over the item ({item}) or the entry's columns ({year}). */
