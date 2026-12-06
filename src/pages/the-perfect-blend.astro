@@ -1,6 +1,8 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
 import ProductListing from '../components/shop/ProductListing.astro';
+import ProductGallery from '../components/shop/ProductGallery.astro';
+const listingPhotos = Array.from({ length: 10 }, (_, i) => ({ src: `/images/shop/the-perfect-blend/${i + 2}.webp`, alt: `The Perfect Blend personalized panoramic canvas, product photo ${i + 1}`, caption: `Product photo ${i + 1}` }));
 import { BLEND_VARIANTS, COLORS } from '../../supabase/functions/_shared/perfect-blend/variants';
 import { money } from '../lib/shop';
 
@@ -9,7 +11,9 @@ const offers = BLEND_VARIANTS.filter(variant => variant.color.key === 'ivory');
 <PublicLayout title="The Perfect Blend | Personalized Blended Family Canvas" description="Personalize a panoramic stretched canvas with 2–10 names and an optional established year. Available in two sizes, two depths, and five colors." width="full" indexable={false}>
   <div class="bg-paper text-warm-ink">
     <ProductListing>
-      <div slot="gallery">
+      <div slot="gallery" class="min-w-0 w-full">
+        <ProductGallery photos={listingPhotos}/>
+        <h2 class="mt-8 mb-4 text-center font-semibold">Your personalized preview</h2>
         <div class="blend-frame"><svg id="blend-art" viewBox="0 0 1800 600" role="img" aria-label="Personalized Perfect Blend artwork" xmlns="http://www.w3.org/2000/svg" overflow="hidden">
           <rect id="blend-paper" width="1800" height="600" fill="#f2eadb"/>
           <g id="blend-ink" fill="#25211d" text-anchor="middle">
