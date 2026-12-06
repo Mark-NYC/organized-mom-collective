@@ -10,10 +10,10 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
         <div class="together-frame"><svg id="together-art" viewBox="0 0 1600 1200" role="img" aria-label="Personalized Together Since artwork" xmlns="http://www.w3.org/2000/svg">
           <rect id="together-paper" width="1600" height="1200" fill="#f2eadb"/>
           <g id="together-ink" fill="#25211d" text-anchor="middle">
-            <text id="together-heading" x="800" y="315" font-family="TogetherSerif" font-size="45" letter-spacing="12">TOGETHER SINCE</text>
+            <text id="together-heading" x="800" y="315" font-family="TogetherSerif" font-size="56" letter-spacing="12">TOGETHER SINCE</text>
             <text id="together-names" x="800" y="600" font-family="TogetherScript" font-size="200">James &amp; Elizabeth</text>
-            <path d="M800 757 C766 737 777 716 800 731 C823 716 834 737 800 757Z"/>
-            <text id="together-date" x="800" y="860" font-family="TogetherSerif" font-size="46" letter-spacing="10">06 . 14 . 2014</text>
+            <path d="M800 757 C788 746 774 736 781 726 C787 717 798 726 800 734 C808 719 823 720 823 731 C823 742 809 752 800 757" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" id="together-heart"/>
+            <text id="together-date" x="800" y="860" font-family="TogetherSerif" font-size="64" letter-spacing="7">06 . 14 . 2014</text>
           </g>
         </svg></div>
         <p class="mt-3 text-center text-sm">Live artwork preview · Landscape 4:3 design</p>
@@ -77,6 +77,7 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
     const opt = color.selectedOptions[0];
     document.querySelector('#together-paper')!.setAttribute('fill', opt.dataset.paper!);
     document.querySelector('#together-ink')!.setAttribute('fill', opt.dataset.ink!);
+    document.querySelector('#together-heart')!.setAttribute('stroke', opt.dataset.ink!);
     const a=first.value.trim().normalize('NFC'), b=second.value.trim().normalize('NFC');
     const validName=(s:string)=>[...s].length<=30 && /^[\p{L}\p{M}][\p{L}\p{M} .'’\-]*$/u.test(s);
     const valid=validName(a)&&validName(b);
@@ -88,13 +89,13 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
     namesArt.textContent=valid?a+' & '+b:'';
     headingArt.textContent=validTitle?title.toLocaleUpperCase('en-US'):'';
     dateArt.textContent=validDate?parts[1]+' . '+parts[2]+' . '+parts[0]:'';
-    fit(headingArt,1250,60,300,45);
+    fit(headingArt,1250,75,300,56);
     fit(namesArt,1350,330,560,280);
-    fit(dateArt,1150,65,850,46);
+    fit(dateArt,1150,91,850,64);
   }
   document.querySelector('#together-form')!.addEventListener('submit',e=>e.preventDefault());
   [first,second,date,heading,color].forEach(el=>el.addEventListener('input',draw));
   document.querySelector('#together-reset')!.addEventListener('click',()=>{first.value='James';second.value='Elizabeth';date.value='2014-06-14';heading.value='Together since';color.value='ivory';draw();});
   draw();
-  Promise.all([document.fonts.load('280px TogetherScript'),document.fonts.load('46px TogetherSerif')]).then(draw).catch(()=>{fontsFailed=true;draw();});
+  Promise.all([document.fonts.load('280px TogetherScript'),document.fonts.load('64px TogetherSerif')]).then(draw).catch(()=>{fontsFailed=true;draw();});
 </script>
