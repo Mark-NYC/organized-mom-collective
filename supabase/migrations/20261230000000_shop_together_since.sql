@@ -42,9 +42,15 @@ set size = excluded.size, label = excluded.label, gelato_product_uid = excluded.
     is_default = excluded.is_default, made_to_order = false, sort = excluded.sort, updated_at = now();
 -- (Prices and the enabled flag are not overwritten on re-run.)
 
--- Registered for the personalized checkout RPC (shop_create_personalized_order checks this registry).
-insert into public.shop_personalized_products (slug, source) values ('together-since', 'legacy')
-on conflict (slug) do nothing;
+-- Registered for the personalized checkout RPC (shop_create_personalized_order checks this registry, created by
+-- 20261228000000_product_studio.sql). Guarded because the household rollback rehearsal applies every *_shop_*
+-- migration before the non-shop ones; production has the registry, and this insert ran there on 2026-12-06.
+do $$ begin
+  if to_regclass('public.shop_personalized_products') is not null then
+    insert into public.shop_personalized_products (slug, source) values ('together-since', 'legacy')
+    on conflict (slug) do nothing;
+  end if;
+end $$;
 
 -- ------------------------------------------------------------------ artwork paths
 
