@@ -1,0 +1,56 @@
+---
+import { getImage } from 'astro:assets';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import ProductGallery from '../components/shop/ProductGallery.astro';
+import ProductListing from '../components/shop/ProductListing.astro';
+import StudioProduct from '../components/shop/StudioProduct';
+import seed from '../../design/studio/designs/family-monogram.json';
+import type { StudioPublicDesign } from '../data/studio';
+import type { DesignRecord } from '../../supabase/functions/_shared/studio/design';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../../design/wall-art/family-monogram/*.webp', { eager: true });
+const captions = [
+  'Black & White Hanson family monogram in a natural wood frame',
+  'Classic and Edge-to-Edge layouts side by side',
+  'Five monogram color options with different family names',
+  'Another view of the five monogram color options',
+  'Ivory & Ink monogram above an entryway console',
+  'Rust & Butter monogram above a wood sideboard',
+  'Olive & Cream monogram above a hallway bench',
+  'Oxblood & Blush monogram in a natural wood frame',
+  'Two framed sizes shown side by side',
+  'How the family name and established date personalize the print',
+];
+const photos = await Promise.all(captions.map(async (alt, index) => {
+  const source = files[`../../design/wall-art/family-monogram/${index + 1}.webp`].default;
+  const large = await getImage({ src: source, width: 1440, format: 'webp' });
+  return { alt, src: large.src, caption: alt };
+}));
+
+const d = seed as DesignRecord;
+const design: StudioPublicDesign = {
+  slug: d.slug, title: d.title, collection: d.collection, engine: d.engine, line: d.line,
+  design_version: 'preview', config_sha256: '', config: d.config, listing: d.listing,
+  story: 'Turn your last name and established date into a framed monogram. The first letter becomes the large initial, with your surname in script below.',
+  sizes: d.offers.filter(o => o.offered).map(o => ({
+    size: o.size, variant_key: `wood-${o.size}`, price_cents: o.priceCents,
+  })),
+};
+const etsyUrl = 'https://www.etsy.com/listing/4633336589/personalized-family-name-sign-wood';
+---
+<PublicLayout title="Personalized Family Name Sign | Framed Family Monogram" description="Personalize a framed family monogram with your last name and established date. Choose Classic or Edge-to-Edge in five colors." width="full">
+  <div class="bg-paper text-warm-ink">
+    <ProductListing>
+      <ProductGallery slot="gallery" photos={photos} />
+      <StudioProduct client:load design={design} checkout={false} etsyUrl={etsyUrl} />
+      <details class="fd-details">
+        <summary>Print and frame details</summary>
+        <p>Printed to order on 200 gsm matte paper, with a natural wood frame and no mat. Choose from four portrait sizes and five colors.</p>
+      </details>
+      <details class="fd-details">
+        <summary>Classic or Edge-to-Edge?</summary>
+        <p>Classic has a smaller script surname with long swashes that stop inside the frame. Edge-to-Edge has a bolder surname and swashes that run into the frame.</p>
+      </details>
+    </ProductListing>
+  </div>
+</PublicLayout>

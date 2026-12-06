@@ -69,7 +69,7 @@ function FieldInput({ f, value, set }: { f: FieldSpec; value: Draft[string] | un
   );
 }
 
-export default function StudioProduct({ design, checkout = true }: { design: StudioPublicDesign; checkout?: boolean }) {
+export default function StudioProduct({ design, checkout = true, etsyUrl }: { design: StudioPublicDesign; checkout?: boolean; etsyUrl?: string }) {
   const engine = engineByRef(design.engine);
   const line = lineById(design.line);
   const schema = useMemo(() => (engine ? engine.schema(design.config) : []), [engine, design.config]);
@@ -131,10 +131,10 @@ export default function StudioProduct({ design, checkout = true }: { design: Stu
 
   if (!engine || !line) return <p>This design isn’t available right now.</p>;
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-start">
+    <div className={etsyUrl ? "flex flex-col-reverse gap-6 [&_figure]:static" : "grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-start"}>
       <figure className="min-w-0 lg:sticky lg:top-6">
         <div className="bg-[#f1f2f2] [&_svg]:block [&_svg]:h-auto [&_svg]:w-full" role="img" aria-label={`Preview of your ${design.title} print`} dangerouslySetInnerHTML={{ __html: preview.svg ?? '' }} />
-        <figcaption className="mt-2 text-center text-sm text-soft">This is the print we’ll make, letter for letter. Natural wood frame.</figcaption>
+        <figcaption className="mt-2 text-center text-sm text-soft">{etsyUrl ? 'Live artwork preview · Natural wood frame' : 'This is the print we’ll make, letter for letter. Natural wood frame.'}</figcaption>
       </figure>
       <div>
         <h1 className="page-title">{design.title}</h1>
@@ -168,14 +168,17 @@ export default function StudioProduct({ design, checkout = true }: { design: Stu
                 {preview.error ?? preview.issues.map((i) => issueText(schema, i)).join(' ')}
               </div>
             )}
-            <label className="flex items-start gap-3 rounded-[3px] border border-rule p-4">
+            {checkout && <label className="flex items-start gap-3 rounded-[3px] border border-rule p-4">
               <input type="checkbox" className="mt-1" checked={confirmed} disabled={!printable} onChange={(e) => setConfirmed(e.target.checked)} />
               <span>The spelling, wording and size are correct. I understand personalized prints are made to order.</span>
-            </label>
-            <p className="text-sm text-soft">US shipping included. Sales tax, if any, is added at payment.</p>
+            </label>}
+            {checkout && <p className="text-sm text-soft">US shipping included. Sales tax, if any, is added at payment.</p>}
             {checkout
               ? <button type="submit" className="btn-primary w-full disabled:opacity-50" disabled={!confirmed || !printable || state === 'loading'}>{state === 'loading' ? 'Opening secure checkout…' : `Continue to payment${offer ? `, ${usd(offer.price_cents)}` : ''}`}</button>
-              : <p className="text-sm text-soft">Customer view: checkout is off here.</p>}
+              : etsyUrl ? <>
+                <a href={etsyUrl} className="fd-order">Order on Etsy</a>
+                <p className="text-sm text-soft">Select the same options and enter your family name and date on Etsy. Your preview choices stay on this page.</p>
+              </> : <p className="text-sm text-soft">Customer view: checkout is off here.</p>}
             {state === 'error' && <p role="alert" className="text-[#8a2f1d]">{message}</p>}
           </form>
         )}
