@@ -1,0 +1,100 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { palettes } from '../../supabase/functions/_shared/family-years/palettes';
+const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White', paper: '#ffffff', ink: '#000000' }, rust: palettes.rust, olive: palettes.olive, oxblood: palettes.oxblood };
+---
+<PublicLayout title="Together Since | Personalized Wedding & Anniversary Print" description="Create a personalized keepsake celebrating your names and the day your story began." width="full" indexable={false}>
+  <main class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+    <div class="grid gap-10 lg:grid-cols-[1.35fr_0.95fr] lg:items-start">
+      <div>
+        <div class="together-frame"><svg id="together-art" viewBox="0 0 1600 1200" role="img" aria-label="Personalized Together Since artwork" xmlns="http://www.w3.org/2000/svg">
+          <rect id="together-paper" width="1600" height="1200" fill="#f2eadb"/>
+          <g id="together-ink" fill="#25211d" text-anchor="middle">
+            <text id="together-heading" x="800" y="315" font-family="TogetherSerif" font-size="45" letter-spacing="12">TOGETHER SINCE</text>
+            <text id="together-names" x="800" y="600" font-family="TogetherScript" font-size="200">James &amp; Elizabeth</text>
+            <path d="M800 757 C766 737 777 716 800 731 C823 716 834 737 800 757Z"/>
+            <text id="together-date" x="800" y="860" font-family="TogetherSerif" font-size="46" letter-spacing="10">06 . 14 . 2014</text>
+          </g>
+        </svg></div>
+        <p class="mt-3 text-center text-sm">Live artwork preview · Landscape 4:3 design</p>
+      </div>
+      <section>
+        <p class="text-sm font-bold tracking-widest uppercase">Personalized wedding &amp; anniversary wall art</p>
+        <h1 class="mt-3 text-4xl font-bold">Together Since</h1>
+        <p class="mt-4">Two names. One story. Celebrate the day your life together began with a timeless personalized keepsake.</p>
+        <form id="together-form" class="mt-8 space-y-5">
+          <label class="block font-semibold">First name
+            <input id="together-first" maxlength="30" value="James" class="mt-2 block w-full rounded border px-3 py-2"/>
+          </label>
+          <label class="block font-semibold">Second name
+            <input id="together-second" maxlength="30" value="Elizabeth" class="mt-2 block w-full rounded border px-3 py-2"/>
+          </label>
+          <label class="block font-semibold">Special date
+            <input id="together-date-input" type="date" value="2014-06-14" class="mt-2 block w-full rounded border px-3 py-2"/>
+          </label>
+          <label class="block font-semibold">Heading
+            <input id="together-heading-input" maxlength="35" value="Together since" class="mt-2 block w-full rounded border px-3 py-2"/>
+          </label>
+          <label class="block font-semibold">Color
+            <select id="together-color" class="mt-2 block w-full rounded border px-3 py-2">
+              {Object.entries(colors).map(([key, p]) => <option value={key} data-paper={p.paper} data-ink={p.ink}>{p.label}</option>)}
+            </select>
+          </label>
+          <p id="together-error" role="status" aria-live="polite" class="text-sm text-red-700"></p>
+          <button type="button" id="together-reset" class="rounded border px-4 py-2">Reset example</button>
+        </form>
+        <p class="mt-6 text-sm">Design preview only. Ordering is not yet available.</p>
+      </section>
+    </div>
+  </main>
+</PublicLayout>
+<style>
+  @font-face{font-family:TogetherScript;src:url('/fonts/barokah/BarokahSignature.ttf') format('truetype');font-display:swap}
+  @font-face{font-family:TogetherSerif;src:url('/fonts/family-values/cormorant-garamond.ttf') format('truetype');font-display:swap}
+  .together-frame{padding:9px;background:#bc9c74;box-shadow:0 8px 24px #0002}
+  #together-art{display:block;width:100%;height:auto}
+</style>
+<script>
+  const first = document.querySelector<HTMLInputElement>('#together-first')!;
+  const second = document.querySelector<HTMLInputElement>('#together-second')!;
+  const date = document.querySelector<HTMLInputElement>('#together-date-input')!;
+  const heading = document.querySelector<HTMLInputElement>('#together-heading-input')!;
+  const color = document.querySelector<HTMLSelectElement>('#together-color')!;
+  const error = document.querySelector<HTMLElement>('#together-error')!;
+  const namesArt = document.querySelector<SVGTextElement>('#together-names')!;
+  const headingArt = document.querySelector<SVGTextElement>('#together-heading')!;
+  const dateArt = document.querySelector<SVGTextElement>('#together-date')!;
+  let fontsFailed = false;
+  function fit(el: SVGTextElement, width: number, height: number, y: number, initial: number) {
+    el.removeAttribute('transform');
+    el.setAttribute('font-size', String(initial));
+    const b = el.getBBox();
+    if (!b.width || !b.height) return;
+    const scale = Math.min(1, width/b.width, height/b.height);
+    el.setAttribute('transform', 'translate(800 '+y+') scale('+scale+') translate('+(-(b.x+b.width/2))+' '+(-(b.y+b.height/2))+')');
+  }
+  function draw() {
+    const opt = color.selectedOptions[0];
+    document.querySelector('#together-paper')!.setAttribute('fill', opt.dataset.paper!);
+    document.querySelector('#together-ink')!.setAttribute('fill', opt.dataset.ink!);
+    const a=first.value.trim().normalize('NFC'), b=second.value.trim().normalize('NFC');
+    const validName=(s:string)=>[...s].length<=30 && /^[\p{L}\p{M}][\p{L}\p{M} .'’\-]*$/u.test(s);
+    const valid=validName(a)&&validName(b);
+    const parts=date.value.split('-');
+    const validDate=parts.length===3 && /^\d{4}-\d{2}-\d{2}$/.test(date.value) && Number.isFinite(date.valueAsNumber);
+    const title=heading.value.trim().normalize('NFC');
+    const validTitle=[...title].length<=35 && /^[\p{L}\p{M}\p{N} .'’&!\-]*$/u.test(title);
+    error.textContent=fontsFailed?'The artwork fonts could not load.':!valid?'Enter two names, up to 30 characters each.':!validDate?'Choose a valid date.':!validTitle?'Enter a heading up to 35 characters.':'';
+    namesArt.textContent=valid?a+' & '+b:'';
+    headingArt.textContent=validTitle?title.toLocaleUpperCase('en-US'):'';
+    dateArt.textContent=validDate?parts[1]+' . '+parts[2]+' . '+parts[0]:'';
+    fit(headingArt,1250,60,300,45);
+    fit(namesArt,1350,330,560,280);
+    fit(dateArt,1150,65,850,46);
+  }
+  document.querySelector('#together-form')!.addEventListener('submit',e=>e.preventDefault());
+  [first,second,date,heading,color].forEach(el=>el.addEventListener('input',draw));
+  document.querySelector('#together-reset')!.addEventListener('click',()=>{first.value='James';second.value='Elizabeth';date.value='2014-06-14';heading.value='Together since';color.value='ivory';draw();});
+  draw();
+  Promise.all([document.fonts.load('280px TogetherScript'),document.fonts.load('46px TogetherSerif')]).then(draw).catch(()=>{fontsFailed=true;draw();});
+</script>
