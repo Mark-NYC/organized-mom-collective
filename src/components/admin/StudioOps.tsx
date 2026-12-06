@@ -131,6 +131,7 @@ export default function StudioOps({ owner, busy, record, liveVersion, catalog, a
           <button className={quiet} disabled={!owner || busy || !live} onClick={() => void act({ action: 'etsy-batch-propose', items: [{ slug: record.slug, version: liveVersion }] }, (r) => { setPlans(r.plans); setBatchId(String(r.batchId)); return `Batch ${String(r.batchId)} proposed. Review the plan below, then approve.`; })}>Propose Etsy draft</button>
           <button className={button} disabled={!owner || busy || !batchId} onClick={() => void act({ action: 'etsy-batch-approve', batchId }, () => 'Batch approved by you.')}>Approve batch</button>
           <button className={quiet} disabled={!owner || busy || !batchId} onClick={() => void act({ action: 'etsy-batch-run', batchId }, (r) => `Etsy: ${JSON.stringify(r.items)}`)}>Create Etsy draft</button>
+          <button className={quiet} disabled={!owner || busy} onClick={() => void act({ action: 'etsy-attach-monogram' }, () => 'Existing monogram Etsy listing connected.')}>Connect Etsy monogram</button>
           <button className={quiet} disabled={!owner || busy} onClick={() => void act({ action: 'etsy-import' }, (r) => `Imported ${String(r.inserted)} new line(s), ${String(r.review)} for review, ${String(r.duplicates)} already imported.`)}>Import Etsy orders</button>
         </div>
         {etsyRow && <p className="text-sm">This version on Etsy: <strong>{etsyRow.state}</strong>{etsyRow.listing_id ? ` · listing ${etsyRow.listing_id}` : ''}{etsyRow.error_code ? ` · ${etsyRow.error_code}` : ''}</p>}

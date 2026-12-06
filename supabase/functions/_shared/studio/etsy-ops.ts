@@ -17,13 +17,14 @@ import { engineByRef } from './engines.ts';
 import { lineById } from './products.ts';
 import { generateListing } from './listing.ts';
 import { productSlug, sku, type DesignRecord } from './design.ts';
-import { buildEtsyDraft, etsyWriteGate, parseTransactionPersonalization, sizeKey, PERSONALIZATION_PROPERTY_ID, type EtsyTemplate, type EtsyVariation } from './etsy-writer.ts';
+import { buildEtsyDraft, decodeEtsy, etsyWriteGate, parseTransactionPersonalization, sizeKey, PERSONALIZATION_PROPERTY_ID, type EtsyTemplate, type EtsyVariation } from './etsy-writer.ts';
 import { etsyRecipient } from '../wall-art/etsy.ts';
 import type { Db } from '../db.ts';
 
 export const ETSY_FALLBACK_EMAIL = 'contact@organizedmomcollective.com';
 
 export interface EtsyWriter {
+  shopId?(): Promise<string>;
   scopes(): Promise<{ scopes: string[] }>;
   get<T>(path: string): Promise<T>;
   send<T>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: URLSearchParams | FormData | string): Promise<T>;
@@ -144,6 +145,30 @@ export async function runBatch(deps: OpsDeps, batchId: string, by: string) {
   return { status: 200, body: { ok: true, items: out } };
 }
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/** Read the exact variation labels on the independently published monogram listing. */
+export function monogramEtsySelections(variations: EtsyVariation[] = []) {
+  const fields = variations.map(v => ({ ...v, name: decodeEtsy(v.formatted_name ?? '').trim().toLowerCase(), value: decodeEtsy(v.formatted_value ?? '').trim() }));
+  const sizeAndStyle = fields.filter(v => v.property_id !== PERSONALIZATION_PROPERTY_ID && ['size & style', 'size & layout'].includes(v.name));
+  const colors = fields.filter(v => v.property_id !== PERSONALIZATION_PROPERTY_ID && v.name === 'color');
+  const match = sizeAndStyle.length === 1 ? /^(\d+)\s*[x×]\s*(\d+)\s*(?:in)?\s*·\s*(classic|edge(?:-to-edge)?)$/i.exec(sizeAndStyle[0].value) : null;
+  const layout = match?.[3].toLowerCase() === 'classic' ? 'Classic' : 'Edge-to-Edge';
+  const problems: string[] = [];
+  if (!match) problems.push('size and layout variation could not be read exactly');
+  if (colors.length !== 1 || !colors[0].value) problems.push('color variation could not be read exactly');
+  const personalization: EtsyVariation[] = fields.filter(v => v.property_id === PERSONALIZATION_PROPERTY_ID).map(v => {
+    if (v.name !== 'established date or year') return v;
+    const date = /^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$/i.exec(v.value);
+    const month = date ? MONTHS.indexOf(date[1].toLowerCase()) + 1 : 0;
+    return { ...v, formatted_name: 'Established date (YYYY-MM-DD or year)', formatted_value: date && month
+      ? `${date[3]}-${String(month).padStart(2, '0')}-${date[2].padStart(2, '0')}` : v.value };
+  });
+  if (match) personalization.push({ property_id: PERSONALIZATION_PROPERTY_ID, formatted_name: 'Monogram layout', formatted_value: layout });
+  if (colors.length === 1) personalization.push({ property_id: PERSONALIZATION_PROPERTY_ID, formatted_name: 'Color', formatted_value: colors[0].value });
+  return { size: match ? `${match[1]}x${match[2]}` : undefined, personalization, problems };
+}
+
 /** Pulls paid, unshipped receipts and records studio lines once. Legacy listings are left to their own importers. */
 export async function importOrders(deps: OpsDeps) {
   const listings = await deps.db.select<ListingRow>('studio_etsy_listings', 'listing_id=not.is.null&select=design_slug,version,listing_id,state');
@@ -167,12 +192,15 @@ export async function importOrders(deps: OpsDeps) {
         const offered = x.rec.offers.filter((o) => o.offered);
         const bySku = t.sku ? offered.find((o) => sku(x.rec, line, o.size) === t.sku) : undefined;
         const sizeVar = (t.variations ?? []).find((v) => v.property_id !== PERSONALIZATION_PROPERTY_ID && /size/i.test(v.formatted_name ?? ''));
-        const byLabel = sizeVar?.formatted_value ? offered.find((o) => o.size === sizeKey(sizeVar.formatted_value!)) : undefined;
+        const monogram = l.listing_id === '4633336589' && l.design_slug === 'family-monogram' ? monogramEtsySelections(t.variations) : null;
+        if (monogram) problems.push(...monogram.problems);
+        const labelSize = monogram ? monogram.size : sizeVar?.formatted_value && sizeKey(sizeVar.formatted_value);
+        const byLabel = offered.find((o) => o.size === labelSize);
         if (bySku && byLabel && bySku.size !== byLabel.size) problems.push('SKU and size variation disagree');
         const o = bySku ?? byLabel;
         if (!o) problems.push('size could not be read exactly');
         else { size = o.size; offerSlug = productSlug(x.rec, line, o.size); }
-        const parsed = parseTransactionPersonalization(engineByRef(x.rec.engine)!.schema(x.rec.config), t.variations);
+        const parsed = parseTransactionPersonalization(engineByRef(x.rec.engine)!.schema(x.rec.config), monogram?.personalization ?? t.variations);
         if (parsed.ok) value = parsed.value; else { problems.push(...parsed.problems); value = { raw: parsed.raw }; }
       }
       const recipient = etsyRecipient(r as never, ETSY_FALLBACK_EMAIL);

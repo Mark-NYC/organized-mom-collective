@@ -28,7 +28,7 @@ import { floorPrice, PRICING_POLICY } from './pricing.ts';
 import { normalizeValues } from './personalization.ts';
 import { planDraft, submitDraft, type Ledger, type OrderLine } from './fulfillment.ts';
 import { templateFrom } from './etsy-writer.ts';
-import { draftPlan, importOrders, runBatch, type EtsyWriter } from './etsy-ops.ts';
+import { draftPlan, importOrders, monogramEtsySelections, runBatch, type EtsyWriter } from './etsy-ops.ts';
 import { assetPath, assetUses, registrationProblems, ASSET_KINDS, type AssetKind, type Registration } from './registry.ts';
 import { assetKeys } from './engines.ts';
 import { auditPrices } from './pricing.ts';
@@ -335,6 +335,40 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
     return { status: 200, body: { ok: true, template: t.template } };
   }
 
+  async function attachMonogramListing(caller: Caller) {
+    const slug = 'family-monogram', listingId = '4633336589';
+    const d = await design(slug);
+    if (!d?.live_version) return { status: 409, body: { error: 'needs_live_approved_version' } };
+    const [current] = await deps.db.select<{ listing_id: string | null }>('studio_etsy_listings',
+      `design_slug=eq.${slug}&version=eq.${d.live_version}&select=listing_id`);
+    if (current) return current.listing_id === listingId
+      ? { status: 200, body: { ok: true, listingId } }
+      : { status: 409, body: { error: 'studio_listing_already_registered' } };
+    const etsy = deps.etsy!;
+    const listing = await etsy.get<{ state: string; shop_id: number | string }>(`listings/${listingId}`);
+    if (!etsy.shopId || String(listing.shop_id) !== await etsy.shopId()) return { status: 422, body: { error: 'etsy_listing_wrong_shop' } };
+    if (listing.state !== 'active') return { status: 422, body: { error: 'etsy_listing_not_active' } };
+    const inventory = await etsy.get<{ products?: { is_deleted?: boolean; property_values?: { property_id: number; property_name: string; values: string[] }[]; offerings?: { is_enabled: boolean; is_deleted?: boolean }[] }[] }>(`listings/${listingId}/inventory`);
+    const sizes = new Set(d.offers.filter(o => o.offered).map(o => o.size));
+    const revision = await version(slug, d.live_version);
+    const color = revision && engineByRef(revision.engine)?.schema(revision.config).find(f => f.id === 'palette');
+    if (!revision?.approved_at || color?.type !== 'choice') return { status: 409, body: { error: 'monogram_color_schema_missing' } };
+    const colors = new Set(color.options.map(o => o.label.toLowerCase()));
+    const products = (inventory.products ?? []).filter(p => !p.is_deleted && p.offerings?.some(o => o.is_enabled && !o.is_deleted));
+    if (!products.length || products.some(p => {
+      const selection = monogramEtsySelections(p.property_values?.map(v => ({
+        property_id: v.property_id, formatted_name: v.property_name, formatted_value: v.values.length === 1 ? v.values[0] : '',
+      })));
+      return selection.problems.length || !sizes.has(selection.size ?? '')
+        || !colors.has(selection.personalization.find(v => v.formatted_name === 'Color')?.formatted_value?.toLowerCase() ?? '');
+    })) return { status: 422, body: { error: 'etsy_inventory_does_not_match_monogram' } };
+    // Record the source of the listing separately from the batch runner, which creates new Etsy drafts.
+    const [batch] = await deps.insert('studio_etsy_batches', { items: [{ slug, version: d.live_version, existingListingId: listingId }], proposed_by: caller.userId }) as { id: string }[];
+    await deps.insert('studio_etsy_listings', { design_slug: slug, version: d.live_version, batch_id: batch.id,
+      listing_id: listingId, state: 'published', step: 'attached_existing', created_by: caller.userId });
+    return { status: 200, body: { ok: true, listingId } };
+  }
+
   async function batchPropose(items: unknown, caller: Caller) {
     const list = Array.isArray(items) ? items.map((i) => ({ slug: String((i as { slug?: unknown }).slug ?? ''), version: Number((i as { version?: unknown }).version) })) : [];
     if (!list.length || list.length > 25 || list.some((i) => !i.slug || !Number.isInteger(i.version)) || new Set(list.map((i) => `${i.slug}@${i.version}`)).size !== list.length) return { status: 400, body: { error: 'one_to_25_unique_items' } };
@@ -409,6 +443,7 @@ export function createStudioAdminHandler(deps: StudioAdminDeps) {
       else if (action === 'price-audit') r = await priceAudit();
       else if (String(action).startsWith('etsy-') && !deps.etsy) r = { status: 503, body: { error: 'etsy_not_configured' } };
       else if (action === 'etsy-template' && typeof body.listingId === 'string' && /^[0-9]{1,20}$/.test(body.listingId)) r = await etsyTemplate(body.listingId, caller);
+      else if (action === 'etsy-attach-monogram') r = await attachMonogramListing(caller);
       else if (action === 'etsy-batch-propose') r = await batchPropose(body.items, caller);
       else if (action === 'etsy-batch-approve' && typeof body.batchId === 'string') {
         await deps.update('studio_etsy_batches', `id=eq.${enc(body.batchId)}&approved_at=is.null`, { approved_by: caller.userId, approved_at: new Date().toISOString() });
