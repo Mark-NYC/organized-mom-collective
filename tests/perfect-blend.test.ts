@@ -1,3 +1,4 @@
+import { BLEND_ETSY_VARIATION_IDS, readBlendEtsyOrder } from '../supabase/functions/_shared/perfect-blend/etsy-inventory';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, beforeAll } from 'vitest';
 import * as PDFLib from 'pdf-lib';
@@ -49,5 +50,35 @@ describe('Perfect Blend canvas fulfillment', () => {
     const scene=buildBlendScene(LISTING_ID,'TPB-248-S-II',names.join(', '),loaded());
     expect(scene.texts.filter(t=>t.field==='names').map(t=>t.text).join(' · ')).toBe(names.join(' · ').toUpperCase());
     expect(scene.texts.some(t=>t.field==='year')).toBe(false);
+  });
+});
+
+describe('verified Etsy Perfect Blend inventory', () => {
+  it('ties every SKU to one Etsy product, offering, and option pair', () => {
+    const ids = Object.values(BLEND_ETSY_VARIATION_IDS);
+    expect(Object.keys(BLEND_ETSY_VARIATION_IDS).sort()).toEqual(BLEND_VARIANTS.map(v => v.sku).sort());
+    expect(new Set(ids.map(v => v.productId)).size).toBe(20);
+    expect(new Set(ids.map(v => v.offeringId)).size).toBe(20);
+    expect(new Set(ids.map(v => [v.sizeAndColorValueId, v.thicknessValueId].join(':'))).size).toBe(20);
+  });
+
+  it('parses a matching receipt and refuses conflicting variants or personalization', () => {
+    const sku = 'TPB-248-S-II';
+    const ids = BLEND_ETSY_VARIATION_IDS[sku];
+    const personalization = { property_id: 54, formatted_value: 'James, Sarah; 2026' };
+    const tx = {
+      listing_id: LISTING_ID, sku, product_id: ids.productId, variations: [
+        { property_id: 513, value_id: ids.sizeAndColorValueId },
+        { property_id: 514, value_id: ids.thicknessValueId },
+        personalization,
+      ],
+    };
+    expect(readBlendEtsyOrder(tx).personalization).toEqual({ names: ['James', 'Sarah'], year: '2026' });
+    expect(() => readBlendEtsyOrder({ ...tx, listing_id: '123' })).toThrow('blend_unknown_variant');
+    expect(() => readBlendEtsyOrder({ ...tx, product_id: 1 })).toThrow('blend_etsy_product_mismatch');
+    expect(() => readBlendEtsyOrder({ ...tx, variations: [{ property_id: 514, value_id: 1 }, personalization] }))
+      .toThrow('blend_etsy_variation_mismatch');
+    expect(() => readBlendEtsyOrder({ ...tx, variations: [personalization, personalization] }))
+      .toThrow('blend_etsy_personalization_missing_or_ambiguous');
   });
 });
