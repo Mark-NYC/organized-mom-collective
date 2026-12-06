@@ -56,7 +56,7 @@ Deno.serve(async req=>{
    await db('etsy_connections?on_conflict=owner_id','POST',{owner_id:id,shop_id:String(shop.shop_id),access_token:t.access_token,refresh_token:t.refresh_token,expires_at:new Date(Date.now()+t.expires_in*1000).toISOString()},'resolution=merge-duplicates,return=minimal');
    return json({connected:true});
   }
-  if(body.action==='sync'||body.action==='inventory-preview'){
+  if(body.action==='sync'||body.action==='inventory-preview'||body.action==='perfect-blend-inventory'){
    const rows=await db('etsy_connections?'+filter);if(rows.length!==1)return json({error:'Connect Etsy first'},409);
    let c=rows[0];if(Date.parse(c.expires_at)<Date.now()+120000){
     const t=await token({grant_type:'refresh_token',refresh_token:c.refresh_token});
@@ -64,6 +64,13 @@ Deno.serve(async req=>{
     await db('etsy_connections?'+filter,'PATCH',patch);c={...c,...patch};
    }
    if(!/^\d+$/.test(c.shop_id))throw new Error('Invalid shop ID');
+   if(body.action==='perfect-blend-inventory'){
+    const listingId='4633602438';
+    const listing=await etsy('listings/'+listingId,c.access_token);
+    if(String(listing.shop_id)!==c.shop_id)throw new Error('Listing ownership mismatch');
+    const inventory=await etsy('listings/'+listingId+'/inventory',c.access_token);
+    return json({connected:true,snapshot:{listing_id:listingId,state:listing.state,etsy_inventory:inventory}});
+   }
    if(body.action==='inventory-preview'){
     const listing=await etsy('listings/4629213982',c.access_token);
     if(String(listing.shop_id)!==c.shop_id)throw new Error('Listing ownership mismatch');
