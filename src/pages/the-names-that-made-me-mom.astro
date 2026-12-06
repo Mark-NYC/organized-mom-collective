@@ -1,0 +1,158 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import ProductListing from '../components/shop/ProductListing.astro';
+import { FRAMES } from '../../supabase/functions/_shared/wall-art/catalog';
+import { palettes } from '../../supabase/functions/_shared/family-years/palettes';
+const sizes = FRAMES.filter(f => ['12x16','18x24','24x32'].includes(f.size));
+const colors = {
+  ivory: {...palettes.ivory, accent:'#bba48b'},
+  'black-white': {label:'Black & White',paper:'#ffffff',ink:'#222222',accent:'#b5b5b5'},
+  rust: {...palettes.rust,accent:'#c18b70'},
+  olive: {...palettes.olive,accent:'#939674'},
+  oxblood: {...palettes.oxblood,accent:'#a76b78'},
+  sage: {label:'Soft Sage',paper:'#f2eadb',ink:'#25211d',accent:'#a0a487'},
+};
+---
+<PublicLayout title="The Names That Made Me Mom | Personalized Framed Wall Art" description="Celebrate the names that made you Mom, Mama, Nana or Grandma with a personalized framed print." width="full" indexable={false}>
+<div class="bg-paper text-warm-ink">
+<ProductListing>
+  <div slot="gallery" class="min-w-0 w-full">
+    <div id="mom-wall" class="mom-wall">
+      <div id="mom-frame" class="mom-frame">
+        <svg id="mom-art" viewBox="0 0 1200 1600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Personalized motherhood artwork">
+          <rect id="mom-paper" width="1200" height="1600" fill="#f2eadb"/>
+          <g id="mom-ink" fill="#25211d" text-anchor="middle">
+            <text id="mom-heading" x="600" y="400" font-family="MomSerif" font-size="36" letter-spacing="8">THE NAMES THAT MADE ME</text>
+            <text id="mom-title" x="600" y="920" font-family="MomSerif" font-size="490" fill="#bba48b">MOM</text>
+            <g id="mom-names" font-family="MomScript" stroke="#f2eadb" stroke-width="10" stroke-linejoin="round" paint-order="stroke fill">
+              <text x="600" y="810" font-size="140">Olivia · Noah · Emma</text>
+            </g>
+            <g id="mom-footer-group">
+              <path id="mom-left-rule" d="M140 1120 H230" stroke="currentColor" stroke-width="2" fill="none"/>
+              <text id="mom-footer-art" x="600" y="1120" font-family="MomSerif" font-size="32" letter-spacing="7">MY GREATEST GIFTS</text>
+              <path id="mom-right-rule" d="M970 1120 H1060" stroke="currentColor" stroke-width="2" fill="none"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <p class="mt-3 text-center text-xs text-warm-soft">Live artwork preview · Natural wood frame illustration · Portrait 3:4</p>
+    <div class="mt-4 flex flex-wrap justify-center gap-3">
+      <button id="mom-frame-toggle" type="button" class="rounded-full border px-4 py-2 text-sm" aria-pressed="false">View flat artwork</button>
+      <button id="mom-export" type="button" class="rounded-full border px-4 py-2 text-sm" disabled>Export artwork PNG</button>
+      <button id="mom-mockup" type="button" class="rounded-full border px-4 py-2 text-sm" disabled>Export framed mockup</button>
+    </div>
+  </div>
+  <p class="label text-warm-soft">PERSONALIZED FAMILY WALL ART</p>
+  <h1>The Names That Made Me Mom</h1>
+  <p class="mt-3 leading-7 text-warm-soft">The sweetest names in your story. Celebrate the little people who made you Mom with a timeless personalized keepsake.</p>
+  <p id="mom-price" class="fd-price" aria-live="polite"></p>
+  <form id="mom-form" class="mt-6 space-y-4">
+    <label for="mom-title-input" class="fd-label">Title</label>
+    <select id="mom-title-input" class="fd-select">{['Mom','Mama','Mommy','Grandma','Nana','Gigi'].map(t=><option value={t}>{t}</option>)}</select>
+    <label for="mom-names-input" class="fd-label">Children’s names</label>
+    <textarea id="mom-names-input" class="fd-select" rows="5" aria-describedby="mom-help">Olivia&#10;Noah&#10;Emma</textarea>
+    <p id="mom-help" class="text-xs text-warm-soft">Enter 1–10 names, one per line, up to 24 characters each, in print order.</p>
+    <label for="mom-footer-input" class="fd-label">Footer (optional)</label>
+    <input id="mom-footer-input" class="fd-select" maxlength="42" value="My Greatest Gifts"/>
+    <label for="mom-color" class="fd-label">Colorway</label>
+    <select id="mom-color" class="fd-select">{Object.entries(colors).map(([key,p])=><option value={key} data-paper={p.paper} data-ink={p.ink} data-accent={p.accent}>{p.label}</option>)}</select>
+    <label for="mom-size" class="fd-label">Print size</label>
+    <select id="mom-size" class="fd-select">{sizes.map(s=><option value={s.size} data-price={s.defaultPriceCents} data-w={s.trimMm.w} data-h={s.trimMm.h}>{s.label}</option>)}</select>
+    <p class="text-xs text-warm-soft">Natural wood frame · 200 gsm premium matte paper · US shipping included in planned price.</p>
+    <p id="mom-status" role="status" aria-live="polite" class="text-sm">Loading artwork fonts…</p>
+    <button id="mom-reset" type="button" class="rounded-full border px-4 py-2 text-sm">Reset example</button>
+    <button type="button" class="fd-order w-full" disabled>Ordering not yet available</button>
+  </form>
+  <details class="fd-details"><summary>About the artwork</summary><p>Personalized names in flowing signature lettering layered over a large serif title. Choose a title for Mom or Grandma and a color that feels like home.</p></details>
+</ProductListing>
+<section class="mx-auto max-w-5xl px-5 py-12 sm:px-8">
+<h2 class="font-serif text-3xl">A gift only you could give</h2>
+<p class="mt-4 max-w-2xl leading-7 text-warm-soft">A personal Mother's Day, birthday or just-because gift celebrating the names that changed everything.</p>
+</section>
+</div>
+</PublicLayout>
+<style>
+@font-face{font-family:MomScript;src:url('/fonts/barokah/BarokahSignature.ttf') format('truetype');font-display:swap}
+@font-face{font-family:MomSerif;src:url('/fonts/family-values/cormorant-garamond.ttf') format('truetype');font-display:swap}
+.mom-wall{display:flex;justify-content:center;align-items:center;background:#e9e2d8;padding:clamp(18px,5vw,48px);border-radius:4px;min-height:300px}
+.mom-frame{width:min(100%,460px);box-sizing:border-box;border:12px solid #b9906a;border-image:linear-gradient(135deg,#d0af8a,#a77d56 60%,#c09670) 1;box-shadow:0 12px 24px #0003}
+.mom-frame.flat{border:0;box-shadow:none}
+#mom-art{display:block;width:100%;height:auto}
+#mom-form button:disabled,#mom-export:disabled,#mom-mockup:disabled{opacity:.5;cursor:not-allowed}
+</style>
+<script>
+import { toPng } from 'html-to-image';
+const get = <T extends Element>(id:string) => document.getElementById(id) as unknown as T;
+const title=get<HTMLSelectElement>('mom-title-input'), names=get<HTMLTextAreaElement>('mom-names-input'), footer=get<HTMLInputElement>('mom-footer-input'), color=get<HTMLSelectElement>('mom-color'), size=get<HTMLSelectElement>('mom-size');
+const art=get<SVGSVGElement>('mom-art'), frame=get<HTMLElement>('mom-frame'), wall=get<HTMLElement>('mom-wall');
+const group=get<SVGGElement>('mom-names'), status=get<HTMLElement>('mom-status');
+const exportButton=get<HTMLButtonElement>('mom-export'), mockupButton=get<HTMLButtonElement>('mom-mockup');
+const ns='http://www.w3.org/2000/svg';
+let fontsReady=false, fontsFailed=false, valid=false, exporting=false;
+function fit(el:SVGTextElement,width:number,height:number,y:number,initial:number){
+  el.removeAttribute('transform'); el.setAttribute('font-size',String(initial));
+  const b=el.getBBox(); if(!b.width||!b.height)return;
+  const k=Math.min(1,width/b.width,height/b.height);
+  el.setAttribute('transform','translate(600 '+y+') scale('+k+') translate('+(-(b.x+b.width/2))+' '+(-(b.y+b.height/2))+')');
+}
+function draw(){
+  const p=color.selectedOptions[0], s=size.selectedOptions[0];
+  const paper=p.dataset.paper!, ink=p.dataset.ink!, accent=p.dataset.accent!;
+  get<SVGRectElement>('mom-paper').setAttribute('fill',paper);
+  get<SVGGElement>('mom-ink').setAttribute('fill',ink);
+  get<SVGGElement>('mom-ink').style.color=ink;
+  group.setAttribute('stroke',paper);
+  const titleArt=get<SVGTextElement>('mom-title');
+  titleArt.textContent=title.value.toUpperCase();titleArt.setAttribute('fill',accent);
+  fit(titleArt,1020,440,800,600);
+  fit(get<SVGTextElement>('mom-heading'),1000,48,440,48);
+  const list=names.value.split(/\r?\n/).map(n=>n.trim().normalize('NFC')).filter(Boolean);
+  const foot=footer.value.trim().normalize('NFC');
+  const good=list.length>=1&&list.length<=10&&list.every(n=>[...n].length<=24&&/^[\p{L}\p{M}][\p{L}\p{M} .'’\-]*$/u.test(n));
+  const goodFooter=[...foot].length<=42&&/^[\p{L}\p{M}\p{N} .'’&,!\-]*$/u.test(foot);
+  group.replaceChildren();
+  if(good){
+    const rows:string[][]=[]; let current:string[]=[];
+    for(const n of list){if(current.length&&(current.length>=3||current.join(' · ').length+n.length>36)){rows.push(current);current=[];}current.push(n);}
+    if(current.length)rows.push(current);
+    const step=Math.min(115,370/rows.length);
+    rows.forEach((row,i)=>{const t=document.createElementNS(ns,'text');t.setAttribute('x','600');t.setAttribute('y','0');t.textContent=row.join(' · ');group.append(t);fit(t,1070,step*.94,800+(i-(rows.length-1)/2)*step,210);});
+  }
+  const f=get<SVGTextElement>('mom-footer-art');f.textContent=goodFooter?foot.toUpperCase():'';
+  fit(f,690,44,1150,42);
+  const fg=get<SVGGElement>('mom-footer-group');fg.setAttribute('visibility',goodFooter&&foot?'visible':'hidden');
+  const box=f.getBoundingClientRect(); const svgBox=art.getBoundingClientRect();
+  const half=svgBox.width?box.width/svgBox.width*600:200;
+  get<SVGPathElement>('mom-left-rule').setAttribute('d','M140 1150 H'+Math.max(140,600-half-40));
+  get<SVGPathElement>('mom-right-rule').setAttribute('d','M'+Math.min(1060,600+half+40)+' 1150 H1060');
+  get<HTMLElement>('mom-price').textContent='$'+(Number(s.dataset.price)/100).toFixed(2)+' · planned price';
+  valid=good&&goodFooter&&fontsReady;
+  status.textContent=fontsFailed?'Artwork fonts could not load. Refresh to try again.':!good?'Enter 1–10 valid names, up to 24 characters each.':!goodFooter?'Use up to 42 letters, numbers or basic punctuation for the footer.':!fontsReady?'Loading artwork fonts…':'Live preview ready. Ordering is disabled during design approval.';
+  exportButton.disabled=!valid||exporting;mockupButton.disabled=!valid||exporting;
+}
+get<HTMLFormElement>('mom-form').addEventListener('submit',e=>e.preventDefault());
+[title,names,footer,color,size].forEach(el=>el.addEventListener('input',draw));
+get<HTMLButtonElement>('mom-reset').addEventListener('click',()=>{title.value='Mom';names.value='Olivia\nNoah\nEmma';footer.value='My Greatest Gifts';color.value='ivory';size.value='12x16';draw();});
+const toggle=get<HTMLButtonElement>('mom-frame-toggle');
+toggle.addEventListener('click',()=>{const flat=frame.classList.toggle('flat');toggle.setAttribute('aria-pressed',String(flat));toggle.textContent=flat?'View framed artwork':'View flat artwork';draw();});
+async function download(framed:boolean){
+  if(!valid||exporting)return;
+  exporting=true;draw();
+  const wasFlat=frame.classList.contains('flat');
+  try{
+    if(framed)frame.classList.remove('flat');
+    const node=framed?wall:art;
+    const width=node.getBoundingClientRect().width;
+    const selected=size.selectedOptions[0];
+    const target=framed?3000:Math.ceil(Number(selected.dataset.w)/25.4*300);
+    const url=await toPng(node,{pixelRatio:target/width,cacheBust:false});
+    const a=document.createElement('a');a.href=url;a.download='names-that-made-me-'+title.value.toLowerCase()+'-'+size.value+'-'+color.value+(framed?'-mockup':'-artwork')+'.png';a.click();
+  }catch{status.textContent='Image export failed. Please try again.';return;}
+  finally{frame.classList.toggle('flat',wasFlat);exporting=false;exportButton.disabled=!valid;mockupButton.disabled=!valid;}
+}
+exportButton.addEventListener('click',()=>void download(false));
+mockupButton.addEventListener('click',()=>void download(true));
+draw();
+Promise.all([document.fonts.load('210px MomScript'),document.fonts.load('600px MomSerif')]).then(loaded=>{if(loaded.some(a=>!a.length))throw new Error('font missing');fontsReady=true;draw();}).catch(()=>{fontsFailed=true;draw();});
+</script>
