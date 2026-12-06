@@ -554,6 +554,10 @@ Shipping was quoted by the deployed read-only `shop-gelato-catalog` to the Sprin
 - **Size-only lookups (audit).** `variantBySizeText` in `products.ts` serves only Family Definition's own Etsy listings. Every new path is design-scoped.
 
 
+## Together Since (personalized landscape framed print): ON SALE 2026-12-06
+
+Two names, a date and a heading on the standard natural wood frame in landscape (`_hor` UIDs, 16 × 12 and 24 × 18), five colorways, rendered per order. Functions `shop-together-since-checkout` and `shop-together-since-admin` (Verify JWT off), migration `20261230000000_shop_together_since.sql`, Etsy listing 4633692483. Everything (engine, Etsy mapping, prices, preview drafts, switches): [docs/shop/TOGETHER_SINCE.md](../docs/shop/TOGETHER_SINCE.md).
+
 ## Our Children (personalized framed print): BUILT, NOT ON SALE (2026-12-03)
 
 Personalized names on the standard natural wood frame (four sizes), rendered per order like the house rules sign. Functions `shop-our-children-checkout` and `shop-our-children-admin` (Verify JWT off), migration `20261226000000_shop_our_children.sql`. Everything (engine, prices, margins, preview drafts, launch steps): [docs/shop/OUR_CHILDREN.md](../docs/shop/OUR_CHILDREN.md).
