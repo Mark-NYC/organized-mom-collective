@@ -110,6 +110,64 @@ function Order({ order, run }: { order: EtsyOrder; run: Call }) {
   </article>;
 }
 
+/** The generator's PNG downloads, kept for the owner (removed from the public listing 2026-12-06). */
+async function downloadPng(svg: string, framed: boolean, name: string) {
+  const url = URL.createObjectURL(new Blob([svg.replace('<svg ', '<svg width="3200" height="2400" ')], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const image = new Image();
+    await new Promise<void>((ok, fail) => { image.onload = () => ok(); image.onerror = () => fail(new Error('render')); image.src = url; });
+    const canvas = document.createElement('canvas');
+    canvas.width = framed ? 3000 : 3200; canvas.height = 2400;
+    const ctx = canvas.getContext('2d')!;
+    if (framed) {
+      ctx.fillStyle = '#e9e2d8'; ctx.fillRect(0, 0, 3000, 2400);
+      ctx.save(); ctx.shadowColor = '#0003'; ctx.shadowBlur = 48; ctx.shadowOffsetY = 28; ctx.fillStyle = '#b28c62'; ctx.fillRect(260, 260, 2480, 1880); ctx.restore();
+      const grain = ctx.createLinearGradient(260, 260, 2740, 2140); grain.addColorStop(0, '#d3b38c'); grain.addColorStop(0.5, '#ad855d'); grain.addColorStop(1, '#c6a47d');
+      ctx.fillStyle = grain; ctx.fillRect(260, 260, 2480, 1880);
+      ctx.fillStyle = '#806446'; ctx.fillRect(294, 294, 2412, 1812);
+      ctx.drawImage(image, 300, 300, 2400, 1800);
+    } else ctx.drawImage(image, 0, 0, 3200, 2400);
+    const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('png'))), 'image/png'));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob); link.download = name;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function ArtworkExport() {
+  const [p, setP] = useState<Personalization>({ size: '16x12', color: 'ivory', first: 'James', second: 'Elizabeth', date: '2014-06-14', heading: 'Together Since' });
+  const [svg, setSvg] = useState('');
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    let current = true;
+    const parsed = normalizePersonalization(p);
+    if (!parsed.ok) { setSvg(''); setNote(parsed.errors.map((e) => `${e.field} ${e.code}`).join(', ')); return; }
+    void layout(parsed.value).then((r) => { if (!current) return; setSvg(r.ok ? sceneSvg(r.scene) : ''); setNote(r.ok ? '' : r.issues.map((i) => `${i.field} ${i.code}`).join(', ')); })
+      .catch(() => { if (current) setNote('Fonts unavailable.'); });
+    return () => { current = false; };
+  }, [JSON.stringify(p)]);
+  const set = (k: keyof Personalization) => (e: { target: { value: string } }) => setP({ ...p, [k]: e.target.value });
+  const save = (framed: boolean) => void downloadPng(svg, framed, `together-since-${p.color}${framed ? '-mockup' : '-artwork'}.png`).catch(() => setNote('Export failed.'));
+  return <section className="space-y-2">
+    <h2 className="text-lg font-semibold">Artwork export (PNG)</h2>
+    <div className="grid gap-4 sm:grid-cols-[1fr_320px]">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block">First name<input className={adminInput} value={p.first} onChange={set('first')} /></label>
+        <label className="block">Second name<input className={adminInput} value={p.second} onChange={set('second')} /></label>
+        <label className="block">Date (YYYY-MM-DD)<input className={adminInput} value={p.date} onChange={set('date')} /></label>
+        <label className="block">Heading<input className={adminInput} value={p.heading} onChange={set('heading')} /></label>
+        <label className="block">Colorway<select className={adminInput} value={p.color} onChange={set('color')}>{Object.entries(COLORWAYS).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}</select></label>
+      </div>
+      <div>{svg && <div className="border border-rule [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />}{note && <p role="status">{note}</p>}</div>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <button className={button} disabled={!svg} onClick={() => save(false)}>Download artwork PNG (3200 × 2400)</button>
+      <button className={button} disabled={!svg} onClick={() => save(true)}>Download framed mockup PNG</button>
+    </div>
+  </section>;
+}
+
 function Tools({ ctx }: { ctx: AdminContext }) {
   const [queue, setQueue] = useState<Queue>({ orders: [] });
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -180,6 +238,7 @@ function Tools({ ctx }: { ctx: AdminContext }) {
       {message && <p role="status">{message}</p>}
       {queue.orders.map((order) => <Order key={`${order.transaction_id}-${order.revision}-${order.status}`} order={order} run={run} />)}
     </section>
+    <ArtworkExport />
   </div>;
 }
 
