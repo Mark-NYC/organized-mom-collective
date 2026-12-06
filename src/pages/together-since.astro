@@ -1,12 +1,18 @@
 ---
+import ProductListing from '../components/shop/ProductListing.astro';
+import ProductGallery from '../components/shop/ProductGallery.astro';
+const listingPhotos = Array.from({ length: 8 }, (_, i) => ({ src: `/images/shop/together-since/${i + 2}.webp`, alt: `Together Since personalized framed print, product photo ${i + 1}`, caption: `Product photo ${i + 1}` }));
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { palettes } from '../../supabase/functions/_shared/family-years/palettes';
 const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White', paper: '#ffffff', ink: '#000000' }, rust: palettes.rust, olive: palettes.olive, oxblood: palettes.oxblood };
 ---
 <PublicLayout title="Together Since | Personalized Wedding & Anniversary Print" description="Create a personalized keepsake celebrating your names and the day your story began." width="full" indexable={false}>
-  <main class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
-    <div class="grid gap-10 lg:grid-cols-[1.35fr_0.95fr] lg:items-start">
-      <div>
+  <div class="bg-paper text-warm-ink">
+    <ProductListing>
+      <div slot="gallery" class="min-w-0 w-full">
+        <ProductGallery photos={listingPhotos}/>
+        <div class="mt-8 min-w-0 w-full">
+        <h2 class="mb-4 text-center font-semibold">Your personalized preview</h2>
         <div id="together-frame" class="together-frame"><svg id="together-art" viewBox="0 0 1600 1200" role="img" aria-label="Personalized Together Since artwork" xmlns="http://www.w3.org/2000/svg">
           <rect id="together-paper" width="1600" height="1200" fill="#f2eadb"/>
           <g id="together-ink" fill="#25211d" text-anchor="middle">
@@ -19,9 +25,9 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
         <p class="mt-3 text-center text-sm">Live artwork preview · Landscape 4:3 design</p>
         <div class="mt-4 flex flex-wrap justify-center gap-3"><button id="together-export" type="button" class="rounded border px-4 py-2 text-sm" disabled>Export flat artwork PNG</button><button id="together-mockup" type="button" class="rounded border px-4 py-2 text-sm" disabled>Export framed mockup PNG</button></div>
         <p id="together-export-status" class="mt-2 text-center text-sm" role="status" aria-live="polite"></p>
+        </div>
       </div>
-      <section>
-        <p class="text-sm font-bold tracking-widest uppercase">Personalized wedding &amp; anniversary wall art</p>
+        <p class="label text-warm-soft">Personalized wedding &amp; anniversary wall art</p>
         <h1 class="mt-3 text-4xl font-bold">Together Since</h1>
         <p class="mt-4">Two names. One story. Celebrate the day your life together began with a timeless personalized keepsake.</p>
         <form id="together-form" class="mt-8 space-y-5">
@@ -45,10 +51,14 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
           <p id="together-error" role="status" aria-live="polite" class="text-sm text-red-700"></p>
           <button type="button" id="together-reset" class="rounded border px-4 py-2">Reset example</button>
         </form>
-        <p class="mt-6 text-sm">Design preview only. Ordering is not yet available.</p>
-      </section>
-    </div>
-  </main>
+        <div class="mt-6 space-y-3 border-t border-warm-rule pt-5">
+          <p class="text-sm text-warm-soft">Choose 16 × 12 or 24 × 18 inches on Etsy. Natural wood frame; personalized to order.</p>
+          <a class="fd-order" href="https://www.etsy.com/listing/4633692483">Order on Etsy</a>
+          <p class="text-xs text-warm-soft">Direct website checkout is not yet available.</p>
+        </div>
+        <details class="fd-details"><summary>About the artwork</summary><p>Celebrate your wedding, anniversary or the day you first met. Customize two names, a special date, a heading and your preferred color combination.</p></details>
+    </ProductListing>
+  </div>
 </PublicLayout>
 <style>
   @font-face{font-family:TogetherScript;src:url('/fonts/barokah/BarokahSignature.ttf') format('truetype');font-display:swap}
