@@ -10,6 +10,8 @@
 import snapshot from './studio-designs.json';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabase-config';
 import type { DesignRecord } from '../../supabase/functions/_shared/studio/design';
+import { engineByRef } from '../../supabase/functions/_shared/studio/engines';
+import { lineById } from '../../supabase/functions/_shared/studio/products';
 
 export interface StudioPublicDesign {
   slug: string;
@@ -48,7 +50,14 @@ export const STUDIO_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+){0,7}$/;
 export const studioPath = (slug: string) => `/personalized/${slug}`;
 
 export function getStudioDesigns(): Promise<StudioPublicDesign[]> {
-  cache ??= fetchDesigns().then((live) => (live ?? (snapshot as StudioPublicDesign[])).filter((d) => d && STUDIO_SLUG.test(d.slug) && d.sizes?.length));
+  cache ??= fetchDesigns().then((live) => (live ?? (snapshot as StudioPublicDesign[])).filter((d) => {
+    if (!d || !STUDIO_SLUG.test(d.slug) || !d.sizes?.length) return false;
+    // A design published with an engine or product line this build doesn't have yet (work on another branch)
+    // gets no page, card or sitemap entry: the page could only say "not available" and checkout would refuse it.
+    if (engineByRef(d.engine) && lineById(d.line)) return true;
+    console.warn(`[studio] ${d.slug}: engine ${d.engine} / line ${d.line} not in this build; page skipped`);
+    return false;
+  }));
   return cache;
 }
 
