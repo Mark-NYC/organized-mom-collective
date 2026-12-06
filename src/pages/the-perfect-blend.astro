@@ -11,7 +11,7 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
           <rect id="blend-paper" width="1800" height="600" fill="#f2eadb"/>
           <g id="blend-ink" fill="#25211d" text-anchor="middle">
             <text id="blend-year" x="900" y="112" font-family="BlendSerif" font-size="33" letter-spacing="8">ESTABLISHED 2026</text>
-            <text id="blend-heading" x="900" y="286" font-family="BlendScript" font-size="165">the perfect blend</text>
+            <text id="blend-heading" x="900" y="286" font-family="BlendScript" font-size="450"><tspan style="font-feature-settings: &quot;salt&quot; 1">t</tspan><tspan>he perfect blen</tspan><tspan style="font-feature-settings: &quot;swsh&quot; 1">d</tspan></text>
             <g id="blend-names" font-family="BlendSerif" font-size="30" letter-spacing="4"></g>
           </g>
         </svg></div>
@@ -74,8 +74,8 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
     const validYear = !year.value || /^[12][0-9]{3}$/.test(year.value);
     error.textContent = !valid ? 'Enter 2–10 valid names, up to 20 characters each.' : !validYear ? 'Enter a four-digit year or leave it blank.' : '';
     yearText.textContent = validYear && year.value ? 'ESTABLISHED '+year.value : '';
-    fit(yearText, 1200, 34, 112, 34);
-    fit(heading, 1550, 220, 286, 300);
+    fit(yearText, 1200, 40, 80, 43);
+    fit(heading, 1680, 290, 292, 900);
     nameGroup.replaceChildren();
     if (!valid) return;
     const rows: string[][] = [];
@@ -91,12 +91,12 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
       const el = document.createElementNS(ns,'text');
       el.setAttribute('x','900');el.setAttribute('y','0');
       el.textContent=r.join(' · ');nameGroup.append(el);
-      fit(el, 1500, 34, 470+(i-(rows.length-1)/2)*spacing, 34);
+      fit(el, 1500, 34, 500+(i-(rows.length-1)/2)*spacing, 42);
     });
   }
   document.querySelector('#blend-form')!.addEventListener('submit', e=>e.preventDefault());
   [year,names,color].forEach(el=>el.addEventListener('input',draw));
   document.querySelector('#blend-reset')!.addEventListener('click',()=>{year.value='2026';names.value='James\nSarah\nOlivia\nNoah\nEmma';color.value='ivory';draw();});
   draw();
-  Promise.all([document.fonts.load('300px BlendScript'),document.fonts.load('34px BlendSerif')]).then(draw).catch(()=>{error.textContent='The artwork fonts could not load.';});
+  Promise.all([document.fonts.load('900px BlendScript'),document.fonts.load('34px BlendSerif')]).then(draw).catch(()=>{error.textContent='The artwork fonts could not load.';});
 </script>
