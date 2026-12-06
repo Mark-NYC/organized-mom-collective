@@ -20,6 +20,7 @@ export function buildBlendScene(listingId: string, sku: string, raw: string, fon
   if (!v) throw new Error('blend_unknown_variant');
   const { names, year } = parseBlendPersonalization(raw);
   const { w, h } = v.frontMm;
+  const ink = v.color.ink;
   const k = w / 1800;
   const scene: Scene = { trimMm: { w, h }, paper: v.color.paper, shapes: [], texts: [] };
   function place(cmds: Cmd[], text: string, font: GlyphFont, initial: number, maxW: number, maxH: number, y: number, field: string | null, allowSideClip = false) {
@@ -34,7 +35,7 @@ export function buildBlendScene(listingId: string, sku: string, raw: string, fon
     if (box.l < 0 || box.r > w || box.t < 0 || box.b > h) throw new Error('blend_ink_outside_front');
     const cap = capHeightMm(font, initial*s);
     if (!allowSideClip && cap < 2.5) throw new Error('blend_text_too_small');
-    scene.shapes.push({ kind:'fill', cmds:placed, color:v.color.ink, rule:'nonzero', role:'text', ...(field ? {field} : {}) });
+    scene.shapes.push({ kind:'fill', cmds:placed, color:ink, rule:'nonzero', role:'text', ...(field ? {field} : {}) });
     scene.texts.push({field,text,emMm:initial*s,capHeightMm:cap,box,scale:factor});
   }
   function line(font: GlyphFont, text: string, em: number, tracking: number, mw: number, mh: number, y: number, field: string) {
