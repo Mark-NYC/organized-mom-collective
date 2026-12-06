@@ -4,23 +4,23 @@ import { palettes } from '../../supabase/functions/_shared/family-years/palettes
 const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White', paper: '#ffffff', ink: '#000000' }, rust: palettes.rust, olive: palettes.olive, oxblood: palettes.oxblood };
 ---
 <PublicLayout title="The Perfect Blend | Personalized Blended Family Print" description="Create a personalized family keepsake with your names and established year." width="full" indexable={false}>
-  <main class="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-    <div class="grid gap-10 lg:grid-cols-2 lg:items-start">
+  <main class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+    <div class="grid gap-10 lg:grid-cols-[1.35fr_0.95fr] lg:items-start">
       <div>
-        <div class="blend-frame"><svg id="blend-art" viewBox="0 0 1200 900" role="img" aria-label="Personalized Perfect Blend artwork" xmlns="http://www.w3.org/2000/svg">
-          <rect id="blend-paper" width="1200" height="900" fill="#f2eadb"/>
+        <div class="blend-frame"><svg id="blend-art" viewBox="0 0 1800 600" role="img" aria-label="Personalized Perfect Blend artwork" xmlns="http://www.w3.org/2000/svg">
+          <rect id="blend-paper" width="1800" height="600" fill="#f2eadb"/>
           <g id="blend-ink" fill="#25211d" text-anchor="middle">
-            <text id="blend-year" x="600" y="235" font-family="BlendSerif" font-size="33" letter-spacing="8">ESTABLISHED 2026</text>
-            <text id="blend-heading" x="600" y="480" font-family="BlendScript" font-size="165">the perfect blend</text>
+            <text id="blend-year" x="900" y="112" font-family="BlendSerif" font-size="33" letter-spacing="8">ESTABLISHED 2026</text>
+            <text id="blend-heading" x="900" y="286" font-family="BlendScript" font-size="165">the perfect blend</text>
             <g id="blend-names" font-family="BlendSerif" font-size="30" letter-spacing="4"></g>
           </g>
         </svg></div>
-        <p class="mt-3 text-center text-sm">Live artwork preview · Landscape design</p>
+        <p class="mt-3 text-center text-sm">Live artwork preview · Panoramic 3:1 design</p>
       </div>
       <section>
         <p class="text-sm font-bold tracking-widest uppercase">Personalized family wall art</p>
         <h1 class="mt-3 text-4xl font-bold">The Perfect Blend</h1>
-        <p class="mt-4">Different beginnings. One family. Celebrate the people who make your family yours with a personalized keepsake.</p>
+        <p class="mt-4">Different beginnings. One family. Celebrate the people who make your family yours with a personalized panoramic keepsake.</p>
         <form id="blend-form" class="mt-8 space-y-5">
           <label class="block font-semibold">Established year (optional)
             <input id="blend-year-input" inputmode="numeric" maxlength="4" pattern="[12][0-9]{3}" value="2026" class="mt-2 block w-full rounded border px-3 py-2"/>
@@ -63,7 +63,7 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
     const b = el.getBBox();
     if (!b.width || !b.height) return;
     const scale = Math.min(1, maxWidth / b.width, maxHeight / b.height);
-    el.setAttribute('transform', 'translate(600 '+targetY+') scale('+scale+') translate('+(-(b.x+b.width/2))+' '+(-(b.y+b.height/2))+')');
+    el.setAttribute('transform', 'translate(900 '+targetY+') scale('+scale+') translate('+(-(b.x+b.width/2))+' '+(-(b.y+b.height/2))+')');
   }
   function draw() {
     const opt = color.selectedOptions[0];
@@ -74,28 +74,29 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
     const validYear = !year.value || /^[12][0-9]{3}$/.test(year.value);
     error.textContent = !valid ? 'Enter 2–10 valid names, up to 20 characters each.' : !validYear ? 'Enter a four-digit year or leave it blank.' : '';
     yearText.textContent = validYear && year.value ? 'ESTABLISHED '+year.value : '';
-    fit(yearText, 900, 38, 225, 38);
-    fit(heading, 1040, 300, 450, 200);
+    fit(yearText, 1200, 34, 112, 34);
+    fit(heading, 1550, 220, 286, 300);
     nameGroup.replaceChildren();
     if (!valid) return;
     const rows: string[][] = [];
     let row: string[] = [];
     for(const name of items) {
-      if(row.length && [...row.join(' · ')+' · '+name].length>46) {rows.push(row);row=[];}
+      if(row.length && [...row.join(' · ')+' · '+name].length>74) {rows.push(row);row=[];}
       row.push(name.toLocaleUpperCase('en-US'));
     }
     if(row.length) rows.push(row);
-    const spacing = Math.min(52, 185 / rows.length);
+    if (rows.length > 2) { const mid = Math.ceil(items.length / 2); const upper = items.map(n => n.toLocaleUpperCase('en-US')); rows.splice(0, rows.length, upper.slice(0,mid), upper.slice(mid)); }
+    const spacing = 42;
     rows.forEach((r,i)=>{
       const el = document.createElementNS(ns,'text');
-      el.setAttribute('x','600');el.setAttribute('y','0');
+      el.setAttribute('x','900');el.setAttribute('y','0');
       el.textContent=r.join(' · ');nameGroup.append(el);
-      fit(el, 1020, spacing*.65, 680+(i-(rows.length-1)/2)*spacing, 34);
+      fit(el, 1500, 34, 470+(i-(rows.length-1)/2)*spacing, 34);
     });
   }
   document.querySelector('#blend-form')!.addEventListener('submit', e=>e.preventDefault());
   [year,names,color].forEach(el=>el.addEventListener('input',draw));
   document.querySelector('#blend-reset')!.addEventListener('click',()=>{year.value='2026';names.value='James\nSarah\nOlivia\nNoah\nEmma';color.value='ivory';draw();});
   draw();
-  Promise.all([document.fonts.load('200px BlendScript'),document.fonts.load('34px BlendSerif')]).then(draw).catch(()=>{error.textContent='The artwork fonts could not load.';});
+  Promise.all([document.fonts.load('300px BlendScript'),document.fonts.load('34px BlendSerif')]).then(draw).catch(()=>{error.textContent='The artwork fonts could not load.';});
 </script>
