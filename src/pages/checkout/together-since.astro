@@ -1,0 +1,152 @@
+---
+/**
+ * /checkout/together-since: confirm, then pay for, a personalized Together Since print (Stripe embedded checkout).
+ * The design comes from the product page in sessionStorage. Step 1 shows the exact print (drawn by the print
+ * engine) with names, date and heading spelled out, and asks her to confirm; only then is checkout opened. The
+ * server (shop-together-since-checkout) validates and lays it out again with the print fonts, re-checks Gelato,
+ * prices it from the database and stores the exact design.
+ */
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import CheckoutHeader from '../../components/shop/CheckoutHeader.astro';
+import { PERSONALIZED_LINE } from '../../data/support';
+import { routes } from '../../routes';
+---
+<PublicLayout title="Checkout: Together Since" description="Order your personalized Together Since print." indexable={false} chrome={false} width="full">
+  <CheckoutHeader />
+  <div class="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+    <h1 class="page-title">Checkout</h1>
+    <div class="mt-6 grid gap-8 sm:mt-8 lg:grid-cols-[.9fr_1.1fr] lg:items-start">
+      <aside id="summary" class="hidden">
+        <div class="flex justify-center bg-[#f1f2f2] py-6">
+          <div class="ts-mini"><div id="summary-art" role="img" aria-label="Your personalized print"></div></div>
+        </div>
+        <p class="mt-2 text-center text-xs text-soft">This is the print we’ll make.</p>
+        <dl class="mt-5 border-t-2 border-ink">
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Together Since</dt><dd id="summary-size" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Names</dt><dd id="summary-names" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Date</dt><dd id="summary-date" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Heading</dt><dd id="summary-heading" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>Colorway</dt><dd id="summary-color" class="text-right"></dd></div>
+          <div class="flex justify-between gap-4 border-b border-rule py-3"><dt>US shipping</dt><dd class="text-right">Included</dd></div>
+          <div class="flex justify-between gap-4 py-3 font-bold"><dt>Price</dt><dd id="summary-price" class="text-right"></dd></div>
+        </dl>
+        <p class="mt-2 text-sm text-soft">Printed and framed to order. Sales tax, if any, is added at payment.</p>
+        <button type="button" id="change-design" class="text-link mt-4">Change my design</button>
+      </aside>
+      <section aria-label="Payment">
+        <p id="status" role="status" class="py-10 text-center text-soft">Loading your design…</p>
+        <div id="confirm" class="hidden space-y-4">
+          <h2 class="text-[1.3rem] font-bold leading-tight">Check your print</h2>
+          <p class="leading-relaxed">We print exactly what you see, letter for letter. Please check both names, the date and the heading before you pay.</p>
+          <label class="flex items-start gap-3 rounded-md border border-rule p-4">
+            <input type="checkbox" id="confirm-box" class="mt-1" />
+            <span>The names, spelling, date, colors and size are correct. I understand personalized prints are made to order.</span>
+          </label>
+          <p class="text-sm text-soft">{PERSONALIZED_LINE}</p>
+          <button type="button" id="continue" class="btn-primary w-full disabled:opacity-50" disabled>Continue to payment</button>
+        </div>
+        <div id="problem" class="mx-auto hidden max-w-md py-10 text-center">
+          <h2 id="problem-title" class="text-[1.3rem] font-bold leading-tight"></h2>
+          <p id="problem-body" class="mt-3 leading-relaxed"></p>
+          <a href={routes.togetherSince} class="btn-primary mt-6">Back to your design</a>
+        </div>
+        <div id="stripe-checkout"></div>
+      </section>
+    </div>
+  </div>
+</PublicLayout>
+<style is:global>
+.ts-mini{border:10px solid #b9906a;box-shadow:0 8px 20px #0003;background:#fff;width:min(380px,84vw)}
+.ts-mini svg{display:block;width:100%;height:auto}
+</style>
+<script>
+import { COLORWAYS, normalizePersonalization, printedDate, sizeSpec, type Personalization } from '../../../supabase/functions/_shared/together-since/design';
+import { layout, loadOrderDesign, loadVariants, saveDraft, sceneSvg, startTogetherSinceCheckout } from '../../lib/together-since';
+import { cancelCheckout, loadStripe } from '../../lib/shop';
+import { routes } from '../../routes';
+
+const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+
+function problem(title: string, body: string) {
+  $('#status').classList.add('hidden');
+  $('#confirm').classList.add('hidden');
+  $('#problem-title').textContent = title;
+  $('#problem-body').textContent = body;
+  $('#problem').classList.remove('hidden');
+}
+
+let sessionId: string | null = null;
+let destroy: (() => void) | null = null;
+let design: Personalization | null = null;
+$('#change-design').addEventListener('click', () => {
+  if (sessionId) cancelCheckout(sessionId); // frees the held order slot now instead of when Stripe expires it
+  destroy?.();
+  if (design) saveDraft(design);
+  location.href = routes.togetherSince;
+});
+
+const messages: Record<string, [string, string]> = {
+  sold_out: ['That size just became unavailable', 'Our print partner can’t make that frame right now. Please pick another size.'],
+  unavailable: ['This print isn’t available right now', 'Please check back soon.'],
+  checkout_closed: ['Ordering isn’t open right now', 'Please check back soon.'],
+  rate_limited: ['Too many attempts', 'Please wait a few minutes and try again.'],
+  invalid_personalization: ['Please check your design', 'Each name needs letters, and the date must be a real date.'],
+  design_does_not_fit: ['Your design needs a small change', 'A line doesn’t fit the print. Go back and try a shorter version.'],
+};
+
+async function pay(p: Personalization) {
+  $('#confirm').classList.add('hidden');
+  $('#status').textContent = 'Loading secure checkout…';
+  $('#status').classList.remove('hidden');
+  const res = await startTogetherSinceCheckout(p);
+  if ('error' in res) {
+    const [title, body] = messages[res.error] ?? ['We couldn’t open checkout', 'Please try again in a moment.'];
+    problem(title, res.details?.length && res.error === 'design_does_not_fit' ? `${body} ${res.details.join(' ')}` : body);
+    return;
+  }
+  try {
+    const stripe = await loadStripe();
+    const embedded = await stripe.initEmbeddedCheckout({ fetchClientSecret: async () => res.client_secret });
+    sessionId = res.session_id;
+    destroy = () => embedded.destroy();
+    $('#status').classList.add('hidden');
+    embedded.mount('#stripe-checkout');
+  } catch {
+    cancelCheckout(res.session_id);
+    problem('We couldn’t load the secure payment form', 'Check your connection and try again.');
+  }
+}
+
+(async () => {
+  const parsed = normalizePersonalization(loadOrderDesign());
+  if (!parsed.ok) {
+    problem('Start with your design', 'Enter your names, date and heading on the Together Since page, then choose Review and order.');
+    return;
+  }
+  const p = parsed.value;
+  design = p;
+  const s = sizeSpec(p.size);
+  $('#summary-size').textContent = `${s.label}, natural wood frame`;
+  $('#summary-names').textContent = `${p.first} & ${p.second}`;
+  $('#summary-date').textContent = printedDate(p.date).replace(/ \. /g, '/');
+  $('#summary-heading').textContent = p.heading.toLocaleUpperCase('en-US');
+  $('#summary-color').textContent = COLORWAYS[p.color].label;
+  $('#summary-price').textContent = usd(s.priceCents);
+  $('#summary').classList.remove('hidden');
+  try {
+    const result = await layout(p);
+    if (!result.ok) { problem('Your design needs a small change', 'A line doesn’t fit the print. Go back and try a shorter version.'); return; }
+    $('#summary-art').innerHTML = sceneSvg(result.scene);
+  } catch {
+    problem('We couldn’t load your design', 'The lettering didn’t load. Please refresh this page.');
+    return;
+  }
+  const live = (await loadVariants())?.variants.find((x) => x.size === p.size);
+  if (live) $('#summary-price').textContent = usd(live.price_cents); // the server charges this one
+  $('#status').classList.add('hidden');
+  $('#confirm').classList.remove('hidden');
+  $<HTMLInputElement>('#confirm-box').addEventListener('change', (e) => { $<HTMLButtonElement>('#continue').disabled = !(e.target as HTMLInputElement).checked; });
+  $('#continue').addEventListener('click', () => { void pay(p); });
+})();
+</script>
