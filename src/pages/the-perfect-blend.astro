@@ -1,12 +1,15 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
-import { palettes } from '../../supabase/functions/_shared/family-years/palettes';
-const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White', paper: '#ffffff', ink: '#000000' }, rust: palettes.rust, olive: palettes.olive, oxblood: palettes.oxblood };
+import ProductListing from '../components/shop/ProductListing.astro';
+import { BLEND_VARIANTS, COLORS } from '../../supabase/functions/_shared/perfect-blend/variants';
+import { money } from '../lib/shop';
+
+const offers = BLEND_VARIANTS.filter(variant => variant.color.key === 'ivory');
 ---
-<PublicLayout title="The Perfect Blend | Personalized Blended Family Print" description="Create a personalized family keepsake with your names and established year." width="full" indexable={false}>
-  <main class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
-    <div class="grid gap-10 lg:grid-cols-[1.35fr_0.95fr] lg:items-start">
-      <div>
+<PublicLayout title="The Perfect Blend | Personalized Blended Family Canvas" description="Personalize a panoramic stretched canvas with 2–10 names and an optional established year. Available in two sizes, two depths, and five colors." width="full" indexable={false}>
+  <div class="bg-paper text-warm-ink">
+    <ProductListing>
+      <div slot="gallery">
         <div class="blend-frame"><svg id="blend-art" viewBox="0 0 1800 600" role="img" aria-label="Personalized Perfect Blend artwork" xmlns="http://www.w3.org/2000/svg" overflow="hidden">
           <rect id="blend-paper" width="1800" height="600" fill="#f2eadb"/>
           <g id="blend-ink" fill="#25211d" text-anchor="middle">
@@ -17,11 +20,15 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
         </svg></div>
         <p class="mt-3 text-center text-sm">Live artwork preview · Panoramic 3:1 design</p>
       </div>
-      <section>
-        <p class="text-sm font-bold tracking-widest uppercase">Personalized family wall art</p>
-        <h1 class="mt-3 text-4xl font-bold">The Perfect Blend</h1>
-        <p class="mt-4">Different beginnings. One family. Celebrate the people who make your family yours with a personalized panoramic keepsake.</p>
-        <form id="blend-form" class="mt-8 space-y-5">
+      <h1>The Perfect Blend</h1>
+      <p id="blend-price" class="fd-price" aria-live="polite">{money(offers[0].etsyPriceCents)}</p>
+      <p>Different beginnings. One family. Celebrate the people who make your family yours with a personalized panoramic canvas.</p>
+      <form id="blend-form" class="mt-8 space-y-5">
+          <label class="block font-semibold">Canvas size and depth
+            <select id="blend-offer" class="fd-select">
+              {offers.map(offer => <option value={offer.sku} data-price={offer.etsyPriceCents}>{offer.size} · {offer.thicknessIn} in deep</option>)}
+            </select>
+          </label>
           <label class="block font-semibold">Established year (optional)
             <input id="blend-year-input" inputmode="numeric" maxlength="4" pattern="[12][0-9]{3}" value="2026" class="mt-2 block w-full rounded border px-3 py-2"/>
           </label>
@@ -31,24 +38,36 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
           <p id="blend-help" class="text-sm">Enter 2–10 names, one per line, up to 20 characters each, in the order you want them printed.</p>
           <label class="block font-semibold">Color
             <select id="blend-color" class="mt-2 block w-full rounded border px-3 py-2">
-              {Object.entries(colors).map(([key, p]) => <option value={key} data-paper={p.paper} data-ink={p.ink}>{p.label}</option>)}
+              {Object.values(COLORS).map(p => <option value={p.key} data-paper={p.paper} data-ink={p.ink}>{p.label}</option>)}
             </select>
           </label>
           <p id="blend-error" role="status" aria-live="polite" class="text-sm text-red-700"></p>
           <button type="button" id="blend-reset" class="rounded border px-4 py-2">Reset example</button>
         </form>
-        <p class="mt-6 text-sm">Design preview only. Ordering is not yet available.</p>
-      </section>
-    </div>
-  </main>
+      <p class="fd-frame">Website ordering opens after the canvas proofs are approved.</p>
+      <details class="fd-details">
+        <summary>Canvas details</summary>
+        <p>Unframed stretched canvas with a panoramic 3:1 face. Choose 24 × 8 or 36 × 12 inches, in 0.8 or 1.6 inch depth. Add 2–10 names and an optional established year.</p>
+      </details>
+    </ProductListing>
+  </div>
 </PublicLayout>
 <style>
   @font-face{font-family:BlendScript;src:url('/fonts/barokah/BarokahSignature.ttf') format('truetype');font-display:swap}
   @font-face{font-family:BlendSerif;src:url('/fonts/family-values/cormorant-garamond.ttf') format('truetype');font-display:swap}
-  .blend-frame{padding:9px;background:#bc9c74;box-shadow:0 8px 24px #0002}
+  .blend-frame{box-shadow:0 8px 24px #0002}
   #blend-art{display:block;width:100%;height:auto}
 </style>
 <script>
+  import { money } from '../lib/shop';
+
+  const offer = document.querySelector<HTMLSelectElement>('#blend-offer')!;
+  const price = document.querySelector<HTMLElement>('#blend-price')!;
+  function updatePrice() {
+    price.textContent = money(Number(offer.selectedOptions[0].dataset.price));
+  }
+  offer.addEventListener('change', updatePrice);
+
   const year = document.querySelector<HTMLInputElement>('#blend-year-input')!;
   const names = document.querySelector<HTMLTextAreaElement>('#blend-names-input')!;
   const color = document.querySelector<HTMLSelectElement>('#blend-color')!;
@@ -96,7 +115,7 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
   }
   document.querySelector('#blend-form')!.addEventListener('submit', e=>e.preventDefault());
   [year,names,color].forEach(el=>el.addEventListener('input',draw));
-  document.querySelector('#blend-reset')!.addEventListener('click',()=>{year.value='2026';names.value='James\nSarah\nOlivia\nNoah\nEmma';color.value='ivory';draw();});
+  document.querySelector('#blend-reset')!.addEventListener('click',()=>{year.value='2026';names.value='James\nSarah\nOlivia\nNoah\nEmma';color.value='ivory';offer.selectedIndex=0;updatePrice();draw();});
   draw();
   Promise.all([document.fonts.load('1080px BlendScript'),document.fonts.load('34px BlendSerif')]).then(draw).catch(()=>{error.textContent='The artwork fonts could not load.';});
 </script>
