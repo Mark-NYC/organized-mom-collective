@@ -47,14 +47,16 @@ describe('product definition', () => {
       expect(s.trimMm.w / s.trimMm.h).toBeCloseTo(4 / 3, 10);
       expect(s.trimMm.w).toBeGreaterThan(s.trimMm.h);
     }
-    // Same paper, frame and cost as the portrait standard; price from its ladder.
+    // Same paper, frame and cost as the portrait standard; price = the live Etsy price (at or below the ladder).
     const portrait = { '16x12': frameBySize('12x16')!, '24x18': frameBySize('18x24')! };
     for (const s of SIZES) {
       const p = portrait[s.key];
       expect(s.productUid.replace(/_hor$/, '_ver')).toContain(`${p.trimMm.w}x${p.trimMm.h}-mm`);
-      expect([s.productCents, s.shippingCents, s.priceCents]).toEqual([p.productCents, p.shippingCents, p.defaultPriceCents]);
+      expect([s.productCents, s.shippingCents]).toEqual([p.productCents, p.shippingCents]);
+      expect(s.priceCents).toBe({ '16x12': 6999, '24x18': 10999 }[s.key]);
+      expect(s.priceCents).toBeLessThanOrEqual(p.defaultPriceCents);
       const contribution = s.priceCents - landedCents(s) - Math.round(s.priceCents * 0.034) - 30;
-      expect(contribution / s.priceCents).toBeGreaterThan(0.3);
+      expect(contribution / s.priceCents).toBeGreaterThan(0.15); // the /admin/wall-art floor
     }
   });
 });
@@ -355,6 +357,8 @@ describe('admin: Gelato drafts, approval and duplicate protection', () => {
     expect(f.drafts).toHaveLength(10);
     expect(f.drafts.every((d) => d.orderType === 'draft' && d.shippingAddress.lastName === PREVIEW_RECIPIENT.lastName)).toBe(true);
     expect(new Set(f.samples.map((s) => s.external_reference))).toEqual(new Set(PREVIEW_DESIGNS.map(previewReference)));
+    // The database column only takes ^[A-Za-z0-9-]{1,40}$.
+    for (const d of PREVIEW_DESIGNS) expect(previewReference(d)).toMatch(/^ts-preview-[A-Za-z0-9-]{1,29}$/);
     await f.call({ action: 'preview-drafts', limit: 10 }, true);
     expect(f.drafts).toHaveLength(10);
   }, 60000);

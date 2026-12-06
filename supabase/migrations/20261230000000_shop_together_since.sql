@@ -7,7 +7,8 @@
 --
 -- Products: the standard natural wood framed poster's LANDSCAPE (`_hor`) twins, verified with the Gelato
 -- Product, Stock, Prices and Quote APIs on 2026-12-06 (activated, Orientation hor, US supported, US-CA in stock).
--- Prices: the wall art ladder for the same frames (12 × 16 → $79.99, 18 × 24 → $119.99), US shipping included.
+-- Prices: the live Etsy prices ($69.99 / $109.99, US shipping included), below the wall art ladder ($79.99 / $119.99)
+-- for these frames; see docs/shop/TOGETHER_SINCE.md.
 
 -- ------------------------------------------------------------------ product and variants
 
@@ -22,7 +23,7 @@ values
          'Landscape 16 × 12 or 24 × 18 in',
          'Natural wood frame, plexiglass front, 200 gsm matte paper',
          'US shipping included'],
-   7999, '[]', false, 0, 3, false, 1, 'physical', 'txcd_99999999', 48)
+   6999, '[]', false, 0, 3, false, 1, 'physical', 'txcd_99999999', 48)
 on conflict (slug) do nothing;
 
 insert into public.shop_product_variants (product_id, variant_key, size, hanger_color, material, label, price_cents,
@@ -30,9 +31,9 @@ insert into public.shop_product_variants (product_id, variant_key, size, hanger_
 select p.id, v.variant_key, v.size, null, null, v.label, v.price_cents, v.uid, v.is_default, false, false, v.sort
 from public.shop_products p
 cross join (values
-  (1, 'wood-16x12', '16x12', '16 × 12 in, natural wood frame', 7999,
+  (1, 'wood-16x12', '16x12', '16 × 12 in, natural wood frame', 6999,
    'framed_poster_300x400-mm-12x16-inch_natural-wood_wood_w12xt22-mm_plexiglass_300x400-mm-12x16-inch_200-gsm-80lb-uncoated_4-0_hor', true),
-  (2, 'wood-24x18', '24x18', '24 × 18 in, natural wood frame', 11999,
+  (2, 'wood-24x18', '24x18', '24 × 18 in, natural wood frame', 10999,
    'framed_poster_450x600-mm-18x24-inch_natural-wood_wood_w12xt22-mm_plexiglass_450x600-mm-18x24-inch_200-gsm-80lb-uncoated_4-0_hor', false)
 ) as v(sort, variant_key, size, label, price_cents, uid, is_default)
 where p.slug = 'together-since'

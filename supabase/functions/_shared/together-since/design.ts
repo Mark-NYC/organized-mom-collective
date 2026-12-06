@@ -43,14 +43,17 @@ export const isColorKey = (k: unknown): k is ColorKey => typeof k === 'string' &
 const UID = (trim: string, inch: string) =>
   `framed_poster_${trim}-mm-${inch}-inch_natural-wood_wood_w12xt22-mm_plexiglass_${trim}-mm-${inch}-inch_200-gsm-80lb-uncoated_4-0_hor`;
 
+// Website price = the live Etsy price (listing 4633692483, read 2026-12-06: $69.99 / $109.99), so the site never
+// charges more than Etsy for the same print. That is below the wall art ladder ($79.99 / $119.99): 16 × 12 earns
+// 23.5 % and 24 × 18 earns 29.0 % on the site (target 30 %, floor 15 %). Raising both is an owner decision.
 export const SIZES = [
   {
     key: '16x12', code: '1612', variantKey: 'wood-16x12', label: '16 × 12 in', trimMm: { w: 400, h: 300 },
-    productUid: UID('300x400', '12x16'), productCents: 3654, shippingCents: 1390, priceCents: 7999,
+    productUid: UID('300x400', '12x16'), productCents: 3654, shippingCents: 1390, priceCents: 6999,
   },
   {
     key: '24x18', code: '2418', variantKey: 'wood-24x18', label: '24 × 18 in', trimMm: { w: 600, h: 450 },
-    productUid: UID('450x600', '18x24'), productCents: 5177, shippingCents: 2190, priceCents: 11999,
+    productUid: UID('450x600', '18x24'), productCents: 5177, shippingCents: 2190, priceCents: 10999,
   },
 ] as const;
 export type SizeKey = typeof SIZES[number]['key'];

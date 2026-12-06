@@ -98,7 +98,8 @@ export const PREVIEW_RECIPIENT = {
   firstName: 'OMC Print Preview', lastName: 'DO NOT SHIP', addressLine1: '1 Main Street', city: 'Springfield', state: 'IL',
   postCode: '62701', country: 'US' as const, email: 'quote@example.com',
 };
-export const previewReference = (p: Personalization) => `ts-preview-${p.size}-${p.color}-${DESIGN_VERSION}`;
+// shop_poster_samples.external_reference is ^[A-Za-z0-9-]{1,40}$: keep it short (longest is 31 characters).
+export const previewReference = (p: Personalization) => `ts-preview-${p.size}-${p.color}-${DESIGN_VERSION.replace(/^together-since-/, '')}`;
 
 export function createTogetherSinceAdminHandler(deps: TogetherSinceAdminDeps) {
   const variantRows = () => deps.db.select<VariantRow>('shop_product_variants',
