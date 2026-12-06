@@ -270,6 +270,9 @@ var routes = {
   /** Personalized Our Children framed print (noindex, hidden from /shop until launch), with its own checkout page. */
   ourChildren: "/our-children",
   ourChildrenCheckout: "/checkout/our-children",
+  /** Personalized Together Since framed print (wedding and anniversary, landscape), with its own checkout page. */
+  togetherSince: "/together-since",
+  togetherSinceCheckout: "/checkout/together-since",
   scheduler: "/family-schedule-calendar-2027",
   /** The calendar page's options and Etsy buttons. */
   buy: "/calendar#buy",

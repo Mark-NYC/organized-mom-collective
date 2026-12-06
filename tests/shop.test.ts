@@ -629,7 +629,9 @@ describe('launch guards', () => {
   it('every seeded product has its email picture (public/email/<slug>.jpg)', () => {
     const slugs = Object.entries(files)
       .filter(([f]) => f.startsWith('../supabase/migrations/'))
-      .flatMap(([, sql]) => [...sql.matchAll(/^\s*\('([a-z0-9-]+)',\s*'/gm)].map((m) => m[1]))
+      // Only shop_products inserts: variant keys (shop_product_variants, `cross join (values ...)`) are not products.
+      .flatMap(([, sql]) => [...sql.matchAll(/insert into (?:public\.)?shop_products\s*\([^)]*\)\s*values([\s\S]*?);/gi)].map((m) => m[1]))
+      .flatMap((rows) => [...rows.matchAll(/^\s*\(?\s*'([a-z0-9-]+)',\s*'/gm)].map((m) => m[1]))
       .filter((s) => !s.startsWith('placeholder'));
     expect(slugs).toEqual(expect.arrayContaining(['calendar-26-week', 'weekly-reset-system', 'take-back-control', 'essential-routines', MUG_SLUG, REAL_LIFE_RESET_SLUG, FAMILY_SANITY_SAVER_SLUG]));
     // OPEN (owner): this seeded product has no email picture yet, so its order email would show a broken image.

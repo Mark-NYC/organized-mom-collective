@@ -97,7 +97,9 @@ New designs built from engines (names, quotes, values, milestones) go through th
    - Switching off stops sales at once, and the page and shop update on the same sync.
 8. **Check live:** the page at `/<design>-wall-art`, its /shop card, one checkout session per size (then leave it), and the next scheduled availability check in the Sizes table.
 
-**Personalized framed art:** Our Children (personalized names, rendered per order) reuses these frames but not the static-master design system: [OUR_CHILDREN.md](OUR_CHILDREN.md).
+**Personalized framed art:** Our Children (personalized names, rendered per order) reuses these frames but not the static-master design system: [OUR_CHILDREN.md](OUR_CHILDREN.md). Together Since does the same in landscape: [TOGETHER_SINCE.md](TOGETHER_SINCE.md).
+
+**Landscape (`_hor`) variants, verified 2026-12-06** for Together Since: the same frame, paper and costs as the portrait rows above, with the UID ending `_hor` instead of `_ver` (Gelato Orientation `hor`, activated, US-supported, in stock in US-CA). Verified: 12×16 (sold as 16 × 12, product $36.54) and 18×24 (sold as 24 × 18, product $51.77). The trim is the same millimetres turned sideways (400 × 300 and 600 × 450 mm). Portrait UIDs do not print landscape artwork. Check the other sizes before using their `_hor` twins.
 
 **Current designs in progress:** You Belong Here, Literary and Editorial editions (drafts). Launch record and open asset problems: [YOU_BELONG_HERE_LAUNCH.md](YOU_BELONG_HERE_LAUNCH.md).
 

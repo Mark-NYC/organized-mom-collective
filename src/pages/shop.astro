@@ -16,6 +16,7 @@ const monogramShopImage = await getImage({src:monogramHero,width:640,format:'web
 import familyYearsHero from '../../design/wall-art/the-years-that-made-us/1.webp';
 const familyYearsShopImage = await getImage({src:familyYearsHero,width:640,format:'webp'});
 import { BLEND_VARIANTS } from '../../supabase/functions/_shared/perfect-blend/variants';
+import { SIZES as TS_SIZES } from '../../supabase/functions/_shared/together-since/design';
 import { calendarOptions, formatPrice } from '../lib/reorder';
 import { shopConfigured, shopEnabled } from '../lib/shop';
 import { weeklyReset, weeklyResetAssets } from '../data/weekly-reset';
@@ -156,8 +157,8 @@ const products: Product[] = [
   {
     id: 'together-since',
     name: 'Together Since Personalized Couple Print',
-    price: 'See price on Etsy',
-    meta: 'Personalized · Natural wood frame',
+    price: `From ${formatPrice(Math.min(...TS_SIZES.map((s) => s.priceCents)) / 100)}`,
+    meta: 'Personalized · Natural wood frame · Free US shipping',
     image: '/images/shop/together-since/2.webp',
     alt: 'Personalized Together Since wedding date print in a natural wood frame',
     href: '/together-since/',
