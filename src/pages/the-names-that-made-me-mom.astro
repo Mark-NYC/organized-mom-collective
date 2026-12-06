@@ -146,7 +146,8 @@ async function download(framed:boolean){
     const width=node.getBoundingClientRect().width;
     const selected=size.selectedOptions[0];
     const target=framed?3000:Math.ceil(Number(selected.dataset.w)/25.4*300);
-    const url=await toPng(node,{pixelRatio:target/width,cacheBust:false});
+    // html-to-image supports SVG roots at runtime, but its public type is HTMLElement.
+    const url=await toPng(node as unknown as HTMLElement,{pixelRatio:target/width,cacheBust:false});
     const a=document.createElement('a');a.href=url;a.download='names-that-made-me-'+title.value.toLowerCase()+'-'+size.value+'-'+color.value+(framed?'-mockup':'-artwork')+'.png';a.click();
   }catch{status.textContent='Image export failed. Please try again.';return;}
   finally{frame.classList.toggle('flat',wasFlat);exporting=false;exportButton.disabled=!valid;mockupButton.disabled=!valid;}
