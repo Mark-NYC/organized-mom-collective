@@ -7,7 +7,7 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
   <main class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
     <div class="grid gap-10 lg:grid-cols-[1.35fr_0.95fr] lg:items-start">
       <div>
-        <div class="together-frame"><svg id="together-art" viewBox="0 0 1600 1200" role="img" aria-label="Personalized Together Since artwork" xmlns="http://www.w3.org/2000/svg">
+        <div id="together-frame" class="together-frame"><svg id="together-art" viewBox="0 0 1600 1200" role="img" aria-label="Personalized Together Since artwork" xmlns="http://www.w3.org/2000/svg">
           <rect id="together-paper" width="1600" height="1200" fill="#f2eadb"/>
           <g id="together-ink" fill="#25211d" text-anchor="middle">
             <text id="together-heading" x="800" y="315" font-family="TogetherSerif" font-size="56" letter-spacing="12">TOGETHER SINCE</text>
@@ -17,6 +17,8 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
           </g>
         </svg></div>
         <p class="mt-3 text-center text-sm">Live artwork preview · Landscape 4:3 design</p>
+        <div class="mt-4 flex flex-wrap justify-center gap-3"><button id="together-export" type="button" class="rounded border px-4 py-2 text-sm" disabled>Export flat artwork PNG</button><button id="together-mockup" type="button" class="rounded border px-4 py-2 text-sm" disabled>Export framed mockup PNG</button></div>
+        <p id="together-export-status" class="mt-2 text-center text-sm" role="status" aria-live="polite"></p>
       </div>
       <section>
         <p class="text-sm font-bold tracking-widest uppercase">Personalized wedding &amp; anniversary wall art</p>
@@ -64,7 +66,10 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
   const namesArt = document.querySelector<SVGTextElement>('#together-names')!;
   const headingArt = document.querySelector<SVGTextElement>('#together-heading')!;
   const dateArt = document.querySelector<SVGTextElement>('#together-date')!;
-  let fontsFailed = false;
+  let fontsFailed = false, fontsReady = false, validArtwork = false, exporting = false;
+  const exportButton = document.querySelector<HTMLButtonElement>('#together-export')!;
+  const mockupButton = document.querySelector<HTMLButtonElement>('#together-mockup')!;
+  const exportStatus = document.querySelector<HTMLElement>('#together-export-status')!;
   function fit(el: SVGTextElement, width: number, height: number, y: number, initial: number) {
     el.removeAttribute('transform');
     el.setAttribute('font-size', String(initial));
@@ -92,10 +97,51 @@ const colors = { ivory: palettes.ivory, 'black-white': { label: 'Black & White',
     fit(headingArt,1250,75,300,56);
     fit(namesArt,1350,330,560,280);
     fit(dateArt,1150,91,850,64);
+    validArtwork = valid && validDate && validTitle && fontsReady && !fontsFailed;
+    exportButton.disabled = mockupButton.disabled = !validArtwork || exporting;
   }
   document.querySelector('#together-form')!.addEventListener('submit',e=>e.preventDefault());
   [first,second,date,heading,color].forEach(el=>el.addEventListener('input',draw));
   document.querySelector('#together-reset')!.addEventListener('click',()=>{first.value='James';second.value='Elizabeth';date.value='2014-06-14';heading.value='Together since';color.value='ivory';draw();});
   draw();
-  Promise.all([document.fonts.load('280px TogetherScript'),document.fonts.load('64px TogetherSerif')]).then(draw).catch(()=>{fontsFailed=true;draw();});
+  Promise.all([document.fonts.load('280px TogetherScript'),document.fonts.load('64px TogetherSerif')]).then(loaded=>{if(loaded.some(f=>!f.length))throw new Error('Font missing');fontsReady=true;draw();}).catch(()=>{fontsFailed=true;draw();});
+  async function fontData(url:string):Promise<string>{
+    const response=await fetch(url);
+    if(!response.ok)throw new Error('Font unavailable');
+    const blob=new Blob([await response.arrayBuffer()],{type:'font/ttf'});
+    return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
+  }
+  async function download(framed:boolean){
+    if(!validArtwork||exporting)return;
+    exporting=true;draw();exportStatus.textContent='Preparing image…';
+    let objectUrl='';
+    try{
+      const key=color.value;
+      const art=document.querySelector<SVGSVGElement>('#together-art')!.cloneNode(true) as SVGSVGElement;
+      art.setAttribute('width','3200');art.setAttribute('height','2400');
+      const [scriptFont,serifFont]=await Promise.all([fontData('/fonts/barokah/BarokahSignature.ttf'),fontData('/fonts/family-values/cormorant-garamond.ttf')]);
+      const style=document.createElementNS('http://www.w3.org/2000/svg','style');
+      style.textContent="@font-face{font-family:TogetherScript;src:url('"+scriptFont+"') format('truetype')}@font-face{font-family:TogetherSerif;src:url('"+serifFont+"') format('truetype')}";
+      art.prepend(style);
+      objectUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(art)],{type:'image/svg+xml;charset=utf-8'}));
+      const image=new Image();
+      await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error('Artwork rendering failed'));image.src=objectUrl;});
+      const canvas=document.createElement('canvas');
+      canvas.width=framed?3000:3200;canvas.height=2400;
+      const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
+      if(framed){
+        ctx.fillStyle='#e9e2d8';ctx.fillRect(0,0,3000,2400);
+        ctx.save();ctx.shadowColor='#0003';ctx.shadowBlur=48;ctx.shadowOffsetY=28;ctx.fillStyle='#b28c62';ctx.fillRect(260,260,2480,1880);ctx.restore();
+        const grain=ctx.createLinearGradient(260,260,2740,2140);grain.addColorStop(0,'#d3b38c');grain.addColorStop(.5,'#ad855d');grain.addColorStop(1,'#c6a47d');ctx.fillStyle=grain;ctx.fillRect(260,260,2480,1880);
+        ctx.fillStyle='#806446';ctx.fillRect(294,294,2412,1812);
+        ctx.drawImage(image,300,300,2400,1800);
+      }else{ctx.drawImage(image,0,0,3200,2400);}
+      const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG encoding failed')),'image/png'));
+      const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='together-since-'+key+(framed?'-mockup':'-artwork')+'.png';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      exportStatus.textContent='Image exported.';
+    }catch{exportStatus.textContent='Image export failed. Please try again.';}
+    finally{if(objectUrl)URL.revokeObjectURL(objectUrl);exporting=false;draw();}
+  }
+  exportButton.addEventListener('click',()=>void download(false));
+  mockupButton.addEventListener('click',()=>void download(true));
 </script>
